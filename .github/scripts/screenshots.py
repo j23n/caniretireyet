@@ -79,7 +79,7 @@ def crash_reports() -> None:
     """The app's newest crash reports: why it stopped and the crashed thread's frames, since a
     result bundle's summary says only "Test crashed with signal trap"."""
     folder = pathlib.Path.home() / "Library/Logs/DiagnosticReports"
-    reports = sorted(folder.glob("CanIRetireYet*.ips"), key=lambda report: report.stat().st_mtime)
+    reports = sorted(folder.glob("Last Monday*.ips"), key=lambda report: report.stat().st_mtime)
     for report in reports[-6:]:
         print(f"=== crash {report.name} ===")
         try:

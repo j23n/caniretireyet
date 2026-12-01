@@ -87,7 +87,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER)
-        PRODUCT_NAME: CanIRetireYet
+        # The bundle's file and executable, as Finder, the Dock and Activity Monitor show them:
+        # "Last Monday.app". The Swift module keeps the code's name (`@testable import CanIRetireYet`).
+        PRODUCT_NAME: "Last Monday"
+        PRODUCT_MODULE_NAME: CanIRetireYet
         MARKETING_VERSION: "0.1.8"
         # The build number of a built app is the number of commits (postBuildScripts);
         # this is what a build without git history keeps.
@@ -174,7 +177,9 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).widgets
-        PRODUCT_NAME: CanIRetireYetWidgets
+        # The extension's file and process, "Last Monday Widgets.appex"; the module keeps the code's name.
+        PRODUCT_NAME: "Last Monday Widgets"
+        PRODUCT_MODULE_NAME: CanIRetireYetWidgets
         MARKETING_VERSION: "0.1.8"
         CURRENT_PROJECT_VERSION: "1"
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
@@ -214,7 +219,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).screentests
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/CanIRetireYet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CanIRetireYet
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Last Monday.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Last Monday"
         BUNDLE_LOADER: $(TEST_HOST)
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
         MACOSX_DEPLOYMENT_TARGET: "26.0"
@@ -236,7 +241,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_IDENTIFIER).tests
-        TEST_HOST: $(BUILT_PRODUCTS_DIR)/CanIRetireYet.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CanIRetireYet
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Last Monday.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Last Monday"
         BUNDLE_LOADER: $(TEST_HOST)
         IPHONEOS_DEPLOYMENT_TARGET: "26.0"
         MACOSX_DEPLOYMENT_TARGET: "26.0"

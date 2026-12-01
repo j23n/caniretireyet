@@ -5,7 +5,7 @@
 
 Guidance for engineers and AI sessions working in this repository, after the shared j23n rules above. Start with [docs/PLAN.md](docs/PLAN.md); the file format is defined by the JSON Schemas in [docs/schema](docs/schema/).
 
-**Names.** People see the app as *Last Monday*; "Can I retire yet?" is the question it answers and can appear in copy. The code keeps the name CanIRetireYet: the repository, the Xcode targets, scheme and products (`CanIRetireYet`), the bundle IDs, iCloud container and App Group (`com.j23n.caniretireyet`), the URL scheme and in-app purchase IDs, and the `retire` CLI. Never rename those: signing, people's iCloud data, placed widgets and purchases depend on them.
+**Names.** People see the app as *Last Monday*; "Can I retire yet?" is the question it answers and can appear in copy. The built app is *Last Monday* too: its bundle and executable (`Last Monday.app`, `Last Monday Widgets.appex`, `PRODUCT_NAME` in project.yml). The code keeps the name CanIRetireYet: the repository, the Xcode project, targets, scheme and Swift modules (`CanIRetireYet`, `PRODUCT_MODULE_NAME`), the bundle IDs, iCloud container and App Group (`com.j23n.caniretireyet`), the URL scheme and in-app purchase IDs, and the `retire` CLI. Never rename those: signing, people's iCloud data, placed widgets and purchases depend on them.
 
 ## Build and test
 

@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- The name the Mac's app menu shows ("About Last Monday", "Quit Last Monday"). Without it the
-	     name is PRODUCT_NAME, CanIRetireYet, which stays the bundle's file and module name. -->
+	<!-- The name the Mac's app menu shows ("About Last Monday", "Quit Last Monday"), the same as
+	     PRODUCT_NAME, the bundle's file name ("Last Monday.app"). -->
 	<key>CFBundleName</key>
 	<string>Last Monday</string>
 	<!-- Makes the container's Documents folder (the library) visible in iCloud Drive,
