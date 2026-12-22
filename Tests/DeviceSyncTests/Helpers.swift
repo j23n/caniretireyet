@@ -61,7 +61,7 @@ final class TestDevice: @unchecked Sendable {
     let name: String
     let library: TemporaryFolder
     let stateFolder: TemporaryFolder
-    let secrets = MemorySecrets()
+    private(set) var secrets = MemorySecrets()
     let store: TestStore
     let clock: TestClock
     let plain: PlainLibrary?
@@ -86,6 +86,13 @@ final class TestDevice: @unchecked Sendable {
     /// Starts the app again with the same folders.
     func restart() async throws {
         await sync.close()
+        sync = try Self.make(name, library, stateFolder, store, secrets, clock, plain)
+    }
+
+    /// Starts the app on another Mac that got the folders, but not the Keychain.
+    func moveToAnotherMac() async throws {
+        await sync.close()
+        secrets = MemorySecrets()
         sync = try Self.make(name, library, stateFolder, store, secrets, clock, plain)
     }
 

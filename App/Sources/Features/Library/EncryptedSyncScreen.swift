@@ -401,6 +401,12 @@ struct EncryptedSyncScreen: View {
                     + "doesn't sync and add it again.")
                     .foregroundStyle(Palette.warning)
             }
+            if !report.sync.behind.isEmpty {
+                let names = sync.devices.filter { report.sync.behind.contains($0.id) }.map(\.name)
+                Text("Waiting for iCloud to show everything that \(names.formatted(.list(type: .and))) wrote.")
+                    .foregroundStyle(Palette.secondaryInk)
+                    .privacySensitiveInFeedback()
+            }
             if !report.sync.quietDevices.isEmpty {
                 let names = sync.devices.filter { report.sync.quietDevices.contains($0.id) }.map(\.name)
                 Text("Not synced for two weeks: \(names.formatted(.list(type: .and))). Remove devices you no longer use.")

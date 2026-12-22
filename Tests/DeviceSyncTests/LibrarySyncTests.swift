@@ -299,6 +299,21 @@ private let account = "accounts/directa.json"
         }
     }
 
+    @Test func foldersCopiedToAnotherMacStartAsANewDevice() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        let before = try mac.contents()
+        try await mac.moveToAnotherMac()
+        #expect(await mac.sync.phase == .off)
+        #expect(try await mac.sync.vaultExists())
+        #expect(try mac.contents() == before)
+        try phone.edit(account) { $0["name"] = "Edited meanwhile" }
+        try await vault.pair(mac, via: phone)
+        try await vault.settle(phone, mac)
+        #expect(try mac.json(account)["name"] == "Edited meanwhile")
+        #expect(await phone.sync.devices().count == 3)
+    }
+
     @Test func theRecoveryCodeBringsEverythingBack() async throws {
         let vault = try TestVault()
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), code = RecoveryCode()

@@ -52,14 +52,23 @@ public actor EncryptedLibrary {
         self.clock = clock
         copies = BaseCopies(folder: stateFolder.appendingPathComponent("library", isDirectory: true))
         plainCopies = BaseCopies(folder: stateFolder.appendingPathComponent("plain", isDirectory: true))
-        try Self.prepare(stateFolder)
+        func makeEngine() throws -> SyncEngine {
+            try Self.prepare(stateFolder)
+            return try SyncEngine(
+                app: SyncApp(id: Self.appID, genesis: { LibraryDocument.genesis($0) }),
+                folder: stateFolder.appendingPathComponent("engine", isDirectory: true), store: store, secrets: secrets,
+                deviceName: deviceName, deviceKind: deviceKind, usesEnclave: usesEnclave, clock: clock)
+        }
+        do { engine = try makeEngine() } catch SyncError.unreadableCopy {
+            // The key stayed on another Mac that this folder was copied from.
+            // Nobody can read it, so this is a new device. The library's own
+            // files aren't in it.
+            try FileManager.default.removeItem(at: stateFolder)
+            engine = try makeEngine()
+        }
         let saved = Self.stateFile(stateFolder)
         state = FileManager.default.fileExists(atPath: saved.path)
             ? try PropertyListDecoder().decode(LibraryState.self, from: Data(contentsOf: saved)) : LibraryState()
-        engine = try SyncEngine(
-            app: SyncApp(id: Self.appID, genesis: { LibraryDocument.genesis($0) }),
-            folder: stateFolder.appendingPathComponent("engine", isDirectory: true), store: store, secrets: secrets,
-            deviceName: deviceName, deviceKind: deviceKind, usesEnclave: usesEnclave, clock: clock)
     }
 
     /// Lets go of the state folder. Don't use this one afterwards.

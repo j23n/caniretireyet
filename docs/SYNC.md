@@ -29,7 +29,7 @@ The library stays a folder of plain JSON files on each device, the local library
 | What | Where |
 | --- | --- |
 | The library | The local library folder, `Application Support/<bundle ID>/Library` |
-| Sync's state: SyncKit's database, base copies, what's still to be written | `Application Support/<bundle ID>/Sync`, left out of backups |
+| Sync's state: SyncKit's database (encrypted, with its key in the Keychain), base copies, what's still to be written | `Application Support/<bundle ID>/Sync`, left out of backups |
 | Device keys | The Keychain, after first unlock, this device only |
 | The store | `Sync/` in the app's iCloud container, beside `Documents/`, so it isn't shown in Files |
 
@@ -55,7 +55,8 @@ A device can't sync before the person has saved the recovery code or let it join
 
 - Edits are refused while a device should join and hasn't, because joining replaces its library.
 - When setting up fails, *Try Again Later* opens the library as before. The next launch asks again.
-- A device that can't tell whether iCloud has a vault doesn't set one up.
+- A device that can't tell whether iCloud has a vault doesn't set one up. It asks iCloud for a few seconds first.
+- When sync's folder was copied to another Mac without the Keychain, that Mac can't read it. It deletes the folder and joins as a new device. The library's files aren't in there.
 - When two devices set up at the same time, both say so, and one joins the other.
 - When a library was started on this device while iCloud Drive was off, and iCloud Drive has another one, the screen offers to use that one instead.
 - A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read stays on its device until it's fixed.

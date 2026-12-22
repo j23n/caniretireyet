@@ -65,6 +65,7 @@ struct SettingsScreen: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: countVersionTap)
                 LabeledContent("Library format", value: "\(library.settings.schemaVersion)")
+                NavigationLink("Acknowledgments") { AcknowledgmentsScreen() }
             } header: {
                 Text("About")
             } footer: {

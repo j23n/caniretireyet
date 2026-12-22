@@ -92,8 +92,9 @@ final class EncryptedSyncStore {
     @ObservationIgnored private var joinTask: Task<Void, Never>?
     @ObservationIgnored private var lookup: Task<Bool, Never>?
     @ObservationIgnored private var isStarting = false
-    /// Whether iCloud reported a vault that isn't listed on this device yet.
-    @ObservationIgnored private var foundVault = false
+    /// Whether iCloud reported a vault that isn't listed on this device yet;
+    /// `nil` until it was asked.
+    @ObservationIgnored private var foundVault: Bool?
 
     /// How often sync runs while nothing else asks for it.
     static let interval: TimeInterval = 60
@@ -153,8 +154,14 @@ final class EncryptedSyncStore {
         isStarting = true
         defer { isStarting = false }
         if engine == nil { await makeEngine() }
-        if library.phase == .needsSetup, let lookup { foundVault = await lookup.value }
         await refresh()
+        if state == .off, vaultExists != true {
+            // Without the answer this device could set up a second vault.
+            let lookup = lookup ?? Task { [locator] in await locator.containsSyncedLibrary() }
+            self.lookup = nil
+            foundVault = await lookup.value
+            await refresh()
+        }
         isLookingForLibrary = false
         switch state {
         case .unavailable, .removed: break
@@ -282,7 +289,7 @@ final class EncryptedSyncStore {
         recoveryCodeSavedAt = await engine.recoveryCodeSavedAt
         watchesPlainLibrary = await engine.watchesPlainLibrary
         recoveryCodeChanged = await engine.recoveryCodeChanged
-        if state == .off { vaultExists = (try? await engine.vaultExists()).map { $0 || foundVault } }
+        if state == .off { vaultExists = (try? await engine.vaultExists()).flatMap { $0 ? true : foundVault } }
         // First launch looks for its marker too, once the plain files are gone.
         plainLibraryMoved = state == .off && library.location?.kind != .local && plain?.hasMoved == true
         hasOtherLibraryInICloud = state == .off && library.location?.kind == .local && plain.map { $0.holdsLibrary && !$0.hasMoved } == true
@@ -614,7 +621,13 @@ final class EncryptedSyncStore {
                 return "iCloud holds something else under a name this device wrote. Sync stopped to be safe."
             case .inUse:
                 return "Another copy of the app is syncing this library. Quit it, then open this one again."
-            case .deleted, .tooLarge, .contentLost, .notUploadedYet:
+            case .unreadableCopy:
+                return "Sync's own files on this device can't be read, so it doesn't sync. Your library isn't affected."
+            case .notReady:
+                return "This device is still getting what your other devices wrote. Wait a moment and try again."
+            case .thisDevice:
+                return "A device can't remove itself. Remove it on another of your devices."
+            case .deleted, .tooLarge, .contentLost, .notUploadedYet, .notDownloaded:
                 return "One of the library's files couldn't be synced."
             }
         case let error as ObjectStoreError:
