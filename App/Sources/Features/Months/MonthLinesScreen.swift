@@ -1,3 +1,4 @@
+import DeviceSync
 import Importer
 import Model
 import SwiftUI
@@ -34,6 +35,7 @@ struct MonthLinesScreen: View {
     @State private var addsLine = false
     @State private var importsCSV = false
     @State private var typesTotals = false
+    @State private var question: SyncQuestion?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -62,6 +64,7 @@ struct MonthLinesScreen: View {
         .sheet(isPresented: $typesTotals) {
             MonthTypedTotalsSheet(route: route)
         }
+        .syncQuestionSheet($question)
         .sheet(item: $editing) { selection in
             if let month, let account, let line = month.lines.first(where: { $0.key == selection.key }) {
                 NavigationStack {
@@ -174,9 +177,10 @@ struct MonthLinesScreen: View {
             // the months after it; *Accept* is the one button at the bottom.
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.m) {
-                    MonthAddsUpBanner(month: month, currency: account.currency)
+                    SyncChoiceBanner(account: account.id)
+                    MonthAddsUpBanner(month: month, currency: account.currency) { question = .payment($0) }
                     linesColumn(month, account: account)
-                    MonthAddsUpCard(month: month, currency: account.currency)
+                    MonthAddsUpCard(month: month, currency: account.currency) { question = .payment($0) }
                     MonthsAfterCard(month: month, next: checkIn.status.openDate ?? checkIn.status.nextCheckIn,
                                     currency: account.currency)
                 }
@@ -214,7 +218,8 @@ struct MonthLinesScreen: View {
 
     @ViewBuilder
     private func sideCards(_ month: AccountMonth, account: Account) -> some View {
-        MonthAddsUpCard(month: month, currency: account.currency)
+        SyncChoiceBanner(account: account.id)
+        MonthAddsUpCard(month: month, currency: account.currency) { question = .payment($0) }
         MonthTotalsCard(month: month, account: account)
         MonthsAfterCard(month: month, next: checkIn.status.openDate ?? checkIn.status.nextCheckIn,
                         currency: account.currency)
@@ -465,6 +470,8 @@ struct MonthLineChip: View {
 private struct MonthAddsUpBanner: View {
     let month: AccountMonth
     let currency: CurrencyCode
+    /// Asks whether two lines are one payment.
+    let check: (RepeatedPayment) -> Void
 
     @Environment(\.locale) private var locale
 
@@ -475,8 +482,16 @@ private struct MonthAddsUpBanner: View {
             let bank = month.closing.map {
                 AmountFormat.amount($0, currency: currency, precision: .cents, locale: locale)
             } ?? ""
-            banner(icon: "exclamationmark.triangle.fill", color: Palette.warning,
-                   "Off by \(amount: off): the bank closes at \(amount: bank). A line may be missing, or listed twice.")
+            if let payment = month.stretch.repeatedPayment {
+                Button { check(payment) } label: {
+                    banner(icon: "exclamationmark.triangle.fill", color: Palette.warning,
+                           "Off by \(amount: off): the bank closes at \(amount: bank). A payment may be in twice. Check it.")
+                }
+                .buttonStyle(.plain)
+            } else {
+                banner(icon: "exclamationmark.triangle.fill", color: Palette.warning,
+                       "Off by \(amount: off): the bank closes at \(amount: bank). A line may be missing, or listed twice.")
+            }
         case .needsBalance:
             banner(icon: "info.circle", color: Palette.accent,
                    "Type the bank's balance on the last day to check the lines.")
@@ -505,6 +520,8 @@ private struct MonthAddsUpBanner: View {
 private struct MonthAddsUpCard: View {
     let month: AccountMonth
     let currency: CurrencyCode
+    /// Asks whether two lines are one payment.
+    let check: (RepeatedPayment) -> Void
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
@@ -563,6 +580,9 @@ private struct MonthAddsUpCard: View {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
             .foregroundStyle(Palette.warning)
+            if let payment = month.stretch.repeatedPayment {
+                Button("Check a Payment That May Be in Twice…") { check(payment) }
+            }
         case .toCheck, .checked:
             Label("Adds up", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(Palette.good)

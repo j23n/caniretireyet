@@ -3,11 +3,11 @@ import CoreImage.CIFilterBuiltins
 import DeviceSync
 import SwiftUI
 
-/// Library → Sync & backups → Devices & recovery code (docs/SYNC.md): the
-/// devices in sync, adding and removing one, and changing or using the recovery
-/// code. The root view also shows it, before anything else, while this device
-/// needs setting up: saving the recovery code on the first device, or joining
-/// with a code from another one.
+/// Library → Sync & backups → Sync (docs/SYNC.md): whether it's up to date,
+/// what two devices changed at once, the devices in sync, adding and removing
+/// one, and changing or using the recovery code. The root view also shows it,
+/// before anything else, while this device needs setting up: saving the
+/// recovery code on the first device, or joining with a code from another one.
 struct EncryptedSyncScreen: View {
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(LibraryStore.self) private var library
@@ -22,6 +22,10 @@ struct EncryptedSyncScreen: View {
     @State private var confirmsRemovingPlainLibrary = false
     @State private var confirmsRestoringOriginal = false
     @State private var confirmsStartingOver = false
+    /// The question that's open.
+    @State private var question: SyncQuestion?
+    /// The note whose two texts show.
+    @State private var notes: SyncConflict?
 
     var body: some View {
         Form {
@@ -66,6 +70,8 @@ struct EncryptedSyncScreen: View {
         .formStyle(.grouped)
         .navigationTitle(title)
         .disabled(isWorking)
+        .syncQuestionSheet($question)
+        .sheet(item: $notes) { SyncNotesSheet(conflict: $0) }
         .confirmationDialog("Remove \(removing?.name ?? "this device")?", isPresented: removingBinding, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
                 guard let device = removing else { return }
@@ -100,7 +106,7 @@ struct EncryptedSyncScreen: View {
         case .saveRecoveryCode: "Save your recovery code"
         case .join: "Add this device"
         case .gettingLibrary: "Getting your library"
-        case nil: "Devices & recovery code"
+        case nil: "Sync"
         }
     }
 
@@ -162,8 +168,8 @@ struct EncryptedSyncScreen: View {
 
     @ViewBuilder private var joinSections: some View {
         Section {
-            Text("Your library is on another of your devices. Open Last Monday there, go to Settings, Sync & backups, Devices & "
-                + "recovery code, and choose Add a Device. Then type the code it shows here.")
+            Text("Your library is on another of your devices. Open Last Monday there, go to Settings, Sync & backups, Sync, "
+                + "and choose Add a Device. Then type the code it shows here.")
                 .foregroundStyle(Palette.secondaryInk)
             joinRows
         } footer: {
@@ -262,12 +268,13 @@ struct EncryptedSyncScreen: View {
 
     @ViewBuilder private var onSections: some View {
         Section {
-            LabeledContent("Status", value: sync.isSyncing ? "Syncing…" : "On")
-            if let synced = sync.lastSynced {
-                LabeledContent("Last synced") {
-                    Text(synced, format: .dateTime.day().month().hour().minute())
+            LabeledContent(sync.isSyncing ? "Syncing…" : sync.lastError == nil ? "Up to date" : "Not up to date") {
+                if let synced = sync.lastSynced {
+                    Text(synced, format: Calendar.current.isDateInToday(synced)
+                        ? .dateTime.hour().minute() : .dateTime.day().month().hour().minute())
                 }
             }
+            LabeledContent("Stored in", value: "iCloud")
             Button("Sync Now") { Task { await sync.syncNow() } }
                 .disabled(sync.isSyncing)
             warningRows
@@ -281,6 +288,10 @@ struct EncryptedSyncScreen: View {
                     .foregroundStyle(Palette.warning)
                 if other.wins { joinRows(keepingEdits: true) }
             }
+        } header: {
+            Text("Your library")
+        } footer: {
+            Text("Your devices are always in sync. Everything is encrypted, so only they can read it.")
         }
 
         if sync.lastReport?.sync.isKeyringDisputed == true {
@@ -291,6 +302,8 @@ struct EncryptedSyncScreen: View {
             }
             recoverSection
         }
+
+        reviewSections
 
         Section {
             ForEach(sync.devices) { device in
@@ -314,24 +327,6 @@ struct EncryptedSyncScreen: View {
             addDeviceRows
         } header: {
             Text("Devices")
-        }
-
-        if !sync.conflicts.isEmpty {
-            Section {
-                ForEach(Array(sync.conflicts.prefix(20).enumerated()), id: \.offset) { _, conflict in
-                    VStack(alignment: .leading) {
-                        Text(conflict.path).font(.app(.callout).monospaced())
-                        Text(([conflict.path] + conflict.location).joined(separator: " › "))
-                            .font(.app(.footnote))
-                            .foregroundStyle(Palette.secondaryInk)
-                    }
-                    .privacySensitiveInFeedback()
-                }
-            } header: {
-                Text("Changed on two devices at once")
-            } footer: {
-                Text("Every device shows the same value. Check these and change them if they're wrong.")
-            }
         }
 
         Section {
@@ -373,6 +368,40 @@ struct EncryptedSyncScreen: View {
             } footer: {
                 Text("It's still there, as it was before it moved, and Apple can read it. Until every device is added, changes that "
                     + "the others make there still come in. Remove it once they all are.")
+            }
+        }
+    }
+
+    /// What two devices changed at once: what the person must choose, and
+    /// what's settled.
+    @ViewBuilder private var reviewSections: some View {
+        let review = sync.review
+        if sync.lastChoice != nil {
+            Section {
+                SyncChoiceBanner()
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+        }
+        if !review.questions.isEmpty {
+            Section {
+                ForEach(review.questions) { question in
+                    SyncQuestionRow(question: question) { self.question = question }
+                }
+            } header: {
+                Text("For you to choose")
+            }
+        }
+        if !review.settled.isEmpty {
+            Section {
+                ForEach(review.settled) { change in
+                    SyncSettledRow(change: change) { notes = $0 }
+                }
+            } header: {
+                Text("Settled for you")
+            } footer: {
+                Text("Kept here for 30 days."
+                    + (review.settled.contains(where: \.affectsNumbers) ? "" : " None of these change your net worth or your plan."))
             }
         }
     }
@@ -448,7 +477,7 @@ struct EncryptedSyncScreen: View {
             }
             Button("Cancel", role: .cancel) { Task { await sync.cancelOffer() } }
         } else {
-            Button("Add a Device") { sync.offerCode() }
+            Button("Add a Device…") { sync.offerCode() }
         }
     }
 

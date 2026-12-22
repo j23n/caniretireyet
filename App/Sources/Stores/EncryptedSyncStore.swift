@@ -43,7 +43,13 @@ final class EncryptedSyncStore {
     private(set) var lastError: String?
     private(set) var lastReport: LibrarySyncReport?
     private(set) var devices: [SyncDevice] = []
+    /// Values two devices wrote at once (``review``).
     private(set) var conflicts: [SyncConflict] = []
+    /// Conflicts the person settled and then undid, so they're asked again.
+    var reopened: [SyncConflict] = []
+    /// The last question answered since the app opened, until it's undone or
+    /// put away.
+    var lastChoice: SyncChoice?
     private(set) var recoveryCodeSavedAt: Date?
     /// Whether another device changed the recovery code, so one saved here
     /// opens nothing new.
@@ -80,7 +86,8 @@ final class EncryptedSyncStore {
     private(set) var joiningCode: PairingCode?
     private(set) var joinProgress: JoinProgress?
 
-    @ObservationIgnored private let library: LibraryStore
+    @ObservationIgnored let library: LibraryStore
+    @ObservationIgnored let reviews = Memo<ReviewKey, SyncReview>()
     @ObservationIgnored private let preferences: AppPreferences
     @ObservationIgnored private let locator: LibraryLocator
     @ObservationIgnored private let isEnabled: Bool
@@ -244,6 +251,23 @@ final class EncryptedSyncStore {
         // Even a sync that failed may have written files that came in before.
         await library.refreshFromDisk()
         await refresh()
+    }
+
+    /// Writes the person's answers to conflicts, loads the files that change
+    /// with them, and sends them. Use ``settle(_:)``.
+    func writeAnswers(_ answers: [SyncAnswer]) async throws {
+        guard let engine, state == .on else { throw EncryptedSyncError.unavailable }
+        await library.waitForPendingWrites()
+        _ = try await engine.settle(answers)
+        await library.refreshFromDisk()
+        await refresh()
+        Task { await syncNow() }
+    }
+
+    /// Shows conflicts without a second device, for previews and tests.
+    func showConflicts(_ conflicts: [SyncConflict]) {
+        guard !isEnabled else { return }
+        self.conflicts = conflicts
     }
 
     /// Syncs every ``interval`` seconds, and a few seconds after a save.

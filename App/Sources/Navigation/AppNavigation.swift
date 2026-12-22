@@ -133,6 +133,9 @@ final class AppNavigation {
     /// screen takes it when it appears, or at once when it's already open,
     /// and clears it.
     var planRoute: PlanRoute?
+    /// A month whose lines *Money In and Out* opens, once
+    /// (``showMonth(_:)``): the screen takes it and clears it.
+    var monthRoute: MonthRoute?
     /// Whether first launch goes on once its library is open, with the
     /// answer, files and notes: *See My Answer* sets it, and the root view
     /// shows `OnboardingScreen` until its *Start* clears it.
@@ -225,6 +228,15 @@ final class AppNavigation {
         case .sidebar:
             sidebarSelection = .months
         }
+    }
+
+    /// Shows an account's month over *Money In and Out*, closing a sheet
+    /// that's in the way.
+    func showMonth(_ route: MonthRoute) {
+        if waitsForCheckIn(then: { $0.showMonth(route) }) { return }
+        sheet = nil
+        showMonths()
+        monthRoute = route
     }
 
     /// Shows the accounts: on iPhone the list, pushed on Today's stack; in

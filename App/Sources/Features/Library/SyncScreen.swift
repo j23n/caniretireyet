@@ -33,7 +33,7 @@ struct SyncScreen: View {
     var body: some View {
         Form {
             Section {
-                NavigationLink("Devices & recovery code") { EncryptedSyncScreen() }
+                NavigationLink("Sync") { EncryptedSyncScreen() }
             } footer: {
                 Text("Your library syncs through iCloud, encrypted so that only your devices can read it.")
             }
