@@ -246,6 +246,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 
 - iCloud Drive encrypts data in transit and at rest. Turning on **Advanced Data Protection** makes it end-to-end encrypted.
 - The files are deliberately plain text: anyone with access to your Mac or your iCloud account can read them. That is the price of a file-based design, and there's no extra encryption in the app. An optional Face ID lock (M3) protects the app itself.
+- End-to-end encrypted sync through SyncKit (j23n/synckit) is planned, and the website announces it as coming. It isn't designed for this app yet; until it is, the points above hold.
 - Your real financial data never goes into this repository. The tests use a made-up example library.
 
 ## 5. Development workflow
