@@ -13,5 +13,11 @@ public struct StoreFolderAccess: FolderAccess {
     public func fileExists(at url: URL) -> Bool { files.fileExists(at: url) }
     public func readData(at url: URL) throws -> Data { try files.readData(at: url) }
     public func createFile(at url: URL, with data: Data) throws -> Bool { try files.replaceData(at: url, ifContentsAre: nil, with: data) }
-    public func removeItem(at url: URL) throws { try files.removeItem(at: url) }
+
+    public func removeFile(at url: URL, in folder: URL) throws {
+        if files.fileExists(at: url) { try files.removeItem(at: url) }
+        // `rmdir` leaves a folder that isn't empty.
+        var parent = url.deletingLastPathComponent()
+        while parent.path.hasPrefix(folder.path + "/"), rmdir(parent.path) == 0 { parent.deleteLastPathComponent() }
+    }
 }
