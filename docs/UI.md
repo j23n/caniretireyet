@@ -179,7 +179,7 @@ COMING UP
 
 ## So far
 
-How you've been doing, from your own records, always against the main plan (or the first plan, when none is the main one), one year at a time, on one page: the chosen year against what you planned in January, its tiles, the year month by month on a line, where its money went and what was spent in each category, its savings rate and money in and out by month, then year by year. Everything but *Year by year* is the chosen year's: no figure mixes it with the last 12 months or with the whole history. See [PROGRESS.md](PROGRESS.md). The plan appears only as what you're measured against and as dashed reference lines ("your plan's 28%"), never as what's measured, so editing the plan doesn't change the past, only the lines it's set against. Money in and out is the library's, the same under every plan.
+How you've been doing, from your own records, always against the main plan (or the first plan, when none is the main one), one year at a time, on one page: the chosen year against what you planned in January, its tiles, the year month by month on a line, where its money went and what was spent in each category, its savings rate and money in and out by month, then year by year. Everything but *Year by year* is the chosen year's: no figure mixes it with the whole history, and only *Where your money went* can show its latest month or the last 12 months instead. See [PROGRESS.md](PROGRESS.md). The plan appears only as what you're measured against and as dashed reference lines ("your plan's 28%"), never as what's measured, so editing the plan doesn't change the past, only the lines it's set against. Money in and out is the library's, the same under every plan.
 
 - **Where it opens.** At the top, on this year. Today's tiles open it there, the import's *Open So Far* opens it too, the *Your year* note opens it on last year, and Ahead's "21.572 € ahead ›" opens it. A year in *Year by year* opens that year at the top.
 - **Nothing to show yet:** without a check-in, "So far starts with your first values. Import a file to add them."; without a plan, "So far follows your main plan. Create one on Ahead."
@@ -220,20 +220,22 @@ How you've been doing, from your own records, always against the main plan (or t
 │ ○ MAY ✏️ Plan changed          (64 → 63)│
 │ ○ JUN 📉 Markets fell 4%      (−3.100 €)│
 │ ● OCT Now                     338.600 € │
-│ Where your money went               2026 │
+│ Where your money went                    │
 │ ╭──────────────────────────────────────╮ │
+│ │[2026 so far│ October │Last 12 months]│ │
 │ │ 57.600 € came in. You saved 14.800 € │ │
 │ │ of it, spent 33.000 € and paid …     │ │
-│ │ Came in ▐═══▌Saved ════▌🏦 Cash      │ │
-│ │  57.600 ▐═══▌Spent ════▌🛒 4.900     │ │
-│ │         ▐═══▌      ════▌🏠 11.000    │ │
-│ │         ▐═══▌Tax   ════▌❔ 9.800     │ │
+│ │ Came in ▐═══▌Saved ════▌🏦 1.500 €   │ │
+│ │  57.600 ▐═══▌Spent ════▌🏠 11.400 €  │ │
+│ │         ▐═══▌      ════▌🛒 5.200 €   │ │
+│ │         ▐═══▌Tax   ════▌❔ 2.300 €   │ │
 │ ╰──────────────────────────────────────╯ │
-│ Spent by category                   2026 │
+│ Spending by category             a month │
 │ ╭──────────────────────────────────────╮ │
-│ │ 🏠 Home        11.000 € ▇▇▇▇▇▇  33% › │ │
-│ │ 🛒 Groceries    4.900 € ▇▇▇     15% › │ │
-│ │ ❔ Not sorted   9.800 € ▇▇▇▇▇   30% › │ │
+│ │ 🏠 Home        ▲ 20 €     1.140 €  › │ │
+│ │ 🛒 Groceries   ▲ 40 €       520 €  › │ │
+│ │ ❔ Not sorted               230 €  › │ │
+│ │ (Sort 14 Lines)                      │ │
 │ ╰──────────────────────────────────────╯ │
 │ Savings rate by month               2026 │
 │ ╭──────────────────────────────────────╮ │
@@ -275,15 +277,17 @@ The years run from your first record of an account the plan counts (a value, or 
 
 After *Month by month*, when the year has money in and out recorded: where what came in went ([PROGRESS.md](PROGRESS.md#where-your-money-went)).
 
-- **The sentence:** "57.600 € came in. You saved 14.800 € of it, spent 33.000 € and paid 9.800 € in tax." The numbers are *Your pay*'s.
-- **The chart**, left to right: on the Mac and iPad, what reached your accounts and what went into pensions; what came in; what was saved, spent and paid in tax; then what was saved by account group and what was spent by category, largest first, with *Not sorted*, the rest of what was spent. A bar per part, as tall as its amount, and ribbons between them in the color of where the money went: the pay's colors, as on *Your pay*, the groups' and the categories' own. Each bar has its name and amount; on iPhone the last column has only a category's emoji or a group's icon and the amount. More than seven categories fold the smallest into *Other categories*. Groups show only when more than one saved and none took money out, and not with a one-off, which the groups count but nothing came in for.
+- **The period:** the year ("2026 so far"), its latest month ("October"), or, for this year, the last 12 months. One without money in and out recorded isn't offered. The chart and *Spending by category* both follow it.
+- **The sentence:** "57.600 € came in. You saved 14.800 € of it, spent 33.000 € and paid 9.800 € in tax." For the year, the numbers are *Your pay*'s.
+- **The chart**, left to right: on the Mac and iPad, who paid what came in, and what went into pensions; what came in; what was saved, spent and paid in tax; then what was saved by account group and what was spent by category, largest first, with *Not sorted*, the rest of what was spent. Who paid is named by the income lines, the three largest, then *Other income*; without such lines it's one part, *Into your accounts*. A bar per part, as tall as its amount, and ribbons between them in the color of where the money went. Each bar has its name and amount; on iPhone the last column has only a category's emoji or a group's icon and the amount, and tapping one names it under the chart. More than seven categories fold the smallest into *Other categories*. Groups show only when more than one saved and none took money out, and not with a one-off, which the groups count but nothing came in for.
 - **Notes under it**, a line each when they apply: a one-off ("One-offs added 20.000 € to what you saved; they didn't come in as pay."), no lines sorted yet, lines sorted that add up to more than was spent, accounts that couldn't be converted. A flow that can't be drawn (more went out than came in) says so instead of the chart.
-- **Spent by category**, a card after it once a line is sorted: a row for each category, largest first, then *Not sorted*: its emoji on its color, its name (cut with "…" past 16 characters), the amount, a bar in its color to the scale of the largest, and its share of what was spent. A row opens its lines over the year, by month with each month's total; *Not sorted* opens the spending lines without a category.
-- **Hidden amounts and feedback.** Amounts hide; the chart's shape stays, and in a feedback screenshot the chart and the names of your own categories are hidden too.
+- **Spending by category**, a card after it once the period has spending lines: a row for each category, largest first, then *Not sorted*: its emoji on its color, its name (cut with "…" past 16 characters), what it took a month (over a single month, in it) and a bar in its color to the scale of the largest. For a year, "▲ 40 €" or "▼ 70 €", in gray, is the change from the year before, when that year has sorted lines. *Sort 14 Lines* opens the spending lines without a category.
+- **A category's page**, a sheet from its row: *A month*, with the year before's; *Of what you spent*, with the total; *Month by month*, a bar for each month and the year before's month as a dashed line; *Where*, the four shops with the most spent (lines that start with the same words) and *Others*; then its lines by month, newest first. A line opens its editor ([A month's lines](#a-months-lines)), so its category can be changed there. *Not sorted* has the lines without a category and no bars.
+- **Hidden amounts and feedback.** Amounts hide; the charts' shapes stay. In a feedback screenshot the charts, who paid, the shops, the lines and the names of your own categories are hidden too.
 
 ### Spending categories
 
-A spending line's **category** ([IMPORT.md](IMPORT.md#categories)) shows as a badge: its emoji and name on its pastel color, with its own ink, as a tile's tint is (`CategoryTint`, `CategoryBadge`). A suggestion's badge is dashed with a question mark until the line is checked. A name longer than 16 characters is cut with "…" on badges and in *Spent by category*. The app's eight categories each have a color; one of your own gets one picked from its ID until you choose one.
+A spending line's **category** ([IMPORT.md](IMPORT.md#categories)) shows as a badge: its emoji and name on its pastel color, with its own ink, as a tile's tint is (`CategoryTint`, `CategoryBadge`). A suggestion's badge is dashed with a question mark until the line is checked. A name longer than 16 characters is cut with "…" on badges and in *Spending by category*. The app's eight categories each have a color; one of your own gets one picked from its ID until you choose one.
 
 ### Money in and out, year by year
 
@@ -529,9 +533,9 @@ The bank's CSV for one account's month, read as a statement of that account thro
 
 ### A month's lines
 
-One account's month: its lines in date order, each with the bank's text and its amount, then its date and what it is (a chip: Income, Spending, Tax, Moved to *account*, One-off, Interest for an account that records it, Not counted): "3 Oct · Moved to Directa?". A suggestion's chip is dashed, with a question mark, until it's checked. A spending line with a category has its badge beside the chip ([Spending categories](#spending-categories)). Filters: All, To Check, Spending, Moved, Removed.
+One account's month: its lines in date order, each with the bank's text and its amount, then its date and what it is (a chip: Income, Spending, Tax, Moved to *account*, One-off, Interest for an account that records it, Not counted): "3 Oct · Moved to Directa?". A suggestion's chip is dashed, with a question mark, until it's checked. A spending line with a category has its badge beside the chip ([Spending categories](#spending-categories)). Filters: All, To Check, Not Sorted (spending without a category), Spending, Moved, Removed.
 
-On iPhone the screen is one column: a banner saying whether it adds up, the filters *All* and *To Check*, the lines (two lines each, without notes), then *Does it add up?* with the bank's balance and the months after it. *Add Line* is the + in the toolbar and *Import CSV…* is in its menu; the one button at the bottom is *Accept N Suggestions*, while there are any. A month whose totals were typed shows them instead of lines, with *Change Totals…*.
+On iPhone the screen is one column: a banner saying whether it adds up, the filters *All*, *To Check* and *Not Sorted*, the lines (two lines each, without notes), then *Does it add up?* with the bank's balance and the months after it. *Add Line* is the + in the toolbar and *Import CSV…* is in its menu; the one button at the bottom is *Accept N Suggestions*, while there are any. A month whose totals were typed shows them instead of lines, with *Change Totals…*.
 
 - **Does it add up?** The opening balance, plus money in, less money out, is the closing balance the lines lead to; beside it the bank's balance on the check-in's date, which can be typed. A month that doesn't add up says by how much: a line is missing, listed twice, or a balance was typed wrong.
 - **A line** opens its editor, beside the lines on the Mac and iPad and as a sheet on iPhone: buttons for what it is; for money moved, to which of your accounts (it's saved right away, not spent); for spending, its category, chosen from the badges of the visible categories (the line's own too, even when hidden; tapping the chosen one again clears it), or *New…*, which asks for a name and an emoji and chooses it; *The same for the other N lines* from the same words this month, and *Remember it* for the next statements (a rule in the account's import profile, when it has one), on iPhone only for money moved; a note; *Remove Line* for one listed twice, or *Restore Line*; and *Confirm*, which checks it.

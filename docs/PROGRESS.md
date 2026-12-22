@@ -209,10 +209,12 @@ So moving money into a new account saves nothing, a loan you start tracking isn'
 
 ## Where your money went
 
-What came in over a period, and where it went: tax, what was spent in each spending category, and what was saved (Tracker's `CashFlow`, `Valuator.cashFlow(in:of:)`; `retire spending`; So far's *Where your money went* and *Spent by category*, [UI.md](UI.md#where-your-money-went)).
+What came in over a period, and where it went: tax, what was spent in each spending category, and what was saved (Tracker's `CashFlow`, `Valuator.cashFlow(in:of:)`; `retire spending`; So far's *Where your money went* and *Spending by category*, [UI.md](UI.md#where-your-money-went)).
 
 - **Every number is the savings rate's** (`SavingsRate`): came in, tax, spent and saved from pay, over the days its pay covers ([Money in and out](#money-in-and-out)). So the flow adds up to *Your pay*: came in = tax + spent + saved from pay.
 - **What was spent splits into categories** (`CategorySpending`, `Valuator.categorySpending(in:of:)`): the spending lines that the money in and out of the values counted covers, each value's lines over the days after the account's value before it, through the value's date, as the lines' sums count them. A line counts what it spent: money out positive, money paid back below zero. Each is converted to the base currency at its value's date. An account whose value can't be converted is left out and named (`CategorySpending.unconverted`).
+- **Who paid** (`CashFlow.incomeLines`): the income lines the same values count, and a current account's interest, each converted the same way. So far names the largest sources from them; what they leave of the money in is other income, and lines that add up to more than it name none.
+- **A month** (`SavingsRate.perMonth(_:)`) is a twelfth of a year, scaled by the days the pay covers, as spent a year is.
 - **Not sorted is the rest** (`CashFlow.notSorted`): what was spent less what the categories add up to. Card payments, cash, values typed without lines and lines without a category are in it. Spent stays worked out from the balances, so a category never changes the savings rate. When the lines sorted add up to more than was spent, usually because some income or a transfer wasn't recorded, spending isn't split (`CashFlow.splitsSpending`).
 - **What was saved splits by account group** (`CashFlow.savedByGroup`, from `SavingsRate.savedByAccount`), when more than one group saved and none took money out (`CashFlow.splitsSaved`). The groups count the one-offs too, so with a one-off the chart doesn't split what was saved.
 - **It can't be drawn** when nothing came in, or the tax, what was spent or what the pay saved is below zero (`CashFlow.canBeDrawn`).
