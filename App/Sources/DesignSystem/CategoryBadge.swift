@@ -59,7 +59,7 @@ struct CategoryBadge: View {
     var isChosen = false
 
     /// The most characters a badge shows of a name before "…".
-    static let longestName = 16
+    nonisolated static let longestName = 16
 
     var body: some View {
         let tint = CategoryTint(category)
@@ -89,7 +89,7 @@ struct CategoryBadge: View {
     }
 
     /// `name`, cut to ``longestName`` characters with "…" when it's longer.
-    static func shortName(_ name: String) -> String {
+    nonisolated static func shortName(_ name: String) -> String {
         guard name.count > longestName else { return name }
         let cut = name.prefix(longestName - 1).trimmingCharacters(in: .whitespaces)
         return "\(cut)…"
