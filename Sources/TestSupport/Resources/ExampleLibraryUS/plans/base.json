@@ -1,0 +1,35 @@
+{
+  "assumptions": {
+    "inflation": "0.025",
+    "returns": {
+      "bonds": { "real": "0.015", "volatility": "0.06" },
+      "cash": { "real": "0.005", "volatility": "0.01" },
+      "equity": { "real": "0.05", "volatility": "0.17" }
+    }
+  },
+  "contributions": [
+    { "account": "401k", "onTopOfPay": true, "perYear": "23400", "until": "retirement" },
+    { "account": "roth-ira", "perYear": "7000", "until": "retirement" }
+  ],
+  "endAge": 95,
+  "events": [
+    { "amount": "-32000", "month": 6, "name": "New car", "year": 2031 }
+  ],
+  "id": "base",
+  "name": "Base case",
+  "pensions": [
+    { "fromAge": 67, "name": "Social Security", "perYear": "34800" }
+  ],
+  "portfolio": { "start": "latest-check-in", "unrealizedGainShare": "0.25" },
+  "retirement": { "age": "earliest" },
+  "simulation": { "confidence": "0.9", "runs": 2000, "seed": 1 },
+  "spending": {
+    "phases": [{ "factor": "0.9", "fromAge": 75 }, { "factor": "0.8", "fromAge": 85 }],
+    "retired": "50000",
+    "working": "52000"
+  },
+  "tax": { "investmentRate": "0.15" },
+  "work": [
+    { "from": "2026-01-01", "name": "Full time", "netIncome": "82000", "realGrowth": "0.01", "until": "retirement" }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "assetClasses": { "equity": "1" },
+  "currency": "USD",
+  "id": "vti",
+  "isin": "US9229087690",
+  "kind": "etf",
+  "name": "Vanguard Total Stock Market ETF",
+  "priceSource": { "provider": "yahoo", "symbol": "VTI" },
+  "ticker": "VTI",
+  "unit": "share"
+}

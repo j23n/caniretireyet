@@ -42,6 +42,34 @@ public enum Fixtures {
         jsonFiles(in: exampleLibraryURL)
     }
 
+    /// The made-up US example library (`Resources/ExampleLibraryUS/`), in
+    /// dollars, for the app's US screenshots: a checking account whose
+    /// statements are sorted into spending categories each month, a
+    /// high-yield savings account, a brokerage account and a Roth IRA that
+    /// record trades of `vti`, and a 401(k) valued from its quarterly
+    /// statements; month files 2025-10 to 2026-09 with `cpi-us` values;
+    /// plans `base` and `part-time-from-50`; the import profile
+    /// `checking-statement`; and January's baseline and the headlines for
+    /// `base`. All names and numbers are fake.
+    public static var usExampleLibraryURL: URL {
+        guard let url = Bundle.module.url(forResource: "ExampleLibraryUS", withExtension: nil) else {
+            preconditionFailure("TestSupport's ExampleLibraryUS resource is missing")
+        }
+        return url
+    }
+
+    /// The paths of every JSON file in the US example library, relative to
+    /// its folder and sorted.
+    public static var usJSONFiles: [String] {
+        jsonFiles(in: usExampleLibraryURL)
+    }
+
+    /// The US example library as a `Library`, read as ``exampleLibrary()``
+    /// reads the example library.
+    public static func usExampleLibrary() throws -> Library {
+        try library(at: usExampleLibraryURL)
+    }
+
     /// The paths of every JSON file in the library folder at `url`,
     /// relative to it and sorted.
     static func jsonFiles(in url: URL) -> [String] {

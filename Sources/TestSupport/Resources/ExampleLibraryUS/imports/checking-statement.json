@@ -1,0 +1,22 @@
+{
+  "columns": [
+    { "field": "date", "header": "Posting Date" },
+    { "field": "description", "header": "Description" },
+    { "field": "amount", "header": "Amount" },
+    { "field": "ignore", "header": "Balance" }
+  ],
+  "constants": { "account": "checking" },
+  "defaults": { "date": { "pattern": "MM/dd/yyyy" }, "number": { "decimal": ".", "thousands": "," } },
+  "file": { "delimiter": ",", "encoding": "utf-8", "headerRow": 1 },
+  "id": "checking-statement",
+  "layout": "statement",
+  "name": "Example Bank, checking",
+  "onConflict": "ask",
+  "rules": [
+    { "class": "income", "match": "ACME CORP PAYROLL" },
+    { "category": "home", "class": "spending", "match": "MAPLE COURT APTS" },
+    { "class": "transfer", "match": "TRANSFER TO SAVINGS" },
+    { "class": "transfer", "match": "TRANSFER TO BROKERAGE" },
+    { "category": "groceries", "class": "spending", "match": "TRADER JOE" }
+  ]
+}

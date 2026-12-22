@@ -1,0 +1,19 @@
+{
+  "contributions": [
+    { "account": "401k", "onTopOfPay": true, "perYear": "23400", "until": "2038-04-11" }
+  ],
+  "id": "part-time-from-50",
+  "name": "Part time from 50",
+  "pensions": [
+    { "fromAge": 67, "name": "Social Security", "perYear": "30000" }
+  ],
+  "portfolio": { "start": "latest-check-in" },
+  "retirement": { "age": "earliest" },
+  "simulation": { "runs": 500 },
+  "spending": { "retired": "48000", "working": "50000" },
+  "tax": { "investmentRate": "0.15" },
+  "work": [
+    { "from": "2026-01-01", "name": "Full time", "netIncome": "82000", "realGrowth": "0.01", "until": "2038-04-11" },
+    { "from": "2038-04-12", "name": "Part time", "netIncome": "42000", "until": "retirement" }
+  ]
+}

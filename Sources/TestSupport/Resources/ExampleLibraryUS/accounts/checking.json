@@ -1,0 +1,10 @@
+{
+  "country": "US",
+  "currency": "USD",
+  "id": "checking",
+  "institution": "Example Bank",
+  "kind": "cash",
+  "name": "Checking",
+  "opened": "2019-06-01",
+  "tags": ["daily"]
+}
