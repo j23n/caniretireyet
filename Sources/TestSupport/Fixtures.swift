@@ -47,7 +47,7 @@ public enum Fixtures {
     /// statements are sorted into spending categories each month, a
     /// high-yield savings account, a brokerage account and a Roth IRA that
     /// record trades of `vti`, and a 401(k) valued from its quarterly
-    /// statements; month files 2025-10 to 2026-09 with `cpi-us` values;
+    /// statements; month files 2025-10 to 2026-11 with `cpi-us` values;
     /// plans `base` and `part-time-from-50`; the import profile
     /// `checking-statement`; and January's baseline and the headlines for
     /// `base`. All names and numbers are fake.

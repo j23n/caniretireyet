@@ -79,6 +79,28 @@
       "planHash": "a41c09e2",
       "readiness": "0.2",
       "successAtTarget": "0.91"
+    },
+    {
+      "coastAge": 62,
+      "confidence": "0.9",
+      "date": "2026-10-31",
+      "earliestAge": 53,
+      "engine": "2.3.0",
+      "paceAge": 55,
+      "planHash": "a41c09e2",
+      "readiness": "0.2",
+      "successAtTarget": "0.9"
+    },
+    {
+      "coastAge": 61,
+      "confidence": "0.9",
+      "date": "2026-11-30",
+      "earliestAge": 52,
+      "engine": "2.3.0",
+      "paceAge": 55,
+      "planHash": "a41c09e2",
+      "readiness": "0.2",
+      "successAtTarget": "0.91"
     }
   ]
 }

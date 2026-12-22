@@ -30,8 +30,7 @@ enum PreviewLibrary {
     /// checking account whose statements are sorted into spending
     /// categories, high-yield savings, a brokerage account and a Roth IRA
     /// that record trades, and a 401(k), with check-ins from October 2025
-    /// to September 2026 on the same days as ``library``'s. For the
-    /// screenshots of a US person's app. All names and amounts are made up.
+    /// to November 2026. For the screenshots of a US person's app. All names and amounts are made up.
     static let us: Library = {
         guard let folder = Bundle.main.url(forResource: "ExampleLibraryUS", withExtension: nil),
               let loaded = try? LibraryFolder(root: folder).load() else {
