@@ -17,6 +17,8 @@ struct EncryptedSyncScreen: View {
     @State private var codeText = ""
     @State private var currentCodeText = ""
     @State private var isWorking = false
+    /// Recovering, which takes as long as uploading the whole library.
+    @State private var recovering: Task<Void, Never>?
     @State private var errorMessage: String?
     @State private var removing: SyncDevice?
     @State private var confirmsRemovingPlainLibrary = false
@@ -72,6 +74,19 @@ struct EncryptedSyncScreen: View {
         .disabled(isWorking)
         .syncQuestionSheet($question)
         .sheet(item: $notes) { SyncNotesSheet(conflict: $0) }
+        .safeAreaInset(edge: .bottom) {
+            if let recovering {
+                HStack(spacing: Metrics.m) {
+                    ProgressView()
+                    Text("Recovering. This can take a few minutes. Keep the app open.")
+                        .font(.app(.subheadline))
+                    Spacer(minLength: Metrics.s)
+                    Button("Cancel") { recovering.cancel() }
+                }
+                .padding(Metrics.l)
+                .background(.bar)
+            }
+        }
         .confirmationDialog("Remove \(removing?.name ?? "this device")?", isPresented: removingBinding, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
                 guard let device = removing else { return }
@@ -245,13 +260,13 @@ struct EncryptedSyncScreen: View {
                 .privacySensitive()
             Button("Recover") {
                 let text = currentCodeText
-                run { try await sync.recover(with: text) }
+                recovering = run { try await sync.recover(with: text) }
             }
             .disabled(RecoveryCode(currentCodeText) == nil)
             ForEach(sync.recoverySides) { side in
                 Button("Go On With \(side.devices.map(\.name).formatted(.list(type: .and)))") {
                     let text = currentCodeText
-                    run { try await sync.recover(with: text, side: side) }
+                    recovering = run { try await sync.recover(with: text, side: side) }
                 }
                 .privacySensitiveInFeedback()
             }
@@ -262,7 +277,7 @@ struct EncryptedSyncScreen: View {
             if sync.recoveryIsIncomplete {
                 Button("Recover What's There", role: .destructive) {
                     let text = currentCodeText
-                    run { try await sync.recover(with: text, side: sync.recoverySide, acceptingLosses: true) }
+                    recovering = run { try await sync.recover(with: text, side: sync.recoverySide, acceptingLosses: true) }
                 }
                 Text("iCloud doesn't show everything your other devices wrote. What's missing now can't be read afterwards.")
                     .foregroundStyle(Palette.warning)
@@ -313,8 +328,8 @@ struct EncryptedSyncScreen: View {
                 Button("Yes, Keep It") { run { try await sync.trust(device) } }
                 Button("No, Remove It", role: .destructive) { removing = device }
             } footer: {
-                Text("It was removed on one of your devices, but another change to your devices brought it back. This device sends no "
-                    + "changes until you answer. Your other devices may ask too.")
+                Text("It was removed on one of your devices, or added by one that was. This device sends no changes until you answer. "
+                    + "Your other devices may ask too.")
             }
         }
 
@@ -515,14 +530,16 @@ struct EncryptedSyncScreen: View {
 
     // MARK: Running
 
-    private func run(_ work: @escaping @MainActor () async throws -> Void) {
+    @discardableResult
+    private func run(_ work: @escaping @MainActor () async throws -> Void) -> Task<Void, Never> {
         isWorking = true
         errorMessage = nil
-        Task {
-            do { try await work() } catch {
+        return Task {
+            do { try await work() } catch is CancellationError {} catch {
                 errorMessage = EncryptedSyncStore.describe(error)
             }
             isWorking = false
+            recovering = nil
         }
     }
 }
