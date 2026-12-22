@@ -1,0 +1,175 @@
+import Foundation
+import Model
+
+/// An amount or age that two devices wrote differently, which the app asks
+/// about: it changes net worth, what was saved, or the plan's date.
+public struct ValueConflict: Sendable, Hashable, Identifiable {
+    /// What it's about.
+    public enum Subject: Sendable, Hashable {
+        /// A field of an account's value.
+        case value(ValuationKey, ValueField)
+        /// An amount or age in a plan.
+        case plan(PlanID, PlanField)
+    }
+
+    public var conflict: SyncConflict
+    public var subject: Subject
+
+    public init(conflict: SyncConflict, subject: Subject) {
+        self.conflict = conflict
+        self.subject = subject
+    }
+
+    public var id: String { conflict.id }
+
+    /// The values, the one that counts until the person chooses first.
+    public var versions: [SyncConflict.Version] { conflict.versions }
+
+    /// Whether it's an age, not an amount.
+    public var isAge: Bool { if case .plan(_, let field) = subject { field.isAge } else { false } }
+
+    /// The library with `value` in the conflict's place, to show what
+    /// choosing it does. `nil` when the place is gone or the value doesn't fit.
+    public func applying(_ value: JSONValue, to library: Library) -> Library? {
+        var library = library
+        switch subject {
+        case .value(let key, let field):
+            guard let amount = value.decimal, var valuation = library.valuations(for: key.account).first(where: { $0.date == key.date }) else { return nil }
+            valuation[keyPath: field.keyPath] = amount
+            library.upsert(valuation)
+        case .plan(let id, _):
+            guard let plan = library.plans[id], let json = try? JSONValue(encoding: plan),
+                  let changed = try? json.replacing(conflict.location[...], with: value)?.decode(as: PlanDocument.self) else { return nil }
+            library.plans[id] = changed
+        }
+        return library
+    }
+}
+
+/// A field of an account's value that a person types, by its key in the file.
+public enum ValueField: String, Sendable, Hashable, CaseIterable {
+    case balance, cash, saved, moneyIn, moneyOut, tax, interest, oneOff
+
+    /// Whether it's what the account holds, and not what moved.
+    public var isBalance: Bool { self == .balance || self == .cash }
+
+    /// Whether an account's bank lines say what it is.
+    public var followsFromLines: Bool { !isBalance && self != .saved }
+
+    var keyPath: WritableKeyPath<Valuation, Decimal?> {
+        switch self {
+        case .balance: \.balance
+        case .cash: \.cash
+        case .saved: \.saved
+        case .moneyIn: \.moneyIn
+        case .moneyOut: \.moneyOut
+        case .tax: \.tax
+        case .interest: \.interest
+        case .oneOff: \.oneOff
+        }
+    }
+
+    /// The field in the middle of a sentence: "Two amounts for money in".
+    public var name: String {
+        switch self {
+        case .balance: "the balance"
+        case .cash: "the cash"
+        case .saved: "what you saved"
+        case .moneyIn: "money in"
+        case .moneyOut: "money out"
+        case .tax: "tax"
+        case .interest: "interest"
+        case .oneOff: "one-offs"
+        }
+    }
+}
+
+/// An amount or age in a plan, in words.
+public struct PlanField: Sendable, Hashable {
+    /// In the middle of a sentence: "Two amounts for spending when retired".
+    public var name: String
+    /// "What will you spend when retired?"
+    public var question: String
+    public var isAge: Bool
+
+    init(_ name: String, _ question: String, isAge: Bool = false) {
+        self.name = name
+        self.question = question
+        self.isAge = isAge
+    }
+
+    /// What's at a place in a plan's file; `nil` for anything that isn't an
+    /// amount or age.
+    static func at(_ location: [String], in plan: PlanDocument, _ library: Library) -> PlanField? {
+        switch location {
+        case ["retirement", "age"]: return PlanField("when you retire", "When will you retire?", isAge: true)
+        case ["endAge"]: return PlanField("how long your money must last", "Until what age must your money last?", isAge: true)
+        case ["spending", "working"]: return PlanField("spending while working", "What will you spend while working?")
+        case ["spending", "retired"]: return PlanField("spending when retired", "What will you spend when retired?")
+        default: break
+        }
+        guard location.count == 3, let index = Int(location[1]) else { return nil }
+        func named(_ name: String?, or other: String) -> String { name.flatMap { $0.isEmpty ? nil : $0 } ?? other }
+        switch (location[0], location[2]) {
+        case ("work", "netIncome") where plan.work.indices.contains(index):
+            let name = plan.work[index].name.map { " from \($0)" } ?? ""
+            return PlanField("your pay\(name)", "What's your pay\(name) a year?")
+        case ("pensions", let field) where plan.pensions.indices.contains(index):
+            let name = named(plan.pensions[index].name, or: "your pension")
+            if field == "perYear" { return PlanField(name, "How much is \(name) a year?") }
+            if field == "fromAge" { return PlanField("when \(name) starts", "When does \(name) start?", isAge: true) }
+        case ("income", let field) where plan.income.indices.contains(index):
+            let name = named(plan.income[index].name, or: "other income")
+            if field == "perYear" { return PlanField(name, "How much is \(name) a year?") }
+            if field == "from" { return PlanField("when \(name) starts", "When does \(name) start?", isAge: true) }
+            if field == "untilAge" { return PlanField("when \(name) stops", "When does \(name) stop?", isAge: true) }
+        case ("contributions", let field) where plan.contributions.indices.contains(index):
+            let id = plan.contributions[index].account, name = library.accounts[id]?.name ?? id.rawValue
+            if field == "perYear" { return PlanField("what goes into \(name)", "How much goes into \(name) a year?") }
+            if field == "amount" { return PlanField("what goes into \(name) once", "How much goes into \(name) once?") }
+        case ("events", let field) where plan.events.indices.contains(index):
+            let name = named(plan.events[index].name, or: "a one-off")
+            if field == "amount" { return PlanField(name, "How much is \(name)?") }
+            if field == "age" { return PlanField("when \(name) happens", "At what age does \(name) happen?", isAge: true) }
+        default: break
+        }
+        return nil
+    }
+}
+
+extension SyncConflict: Identifiable {
+    public var id: String { ([path] + location).joined(separator: "/") }
+
+    /// When the latest of its values was written.
+    public var latest: Date? { versions.compactMap(\.writtenAt).max() }
+}
+
+extension JSONValue {
+    /// An amount or age as the files write it: a string or a number.
+    public var decimal: Decimal? {
+        switch self {
+        case .number(let number): number
+        case .string(let text): Decimal(string: text, locale: Locale(identifier: "en_US_POSIX"))
+        default: nil
+        }
+    }
+
+    /// This value with another one at a place inside it. `nil` when the place
+    /// isn't there.
+    func replacing(_ location: ArraySlice<String>, with value: JSONValue) -> JSONValue? {
+        guard let key = location.first else { return value }
+        switch self {
+        case .object(var members):
+            guard members[key] != nil || location.count == 1,
+                  let changed = members[key, default: .null].replacing(location.dropFirst(), with: value) else { return nil }
+            members[key] = changed
+            return .object(members)
+        case .array(var items):
+            guard let index = items.firstIndex(where: { $0["id"]?.stringValue == key }) ?? Int(key), items.indices.contains(index),
+                  let changed = items[index].replacing(location.dropFirst(), with: value) else { return nil }
+            items[index] = changed
+            return .array(items)
+        default: return nil
+        }
+    }
+}

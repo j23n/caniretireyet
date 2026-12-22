@@ -19,7 +19,7 @@ extension EncryptedLibrary {
         let loaded = try folder.load()
         // One that a newer version of the app wrote is that version's to count.
         guard loaded.report.readOnlyReason == nil else { return }
-        let before = loaded.library, others = otherBalances()
+        let before = loaded.library, others = state.conflicts.values.joined().otherBalances
         var library = before
         for account in Set(library.months.values.flatMap { $0.lines.map(\.account) }).sorted() {
             // Only once for the same lines and balances: another version of the
@@ -32,17 +32,6 @@ extension EncryptedLibrary {
         try save()
         guard library != before else { return }
         report.changedPaths.formUnion(try folder.save(library, previous: before).written)
-    }
-
-    /// The balances that conflicts hide.
-    private func otherBalances() -> [AccountID: [CalendarDate: [Decimal]]] {
-        var result: [AccountID: [CalendarDate: [Decimal]]] = [:]
-        for conflict in state.conflicts.values.joined() {
-            guard let (key, field) = conflict.valuation, ["balance", "cash"].contains(field) else { continue }
-            let amounts = conflict.hidden.compactMap { $0.stringValue.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) } }
-            result[key.account, default: [:]][key.date, default: []] += amounts
-        }
-        return result
     }
 
     /// A hash of what an account's months are counted from.

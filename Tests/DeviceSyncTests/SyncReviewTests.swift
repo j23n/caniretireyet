@@ -1,0 +1,190 @@
+import Foundation
+import Model
+import Storage
+import Testing
+import TestSupport
+@testable import DeviceSync
+
+/// What the app asks about after two devices changed the same things, and what
+/// it says is settled.
+@Suite struct SyncReviewTests {
+    private let october: CalendarDate = "2026-10-31"
+
+    private func library(of device: TestDevice) throws -> Library {
+        try LibraryFolder(root: device.library.url, files: LocalFileAccess()).load().library
+    }
+
+    private func change(_ device: TestDevice, _ body: (inout Library) -> Void) throws {
+        let folder = LibraryFolder(root: device.library.url, files: LocalFileAccess()), before = try folder.load().library
+        var library = before
+        body(&library)
+        try folder.save(library, previous: before)
+    }
+
+    private func review(on device: TestDevice, _ clock: TestClock) async throws -> SyncReview {
+        SyncReview(conflicts: await device.sync.conflicts(), library: try library(of: device), now: clock.now)
+    }
+
+    private func balance(_ account: AccountID, _ amount: Decimal) -> Valuation {
+        Valuation(account: account, date: october, balance: amount, source: .manual)
+    }
+
+    @Test func twoTypedBalancesAreAskedAbout() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(phone) { $0.upsert(balance("fondo-pensione", 18_775)) }
+        try await phone.sync.sync()
+        vault.clock.advance(60)
+        try change(mac) { $0.upsert(balance("fondo-pensione", 17_875)) }
+        try await vault.settle(mac, phone)
+
+        for device in [mac, phone] {
+            let review = try await review(on: device, vault.clock)
+            guard case .value(let question)? = review.questions.first, review.questions.count == 1 else {
+                Issue.record("\(review.questions)")
+                return
+            }
+            #expect(question.subject == .value(ValuationKey(account: "fondo-pensione", date: october), .balance))
+            #expect(question.versions.map(\.value) == ["17875", "18775"])
+            #expect(question.versions.map(\.device) == ["Mac", "iPhone"])
+            let chosen = try #require(question.applying("18775", to: library(of: device)))
+            #expect(chosen.valuations(for: "fondo-pensione").last?.balance == 18_775)
+        }
+
+        // The iPhone's is the right one.
+        let conflict = try #require(await phone.sync.conflicts().first)
+        let report = try await phone.sync.settle([SyncAnswer(conflict, .value("18775"))])
+        #expect(report.changedPaths == ["history/2026/2026-10.json"])
+        #expect(try await review(on: phone, vault.clock).questions.isEmpty)
+        try await vault.settle(phone, mac)
+        for device in [mac, phone] {
+            #expect(try library(of: device).valuations(for: "fondo-pensione").last?.balance == 18_775)
+            #expect(try await review(on: device, vault.clock) == SyncReview())
+        }
+    }
+
+    @Test func theValueThatCountsAlreadyCanBeChosen() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(phone) { $0.upsert(balance("fondo-pensione", 18_775)) }
+        vault.clock.advance(60)
+        try change(mac) { $0.upsert(balance("fondo-pensione", 17_875)) }
+        try await vault.settle(phone, mac)
+        let conflict = try #require(await mac.sync.conflicts().first)
+        let report = try await mac.sync.settle([SyncAnswer(conflict, .value(conflict.shown))])
+        #expect(report.changedPaths.isEmpty)
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] { #expect(await device.sync.conflicts().isEmpty) }
+    }
+
+    @Test func aCheckInDoneTwiceIsOneQuestion() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(mac) {
+            $0.upsert(balance("fondo-pensione", 100))
+            $0.upsert(balance("conto-deposito", 200))
+            $0.upsert(Valuation(account: "directa", date: october, cash: 300))
+        }
+        vault.clock.advance(60)
+        try change(phone) {
+            $0.upsert(balance("fondo-pensione", 101))
+            $0.upsert(balance("conto-deposito", 200))
+            $0.upsert(Valuation(account: "directa", date: october, cash: 301))
+        }
+        try await vault.settle(mac, phone)
+        let review = try await review(on: mac, vault.clock)
+        guard case .checkIn(let checkIn)? = review.questions.first, review.questions.count == 1 else {
+            Issue.record("\(review.questions)")
+            return
+        }
+        #expect(checkIn.date == october)
+        #expect(checkIn.devices == ["Mac", "iPhone"])
+        #expect(checkIn.values.count == 2)
+    }
+
+    @Test func aPlansAmountsAndAgesAreAskedAbout() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        let plan = try #require(try library(of: mac).settings.mainPlan)
+        try change(mac) { $0.plans[plan]?.spending.retired = 30_000 }
+        vault.clock.advance(60)
+        try change(phone) { $0.plans[plan]?.spending.retired = 33_600 }
+        try await vault.settle(mac, phone)
+        guard case .value(let question)? = try await review(on: mac, vault.clock).questions.first,
+              case .plan(plan, let field) = question.subject else {
+            Issue.record("no question about the plan")
+            return
+        }
+        #expect(field.question == "What will you spend when retired?")
+        #expect(question.versions.map(\.device) == ["iPhone", "Mac"])
+        #expect(try question.applying("30000", to: library(of: mac))?.plans[plan]?.spending.retired == 30_000)
+        #expect(try question.applying("a lot", to: library(of: mac)) == nil)
+    }
+
+    @Test func aNoteIsSettledAndListedForAMonth() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(mac) { $0.accounts["fondo-pensione"]?.notes = "From the Mac" }
+        vault.clock.advance(60)
+        try change(phone) { $0.accounts["fondo-pensione"]?.notes = "From the iPhone" }
+        try await vault.settle(mac, phone)
+        let listed = try await review(on: mac, vault.clock)
+        #expect(listed.questions.isEmpty)
+        let change = try #require(listed.settled.first)
+        guard case .changed(let conflict, .account("fondo-pensione")) = change.kind else { Issue.record("\(change)"); return }
+        #expect(conflict.shown == "From the iPhone")
+        #expect(change.field == "note")
+        #expect(!change.affectsNumbers)
+        vault.clock.advance(31 * 24 * 60 * 60)
+        #expect(try await review(on: mac, vault.clock) == SyncReview())
+    }
+
+    @Test(arguments: [false, true]) func aValueDeletedOnOneDeviceStaysUntilItsDeletedAgain(deletes: Bool) async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(mac) {
+            $0.upsert(balance("fondo-pensione", 100))
+            $0.upsert(balance("conto-deposito", 200))
+        }
+        try await vault.settle(mac, phone)
+        try change(phone) { $0.removeValuation(ValuationKey(account: "fondo-pensione", date: october)) }
+        try change(mac) {
+            var value = balance("fondo-pensione", 100)
+            value.note = "from the letter"
+            $0.upsert(value)
+        }
+        try await vault.settle(mac, phone)
+        let change = try #require(try await review(on: phone, vault.clock).settled.first)
+        guard case .kept(let conflict, _) = change.kind else { Issue.record("\(change)"); return }
+        #expect(conflict.versions.map(\.device) == ["iPhone"])
+        #expect(change.affectsNumbers)
+        try await phone.sync.settle([SyncAnswer(conflict, deletes ? .delete : .keep)])
+        try await vault.settle(phone, mac)
+        for device in [mac, phone] {
+            #expect(try library(of: device).valuations(for: "fondo-pensione").contains { $0.date == october } == !deletes)
+            #expect(await device.sync.conflicts().isEmpty)
+        }
+    }
+
+    @Test func aMonthImportedOnTwoDevicesThatAddsUpIsListed() throws {
+        var library = Library(accounts: [Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01")])
+        library.upsert(Valuation(account: "conto", date: "2026-09-30", balance: 100))
+        library.upsert(Valuation(account: "conto", date: october, balance: 60))
+        func line(_ id: BankLineID, _ device: String) -> BankLine {
+            BankLine(account: "conto", date: "2026-10-05", id: id, amount: -20, statementClass: .spending, source: .import,
+                     importMark: ImportMark(on: october, device: device))
+        }
+        library.upsert(line("shop", "MacBook"))
+        library.upsert(line("train", "MacBook"))
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-11-05T12:00:00Z"))
+        #expect(SyncReview(conflicts: [], library: library, now: now) == SyncReview())
+        library.upsert(line("train", "iPhone"))
+        let change = try #require(SyncReview(conflicts: [], library: library, now: now).settled.first)
+        guard case .imported(let month) = change.kind else { Issue.record("\(change)"); return }
+        #expect(month.devices == ["MacBook", "iPhone"])
+        #expect(month.lines == 2)
+        // One that doesn't add up isn't settled.
+        library.upsert(Valuation(account: "conto", date: october, balance: 61))
+        #expect(SyncReview(conflicts: [], library: library, now: now).settled.isEmpty)
+    }
+}

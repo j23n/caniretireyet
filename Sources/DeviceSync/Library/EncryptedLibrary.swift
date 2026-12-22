@@ -99,8 +99,46 @@ public actor EncryptedLibrary {
     public var recoveryCodeSavedAt: Date? { get async { await engine.recoveryCodeSavedAt } }
     public func devices() async -> [SyncDevice] { await engine.devices() }
     public func vaultExists() async throws -> Bool { try await engine.vaultExists() }
-    /// Values two devices wrote at once, by file.
-    public var conflicts: [SyncConflict] { state.conflicts.sorted { $0.key < $1.key }.flatMap(\.value) }
+    /// Values two devices wrote at once, by file, with the devices' names.
+    public func conflicts() async -> [SyncConflict] {
+        var names: [String: String] = [:]
+        var result = state.conflicts.sorted { $0.key < $1.key }.flatMap(\.value)
+        for index in result.indices {
+            for position in result[index].versions.indices {
+                guard let writer = result[index].versions[position].writer else { continue }
+                if names[writer] == nil { names[writer] = await engine.writer(writer)?.name }
+                result[index].versions[position].device = names[writer]
+            }
+        }
+        return result
+    }
+
+    /// Settles conflicts on every device, and writes the library's files that
+    /// change with it. The next ``sync()`` sends it.
+    @discardableResult
+    public func settle(_ answers: [SyncAnswer]) async throws -> LibrarySyncReport {
+        try await exclusively {
+            var report = LibrarySyncReport()
+            guard await engine.phase == .on, !state.mustReplaceLibrary else { return report }
+            // What the person changed since is newer than the conflicts.
+            try await readEdits(&report)
+            for answer in answers {
+                guard let id = LibraryDocument.entity(answer.path) else { continue }
+                state.unwritten.insert(answer.path)
+                try save()
+                try await engine.edit(id) { document in
+                    let file = LibraryDocument(path: answer.path, document: document)
+                    switch answer.choice {
+                    case .value(let value): try file.settle(answer.location, to: value)
+                    case .keep: try file.settleKept(answer.location)
+                    case .delete: try file.settleDeleted(answer.location)
+                    }
+                }
+            }
+            try await writeArrived(&report)
+            return report
+        }
+    }
     /// Whether another device changed the recovery code, so one saved
     /// earlier opens nothing new.
     public var recoveryCodeChanged: Bool { state.recoveryCodeChanged }
