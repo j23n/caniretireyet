@@ -45,7 +45,8 @@ struct DocumentShape: Sendable, Equatable {
             var records: [String: RecordRule] = [:]
             for list in MonthFile.recordLists {
                 records[list.name] = RecordRule(keyFields: list.keyFields, nested: list.name == "valuations" ? ["positions": positions] : [:],
-                                                confirmed: list.name == "lines" ? ["category", "class", "otherAccount"] : [])
+                                                confirmed: list.name == "lines" ? ["category", "class", "otherAccount"] : [],
+                                                firstCounts: ["lines", "trades"].contains(list.name) ? ["import"] : [])
             }
             return DocumentShape(records: records, genesis: ["fx", "indices", "lines", "prices", "trades", "valuations"], genesisName: "file/2")
         case .headlines?:
