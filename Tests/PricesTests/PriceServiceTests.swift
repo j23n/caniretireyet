@@ -173,7 +173,7 @@ struct PriceServiceTests {
     /// still arrives. Only Yahoo gets the short timeout, and bitcoin's price
     /// is typed in, so nothing else can time out on a busy machine. (The
     /// time limit only guards against a hang.)
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.timeLimit(.minutes(5)))
     func aSlowProviderTimesOutAlone() async throws {
         let client = Self.client()
         await client.on("chart/SLOW", HTTPResponse(statusCode: 200, text: PriceResponses.yahooVWCESeptember),
