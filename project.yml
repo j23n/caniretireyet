@@ -75,6 +75,11 @@ targets:
       - path: Sources/TestSupport/Resources/ExampleLibrary
         type: folder
         buildPhase: resources
+      # Its US counterpart, in dollars, for the US screenshots
+      # (PreviewLibrary.us).
+      - path: Sources/TestSupport/Resources/ExampleLibraryUS
+        type: folder
+        buildPhase: resources
     # The build number: the number of commits, set when the bundle is built
     # (j23n/apple-ci README.md, "Build numbers"). The script reads .git, hence
     # ENABLE_USER_SCRIPT_SANDBOXING: NO below.

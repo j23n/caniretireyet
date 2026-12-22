@@ -6,7 +6,7 @@ import SwiftUI
 
 /// A screen of the app with a made-up library, for its screenshots
 /// (App/ScreenTests, `make screenshots`) and for opening a screen by hand:
-/// `-screenLibrary example` (or `longHistory` or `longAccountName`) opens a
+/// `-screenLibrary example` (or `longHistory`, `longAccountName` or `us`) opens a
 /// made-up library in memory, with the real planner, no network and settings
 /// of its own, and `-screen` the screen to start on (`today`; `ahead`;
 /// `whatIf`, What if with the age lever moved; `newEvent`, a new event's
@@ -27,12 +27,15 @@ import SwiftUI
 /// prices and nothing to buy. Debug builds only.
 struct ScreenLaunch {
     /// The made-up libraries: ``PreviewLibrary/library``,
-    /// ``PreviewLibrary/withLongHistory`` and
-    /// ``PreviewLibrary/withLongAccountName``; or none, for first launch.
+    /// ``PreviewLibrary/withLongHistory``,
+    /// ``PreviewLibrary/withLongAccountName`` and ``PreviewLibrary/us``; or
+    /// none, for first launch.
     enum Sample: String, CaseIterable {
         case example
         case longHistory
         case longAccountName
+        /// A US person's library, in dollars.
+        case us
         /// No library yet: first launch, on ``ScreenLaunch/onboardingStep``.
         case empty
         /// The library the tour leaves (``ScreenLaunch/createdLibrary``),
@@ -44,6 +47,7 @@ struct ScreenLaunch {
             case .example: PreviewLibrary.library
             case .longHistory: PreviewLibrary.withLongHistory
             case .longAccountName: PreviewLibrary.withLongAccountName
+            case .us: PreviewLibrary.us
             case .empty: Library()
             case .dayOne: ScreenLaunch.createdLibrary
             }

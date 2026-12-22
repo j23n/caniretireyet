@@ -89,6 +89,16 @@ struct ScreenshotTests {
         try await keep("check-in", .example, .checkIn)
     }
 
+    /// A US person's app, in dollars (``PreviewLibrary/us``), for the
+    /// website and the App Store: Today, So far with the year's money and
+    /// where it went, Ahead, and the accounts.
+    @Test(arguments: [ScreenLaunch.Screen.today, .soFar, .ahead, .accounts])
+    func usScreens(_ screen: ScreenLaunch.Screen) async throws {
+        let names: [ScreenLaunch.Screen: String] = [.today: "today", .soFar: "so-far", .ahead: "ahead",
+                                                    .accounts: "accounts"]
+        try await keep("us-" + (names[screen] ?? screen.rawValue), .us, screen)
+    }
+
     /// First launch, with no library: each step of the tour, with made-up
     /// answers, as ``ScreenLaunch`` opens it. It's ready once onboarding has
     /// taken the step. From the answer on, the library is the one *See My
