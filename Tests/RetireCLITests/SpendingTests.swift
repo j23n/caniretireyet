@@ -36,6 +36,26 @@ struct SpendingCommandTests {
         #expect(object["saved"] == nil)
     }
 
+    /// September's lines of the example library are sorted into
+    /// categories (``CashFlowTests``): what's spent in each, and the rest
+    /// of what was spent, not sorted.
+    @Test func printsWhatWasSpentInEachCategory() async throws {
+        let library = try TemporaryFolder.exampleLibrary()
+        let run = await retire(["spending", "--year", "2026", "--library", library.path])
+        #expect(run.status == 0, "\(run.all)")
+        #expect(run.output.contains("Spent by category:"))
+        #expect(run.output.contains("Childcare"))
+        #expect(run.output.contains("Not sorted"))
+        let json = try parseJSON(await retire(["spending", "--year", "2026", "--library", library.path,
+                                               "--json"]).output)
+        let categories = try #require(json["categories"] as? [[String: Any]])
+        #expect(categories.first?["id"] as? String == "childcare")
+        #expect(categories.first?["name"] as? String == "Childcare")
+        #expect(categories.first?["amount"] as? String == "1250")
+        #expect(categories.map { $0["id"] as? String }.contains("groceries"))
+        #expect(json["notSorted"] as? String == "7014.3")
+    }
+
     /// An inheritance of 20,000 into the current account in September is
     /// saved, but neither came in nor spent: the rate is what the pay saved
     /// over what came in, as without it.
