@@ -25,8 +25,7 @@ public struct ValueConflict: Sendable, Hashable, Identifiable {
     /// The values, the one that counts until the person chooses first.
     public var versions: [SyncConflict.Version] { conflict.versions }
 
-    /// Whether it's an age, not an amount.
-    public var isAge: Bool { if case .plan(_, let field) = subject { field.isAge } else { false } }
+    public var measure: PlanField.Measure { if case .plan(_, let field) = subject { field.measure } else { .amount } }
 
     /// The library with `value` in the conflict's place, to show what
     /// choosing it does. `nil` when the place is gone or the value doesn't fit.
@@ -90,22 +89,31 @@ public struct PlanField: Sendable, Hashable {
     public var name: String
     /// "What will you spend when retired?"
     public var question: String
-    public var isAge: Bool
+    public var measure: Measure
 
-    init(_ name: String, _ question: String, isAge: Bool = false) {
+    public enum Measure: Sendable, Hashable {
+        /// Money, once.
+        case amount
+        /// Money, by the year in the file. The app shows it by the month.
+        case yearly
+        /// An age, or a word in place of one: `earliest` or `retirement`.
+        case age
+    }
+
+    init(_ name: String, _ question: String, _ measure: Measure) {
         self.name = name
         self.question = question
-        self.isAge = isAge
+        self.measure = measure
     }
 
     /// What's at a place in a plan's file; `nil` for anything that isn't an
     /// amount or age.
     static func at(_ location: [String], in plan: PlanDocument, _ library: Library) -> PlanField? {
         switch location {
-        case ["retirement", "age"]: return PlanField("when you retire", "When will you retire?", isAge: true)
-        case ["endAge"]: return PlanField("how long your money must last", "Until what age must your money last?", isAge: true)
-        case ["spending", "working"]: return PlanField("spending while working", "What will you spend while working?")
-        case ["spending", "retired"]: return PlanField("spending when retired", "What will you spend when retired?")
+        case ["retirement", "age"]: return PlanField("when you retire", "When will you retire?", .age)
+        case ["endAge"]: return PlanField("how long your money must last", "Until what age must your money last?", .age)
+        case ["spending", "working"]: return PlanField("spending while working", "What will you spend while working?", .yearly)
+        case ["spending", "retired"]: return PlanField("spending when retired", "What will you spend when retired?", .yearly)
         default: break
         }
         guard location.count == 3, let index = Int(location[1]) else { return nil }
@@ -113,24 +121,24 @@ public struct PlanField: Sendable, Hashable {
         switch (location[0], location[2]) {
         case ("work", "netIncome") where plan.work.indices.contains(index):
             let name = plan.work[index].name.map { " from \($0)" } ?? ""
-            return PlanField("your pay\(name)", "What's your pay\(name) a year?")
+            return PlanField("your take-home pay\(name)", "What's your take-home pay\(name)?", .yearly)
         case ("pensions", let field) where plan.pensions.indices.contains(index):
             let name = named(plan.pensions[index].name, or: "your pension")
-            if field == "perYear" { return PlanField(name, "How much is \(name) a year?") }
-            if field == "fromAge" { return PlanField("when \(name) starts", "When does \(name) start?", isAge: true) }
+            if field == "perYear" { return PlanField(name, "How much is \(name)?", .yearly) }
+            if field == "fromAge" { return PlanField("when \(name) starts", "When does \(name) start?", .age) }
         case ("income", let field) where plan.income.indices.contains(index):
             let name = named(plan.income[index].name, or: "other income")
-            if field == "perYear" { return PlanField(name, "How much is \(name) a year?") }
-            if field == "from" { return PlanField("when \(name) starts", "When does \(name) start?", isAge: true) }
-            if field == "untilAge" { return PlanField("when \(name) stops", "When does \(name) stop?", isAge: true) }
+            if field == "perYear" { return PlanField(name, "How much is \(name)?", .yearly) }
+            if field == "from" { return PlanField("when \(name) starts", "When does \(name) start?", .age) }
+            if field == "untilAge" { return PlanField("when \(name) stops", "When does \(name) stop?", .age) }
         case ("contributions", let field) where plan.contributions.indices.contains(index):
             let id = plan.contributions[index].account, name = library.accounts[id]?.name ?? id.rawValue
-            if field == "perYear" { return PlanField("what goes into \(name)", "How much goes into \(name) a year?") }
-            if field == "amount" { return PlanField("what goes into \(name) once", "How much goes into \(name) once?") }
+            if field == "perYear" { return PlanField("what goes into \(name)", "How much goes into \(name)?", .yearly) }
+            if field == "amount" { return PlanField("what goes into \(name) once", "How much goes into \(name) once?", .amount) }
         case ("events", let field) where plan.events.indices.contains(index):
             let name = named(plan.events[index].name, or: "a one-off")
-            if field == "amount" { return PlanField(name, "How much is \(name)?") }
-            if field == "age" { return PlanField("when \(name) happens", "At what age does \(name) happen?", isAge: true) }
+            if field == "amount" { return PlanField(name, "How much is \(name)?", .amount) }
+            if field == "age" { return PlanField("when \(name) happens", "At what age does \(name) happen?", .age) }
         default: break
         }
         return nil

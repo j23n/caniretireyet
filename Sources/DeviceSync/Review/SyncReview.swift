@@ -139,8 +139,21 @@ public struct CheckInConflict: Sendable, Hashable {
     /// Sorted by account.
     public var values: [ValueConflict]
 
-    /// The names of the devices, in order.
-    public var devices: [String] { Set(values.flatMap(\.versions).compactMap(\.device)).sorted() }
+    /// A device that wrote some of the values.
+    public struct Device: Sendable, Hashable, Identifiable {
+        public var id: String
+        public var name: String
+        /// When it wrote the last of them.
+        public var at: Date
+    }
+
+    /// The devices, the first to write first.
+    public var devices: [Device] {
+        let versions = values.flatMap(\.versions).compactMap { version in
+            version.writer.map { Device(id: $0, name: version.device ?? "", at: version.writtenAt ?? .distantPast) }
+        }
+        return Dictionary(versions.map { ($0.id, $0) }) { $0.at > $1.at ? $0 : $1 }.values.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
+    }
 }
 
 /// Something two devices changed that needs no answer. The person can still

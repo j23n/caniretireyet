@@ -67,6 +67,7 @@ import TestSupport
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()
         try change(phone) { $0.upsert(balance("fondo-pensione", 18_775)) }
+        try await phone.sync.sync()
         vault.clock.advance(60)
         try change(mac) { $0.upsert(balance("fondo-pensione", 17_875)) }
         try await vault.settle(phone, mac)
@@ -85,6 +86,7 @@ import TestSupport
             $0.upsert(balance("conto-deposito", 200))
             $0.upsert(Valuation(account: "directa", date: october, cash: 300))
         }
+        try await mac.sync.sync()
         vault.clock.advance(60)
         try change(phone) {
             $0.upsert(balance("fondo-pensione", 101))
@@ -98,7 +100,7 @@ import TestSupport
             return
         }
         #expect(checkIn.date == october)
-        #expect(checkIn.devices == ["Mac", "iPhone"])
+        #expect(checkIn.devices.map(\.name) == ["Mac", "iPhone"])
         #expect(checkIn.values.count == 2)
     }
 
@@ -107,6 +109,7 @@ import TestSupport
         let (mac, phone) = try await vault.pairOfDevices()
         let plan = try #require(try library(of: mac).settings.mainPlan)
         try change(mac) { $0.plans[plan]?.spending.retired = 30_000 }
+        try await mac.sync.sync()
         vault.clock.advance(60)
         try change(phone) { $0.plans[plan]?.spending.retired = 33_600 }
         try await vault.settle(mac, phone)
@@ -115,6 +118,7 @@ import TestSupport
             Issue.record("no question about the plan")
             return
         }
+        #expect(field.measure == .yearly)
         #expect(field.question == "What will you spend when retired?")
         #expect(question.versions.map(\.device) == ["iPhone", "Mac"])
         #expect(try question.applying("30000", to: library(of: mac))?.plans[plan]?.spending.retired == 30_000)
@@ -125,6 +129,7 @@ import TestSupport
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()
         try change(mac) { $0.accounts["fondo-pensione"]?.notes = "From the Mac" }
+        try await mac.sync.sync()
         vault.clock.advance(60)
         try change(phone) { $0.accounts["fondo-pensione"]?.notes = "From the iPhone" }
         try await vault.settle(mac, phone)
