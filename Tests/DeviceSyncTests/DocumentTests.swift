@@ -110,6 +110,27 @@ func sortedRecords(_ value: JSONValue, _ path: String) -> JSONValue {
         #expect(document.json()?["tags"] == ["a", "x", "c", "d"])
     }
 
+    /// Spending categories in library.json: a list the person orders, whose
+    /// items have an `id`.
+    @Test func categoriesMergeByID() throws {
+        let path = "library.json"
+        let a = try LibraryDocument(path: path, device: UUID().uuidString.lowercased())
+        try a.update(to: ["categories": [["id": "food", "name": "Food"], ["id": "rent", "name": "Rent"]]], at: Date())
+        let b = try LibraryDocument(path: path, bytes: a.save(), device: UUID().uuidString.lowercased())
+        try a.update(to: ["categories": [["id": "food", "name": "Groceries"], ["id": "rent", "name": "Rent"],
+                                         ["id": "travel", "name": "Travel"]]], at: Date())
+        try b.update(to: ["categories": [["id": "food", "name": "Food", "color": "green"], ["id": "rent", "name": "Rent"],
+                                         ["id": "travel", "name": "Trips"], ["id": "gifts", "name": "Gifts"]]], at: Date())
+        try a.document.merge(other: b.document)
+        try b.document.merge(other: a.document)
+        let categories = try #require(a.json()?["categories"]?.arrayValue)
+        #expect(a.json() == b.json())
+        #expect(categories.compactMap { $0["id"]?.stringValue } .sorted() == ["food", "gifts", "rent", "travel"])
+        let food = try #require(categories.first { $0["id"] == "food" })
+        #expect(food["name"] == "Groceries")
+        #expect(food["color"] == "green")
+    }
+
     @Test func numbersStayExact() throws {
         let document = try LibraryDocument(path: "plans/base.json", device: UUID().uuidString.lowercased())
         let json: JSONValue = ["endAge": 95, "share": .number(Decimal(string: "0.035")!), "big": 12_345_678_901]

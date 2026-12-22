@@ -80,7 +80,7 @@ final class LibraryDocument: @unchecked Sendable {
     /// The file's JSON, or `nil` when it's deleted.
     func json() -> JSONValue? {
         guard !isDeleted, case .Object(let file, .Map)? = try? document.get(obj: .ROOT, key: Self.fileKey) else { return nil }
-        return .object(renderMap(file, records: shape.records))
+        return Self.withoutDuplicateIDs(.object(renderMap(file, records: shape.records)))
     }
 
     private func renderMap(_ object: ObjId, records: [String: RecordRule]) -> [String: JSONValue] {
@@ -248,11 +248,14 @@ final class LibraryDocument: @unchecked Sendable {
         }
     }
 
+    /// Keeps the elements both lists have in the same order and replaces the
+    /// rest. An object with an `id`, such as a category in `library.json`,
+    /// is the same element whatever else changed in it, and is changed in
+    /// place, so edits to its fields on two devices merge.
     private func reconcileList(_ list: ObjId, _ items: [JSONValue]) throws {
         let current = try document.values(obj: list).map(render)
         guard current != items else { return }
-        // Keep the elements both have in the same order, replace the rest.
-        let kept = Self.commonSubsequence(current, items)
+        let kept = Self.commonSubsequence(current.map(Self.listIdentity), items.map(Self.listIdentity))
         var index: UInt64 = 0, oldIndex = 0, newIndex = 0
         for (oldMatch, newMatch) in kept + [(current.count, items.count)] {
             while oldIndex < oldMatch {
@@ -265,10 +268,41 @@ final class LibraryDocument: @unchecked Sendable {
                 newIndex += 1
             }
             if oldMatch < current.count {
+                if current[oldMatch] != items[newMatch], case .object(let members) = items[newMatch],
+                   case .Object(let element, .Map)? = try document.get(obj: list, index: index) {
+                    try reconcileMap(element, members, records: [:])
+                }
                 index += 1
                 oldIndex += 1
                 newIndex += 1
             }
+        }
+    }
+
+    /// What makes two list elements the same: an object's `id`, otherwise
+    /// the whole value.
+    static func listIdentity(_ value: JSONValue) -> JSONValue {
+        if case .object(let members) = value, let id = members["id"], case .string = id { return .object(["id": id]) }
+        return .array([value])
+    }
+
+    /// Drops the later of two objects with the same `id` in every list, which
+    /// two devices adding the same one at once leave behind. Every device
+    /// drops the same one.
+    static func withoutDuplicateIDs(_ value: JSONValue) -> JSONValue {
+        switch value {
+        case .object(let members):
+            return .object(members.mapValues(withoutDuplicateIDs))
+        case .array(let items):
+            var seen = Set<String>()
+            return .array(items.compactMap { item in
+                if case .object(let members) = item, case .string(let id)? = members["id"] {
+                    guard seen.insert(id).inserted else { return nil }
+                }
+                return withoutDuplicateIDs(item)
+            })
+        default:
+            return value
         }
     }
 
