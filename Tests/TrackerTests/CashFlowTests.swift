@@ -57,6 +57,31 @@ struct CashFlowTests {
         #expect(spending.unsortedLines.map(\.line.id) == ["c"])
     }
 
+    /// Income lines, and a current account's interest; not a savings
+    /// account's interest, a payment out or a removed line.
+    @Test func theIncomeLinesSayWhoPaid() throws {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
+            Account(id: "deposito", name: "Deposito", kind: .savings, currency: .eur, opened: "2020-01-01"),
+        ])
+        library.upsert(Valuation(account: "conto", date: "2025-12-31", balance: 1000))
+        library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: 1905, moneyIn: 1005, moneyOut: 100))
+        library.upsert(Valuation(account: "deposito", date: "2025-12-31", balance: 500))
+        library.upsert(Valuation(account: "deposito", date: "2026-01-31", balance: 502, moneyIn: 0, moneyOut: 0,
+                                 interest: 2))
+        library.upsert(BankLine(account: "conto", date: "2026-01-27", id: "a", amount: 1000, statementClass: .income))
+        library.upsert(BankLine(account: "conto", date: "2026-01-31", id: "b", amount: 5, statementClass: .interest))
+        library.upsert(BankLine(account: "conto", date: "2026-01-12", id: "c", amount: -100, statementClass: .spending))
+        library.upsert(BankLine(account: "conto", date: "2026-01-27", id: "d", amount: 1000, statementClass: .income,
+                                removed: true))
+        library.upsert(BankLine(account: "deposito", date: "2026-01-31", id: "e", amount: 2, statementClass: .interest))
+        let valuator = Valuator(library: library)
+        let rate = try #require(valuator.savingsRate(from: "2026-01-01", through: "2026-01-31"))
+        #expect(valuator.cashFlow(in: library, of: rate).incomeLines.map(\.line.id) == ["a", "b"])
+        // 31 days: a month is a twelfth of 365.
+        #expect(rate.perMonth(310) == d("304.17"))
+    }
+
     @Test func theCashFlowSplitsYourPay() throws {
         let library = try Fixtures.exampleLibrary()
         let valuator = Valuator(library: library)

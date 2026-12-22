@@ -144,11 +144,24 @@ public struct SavingsRate: Hashable, Sendable {
     /// `amount` over the days the pay covers scaled to a year, rounded to
     /// cents (``spentPerYear``).
     private func perYear(_ amount: Decimal) -> Decimal {
+        (amount * 365 / Decimal(daysCovered)).rounded(scale: 2)
+    }
+
+    /// `amount` over the days the pay covers scaled to a month, a twelfth
+    /// of a year, rounded to cents: what a category took a month, to the
+    /// scale of ``spentPerYear``.
+    public func perMonth(_ amount: Decimal) -> Decimal {
+        (amount * 365 / Decimal(12 * daysCovered)).rounded(scale: 2)
+    }
+
+    /// The days the pay covers, or those of the values counted when it
+    /// covers none; at least one.
+    private var daysCovered: Int {
         var days = from.days(to: payThrough)
         if days == 0, let start = moneyInOut.measuredFrom, let end = moneyInOut.lastCounted {
             days = start.days(to: end)
         }
-        return (amount * 365 / Decimal(max(1, days))).rounded(scale: 2)
+        return max(1, days)
     }
 
     /// ``savedFromPay`` over ``income``; negative when more was spent than

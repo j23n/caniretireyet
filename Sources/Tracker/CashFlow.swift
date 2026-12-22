@@ -17,6 +17,22 @@ public struct CashFlow: Hashable, Sendable {
     public var pay: WhatMoved.Pay
     /// What was spent in each category (``CategorySpending``).
     public var categories: CategorySpending
+    /// An income line: what it brought in, in the base currency.
+    public struct IncomeLine: Hashable, Sendable {
+        public var line: BankLine
+        public var amount: Decimal
+
+        public init(line: BankLine, amount: Decimal) {
+            self.line = line
+            self.amount = amount
+        }
+    }
+
+    /// The income lines that what reached your accounts counts, sorted by
+    /// key: they say who paid. Interest is one only in an account that
+    /// doesn't record it apart.
+    public var incomeLines: [IncomeLine]
+
     /// What one account group saved.
     public struct GroupSaved: Hashable, Sendable {
         public var group: AccountGroup
@@ -32,8 +48,10 @@ public struct CashFlow: Hashable, Sendable {
     /// groups in their order, without those that saved exactly nothing.
     public var savedByGroup: [GroupSaved]
 
-    public init(pay: WhatMoved.Pay, categories: CategorySpending, savedByGroup: [GroupSaved]) {
+    public init(pay: WhatMoved.Pay, categories: CategorySpending, savedByGroup: [GroupSaved],
+                incomeLines: [IncomeLine] = []) {
         self.pay = pay
+        self.incomeLines = incomeLines.sorted { $0.line.key < $1.line.key }
         self.categories = categories
         self.savedByGroup = savedByGroup.filter { $0.amount != 0 }.sorted { $0.group < $1.group }
     }
@@ -69,14 +87,21 @@ public struct CashFlow: Hashable, Sendable {
 extension Valuator {
     /// The cash flow over the days `rate` covers: its pay, the categories
     /// of the spending lines its money in and out counts
-    /// (``categorySpending(in:of:)``), and what each account group saved.
+    /// (``categorySpending(in:of:)``), its income lines, and what each
+    /// account group saved.
     public func cashFlow(in library: Library, of rate: SavingsRate) -> CashFlow {
         var byGroup: [AccountGroup: Decimal] = [:]
         for (id, amount) in rate.savedByAccount {
             let group = accounts[id].map(\.group) ?? .other
             byGroup[group, default: 0] += amount
         }
+        let income = countedLines(in: library, from: rate.moneyInOut.from, through: rate.moneyInOut.through,
+                                  accounts: cameInAccounts) { line, kind in
+            guard line.amount > 0 else { return false }
+            return line.statementClass == .income || (line.statementClass == .interest && !kind.recordsInterest)
+        }
         return CashFlow(pay: rate.pay, categories: categorySpending(in: library, of: rate),
-                        savedByGroup: byGroup.map { CashFlow.GroupSaved(group: $0.key, amount: $0.value) })
+                        savedByGroup: byGroup.map { CashFlow.GroupSaved(group: $0.key, amount: $0.value) },
+                        incomeLines: income.lines.map { CashFlow.IncomeLine(line: $0.line, amount: $0.amount) })
     }
 }

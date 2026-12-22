@@ -90,27 +90,42 @@ extension Valuator {
     /// accounts, as ``moneyInOut(from:through:accounts:)`` does.
     public func categorySpending(in library: Library, from: CalendarDate, through: CalendarDate,
                                  accounts only: Set<AccountID>? = nil) -> CategorySpending {
-        var counted: [CategorySpending.Line] = []
+        let counted = countedLines(in: library, from: from, through: through, accounts: only) { line, _ in
+            line.statementClass == .spending
+        }
+        return CategorySpending(lines: counted.lines.map { CategorySpending.Line(line: $0.line, spent: -$0.amount) },
+                                unconverted: counted.unconverted)
+    }
+
+    /// The lines `isIncluded` accepts, for their account's kind, that the
+    /// money in and out of the values dated from `from` through `through`
+    /// counts, none removed, each with its amount in the base currency at
+    /// its value's date; and the accounts whose lines couldn't be
+    /// converted, sorted.
+    func countedLines(in library: Library, from: CalendarDate, through: CalendarDate, accounts only: Set<AccountID>?,
+                      where isIncluded: (BankLine, AccountKind) -> Bool)
+        -> (lines: [(line: BankLine, amount: Decimal)], unconverted: [AccountID]) {
+        var counted: [(line: BankLine, amount: Decimal)] = []
         var unconverted: Set<AccountID> = []
         for account in accounts.values.sorted(by: { $0.id < $1.id }) where account.kind.recordsMoneyInOut {
             if let only, !only.contains(account.id) { continue }
-            let lines = library.lines(for: account.id).filter { $0.statementClass == .spending && !$0.isRemoved }
+            let lines = library.lines(for: account.id).filter { !$0.isRemoved && isIncluded($0, account.kind) }
             guard !lines.isEmpty else { continue }
             let values = valuations(for: account.id)
             for (index, valuation) in values.enumerated() where valuation.date >= from && valuation.date <= through {
                 guard index > 0, valuation.moneyInOut(on: account.kind).counted != nil else { continue }
                 let after = values[index - 1].date
                 for line in lines where line.date > after && line.date <= valuation.date {
-                    guard let spent = fx.convert(-line.amount, from: account.currency, to: baseCurrency,
-                                                 on: valuation.date) else {
+                    guard let amount = fx.convert(line.amount, from: account.currency, to: baseCurrency,
+                                                  on: valuation.date) else {
                         unconverted.insert(account.id)
                         continue
                     }
-                    counted.append(CategorySpending.Line(line: line, spent: spent))
+                    counted.append((line, amount))
                 }
             }
         }
-        return CategorySpending(lines: counted, unconverted: unconverted.sorted())
+        return (counted, unconverted.sorted())
     }
 
     /// ``categorySpending(in:from:through:accounts:)`` over the values
