@@ -85,7 +85,7 @@ struct LineStretchTests {
     /// doesn't add up either until it's fixed.
     @Test func aFixedBalanceCarriesForward() throws {
         var library = Self.library()
-        library.removeLineRecord(BankLineKey(account: "conto", date: "2026-01-12", id: "shop-2"))
+        _ = library.removeLineRecord(BankLineKey(account: "conto", date: "2026-01-12", id: "shop-2"))
         library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: 1600, moneyIn: 3000, moneyOut: 960))
         library.upsert(Valuation(account: "conto", date: "2026-02-28", balance: 1500, moneyIn: 0, moneyOut: 40))
         #expect(library.lineStretches(of: "conto").map(\.difference) == [60, -60])
@@ -100,7 +100,7 @@ struct LineStretchTests {
         library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: 1540))
         library.countLines(of: "conto")
         #expect(library.valuations(for: "conto").last?.moneyOut == nil)
-        library.removeLineRecord(BankLineKey(account: "conto", date: "2026-01-12", id: "shop-2"))
+        _ = library.removeLineRecord(BankLineKey(account: "conto", date: "2026-01-12", id: "shop-2"))
         library.countLines(of: "conto")
         let value = try #require(library.valuations(for: "conto").last)
         #expect(value.moneyIn == 3000)
@@ -146,5 +146,39 @@ struct LineStretchTests {
         var counted = library
         counted.countLines(of: "conto-fineco")
         #expect(counted.valuations(for: "conto-fineco") == library.valuations(for: "conto-fineco"))
+    }
+
+    // MARK: Two devices' lines together
+
+    /// Each device imported the month from another file: one has the first
+    /// half, the other all of it.
+    @Test(arguments: [(1540, 1600), (1600, 1540)] as [(Decimal, Decimal)])
+    func theBalanceTheLinesAddUpToCounts(own: Decimal, other: Decimal) throws {
+        var library = Self.library()
+        _ = library.removeLineRecord(BankLineKey(account: "conto", date: "2026-01-12", id: "shop-2"))
+        library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: own, moneyIn: 3000, moneyOut: 60))
+        library.upsert(Self.line("2026-01-20", "gift", 60, .income))
+        library.countMergedLines(of: "conto", otherBalances: ["2026-01-31": [other]])
+        let value = try #require(library.valuations(for: "conto").last)
+        #expect(value.balance == 1600)
+        #expect(value.moneyIn == 3060)
+        #expect(value.moneyOut == 960)
+    }
+
+    /// Nothing before it to add up from: the lines after it tell.
+    @Test func theFirstBalanceFollowsFromTheNext() throws {
+        var library = Self.library()
+        _ = library.removeLineRecord(BankLineKey(account: "conto", date: "2026-01-12", id: "shop-2"))
+        library.upsert(Valuation(account: "conto", date: "2025-12-31", balance: 900))
+        library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: 7))
+        library.countMergedLines(of: "conto", otherBalances: ["2025-12-31": [1000], "2026-01-31": [1540]])
+        #expect(library.valuations(for: "conto").map(\.balance) == [1000, 1540])
+    }
+
+    @Test func aBalanceThatNothingAddsUpToStays() throws {
+        var library = Self.library()
+        let before = library
+        library.countMergedLines(of: "conto", otherBalances: ["2026-01-31": [1541], "2024-01-31": [5]])
+        #expect(library == before)
     }
 }

@@ -18,9 +18,10 @@ let libraries: [(name: String, dependencies: [Target.Dependency])] = [
     ("Glance", ["Model", "Tracker"]),
     // End-to-end encrypted sync between devices (docs/SYNC.md): the library's
     // files as Automerge documents that SyncKit (j23n/synckit) syncs. The only
-    // library module with third-party dependencies (CLAUDE.md).
+    // library module with third-party dependencies (CLAUDE.md). Tracker counts
+    // a month again whose lines came from two devices.
     ("DeviceSync", [
-        "Model", "Storage",
+        "Model", "Storage", "Tracker",
         .product(name: "SyncKit", package: "synckit"),
         .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "Automerge", package: "automerge-swift"),

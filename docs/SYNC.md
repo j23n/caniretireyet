@@ -25,6 +25,15 @@ The library stays a folder of plain JSON files on each device, the local library
 - **A library without `library.json`** counts as missing, not as deleted: it deletes nothing on other devices.
 - **Conflicts.** When two devices change the same value at once, the later one counts on every device, by the clock of the device that wrote it (`LibraryDocument.ranked`). What a line is and its category are the exception: what the person confirmed counts before a suggestion. A record edited on one device and deleted on another stays, and counts as a conflict too. A conflict is settled once someone writes another value or chooses one, also the one that already counts; saving something else in the file settles nothing.
 
+## Imported on two devices
+
+An import keeps every line of the file, and the balance and the money in and out follow from the lines. So when two devices import the same month:
+
+- **The lines come together.** A line that's in both files is one record, because its ID is made from the line. The rest are added.
+- **The amounts are worked out again** right after the files are written and before the app shows them (`EncryptedLibrary.countMergedLines`), for accounts whose lines or balances changed. A month whose lines add up gets its money in, money out, tax, interest and one-offs from them, as an import writes them.
+- **Of two balances, the one the lines add up to counts:** those since the balance before, or else those up to the next one. When that decides nothing, the later one counts, like any other value.
+- **Every device does this on its own.** The result depends only on the lines and balances, and two devices that write the same value have no conflict. A device counts the same lines and balances only once, so two versions of the app that count differently can't go on correcting each other.
+
 ## Where things are
 
 | What | Where |

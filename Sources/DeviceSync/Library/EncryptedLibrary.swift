@@ -397,6 +397,7 @@ public actor EncryptedLibrary {
             state.unwritten.remove(path)
         }
         try save()
+        try countMergedLines(&report)
     }
 
     private func conflicts(in id: EntityID) async throws -> [SyncConflict]? {

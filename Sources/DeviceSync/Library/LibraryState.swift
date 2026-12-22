@@ -27,6 +27,9 @@ struct LibraryState: Codable, Sendable {
     var unwritten: Set<String> = []
     /// Values two devices wrote at once, by file.
     var conflicts: [String: [SyncConflict]] = [:]
+    /// What each account's months were last counted from
+    /// (``EncryptedLibrary/countMergedLines(_:)``).
+    var counted: [String: String] = [:]
     /// Whether another device changed the recovery code, until the person
     /// has seen that.
     var recoveryCodeChanged = false
