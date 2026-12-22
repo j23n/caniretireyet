@@ -25,8 +25,12 @@ RESULTS ?= $(CURDIR)/.build/results
 SCREENSHOTS ?= $(CURDIR)/.build/screenshots
 SCREENSHOT_SCRIPT := .github/scripts/screenshots.py
 SCREEN_TESTS := CanIRetireYetScreenTests
+US_SCREEN_TESTS := CanIRetireYetScreenTests/ScreenshotTests/usScreens(_:)
+US_SCREENSHOTS ?= $(CURDIR)/.build/us-screenshots
+# Numbers and dates as in the US, whatever the Mac's own region is.
+SCREENSHOT_REGION := -testLanguage en -testRegion US
 
-.PHONY: help bootstrap test build-package oracle screenshots ci-linux ci-macos ci-macos-app clean
+.PHONY: help bootstrap test build-package oracle screenshots screenshots-us ci-linux ci-macos ci-macos-app clean
 
 help:
 	@echo "make bootstrap    XcodeGen and the Xcode project"
@@ -36,6 +40,7 @@ help:
 	@echo "make test-app     the app's unit tests (App/Tests) on the Mac"
 	@echo "make oracle       the numbers worked out again from the docs, compared with retire's (tools/oracle)"
 	@echo "make screenshots  each screen on the Mac and iPhone and iPad simulators, as pictures in .build/screenshots"
+	@echo "make screenshots-us  the US screens for the website and the App Store, zipped in .build/us-screenshots"
 	@echo "make ci-linux | ci-macos | ci-macos-app   what CI runs"
 
 bootstrap: tools project
@@ -66,16 +71,37 @@ screenshots: project
 	ipad=$$($(PYTHON) $(SCREENSHOT_SCRIPT) pick-ipad) && xcrun simctl boot "$$ipad" || true; \
 	export TEST_RUNNER_SCREENSHOTS_DIR='$(SCREENSHOTS)'; \
 	$(XCODEBUILD) $(XCODEBUILD_FLAGS) test -project $(XCODEPROJ) -scheme $(SCHEME) -destination 'platform=macOS' \
-	  -only-testing:$(SCREEN_TESTS) -derivedDataPath $(DERIVED_DATA) -resultBundlePath $(RESULTS)/mac.xcresult \
+	  '-only-testing:$(SCREEN_TESTS)' $(SCREENSHOT_REGION) -derivedDataPath $(DERIVED_DATA) -resultBundlePath $(RESULTS)/mac.xcresult \
 	  $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS= ENABLE_HARDENED_RUNTIME=NO || status=1; \
 	$(XCODEBUILD) $(XCODEBUILD_FLAGS) test -project $(XCODEPROJ) -scheme $(SCHEME) -destination "platform=iOS Simulator,id=$$device" \
-	  -only-testing:$(SCREEN_TESTS) -derivedDataPath $(DERIVED_DATA) -resultBundlePath $(RESULTS)/iphone.xcresult \
+	  '-only-testing:$(SCREEN_TESTS)' $(SCREENSHOT_REGION) -derivedDataPath $(DERIVED_DATA) -resultBundlePath $(RESULTS)/iphone.xcresult \
 	  $(UNSIGNED) || status=1; \
 	$(XCODEBUILD) $(XCODEBUILD_FLAGS) test -project $(XCODEPROJ) -scheme $(SCHEME) -destination "platform=iOS Simulator,id=$$ipad" \
-	  -only-testing:$(SCREEN_TESTS) -derivedDataPath $(DERIVED_DATA) -resultBundlePath $(RESULTS)/ipad.xcresult \
+	  '-only-testing:$(SCREEN_TESTS)' $(SCREENSHOT_REGION) -derivedDataPath $(DERIVED_DATA) -resultBundlePath $(RESULTS)/ipad.xcresult \
 	  $(UNSIGNED) || status=1; \
 	$(PYTHON) $(SCREENSHOT_SCRIPT) print $(SCREENSHOTS) || status=1; \
 	$(PYTHON) $(SCREENSHOT_SCRIPT) failures $(RESULTS) || status=1; \
+	exit $$status
+
+# The US example library's screens for the website and the App Store, in a folder and a zip of their
+# own each time. The Mac's come from the screen tests. The iPhone's and iPad's are the simulators' own
+# screenshots of the running app, with the status bar and the bars' glass, which a view a test draws
+# doesn't have.
+screenshots-us: project
+	@status=0; run=$$(date +%Y%m%d-%H%M%S); out='$(US_SCREENSHOTS)'/$$run; mkdir -p "$$out" $(RESULTS); \
+	export TEST_RUNNER_SCREENSHOTS_DIR="$$out"; \
+	$(XCODEBUILD) $(XCODEBUILD_FLAGS) test -project $(XCODEPROJ) -scheme $(SCHEME) -destination 'platform=macOS' \
+	  '-only-testing:$(US_SCREEN_TESTS)' $(SCREENSHOT_REGION) -derivedDataPath '$(DERIVED_DATA)' \
+	  -resultBundlePath $(RESULTS)/mac-us-$$run.xcresult \
+	  $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS= ENABLE_HARDENED_RUNTIME=NO || status=1; \
+	$(MAKE) --no-print-directory build-ios || status=1; \
+	for family in iphone ipad; do \
+	  device=$$($(PYTHON) $(SCREENSHOT_SCRIPT) pick-$$family) && \
+	  $(PYTHON) $(SCREENSHOT_SCRIPT) simulator "$$device" $$family \
+	    '$(DERIVED_DATA)/Build/Products/$(CONFIG)-iphonesimulator/Last Monday.app' "$$out" || status=1; \
+	done; \
+	(cd "$$out" && zip -q "../us-screenshots-$$run.zip" *.png) || status=1; \
+	echo "$$(ls "$$out" | wc -l | tr -d ' ') of 12 pictures: $(US_SCREENSHOTS)/us-screenshots-$$run.zip"; \
 	exit $$status
 
 ci-linux: build-package test oracle

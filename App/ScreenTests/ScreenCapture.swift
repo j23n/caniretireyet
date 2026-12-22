@@ -70,7 +70,11 @@ private final class CaptureWindow {
         controller.sizingOptions = [.minSize]
         window = NSWindow(contentViewController: controller)
         window.isReleasedWhenClosed = false
+        // The app's own window has the app's name until a screen has a title.
+        window.title = "Last Monday"
         window.setContentSize(size)
+        // An inactive app's window draws its sidebar and buttons grayed out.
+        NSApp.activate()
         window.makeKeyAndOrderFront(nil)
     }
 

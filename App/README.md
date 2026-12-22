@@ -287,6 +287,8 @@ Every view has a `#Preview`. `.previewEnvironment()` injects in-memory stores ho
 
 `make screenshots` runs them (only them: `App/Tests` is `make test-app`'s) and writes the pictures to `.build/screenshots` as `mac-<screen>.png`, `iphone-<screen>.png` and `ipad-<screen>.png` (`SCREENSHOTS_DIR`), then prints each into the log as a small JPEG (`.github/scripts/screenshots.py`), where an agent can read them. CI's *screenshots* job runs it only when someone asks: Actions › CI › Run workflow on any branch with *Take screenshots* ticked, or a pull request labeled `ci:screenshots`. It uploads the pictures as the `screenshots` artifact.
 
+`make screenshots-us` takes only the US person's screens, for the website and the App Store, and zips them in `.build/us-screenshots`. The Mac's come from the screen tests. The iPhone's and iPad's are the simulators' own screenshots of the app opened with `-screenLibrary us -screen …`, so they have the status bar and the bars' glass, which a view drawn by a test doesn't. Both targets set the language and region to US English, whatever the Mac's are. The app shows the library as of the day you run it: when the check-in shown is months old, add months to `ExampleLibraryUS` first.
+
 ## Widgets
 
 `Widgets/` is the `CanIRetireYetWidgets` extension (WidgetKit, iPhone, iPad and Mac), embedded in the app. It links `Model` and `Glance` only, and compiles in the app's `AmountFormat.swift` (amounts read the same), `Palette.swift` (the same colours, from the asset catalog's colour sets) and `Shared/` (`AppGroup.swift`, `AmountSentence` and `AmountRedaction` for hiding amounts, and `Dusk.swift`).
