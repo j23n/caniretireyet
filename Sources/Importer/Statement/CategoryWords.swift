@@ -7,8 +7,8 @@ import Model
 /// Only the app's own categories (``Model/SpendingCategory/builtIn``) have
 /// words; a category hidden in the library isn't suggested.
 public enum CategoryWords {
-    /// Each category's words, in the order they're tried: the first
-    /// category with a word in the text wins.
+    /// Each category's words (``suggestion(for:available:)`` says which
+    /// wins when a text has several).
     static let words: [(category: CategoryID, words: [String])] = [
         ("groceries", [
             "esselunga", "coop", "ipercoop", "conad", "carrefour", "lidl", "aldi", "eurospin", "penny", "pam",
@@ -56,12 +56,22 @@ public enum CategoryWords {
     ]
 
     /// The category a line's words (``TextTools/words(_:)``) suggest among
-    /// `available`: the first of ``words`` with one of its words in them.
+    /// `available`: the one with the longest phrase in them, so "canone
+    /// locazione" is rent though "canone" alone is a bill; of phrases as
+    /// long, the one that comes first in the text, so "Esso Stazione Bar"
+    /// is fuel; then the first of ``words``.
     static func suggestion(for words: [String], available: Set<CategoryID>) -> CategoryID? {
         guard !words.isEmpty else { return nil }
-        return Self.words.first { entry in
-            available.contains(entry.category) && TextTools.contains(words, anyOf: entry.words)
-        }?.category
+        var best: (category: CategoryID, length: Int, start: Int)?
+        for entry in Self.words where available.contains(entry.category) {
+            for text in entry.words {
+                let phrase = text.split(separator: " ").map(String.init)
+                guard let start = TextTools.position(of: phrase, in: words) else { continue }
+                if let found = best, (found.length, -found.start) >= (phrase.count, -start) { continue }
+                best = (entry.category, phrase.count, start)
+            }
+        }
+        return best?.category
     }
 
     /// The category a line's text suggests among the visible categories of

@@ -227,11 +227,15 @@ extension PreviewBuilder {
 
     /// The category of a spending line (docs/IMPORT.md, "Categories"): the
     /// library's line's when it was confirmed as spending, else the
-    /// profile's rule's, else the one the usual names of shops suggest among
-    /// `available` (``CategoryWords``), from who was paid, then the whole text.
+    /// profile's rule's, else the one the usual names of shops suggest
+    /// among `available` (``CategoryWords``), from who was paid, then the
+    /// whole text. A hidden category isn't suggested, by a rule either.
     private func category(of line: ReadLine, available: Set<CategoryID>) -> CategoryID? {
         if let decided = line.decided, decided.statementClass == .spending { return decided.category }
-        if let rule = line.rule, rule.statementClass == .spending, let category = rule.category { return category }
+        if let rule = line.rule, rule.statementClass == .spending, let category = rule.category,
+           !library.settings.category(category).isHidden {
+            return category
+        }
         return CategoryWords.suggestion(for: line.senderWords, available: available)
             ?? CategoryWords.suggestion(for: line.words, available: available)
     }

@@ -47,6 +47,24 @@ struct StatementCategoryTests {
         #expect(Self.categories(preview) == [nil, "groceries", "groceries", nil])
     }
 
+    /// Hiding a category stops a rule that was remembered with it too.
+    @Test func aRulesHiddenCategoryIsntSuggested() throws {
+        var library = StatementLinesTests.library()
+        library.settings.categories = [SpendingCategory(id: "travel", name: "Travel", hidden: true)]
+        var session = try ImportSession(data: Data(StatementLinesTests.statement.utf8))
+        session.proposeMapping(layout: .statement)
+        session.profile.constants.account = "conto"
+        session.profile.rules = [StatementRule(match: "Esselunga", statementClass: .spending, category: "travel")]
+        #expect(Self.categories(session.preview(against: library)) == ["home", "groceries", "groceries", nil])
+    }
+
+    /// A longer phrase wins over a word in it, then the first in the text.
+    @Test func theMostTellingWordsWin() {
+        let settings = LibrarySettings()
+        #expect(CategoryWords.suggestion(for: "CANONE LOCAZIONE GENNAIO", settings: settings) == "home")
+        #expect(CategoryWords.suggestion(for: "ESSO STAZIONE BAR", settings: settings) == "transport")
+    }
+
     @Test func onlySpendingHasACategory() {
         let words = TextTools.words("Rimborso Esselunga")
         #expect(CategoryWords.suggestion(for: words, available: ["groceries"]) == "groceries")
