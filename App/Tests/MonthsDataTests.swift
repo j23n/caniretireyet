@@ -50,6 +50,7 @@ struct MonthsDataTests {
         library.save([shop])
         let lines = try Self.september(library).lines
         #expect(lines.filter(MonthLineFilter.toCheck.shows).map(\.id) == ["pay", "shop1"])
+        #expect(lines.filter(MonthLineFilter.notSorted.shows).map(\.id) == ["shop1"])
         #expect(lines.filter(MonthLineFilter.spending.shows).map(\.id) == ["shop1"])
         #expect(lines.filter(MonthLineFilter.removed.shows).map(\.id) == ["shop2"])
         #expect(lines.filter(MonthLineFilter.all.shows).count == 3)

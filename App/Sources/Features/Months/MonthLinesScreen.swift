@@ -48,8 +48,8 @@ struct MonthLinesScreen: View {
         .personalNavigationTitle(title, hidden: "Month")
         .toolbar { toolbar }
         .onChange(of: layout.isWide) { _, isWide in
-            // iPhone's segments are only All and To Check.
-            if !isWide, filter != .toCheck { filter = .all }
+            // iPhone's segments are only All, To Check and Not Sorted.
+            if !isWide, !Self.narrowFilters.contains(filter) { filter = .all }
         }
         .sheet(isPresented: $addsLine) {
             if let month, let account {
@@ -227,11 +227,14 @@ struct MonthLinesScreen: View {
         return "\(span) · \(Wording.count(month.lines.count, "line"))"
     }
 
-    /// The filters as segments: every one on the Mac and iPad, *All* and
-    /// *To Check* on iPhone.
+    /// The filters iPhone has room for.
+    private static let narrowFilters: [MonthLineFilter] = [.all, .toCheck, .notSorted]
+
+    /// The filters as segments: every one on the Mac and iPad, *All*, *To
+    /// Check* and *Not Sorted* on iPhone.
     private func filterPicker(_ month: AccountMonth) -> some View {
         Picker("Show", selection: $filter) {
-            ForEach(layout.isWide ? MonthLineFilter.allCases : [.all, .toCheck]) { filter in
+            ForEach(layout.isWide ? MonthLineFilter.allCases : Self.narrowFilters) { filter in
                 Text(filterTitle(filter, month: month)).tag(filter)
             }
         }
