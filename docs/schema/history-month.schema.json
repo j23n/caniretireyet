@@ -229,7 +229,8 @@
         "removed": { "description": "Removed, such as a duplicate: it counts in nothing. Written only when true.", "const": true },
         "confirmed": { "description": "What it is was confirmed; without it, it's the import's suggestion. Written only when true.", "const": true },
         "source": { "description": "import, or manual for a line typed in.", "$ref": "common.schema.json#/$defs/dataSource" },
-        "import": { "$ref": "common.schema.json#/$defs/importMark" }
+        "import": { "$ref": "common.schema.json#/$defs/importMark" },
+        "separate": { "description": "A payment of its own, and not another line that's in twice, as the person said. Written only when true.", "const": true }
       }
     },
     "price": {

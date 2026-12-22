@@ -18,7 +18,8 @@ struct KnownKeysTests {
         source: .manual, settlement: .external, importMark: "2026-10-31 k3f9q2ab MacBook")
     private static let line = BankLine(
         account: "conto", date: "2026-03-05", id: "affitto", amount: -900, text: "Affitto", statementClass: .transfer,
-        otherAccount: "risparmio", category: "home", note: "n", removed: true, confirmed: true, source: .import, importMark: "2026-10-31 k3f9q2ab MacBook")
+        otherAccount: "risparmio", category: "home", note: "n", removed: true, confirmed: true, source: .import, importMark: "2026-10-31 k3f9q2ab MacBook",
+        separate: true)
     private static let summary = HeadlineSummary(confidence: d("0.9"), earliestAge: 54, successAtTarget: d("0.86"),
                                                  readiness: d("0.58"))
     private static let format = ImportFormat(
