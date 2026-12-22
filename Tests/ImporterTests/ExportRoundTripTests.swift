@@ -115,7 +115,8 @@ struct ExportRoundTripTests {
                 account: AccountID(try #require(text(row, "account"))), date: try date(row, "date"),
                 id: BankLineID(try #require(text(row, "id"))), amount: try #require(decimal(row, "amount")),
                 text: text(row, "text") ?? "", statementClass: StatementClass(try #require(text(row, "class"))),
-                otherAccount: text(row, "other_account").map { AccountID($0) }, note: text(row, "note"),
+                otherAccount: text(row, "other_account").map { AccountID($0) },
+                category: text(row, "category").map { CategoryID($0) }, note: text(row, "note"),
                 removed: text(row, "removed") == "yes" ? true : nil,
                 confirmed: text(row, "confirmed") == "yes" ? true : nil,
                 source: text(row, "source").map { DataSource($0) }))

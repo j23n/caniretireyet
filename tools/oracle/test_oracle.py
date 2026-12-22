@@ -47,8 +47,8 @@ HEADERS = {
                    "fees", "tax", "cost", "ratio", "settlement", "note", "source"],
     "prices.csv": ["date", "instrument", "price", "currency", "source"],
     "fx.csv": ["date", "base", "quote", "rate", "source"],
-    "lines.csv": ["date", "account", "id", "amount", "text", "class", "other_account", "note", "removed",
-                  "confirmed", "source"],
+    "lines.csv": ["date", "account", "id", "amount", "text", "class", "other_account", "category", "note",
+                  "removed", "confirmed", "source"],
 }
 
 D = Decimal
