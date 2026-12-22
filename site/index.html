@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Last Monday: when can you stop working?</title>
-<meta name="description" content="Last Monday turns your accounts and your plans into the date of your last Monday at work. For iPhone, iPad and Mac. Your data stays in your iCloud Drive.">
+<meta name="description" content="Last Monday turns your accounts, your spending and your plans into the date of your last Monday at work. For iPhone, iPad and Mac. Your data stays in your iCloud Drive.">
 <meta property="og:title" content="Last Monday">
-<meta property="og:description" content="The date of your last Monday at work, from your accounts and the life you plan.">
+<meta property="og:description" content="The date of your last Monday at work, from your accounts, your spending and the life you plan.">
 <meta name="theme-color" content="#0F2A55">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,329 +17,521 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 body{margin:0;background:#0B1D3A}
 a{color:#FFE08A}a:hover{color:#FFFFFF}
+#money a{color:#1D4FA0}
+/* The drawn screens keep their size and scale down on narrow windows. */
+@media (max-width: 1160px){.mac{zoom:.8}}
+@media (max-width: 940px){.mac{zoom:.62}}
+.narrow-only{display:none}
+@media (max-width: 720px){.mac{display:none}.narrow-only{display:block}}
+@media (max-width: 440px){.screen{zoom:.9}}
 </style>
 </head>
 <body>
 <main id="top">
 <div style="font-family: 'Figtree', system-ui, sans-serif; color: #EEF3FB; background: #0B1D3A; font-size: 17px; line-height: 1.55">
 
-  <!-- Hero: the app icon's dusk -->
   <header style="position: relative; overflow: hidden; background: linear-gradient(180deg, #0F2A55 0%, #2A63B8 62%, #F1B75C 92%); padding: 0 max(20px, 5vw)">
     <nav style="position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0">
-      <a href="./" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: 20px">
-        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="dk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F2A55"></stop><stop offset="0.62" stop-color="#2A63B8"></stop><stop offset="0.92" stop-color="#F1B75C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#dk-sky)"></rect><circle cx="14.6" cy="28.5" r="7" fill="#F5B82E"></circle><path d="M0 29.6 L4.7 28.5 L8.4 29.1 L13.1 26.9 L17 27.8 L21.9 25.2 L26 26 L32 22.7 L32 32 L0 32 Z" fill="#0B1D3A"></path><path d="M0 29.6 L4.7 28.5 L8.4 29.1 L13.1 26.9 L17 27.8 L21.9 25.2 L26 26 L32 22.7" fill="none" stroke="#9EC5F4" stroke-width="1.2" stroke-linejoin="round"></path></svg>
+      <a href="./" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: #FFFFFF; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 20px">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="a-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0F2A55"></stop><stop offset="0.62" stop-color="#2A63B8"></stop><stop offset="0.92" stop-color="#F1B75C"></stop></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#a-sky)"></rect><circle cx="14.6" cy="28.5" r="7" fill="#F5B82E"></circle><path d="M0 29.6 L4.7 28.5 L8.4 29.1 L13.1 26.9 L17 27.8 L21.9 25.2 L26 26 L32 22.7 L32 32 L0 32 Z" fill="#0B1D3A"></path></svg>
         Last Monday
       </a>
       <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 28px; font-size: 15px; font-weight: 500">
         <a href="#how" style="color: #DCE7F7; text-decoration: none">How it works</a>
+        <a href="#money" style="color: #DCE7F7; text-decoration: none">Spending</a>
         <a href="#private" style="color: #DCE7F7; text-decoration: none">Privacy</a>
         <a href="#beta" style="color: #0B1D3A; background: #FFE08A; text-decoration: none; padding: 10px 18px; border-radius: 999px; font-weight: 600">Join the beta</a>
       </div>
     </nav>
 
-    <div style="position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 72px 0 300px; display: flex; flex-direction: column; gap: 20px">
-      <p style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: #CFE0F7">Your last Monday at work</p>
-      <h1 style="margin: 0; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: clamp(64px, 12vw, 168px); line-height: 0.9; letter-spacing: -0.03em; color: #FFFFFF">27 March<br><span style="color: #FFE08A">2051</span></h1>
-      <p style="margin: 8px 0 0; font-size: clamp(18px, 2vw, 22px); color: #E4EDFA; max-width: 34ch">At 63, in 9 of 10 futures. About 25 years from now.</p>
-      <p style="margin: 0; font-size: 18px; color: #CFE0F7; max-width: 52ch">Last Monday answers one question: when can you stop working? It turns your accounts and your plans into a date, and moves that date a little every month.</p>
-      <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px">
-        <a href="#beta" style="background: #FFE08A; color: #0B1D3A; text-decoration: none; font-weight: 600; padding: 15px 26px; border-radius: 999px">Find your date</a>
-        <a href="#how" style="color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 15px 26px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.55)">See how it works</a>
+    <div style="position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 48px 0 180px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
+      <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+        <p style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: #CFE0F7">Your last Monday at work</p>
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(64px, 10vw, 150px); line-height: 0.9; letter-spacing: -0.03em; color: #FFFFFF">March 27<br><span style="color: #FFE08A">2051</span></h1>
+        <p style="margin: 8px 0 0; font-size: 22px; color: #E4EDFA; max-width: 34ch">At 63, in 9 of 10 futures. About 24 years from now.</p>
+        <p style="margin: 0; font-size: 18px; color: #DCE7F7; max-width: 50ch">Last Monday answers one question: when can you stop working? It turns your accounts, your spending and your plans into a date, and moves that date a little every month.</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px">
+          <a href="[TestFlight link]" style="background: #FFE08A; color: #0B1D3A; text-decoration: none; font-weight: 600; padding: 15px 26px; border-radius: 999px">Join the beta on TestFlight</a>
+          <a href="#how" style="color: #FFFFFF; text-decoration: none; font-weight: 600; padding: 15px 26px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.6)">See how it works</a>
+        </div>
+        <p style="margin: 0; font-size: 14px; color: #E4EDFA">For iPhone, iPad and Mac, on iOS 26 and macOS 26.</p>
       </div>
-      <p style="margin: 0; font-size: 14px; color: #BFD3EF">For iPhone, iPad and Mac.</p>
+      <div style="flex: 0 0 360px; margin: 0 auto">
+        <div class="screen" role="img" aria-label="The Today screen on iPhone: your last Monday at work, March 27, 2051, at 63 in 9 of 10 futures, with net worth, savings rate and your pay in September" style="max-width: 100%"><div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 52px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.35); font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+  <div style="position: relative; width: 340px; height: 740px; overflow: hidden; border-radius: 42px; background: #F2F2F7; color: #111418; font-size: 13px; line-height: 1.3">
+    <div style="padding: 52px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <strong style="font-size: 28px; letter-spacing: -0.02em">Today</strong>
+        <span style="display: flex; gap: 8px; align-items: center"><span style="background: #FFFFFF; border-radius: 999px; padding: 6px 12px; color: #0A64D8; font-weight: 600">Check In</span><span aria-hidden="true" style="background: #FFFFFF; border-radius: 999px; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; color: #4B5563">⚙</span></span>
+      </div>
+
+      <div style="position: relative; overflow: hidden; height: 236px; border-radius: 22px; background: linear-gradient(180deg, #0F2A55 0%, #2A63B8 62%, #F1B75C 92%); color: #FFFFFF; padding: 16px 18px; box-sizing: border-box">
+        <div style="position: relative; z-index: 2; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 13px; color: #DCE7F7; font-weight: 600">Your last Monday at work</span>
+          <span style="font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; margin-top: 4px">March 27</span>
+          <span style="font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.02em; color: #FFE08A">2051</span>
+          <span style="font-size: 13px; margin-top: 6px">At 63 · in 9 of 10 futures</span>
+          <span style="font-size: 13px; color: #E4EDFA">About 24 years from now.</span>
+          <span style="align-self: flex-start; margin-top: 6px; background: rgba(255,255,255,0.92); color: #1D4FA0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 600">← A year sooner since September</span>
+        </div>
+        <svg aria-hidden="true" viewBox="0 0 340 70" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 56px"><circle cx="150" cy="66" r="24" fill="#F5B82E"></circle><path d="M0 60 L50 52 L95 57 L150 42 L195 48 L250 30 L290 36 L340 18 L340 70 L0 70 Z" fill="#0B1D3A"></path><path d="M0 60 L50 52 L95 57 L150 42 L195 48 L250 30 L290 36 L340 18" fill="none" stroke="#9EC5F4" stroke-width="1.5"></path></svg>
+      </div>
+
+      <div style="background: #D6ECFF; border-radius: 18px; padding: 12px 14px; display: flex; justify-content: space-between; gap: 8px">
+        <span style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; font-weight: 600; color: #0B2A4A">📊 Net worth</span>
+          <strong style="font-size: 22px; font-variant-numeric: tabular-nums">$486,200</strong>
+          <span style="font-size: 11px; color: #1A6B47; font-weight: 600">▲ +$58,400 in a year</span>
+          <span style="font-size: 11px; color: #3D4F6E">+$6,350 in September</span>
+        </span>
+        <svg aria-hidden="true" width="120" height="70" viewBox="0 0 120 70"><path d="M2 60 L14 56 L26 58 L38 48 L50 50 L62 40 L74 42 L86 30 L98 34 L110 20 L116 16" fill="none" stroke="#2A72BE" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"></path><circle cx="116" cy="16" r="3.5" fill="#2A72BE"></circle></svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div style="background: #FFF1C7; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 600; color: #4A3505">🛋️ Next milestone</span>
+          <strong style="font-size: 15px; line-height: 1.15">10 years of spending</strong>
+          <span style="height: 6px; border-radius: 3px; background: #F3DC97; overflow: hidden; margin-top: 4px"><span style="display: block; width: 80%; height: 6px; background: #A87A0A"></span></span>
+          <span style="display: flex; justify-content: space-between; font-size: 11px; color: #4A3505"><span>80% there</span><span>2027</span></span>
+        </div>
+        <div style="background: #D9F5E6; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 12px; font-weight: 600; color: #0F3323">🐷 Savings rate</span>
+          <strong style="font-size: 26px; line-height: 1.1">31%</strong>
+          <span style="font-size: 11px; color: #1A6B47; font-weight: 600">▲ from 27%</span>
+          <span style="font-size: 11px; color: #24443A">of what came in, last 12 months</span>
+        </div>
+      </div>
+
+      <div style="background: #FFFFFF; border-radius: 18px; padding: 12px 14px; display: flex; gap: 12px; align-items: center">
+        <div style="flex: 1; display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums">
+          <span style="font-size: 12px; font-weight: 600">💵 Your pay in September</span>
+          <span style="display: flex; justify-content: space-between"><span><span style="color: #2A63B8">●</span> Came in</span><span>$8,200</span></span>
+          <span style="display: flex; justify-content: space-between"><span><span style="color: #C9501E">●</span> Tax</span><span>−$1,800</span></span>
+          <span style="display: flex; justify-content: space-between"><span><span style="color: #E58A5C">●</span> Spent</span><span>−$4,400</span></span>
+          <span style="display: flex; justify-content: space-between; border-top: 1px solid #E5E7EB; padding-top: 4px; font-weight: 600"><span><span style="color: #1A8A5A">●</span> You saved</span><span>$2,000</span></span>
+        </div>
+        <svg role="img" aria-label="31% of pay after tax saved" width="74" height="74" viewBox="0 0 74 74"><circle cx="37" cy="37" r="29" fill="none" stroke="#E58A5C" stroke-width="9"></circle><circle cx="37" cy="37" r="29" fill="none" stroke="#1A8A5A" stroke-width="9" stroke-dasharray="44.5 182.2" transform="rotate(-90 37 37)"></circle><circle cx="37" cy="37" r="29" fill="none" stroke="#C9501E" stroke-width="9" stroke-dasharray="40 182.2" stroke-dashoffset="-44.5" transform="rotate(-90 37 37)"></circle><text x="37" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#111418">31%</text><text x="37" y="50" text-anchor="middle" font-size="8" fill="#4B5563">saved</text></svg>
+      </div>
     </div>
 
-    <div aria-hidden="true" style="position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 300px">
-      <div style="position: absolute; left: 41%; bottom: 22px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #FFE08A 0%, #EDA100 70%)"></div>
-      <svg viewBox="0 0 1000 300" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 250 L146 225 L264 240 L410 185 L532 205 L684 140 L811 160 L1000 85 L1000 300 L0 300 Z" fill="#0B1D3A"></path><path d="M0 250 L146 225 L264 240 L410 185 L532 205 L684 140 L811 160 L1000 85" fill="none" stroke="#9EC5F4" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg>
+    <div style="position: absolute; left: 10px; right: 10px; bottom: 14px; display: flex; flex-direction: column; gap: 6px">
+      <div style="background: rgba(255,255,255,0.94); border-radius: 999px; padding: 9px 16px; display: flex; justify-content: space-between; box-shadow: 0 4px 16px rgba(0,0,0,0.1)"><span>◷ <strong>October check-in</strong> · due in 3 days</span><span style="color: #6B7280">›</span></div>
+      <div style="background: rgba(255,255,255,0.94); border-radius: 999px; padding: 8px 18px; display: flex; justify-content: space-around; font-size: 11px; box-shadow: 0 4px 16px rgba(0,0,0,0.1)"><span style="color: #0A64D8; font-weight: 600">◉ Today</span><span style="color: #4B5563">◷ So far</span><span style="color: #4B5563">↗ Ahead</span></div>
+    </div>
+  </div>
+</div></div>
+      </div>
+    </div>
+
+    <div aria-hidden="true" style="position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 260px">
+      <div style="position: absolute; left: 30%; bottom: 12px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #FFE08A 0%, #EDA100 70%)"></div>
+      <svg viewBox="0 0 1000 260" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 220 L146 195 L264 210 L410 160 L532 178 L684 120 L811 138 L1000 70 L1000 260 L0 260 Z" fill="#0B1D3A"></path><path d="M0 220 L146 195 L264 210 L410 160 L532 178 L684 120 L811 138 L1000 70" fill="none" stroke="#9EC5F4" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg>
     </div>
   </header>
 
-  <!-- How it works: three screens of the monthly loop -->
   <section id="how" style="padding: 112px max(20px, 5vw) 96px">
     <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
       <div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
-        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">Five minutes a month, and the date moves.</h2>
-        <p style="margin: 0; color: #A9BCD9; font-size: 19px">Every month you record what you have. The plan runs again, and the check-in ends with your date: sooner, later, or the same.</p>
+        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">Five minutes a month, and the date moves.</h2>
+        <p style="margin: 0; color: #B4C6E2; font-size: 19px">Each month you check in with what you have. The plan runs again, and your date comes back sooner, later or the same.</p>
       </div>
-
       <div style="display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between">
-
-        <!-- Screen 1: Check-in -->
-        <figure style="flex: 1 1 300px; min-width: 0; max-width: 340px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
-          <div style="border-radius: 46px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.4)">
-            <div style="position: relative; height: 600px; overflow: hidden; border-radius: 36px; background: #F2F2F7; color: #111418; padding: 46px 14px 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
-              <div style="display: flex; justify-content: space-between; align-items: flex-start">
-                <span style="color: #0A64D8">Cancel</span>
-                <span style="display: flex; flex-direction: column; align-items: center"><strong style="font-size: 15px">October check-in</strong><span style="color: #6B7280; font-size: 12px">31 Oct 2026 ▾</span></span>
-                <span style="color: #0A64D8; font-weight: 700">Save</span>
-              </div>
-              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px">
-                <span style="background: #FFFFFF; border-radius: 12px; padding: 10px; text-align: center; color: #0A64D8; font-weight: 600">↓ Import Files</span>
-                <span style="background: #FFFFFF; border-radius: 12px; padding: 10px; text-align: center; color: #1A8A5A; font-weight: 600">✓ Prices updated</span>
-              </div>
-              <span style="font-size: 11px; letter-spacing: 0.06em; color: #6B7280; padding: 4px 6px 0">TO CONFIRM · 2</span>
-              <div style="background: #FFFFFF; border-radius: 14px; padding: 4px 14px">
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #ECEEF2">
-                  <span style="display: flex; flex-direction: column"><span>Home</span><span style="color: #6B7280; font-size: 11px">Last value 30 Jun</span></span>
-                  <span style="border: 1px solid #C9D2E0; border-radius: 8px; padding: 5px 10px; font-variant-numeric: tabular-nums">€312,000</span>
-                </div>
-                <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0">
-                  <span style="display: flex; flex-direction: column"><span>Fondo pensione</span><span style="color: #6B7280; font-size: 11px">Last value 31 May</span></span>
-                  <span style="font-variant-numeric: tabular-nums">€18,450</span>
-                </div>
-              </div>
-              <span style="font-size: 11px; letter-spacing: 0.06em; color: #6B7280; padding: 4px 6px 0">UPDATED · 5</span>
-              <div style="background: #FFFFFF; border-radius: 14px; padding: 4px 14px; font-variant-numeric: tabular-nums">
-                <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Conto Fineco</span><span>€4,211</span></div>
-                <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Conto deposito</span><span>€17,366</span></div>
-                <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Directa</span><span>€57,410</span></div>
-                <div style="display: flex; justify-content: space-between; padding: 10px 0; color: #6B7280"><span>2 more</span><span>›</span></div>
-              </div>
-              <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px 22px; background: #FFFFFF; border-top: 1px solid #E3E6EC; display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums">
-                <span style="color: #4A5568">Net worth so far</span>
-                <span><strong style="font-size: 15px">€332,455</strong> <span style="color: #1A8A5A">▲ €5,418</span></span>
-              </div>
-            </div>
-          </div>
+        <figure style="flex: 1 1 300px; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+          <div class="screen" role="img" aria-label="The September check-in on iPhone: balances to confirm, accounts updated from imported files, and spending lines sorted into categories" style="max-width: 100%"><div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 52px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.35); font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+  <div style="position: relative; width: 340px; height: 740px; overflow: hidden; border-radius: 42px; background: #F2F2F7; color: #111418; font-size: 13px; line-height: 1.3">
+    <div style="padding: 52px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start">
+        <span style="color: #0A64D8">Cancel</span>
+        <span style="display: flex; flex-direction: column; align-items: center"><strong style="font-size: 15px">September check-in</strong><span style="color: #6B7280; font-size: 12px">Sep 30, 2026 ▾</span></span>
+        <span style="color: #0A64D8; font-weight: 700">Save</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 6px">
+        <span style="background: #FFFFFF; border-radius: 12px; padding: 10px; text-align: center; color: #0A64D8; font-weight: 600">↓ Import Files</span>
+        <span style="background: #FFFFFF; border-radius: 12px; padding: 10px; text-align: center; color: #1A6B47; font-weight: 600">✓ Prices updated</span>
+      </div>
+      <span style="font-size: 11px; letter-spacing: 0.06em; color: #6B7280; padding: 4px 6px 0">TO CONFIRM · 2</span>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 4px 14px">
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #ECEEF2">
+          <span style="display: flex; flex-direction: column"><span>Home</span><span style="color: #6B7280; font-size: 11px">Last value Jun 30</span></span>
+          <span style="border: 1px solid #C9D2E0; border-radius: 8px; padding: 5px 10px; font-variant-numeric: tabular-nums">$520,000</span>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0">
+          <span style="display: flex; flex-direction: column"><span>401(k)</span><span style="color: #6B7280; font-size: 11px">Last value Jun 30</span></span>
+          <span style="border: 1px solid #C9D2E0; border-radius: 8px; padding: 5px 10px; font-variant-numeric: tabular-nums">$148,300</span>
+        </div>
+      </div>
+      <span style="font-size: 11px; letter-spacing: 0.06em; color: #6B7280; padding: 4px 6px 0">UPDATED · 5</span>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 4px 14px; font-variant-numeric: tabular-nums">
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Checking</span><span>$7,840</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>High-yield savings</span><span>$32,600</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Brokerage</span><span>$118,420</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Roth IRA</span><span>$64,910</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 10px 0; color: #6B7280"><span>Mortgage</span><span>−$405,870</span></div>
+      </div>
+      <span style="font-size: 11px; letter-spacing: 0.06em; color: #6B7280; padding: 4px 6px 0">SPENDING LINES · 46</span>
+      <div style="background: #FFFFFF; border-radius: 14px; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center">
+        <span style="display: flex; gap: 6px; flex-wrap: wrap"><span style="background: #E3EEFF; color: #0B2A4A; border-radius: 999px; padding: 2px 8px; font-size: 11px">🏠 12</span><span style="background: #DDF3E4; color: #0F3323; border-radius: 999px; padding: 2px 8px; font-size: 11px">🛒 14</span><span style="border: 1px dashed #9AA3B2; color: #374151; border-radius: 999px; padding: 1px 8px; font-size: 11px">? 6 to check</span></span>
+        <span style="color: #6B7280">›</span>
+      </div>
+    </div>
+    <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 18px 26px; background: #FFFFFF; border-top: 1px solid #E3E6EC; display: flex; justify-content: space-between; align-items: baseline; font-variant-numeric: tabular-nums">
+      <span style="color: #4B5563">Net worth so far</span>
+      <span><strong style="font-size: 15px">$486,200</strong> <span style="color: #1A6B47">▲ $6,350</span></span>
+    </div>
+  </div>
+</div></div>
           <figcaption style="display: flex; flex-direction: column; gap: 8px">
             <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">1 · Check in</span>
             <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Drop in this month's statements</span>
-            <span style="color: #A9BCD9">Import the CSV files from your bank and broker, and type a balance for the house or the pension. Prices and exchange rates fill themselves in.</span>
+            <span style="color: #B4C6E2">Import the CSV files from your bank and broker, and type a balance for the house or the 401(k). Prices fill themselves in.</span>
           </figcaption>
         </figure>
+        <figure style="flex: 1 1 300px; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+          <div class="screen" role="img" aria-label="The So far screen on iPhone: 2026 so far, ahead of what you planned in January, with what you saved, what markets added and the year month by month" style="max-width: 100%"><div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 52px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.35); font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+  <div style="position: relative; width: 340px; height: 740px; overflow: hidden; border-radius: 42px; background: #F2F2F7; color: #111418; font-size: 13px; line-height: 1.3">
+    <div style="padding: 52px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <strong style="font-size: 28px; letter-spacing: -0.02em">So far</strong>
 
-        <!-- Screen 2: Plan with levers -->
-        <figure style="flex: 1 1 300px; min-width: 0; max-width: 340px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
-          <div style="border-radius: 46px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.4)">
-            <div style="height: 600px; overflow: hidden; border-radius: 36px; background: #F2F2F7; color: #111418; padding: 46px 14px 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
-              <div style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
-                <span style="display: flex; flex-direction: column; gap: 2px"><span style="color: #6B7280; font-size: 12px">Base case ▾</span><strong style="font-size: 18px; line-height: 1.2">27 March 2051, at 63</strong></span>
-                <span style="background: #0A64D8; color: #FFFFFF; border-radius: 999px; padding: 5px 11px; font-weight: 600; font-size: 12px; white-space: nowrap">Levers ⌃</span>
-              </div>
-              <div style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px">
-                <div style="display: flex; flex-direction: column; gap: 7px"><span style="display: flex; justify-content: space-between"><span>Stop working at</span><strong>63</strong></span><span style="position: relative; height: 4px; border-radius: 2px; background: #E3E8F0"><span style="position: absolute; left: 0; top: 0; width: 66%; height: 4px; border-radius: 2px; background: #0A64D8"></span><span style="position: absolute; left: calc(66% - 11px); top: -9px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.25)"></span></span></div>
-                <div style="display: flex; flex-direction: column; gap: 7px"><span style="display: flex; justify-content: space-between"><span>Spend a month</span><strong>€3,000</strong></span><span style="position: relative; height: 4px; border-radius: 2px; background: #E3E8F0"><span style="position: absolute; left: 0; top: 0; width: 56%; height: 4px; border-radius: 2px; background: #0A64D8"></span><span style="position: absolute; left: calc(56% - 11px); top: -9px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.25)"></span></span></div>
-                <div style="display: flex; flex-direction: column; gap: 7px"><span style="display: flex; justify-content: space-between"><span>Save a month</span><strong>€333</strong></span><span style="position: relative; height: 4px; border-radius: 2px; background: #E3E8F0"><span style="position: absolute; left: 0; top: 0; width: 18%; height: 4px; border-radius: 2px; background: #0A64D8"></span><span style="position: absolute; left: calc(18% - 11px); top: -9px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.25)"></span></span></div>
-                <div style="display: flex; flex-direction: column; gap: 7px"><span style="display: flex; justify-content: space-between"><span>Shares above inflation</span><strong>3.14%</strong></span><span style="position: relative; height: 4px; border-radius: 2px; background: #E3E8F0"><span style="position: absolute; left: 0; top: 0; width: 52%; height: 4px; border-radius: 2px; background: #0A64D8"></span><span style="position: absolute; left: calc(52% - 11px); top: -9px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0,0,0,0.25)"></span></span></div>
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 4px 0"><strong style="font-size: 17px">Your life in chapters</strong><span style="color: #6B7280; font-size: 12px">They follow from your income, your pensions and the age you stop.</span></div>
-              <div style="background: #FFFFFF; border-radius: 16px; padding: 6px 16px; display: flex; flex-direction: column">
-                <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span style="display: flex; justify-content: space-between"><strong>① Employee</strong><span style="color: #6B7280">now to 41</span></span><span style="height: 8px; border-radius: 4px; background: #0A64D8"></span><span style="color: #4A5568; font-size: 12px">€3,333 take-home, €3,000 spent, €333 saved a month</span></div>
-                <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span style="display: flex; justify-content: space-between"><strong>② Self-employed</strong><span style="color: #6B7280">41 to 63</span></span><span style="height: 8px; border-radius: 4px; background: #6FA3EC"></span></div>
-                <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span style="display: flex; justify-content: space-between"><strong>③ Bridge years</strong><span style="color: #6B7280">63 to 67</span></span><span style="height: 8px; border-radius: 4px; background: repeating-linear-gradient(135deg, #F1B75C 0 4px, #FFF1C7 4px 8px)"></span></div>
-                <div style="display: flex; flex-direction: column; gap: 6px; padding: 10px 0"><span style="display: flex; justify-content: space-between"><strong>④ Pensions</strong><span style="color: #6B7280">67 on</span></span><span style="height: 8px; border-radius: 4px; background: linear-gradient(90deg, #1A8A5A 0 62%, #F1B75C 62% 100%)"></span></div>
-              </div>
-            </div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; align-items: center">
+          <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #F2F2F7; display: flex; align-items: center; justify-content: center; color: #0A64D8">‹</span>
+          <strong style="font-size: 16px">2026 so far</strong>
+          <span aria-hidden="true" style="width: 28px; height: 28px; border-radius: 50%; background: #F2F2F7; display: flex; align-items: center; justify-content: center; color: #C3C8D0">›</span>
+        </div>
+        <span style="text-align: center; font-size: 12px; color: #1D4FA0; font-weight: 600">Ahead of what you planned in January</span>
+        <svg role="img" aria-label="Your money through 2026 runs above what you planned in January" width="100%" height="120" viewBox="0 0 300 120">
+          <line x1="0" y1="30" x2="300" y2="30" stroke="#EEF0F4"></line><line x1="0" y1="65" x2="300" y2="65" stroke="#EEF0F4"></line><line x1="0" y1="100" x2="300" y2="100" stroke="#EEF0F4"></line>
+          <path d="M12 98 L37 93 L62 86 L87 80 L112 76 L137 82 L162 70 L187 62 L212 56 L237 48 L237 70 L212 74 L187 78 L162 82 L137 86 L112 89 L87 92 L62 94 L37 96 Z" fill="#2A63B8" fill-opacity="0.12"></path>
+          <path d="M12 98 L37 96 L62 94 L87 92 L112 89 L137 86 L162 82 L187 78 L212 74 L237 70 L262 66 L288 62" fill="none" stroke="#2A63B8" stroke-width="1.6" stroke-dasharray="4 4"></path>
+          <path d="M12 98 L37 93 L62 86 L87 80 L112 76 L137 82 L162 70 L187 62 L212 56 L237 48" fill="none" stroke="#111418" stroke-width="2.2" stroke-linejoin="round"></path>
+          <circle cx="237" cy="48" r="5" fill="#2A63B8" stroke="#FFFFFF" stroke-width="2"></circle>
+          <path d="M87 80 L87 64 L97 68 L87 72" fill="#A87A0A"></path>
+          <text x="268" y="56" text-anchor="middle" font-size="8" fill="#2A63B8">planned</text>
+          <text x="12" y="116" font-size="9" fill="#6B7280" text-anchor="middle">J</text><text x="37" y="116" font-size="9" fill="#6B7280" text-anchor="middle">F</text><text x="62" y="116" font-size="9" fill="#6B7280" text-anchor="middle">M</text><text x="87" y="116" font-size="9" fill="#6B7280" text-anchor="middle">A</text><text x="112" y="116" font-size="9" fill="#6B7280" text-anchor="middle">M</text><text x="137" y="116" font-size="9" fill="#6B7280" text-anchor="middle">J</text><text x="162" y="116" font-size="9" fill="#6B7280" text-anchor="middle">J</text><text x="187" y="116" font-size="9" fill="#6B7280" text-anchor="middle">A</text><text x="212" y="116" font-size="9" fill="#6B7280" text-anchor="middle">S</text><text x="237" y="116" font-size="9" fill="#6B7280" text-anchor="middle">O</text><text x="262" y="116" font-size="9" fill="#6B7280" text-anchor="middle">N</text><text x="288" y="116" font-size="9" fill="#6B7280" text-anchor="middle">D</text>
+        </svg>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="background: #D9F5E6; border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 12px; font-weight: 600; color: #0F3323">💰 You saved</span>
+            <strong style="font-size: 18px; font-variant-numeric: tabular-nums">$24,000</strong>
+            <span style="font-size: 11px; color: #24443A">planned $21,500 by now</span>
           </div>
+          <div style="background: #D6ECFF; border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 1px">
+            <span style="font-size: 12px; font-weight: 600; color: #0B2A4A">📈 Markets added</span>
+            <strong style="font-size: 18px; font-variant-numeric: tabular-nums">$31,260</strong>
+            <span style="font-size: 11px; color: #24344F">expected $14,800</span>
+          </div>
+        </div>
+        <div style="background: #FFFFFF; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; font-weight: 600">📊 Your money now</span>
+          <strong style="font-size: 22px; margin-top: auto; font-variant-numeric: tabular-nums">$486,200</strong>
+          <span style="font-size: 11px; color: #4B5563">started the year at $430,940</span>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 4px 4px 0"><strong style="font-size: 17px">Month by month</strong><span style="color: #0A64D8">All Milestones</span></div>
+      <div style="background: #FFFFFF; border-radius: 18px; padding: 4px 14px; font-variant-numeric: tabular-nums">
+        <div style="display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="color: #9AA3B2">○</span><span style="width: 30px; font-size: 11px; color: #6B7280; font-weight: 600">JAN</span><span style="flex: 1">Started the year</span><span>$430,940</span></div>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="color: #9AA3B2">○</span><span style="width: 30px; font-size: 11px; color: #6B7280; font-weight: 600">MAR</span><span style="flex: 1">💪 Saved more than usual</span><span style="background: #D9F5E6; color: #0F3323; border-radius: 999px; padding: 1px 8px; font-size: 11px">$4,120</span></div>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 7px 8px; margin: 0 -8px; background: #FFF1C7; border-radius: 10px"><span style="color: #A87A0A">●</span><span style="width: 30px; font-size: 11px; color: #4A3505; font-weight: 600">APR</span><span style="flex: 1">🏁 Passed $450,000</span><span style="font-size: 11px; color: #4A3505">reached</span></div>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="color: #9AA3B2">○</span><span style="width: 30px; font-size: 11px; color: #6B7280; font-weight: 600">JUN</span><span style="flex: 1">📉 Markets fell 4%</span><span style="background: #FFE3D6; color: #4A1E0A; border-radius: 999px; padding: 1px 8px; font-size: 11px">−$17,800</span></div>
+        <div style="display: flex; gap: 10px; align-items: center; padding: 7px 0"><span style="color: #2A63B8">●</span><span style="width: 30px; font-size: 11px; color: #6B7280; font-weight: 600">OCT</span><strong style="flex: 1">Now</strong><strong>$486,200</strong></div>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: 10px; right: 10px; bottom: 14px">
+      <div style="background: rgba(255,255,255,0.94); border-radius: 999px; padding: 8px 18px; display: flex; justify-content: space-around; font-size: 11px; box-shadow: 0 4px 16px rgba(0,0,0,0.1)"><span style="color: #4B5563">◉ Today</span><span style="color: #0A64D8; font-weight: 600">◷ So far</span><span style="color: #4B5563">↗ Ahead</span></div>
+    </div>
+  </div>
+</div></div>
           <figcaption style="display: flex; flex-direction: column; gap: 8px">
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">2 · Plan</span>
-            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Write your life in chapters</span>
-            <span style="color: #A9BCD9">Employee until 41, self-employed until 63, then a bridge to your pension at 67. Pull a lever and your date follows as you drag.</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">2 · So far</span>
+            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">See the year against your plan</span>
+            <span style="color: #B4C6E2">Your money through the year, against what you planned in January: what you saved, what markets added, and the milestones you passed.</span>
           </figcaption>
         </figure>
+        <figure style="flex: 1 1 300px; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+          <div class="screen" role="img" aria-label="The Ahead screen on iPhone: the Base case plan, with your money to age 95 and your life ahead in chapters" style="max-width: 100%"><div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 52px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.35); font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+  <div style="position: relative; width: 340px; height: 740px; overflow: hidden; border-radius: 42px; background: #F2F2F7; color: #111418; font-size: 13px; line-height: 1.3">
+    <div style="padding: 52px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center">
+        <strong style="font-size: 28px; letter-spacing: -0.02em">Base case ▾</strong>
+        <span style="background: #0A64D8; color: #FFFFFF; border-radius: 999px; padding: 6px 12px; font-weight: 600; font-size: 12px">What if</span>
+      </div>
 
-        <!-- Screen 3: Timeline, Year -->
-        <figure style="flex: 1 1 300px; min-width: 0; max-width: 340px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
-          <div style="border-radius: 46px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.4)">
-            <div style="height: 600px; overflow: hidden; border-radius: 36px; background: #F2F2F7; color: #111418; padding: 46px 14px 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
-              <strong style="font-size: 26px; padding: 0 4px">Timeline</strong>
-              <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #E3E5EA; border-radius: 10px; padding: 2px; font-size: 12px; text-align: center">
-                <span style="background: #FFFFFF; border-radius: 8px; padding: 6px 0; font-weight: 600">Year</span><span style="padding: 6px 0">Decades</span><span style="padding: 6px 0">Look Back</span>
-              </div>
-              <div style="background: #FFFFFF; border-radius: 16px; padding: 14px 14px 10px; display: flex; flex-direction: column; gap: 6px">
-                <span style="display: flex; justify-content: space-between; align-items: center"><span style="color: #6B7280">‹</span><strong style="font-size: 15px">2026 so far</strong><span style="color: #6B7280">›</span></span>
-                <span style="text-align: center; color: #4A5568; font-size: 12px">Ahead of what you planned in January</span>
-                <svg viewBox="0 0 260 110" style="width: 100%; height: auto; display: block" role="img" aria-label="Your money through 2026, above the line you planned in January">
-                  <path d="M6 96 L29.6 92 L53.3 88 L76.9 84 L100.5 78 L124.2 74 L147.8 66 L171.5 60 L195.1 52 L195.1 80 L171.5 82 L147.8 84 L124.2 86 L100.5 88 L76.9 90 L53.3 92 L29.6 94 Z" fill="#D6ECFF"></path>
-                  <path d="M6 96 L29.6 94 L53.3 92 L76.9 90 L100.5 88 L124.2 86 L147.8 84 L171.5 82 L195.1 80 L218.7 78 L242.4 76 L254 75" fill="none" stroke="#2A72BE" stroke-width="2" stroke-dasharray="4 4"></path>
-                  <path d="M6 96 L29.6 92 L53.3 88 L76.9 84 L100.5 78 L124.2 74 L147.8 66 L171.5 60 L195.1 52" fill="none" stroke="#111418" stroke-width="2.2" stroke-linejoin="round"></path>
-                  <circle cx="195.1" cy="52" r="4.5" fill="#0A64D8"></circle>
-                  <path d="M147.8 66 L147.8 48 L158 52 L147.8 56" fill="#0A64D8" stroke="#0A64D8" stroke-width="1.2"></path>
-                  <text x="254" y="92" text-anchor="end" font-size="9" fill="#2A72BE">planned in January</text>
-                </svg>
-                <span style="display: flex; justify-content: space-between; color: #8A92A0; font-size: 10px; padding: 0 2px"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></span>
-              </div>
-              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-                <div style="background: #D9F5E6; color: #0F3323; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px">💰 You saved</span><strong style="font-size: 19px">€20,486</strong><span style="font-size: 11px; opacity: 0.8">planned €13,463 by now</span></div>
-                <div style="background: #D6ECFF; color: #0B2A4A; border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 3px"><span style="font-size: 12px">📈 Markets added</span><strong style="font-size: 19px">€6,628</strong><span style="font-size: 11px; opacity: 0.8">expected €1,982</span></div>
-              </div>
-              <div style="background: #FFFFFF; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 7px; font-size: 12px; font-variant-numeric: tabular-nums">
-                <span style="display: flex; justify-content: space-between"><strong>🚀 Why you're ahead</strong><strong style="color: #1A8A5A">+€21,572</strong></span>
-                <span style="display: grid; grid-template-columns: 70px 1fr 54px; gap: 6px; align-items: center"><span>At the start</span><span style="height: 7px; width: 100%; border-radius: 3px; background: #1A8A5A"></span><span style="text-align: right">+€8,100</span></span>
-                <span style="display: grid; grid-template-columns: 70px 1fr 54px; gap: 6px; align-items: center"><span>Saving</span><span style="height: 7px; width: 87%; border-radius: 3px; background: #1A8A5A"></span><span style="text-align: right">+€7,023</span></span>
-                <span style="display: grid; grid-template-columns: 70px 1fr 54px; gap: 6px; align-items: center"><span>Markets</span><span style="height: 7px; width: 57%; border-radius: 3px; background: #1A8A5A"></span><span style="text-align: right">+€4,646</span></span>
-                <span style="display: grid; grid-template-columns: 70px 1fr 54px; gap: 6px; align-items: center"><span>Other</span><span style="height: 7px; width: 22%; border-radius: 3px; background: #1A8A5A"></span><span style="text-align: right">+€1,803</span></span>
-              </div>
-            </div>
-          </div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 14px; display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 12px; color: #4B5563; font-weight: 600">Your last Monday at work</span>
+        <strong style="font-size: 22px; line-height: 1.1">March 27, 2051, at 63</strong>
+        <span style="font-size: 12px; color: #1D4FA0">In 9 of 10 futures</span>
+        <svg role="img" aria-label="Your money to age 95: the middle future and the range of nine in ten" width="100%" height="120" viewBox="0 0 300 120">
+          <path d="M0 96 C40 86 80 70 120 52 C140 40 150 30 165 26 C200 22 240 34 300 50 L300 108 C240 112 200 104 165 92 C150 86 140 84 120 84 C80 92 40 98 0 100 Z" fill="#2A63B8" fill-opacity="0.14"></path>
+          <path d="M0 98 C40 92 80 80 120 66 C140 58 150 52 165 50 C200 52 240 66 300 80" fill="none" stroke="#2A63B8" stroke-width="2.2"></path>
+          <line x1="165" y1="10" x2="165" y2="108" stroke="#EDA100" stroke-width="1.5" stroke-dasharray="3 3"></line>
+          <circle cx="165" cy="50" r="4.5" fill="#EDA100" stroke="#FFFFFF" stroke-width="2"></circle>
+          <text x="169" y="16" font-size="9" fill="#8A5F00">63</text>
+          <text x="0" y="118" font-size="9" fill="#6B7280">38</text><text x="96" y="118" font-size="9" fill="#6B7280">52</text><text x="196" y="118" font-size="9" fill="#6B7280">67</text><text x="284" y="118" font-size="9" fill="#6B7280">95</text>
+        </svg>
+      </div>
+
+      <strong style="font-size: 17px; padding: 4px 4px 0">Your life ahead</strong>
+      <div style="position: relative; display: flex; flex-direction: column; gap: 8px; padding-left: 22px">
+        <span aria-hidden="true" style="position: absolute; left: 7px; top: 8px; bottom: 8px; width: 2px; background: #C9D4E5"></span>
+        <div style="position: relative; background: #D6ECFF; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+          <span aria-hidden="true" style="position: absolute; left: -20px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #2A63B8"></span>
+          <span style="display: flex; justify-content: space-between"><strong>💼 Full time</strong><span style="color: #4B5563">38 to 52</span></span>
+          <span style="color: #24344F">Take-home $6,400 a month, saving $2,000</span>
+        </div>
+        <div style="position: relative; background: #E8E0FF; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+          <span aria-hidden="true" style="position: absolute; left: -20px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #5B4FC7"></span>
+          <span style="display: flex; justify-content: space-between"><strong>🌱 Part time</strong><span style="color: #4B5563">52 to 63</span></span>
+          <span style="color: #231A5C">Take-home $3,800 a month, saving $400</span>
+        </div>
+        <div style="position: relative; background: #FFF1C7; border-radius: 16px; padding: 10px 12px; display: flex; justify-content: space-between">
+          <span aria-hidden="true" style="position: absolute; left: -22px; top: 11px; width: 16px; height: 16px; border-radius: 50%; background: #EDA100; border: 2px solid #FFFFFF"></span>
+          <strong>🌅 Your last Monday</strong><span style="color: #4A3505">63, March 2051</span>
+        </div>
+        <div style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+          <span aria-hidden="true" style="position: absolute; left: -20px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #9AA3B2"></span>
+          <span style="display: flex; justify-content: space-between"><strong>🌉 Bridge</strong><span style="color: #4B5563">63 to 67</span></span>
+          <span style="color: #374151">Spending $4,600 a month from savings</span>
+        </div>
+        <div style="position: relative; background: #FFFFFF; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px">
+          <span aria-hidden="true" style="position: absolute; left: -20px; top: 14px; width: 12px; height: 12px; border-radius: 50%; background: #1A8A5A"></span>
+          <span style="display: flex; justify-content: space-between"><strong>🏛️ Social Security</strong><span style="color: #4B5563">from 67</span></span>
+          <span style="color: #374151">$2,900 a month, in today's dollars</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: 10px; right: 10px; bottom: 14px">
+      <div style="background: rgba(255,255,255,0.94); border-radius: 999px; padding: 8px 18px; display: flex; justify-content: space-around; font-size: 11px; box-shadow: 0 4px 16px rgba(0,0,0,0.1)"><span style="color: #4B5563">◉ Today</span><span style="color: #4B5563">◷ So far</span><span style="color: #0A64D8; font-weight: 600">↗ Ahead</span></div>
+    </div>
+  </div>
+</div></div>
           <figcaption style="display: flex; flex-direction: column; gap: 8px">
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">3 · See the year</span>
-            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Measure the year against January</span>
-            <span style="color: #A9BCD9">Your money through the year, against what you planned in January. You see what you saved, what markets added, and why you're ahead or behind.</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">3 · Ahead</span>
+            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Plan the life, not a spreadsheet</span>
+            <span style="color: #B4C6E2">Full time, part time, a bridge to Social Security: each chapter with its money. Try a change and watch the date move.</span>
           </figcaption>
         </figure>
       </div>
     </div>
   </section>
 
-  <!-- Decades: the futures -->
-  <section style="padding: 96px max(20px, 5vw); background: #0F2447">
-    <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 56px; align-items: center">
-      <div style="flex: 1 1 340px; min-width: 0; max-width: 440px; display: flex; flex-direction: column; gap: 16px">
-        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">Thousands of futures, one date.</h2>
-        <p style="margin: 0; color: #A9BCD9; font-size: 19px">Markets don't move in a straight line, so the app runs your plan through 2,000 simulated ones. Your last Monday is the earliest that still works in 9 of 10.</p>
-        <p style="margin: 0; color: #A9BCD9">Decades shows your records up to now, then the range of futures to 95, with the chapters of your plan underneath.</p>
+  <section id="money" style="padding: 104px max(20px, 5vw); background: #F4F7FC; color: #10203D">
+    <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; justify-content: space-between">
+        <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+          <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #2A63B8">New in the beta</span>
+          <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">See where the money went.</h2>
+          <p style="margin: 0; color: #3D4F6E; font-size: 19px; max-width: 56ch">Your bank statements already say where each dollar went. Last Monday sorts each line into a category, and draws what came in, what you saved, what you spent and the tax, for the year, a month or the last 12 months.</p>
+        </div>
+        <ul style="flex: 0 1 380px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 16px; color: #24344F">
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Categories suggested as each statement imports</li>
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Each category's months and its top places</li>
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Your savings rate, month by month and year by year</li>
+        </ul>
       </div>
-      <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
-        <div style="background: #FFFFFF; color: #111418; border-radius: 22px; padding: 22px 24px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 30px 80px rgba(0,0,0,0.35)">
-          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
-            <span style="display: flex; flex-direction: column"><strong style="font-size: 18px">Now to 95</strong><span style="color: #4A5568; font-size: 14px">Money lasts in 9 of 10 futures</span></span>
-            <span style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #4A5568">
-              <span style="display: flex; align-items: center; gap: 6px"><span style="width: 16px; height: 3px; background: #0A64D8"></span>Typical</span>
-              <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 10px; background: #9CC3F2"></span>Half of futures</span>
-              <span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 10px; background: #DCEAFB"></span>8 in 10</span>
-            </span>
-          </div>
-          <svg viewBox="0 0 640 250" style="width: 100%; height: auto; display: block" role="img" aria-label="Net worth from age 30 to now at 38, then the range of simulated futures to 95; the typical future peaks near 700,000 euros at 63 and ends near 350,000 euros">
-            <line x1="40" y1="108.4" x2="620" y2="108.4" stroke="#E6EAF0" stroke-width="1"></line>
-            <line x1="40" y1="164.2" x2="620" y2="164.2" stroke="#E6EAF0" stroke-width="1"></line>
-            <line x1="40" y1="220" x2="620" y2="220" stroke="#C9D0DB" stroke-width="1"></line>
-            <text x="622" y="104" text-anchor="end" font-size="11" fill="#6B7280">1M €</text>
-            <text x="622" y="160" text-anchor="end" font-size="11" fill="#6B7280">500k €</text>
-            <g transform="translate(0 83.6) scale(1 0.62)">
-              <path d="M111.4 185.8 L120.3 180.9 L129.2 175.8 L138.2 170.4 L147.1 164.6 L156.0 158.5 L164.9 152.1 L173.8 145.4 L182.8 138.4 L191.7 131.0 L200.6 123.4 L209.5 115.4 L218.5 107.2 L227.4 98.6 L236.3 89.8 L245.2 80.6 L254.2 71.2 L263.1 61.5 L272.0 51.5 L280.9 41.2 L289.8 30.6 L298.8 23.2 L307.7 15.8 L316.6 8.3 L325.5 0.8 L334.5 -6.8 L343.4 2.9 L352.3 12.6 L361.2 22.4 L370.2 32.1 L379.1 34.7 L388.0 37.4 L396.9 40.1 L405.8 42.7 L414.8 45.4 L423.7 48.0 L432.6 50.7 L441.5 53.4 L450.5 56.0 L459.4 58.7 L468.3 61.4 L477.2 64.0 L486.2 66.7 L495.1 69.3 L504.0 72.0 L512.9 74.7 L521.8 77.3 L530.8 80.0 L539.7 82.6 L548.6 85.3 L557.5 88.0 L566.5 90.6 L575.4 93.3 L584.3 96.0 L593.2 98.6 L602.2 101.3 L611.1 103.9 L620.0 106.6 L620.0 192.3 L611.1 191.6 L602.2 191.0 L593.2 190.3 L584.3 189.7 L575.4 189.0 L566.5 188.4 L557.5 187.7 L548.6 187.1 L539.7 186.4 L530.8 185.8 L521.8 185.1 L512.9 184.5 L504.0 183.8 L495.1 183.2 L486.2 182.5 L477.2 181.9 L468.3 181.2 L459.4 180.6 L450.5 179.9 L441.5 179.3 L432.6 178.6 L423.7 178.0 L414.8 177.3 L405.8 176.7 L396.9 176.0 L388.0 175.4 L379.1 174.7 L370.2 174.1 L361.2 171.7 L352.3 169.3 L343.4 166.9 L334.5 164.6 L325.5 166.4 L316.6 168.3 L307.7 170.1 L298.8 171.9 L289.8 173.7 L280.9 173.2 L272.0 172.9 L263.1 172.7 L254.2 172.6 L245.2 172.7 L236.3 172.9 L227.4 173.3 L218.5 173.7 L209.5 174.4 L200.6 175.1 L191.7 175.9 L182.8 176.9 L173.8 178.0 L164.9 179.1 L156.0 180.4 L147.1 181.7 L138.2 183.0 L129.2 184.3 L120.3 185.4 L111.4 185.8 Z" fill="#DCEAFB"></path>
-              <path d="M111.4 185.8 L120.3 182.4 L129.2 178.6 L138.2 174.5 L147.1 170.3 L156.0 165.8 L164.9 161.1 L173.8 156.2 L182.8 151.1 L191.7 145.9 L200.6 140.5 L209.5 134.9 L218.5 129.2 L227.4 123.3 L236.3 117.3 L245.2 111.1 L254.2 104.8 L263.1 98.3 L272.0 91.6 L280.9 84.9 L289.8 77.9 L298.8 72.4 L307.7 66.8 L316.6 61.2 L325.5 55.6 L334.5 49.9 L343.4 57.2 L352.3 64.5 L361.2 71.8 L370.2 79.1 L379.1 81.1 L388.0 83.1 L396.9 85.0 L405.8 87.0 L414.8 89.0 L423.7 91.0 L432.6 93.0 L441.5 95.0 L450.5 97.0 L459.4 99.0 L468.3 101.0 L477.2 103.0 L486.2 105.0 L495.1 107.0 L504.0 109.0 L512.9 111.0 L521.8 113.0 L530.8 115.0 L539.7 117.0 L548.6 119.0 L557.5 121.0 L566.5 123.0 L575.4 125.0 L584.3 127.0 L593.2 129.0 L602.2 131.0 L611.1 133.0 L620.0 134.9 L620.0 172.4 L611.1 171.3 L602.2 170.2 L593.2 169.1 L584.3 168.0 L575.4 166.9 L566.5 165.7 L557.5 164.6 L548.6 163.5 L539.7 162.4 L530.8 161.3 L521.8 160.2 L512.9 159.0 L504.0 157.9 L495.1 156.8 L486.2 155.7 L477.2 154.6 L468.3 153.5 L459.4 152.3 L450.5 151.2 L441.5 150.1 L432.6 149.0 L423.7 147.9 L414.8 146.8 L405.8 145.6 L396.9 144.5 L388.0 143.4 L379.1 142.3 L370.2 141.2 L361.2 137.1 L352.3 133.0 L343.4 128.9 L334.5 124.9 L325.5 128.0 L316.6 131.2 L307.7 134.3 L298.8 137.5 L289.8 140.6 L280.9 142.6 L272.0 144.8 L263.1 146.9 L254.2 149.1 L245.2 151.4 L236.3 153.7 L227.4 156.0 L218.5 158.3 L209.5 160.7 L200.6 163.1 L191.7 165.5 L182.8 168.0 L173.8 170.4 L164.9 172.9 L156.0 175.3 L147.1 177.7 L138.2 180.1 L129.2 182.3 L120.3 184.3 L111.4 185.8 Z" fill="#9CC3F2"></path>
-              <path d="M111.4 185.8 L120.3 183.5 L129.2 180.8 L138.2 177.8 L147.1 174.6 L156.0 171.4 L164.9 168.0 L173.8 164.6 L182.8 161.0 L191.7 157.4 L200.6 153.8 L209.5 150.1 L218.5 146.3 L227.4 142.5 L236.3 138.7 L245.2 134.8 L254.2 130.9 L263.1 126.9 L272.0 122.9 L280.9 118.8 L289.8 114.8 L298.8 110.7 L307.7 106.6 L316.6 102.4 L325.5 98.2 L334.5 94.0 L343.4 99.4 L352.3 104.8 L361.2 110.2 L370.2 115.6 L379.1 117.1 L388.0 118.6 L396.9 120.0 L405.8 121.5 L414.8 123.0 L423.7 124.5 L432.6 126.0 L441.5 127.4 L450.5 128.9 L459.4 130.4 L468.3 131.9 L477.2 133.3 L486.2 134.8 L495.1 136.3 L504.0 137.8 L512.9 139.3 L521.8 140.7 L530.8 142.2 L539.7 143.7 L548.6 145.2 L557.5 146.7 L566.5 148.1 L575.4 149.6 L584.3 151.1 L593.2 152.6 L602.2 154.0 L611.1 155.5 L620.0 157.0" fill="none" stroke="#0A64D8" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
-              <path d="M40.0 216.4 L48.9 213.2 L57.8 210.1 L66.8 207.4 L75.7 203.4 L84.6 200.2 L93.5 197.0 L102.5 191.2 L111.4 185.8" fill="none" stroke="#111418" stroke-width="2.5" vector-effect="non-scaling-stroke"></path>
-            </g>
-            <circle cx="111.4" cy="198.8" r="5" fill="#111418"></circle>
-            <line x1="111.4" y1="34" x2="111.4" y2="220" stroke="#111418" stroke-width="1" stroke-dasharray="3 3"></line>
-            <line x1="334.5" y1="34" x2="334.5" y2="220" stroke="#B07A00" stroke-width="1.5"></line>
-            <text x="116" y="30" font-size="12" fill="#111418">Now, 38</text>
-            <text x="339" y="30" font-size="12" font-weight="700" fill="#8A5F00">27 Mar 2051, at 63</text>
-            <text x="40" y="240" font-size="11" fill="#6B7280">30</text>
-            <text x="129.2" y="240" text-anchor="middle" font-size="11" fill="#6B7280">40</text>
-            <text x="218.5" y="240" text-anchor="middle" font-size="11" fill="#6B7280">50</text>
-            <text x="307.7" y="240" text-anchor="middle" font-size="11" fill="#6B7280">60</text>
-            <text x="396.9" y="240" text-anchor="middle" font-size="11" fill="#6B7280">70</text>
-            <text x="486.2" y="240" text-anchor="middle" font-size="11" fill="#6B7280">80</text>
-            <text x="575.4" y="240" text-anchor="middle" font-size="11" fill="#6B7280">90</text>
-          </svg>
-          <div style="display: flex; gap: 3px; font-size: 11px; font-weight: 600; padding-left: calc(111.4 / 640 * 100%); padding-right: calc(20 / 640 * 100%)">
-            <span style="flex: 3 1 0; min-width: 0; overflow: hidden; white-space: nowrap; background: #0A64D8; color: #FFFFFF; border-radius: 4px; padding: 4px 6px">1</span>
-            <span style="flex: 22 1 0; min-width: 0; overflow: hidden; white-space: nowrap; background: #6FA3EC; color: #0B1D3A; border-radius: 4px; padding: 4px 6px">Self-employed</span>
-            <span style="flex: 32 1 0; min-width: 0; overflow: hidden; white-space: nowrap; background: #FFF1C7; color: #3A2A00; border-radius: 4px; padding: 4px 6px">Retired</span>
-          </div>
+      <div style="display: flex; justify-content: center">
+        <div class="screen narrow-only" role="img" aria-label="Where your money went on iPhone: what came in, what you saved, spent and paid in tax, and spending by category, a month"><div style="width: 360px; height: 760px; box-sizing: border-box; border-radius: 52px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.35); font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif">
+  <div style="position: relative; width: 340px; height: 740px; overflow: hidden; border-radius: 42px; background: #F2F2F7; color: #111418; font-size: 13px; line-height: 1.3">
+    <div style="padding: 52px 16px 0; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; justify-content: space-between; align-items: center"><span style="color: #0A64D8">‹ So far</span><strong style="font-size: 15px">2026 so far</strong><span style="width: 52px"></span></div>
+      <strong style="font-size: 20px; padding: 2px 4px 0">Where your money went</strong>
+
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: #EEEFF3; border-radius: 9px; padding: 2px; font-size: 11px; text-align: center">
+          <span style="background: #FFFFFF; border-radius: 7px; padding: 4px 0; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1)">2026 so far</span><span style="padding: 4px 0">October</span><span style="padding: 4px 0">Last 12 months</span>
         </div>
-        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
-          <div style="background: #E8E0FF; color: #24164F; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
-            <span style="font-size: 13px">🎯 How sure</span>
-            <strong style="font-size: 24px">9 in 10</strong>
-            <span aria-hidden="true" style="display: flex; gap: 4px"><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; background: #6E56CF"></span><span style="width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #6E56CF; box-sizing: border-box"></span></span>
-            <span style="font-size: 12px">futures last to 95, stopping at 63</span>
-          </div>
-          <div style="background: #FFF1C7; color: #3A2A00; border-radius: 20px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px">
-            <span style="font-size: 13px">🏁 Left at 95</span>
-            <strong style="font-size: 24px">€350,000</strong>
-            <span style="font-size: 12px">typically, in today's euros</span>
-          </div>
-        </div>
+        <p style="margin: 0; font-size: 12px; color: #24344F">$96,000 came in. You saved $24,000 of it, spent $54,000 and paid $18,000 in tax.</p>
+        <svg role="img" aria-label="Where the money went: saved, spent by category and tax" width="100%" height="240" viewBox="0 0 300 240" font-family="-apple-system, system-ui, sans-serif">
+<path d="M14.0 20.0 C72.0 20.0 72.0 20.0 130.0 20.0 L130.0 70.0 C72.0 70.0 72.0 70.0 14.0 70.0 Z" fill="#1A8A5A" fill-opacity="0.28"></path>
+<path d="M14.0 70.0 C72.0 70.0 72.0 80.0 130.0 80.0 L130.0 192.5 C72.0 192.5 72.0 182.5 14.0 182.5 Z" fill="#E58A5C" fill-opacity="0.28"></path>
+<path d="M14.0 182.5 C72.0 182.5 72.0 202.5 130.0 202.5 L130.0 240.0 C72.0 240.0 72.0 220.0 14.0 220.0 Z" fill="#C9501E" fill-opacity="0.28"></path>
+<path d="M138.0 80.0 C169.0 80.0 169.0 62.5 200.0 62.5 L200.0 101.3 C169.0 101.3 169.0 118.8 138.0 118.8 Z" fill="#2A72BE" fill-opacity="0.3"></path>
+<path d="M138.0 118.8 C169.0 118.8 169.0 106.3 200.0 106.3 L200.0 123.8 C169.0 123.8 169.0 136.2 138.0 136.2 Z" fill="#1A8A5A" fill-opacity="0.3"></path>
+<path d="M138.0 136.2 C169.0 136.2 169.0 128.8 200.0 128.8 L200.0 141.7 C169.0 141.7 169.0 149.2 138.0 149.2 Z" fill="#1E8A9E" fill-opacity="0.3"></path>
+<path d="M138.0 149.2 C169.0 149.2 169.0 146.7 200.0 146.7 L200.0 157.3 C169.0 157.3 169.0 159.8 138.0 159.8 Z" fill="#C9501E" fill-opacity="0.3"></path>
+<path d="M138.0 159.8 C169.0 159.8 169.0 162.3 200.0 162.3 L200.0 171.2 C169.0 171.2 169.0 168.8 138.0 168.8 Z" fill="#A87A0A" fill-opacity="0.3"></path>
+<path d="M138.0 168.8 C169.0 168.8 169.0 176.2 200.0 176.2 L200.0 184.6 C169.0 184.6 169.0 177.1 138.0 177.1 Z" fill="#5B4FC7" fill-opacity="0.3"></path>
+<path d="M138.0 177.1 C169.0 177.1 169.0 189.6 200.0 189.6 L200.0 196.2 C169.0 196.2 169.0 183.8 138.0 183.8 Z" fill="#C2416F" fill-opacity="0.3"></path>
+<path d="M138.0 183.8 C169.0 183.8 169.0 201.2 200.0 201.2 L200.0 210.0 C169.0 210.0 169.0 192.5 138.0 192.5 Z" fill="#8A93A3" fill-opacity="0.3"></path>
+<rect x="6" y="20" width="8" height="200.0" rx="2" fill="#2A63B8"></rect>
+<rect x="130" y="20.0" width="8" height="50.0" rx="2" fill="#1A8A5A"></rect>
+<text x="124" y="49.0" text-anchor="end" font-size="10" font-weight="600" fill="#1F2937">Saved</text>
+<rect x="130" y="80.0" width="8" height="112.5" rx="2" fill="#E58A5C"></rect>
+<text x="124" y="140.2" text-anchor="end" font-size="10" font-weight="600" fill="#1F2937">Spent</text>
+<rect x="130" y="202.5" width="8" height="37.5" rx="2" fill="#C9501E"></rect>
+<text x="124" y="225.2" text-anchor="end" font-size="10" font-weight="600" fill="#1F2937">Tax</text>
+<rect x="200" y="62.5" width="8" height="38.8" rx="2" fill="#2A72BE"></rect>
+<text x="215" y="85.9" font-size="10" fill="#1F2937">🏠 <tspan fill="#4B5563">$18,600</tspan></text>
+<rect x="200" y="106.3" width="8" height="17.5" rx="2" fill="#1A8A5A"></rect>
+<text x="215" y="119.0" font-size="10" fill="#1F2937">🛒 <tspan fill="#4B5563">$8,400</tspan></text>
+<rect x="200" y="128.8" width="8" height="12.9" rx="2" fill="#1E8A9E"></rect>
+<text x="215" y="139.2" font-size="10" fill="#1F2937">✈️ <tspan fill="#4B5563">$6,200</tspan></text>
+<rect x="200" y="146.7" width="8" height="10.6" rx="2" fill="#C9501E"></rect>
+<text x="215" y="156.0" font-size="10" fill="#1F2937">🍝 <tspan fill="#4B5563">$5,100</tspan></text>
+<rect x="200" y="162.3" width="8" height="9.0" rx="2" fill="#A87A0A"></rect>
+<text x="215" y="170.8" font-size="10" fill="#1F2937">🧾 <tspan fill="#4B5563">$4,300</tspan></text>
+<rect x="200" y="176.2" width="8" height="8.3" rx="2" fill="#5B4FC7"></rect>
+<text x="215" y="184.4" font-size="10" fill="#1F2937">🚆 <tspan fill="#4B5563">$4,000</tspan></text>
+<rect x="200" y="189.6" width="8" height="6.7" rx="2" fill="#C2416F"></rect>
+<text x="215" y="196.9" font-size="10" fill="#1F2937">🛍️ <tspan fill="#4B5563">$3,200</tspan></text>
+<rect x="200" y="201.2" width="8" height="8.8" rx="2" fill="#8A93A3"></rect>
+<text x="215" y="209.6" font-size="10" fill="#1F2937">❔ <tspan fill="#4B5563">$4,200</tspan></text>
+<text x="20" y="14" font-size="10" font-weight="600" fill="#1F2937">Came in</text>
+        </svg>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 4px 4px 0"><strong style="font-size: 17px">Spending by category</strong><span style="color: #6B7280">a month</span></div>
+      <div style="background: #FFFFFF; border-radius: 18px; padding: 4px 14px; font-variant-numeric: tabular-nums">
+        <div style="display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="background: #E3EEFF; color: #0B2A4A; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600">🏠 Home</span><span style="flex: 1; height: 6px; border-radius: 3px; background: #2A72BE"></span><span style="font-size: 11px; color: #6B7280">▲ $40</span><span style="width: 52px; text-align: right">$1,860</span></div>
+        <div style="display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="background: #DDF3E4; color: #0F3323; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600">🛒 Groceries</span><span style="flex: 1; display: flex"><span style="width: 45%; height: 6px; border-radius: 3px; background: #1A8A5A"></span></span><span style="font-size: 11px; color: #6B7280">▼ $30</span><span style="width: 52px; text-align: right">$840</span></div>
+        <div style="display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="background: #D9F2F7; color: #0B3A44; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600">✈️ Travel</span><span style="flex: 1; display: flex"><span style="width: 33%; height: 6px; border-radius: 3px; background: #1E8A9E"></span></span><span style="font-size: 11px; color: #6B7280">▲ $90</span><span style="width: 52px; text-align: right">$620</span></div>
+        <div style="display: flex; gap: 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid #F0F1F4"><span style="background: #FFE6D6; color: #4A1E0A; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600">🍝 Eating out</span><span style="flex: 1; display: flex"><span style="width: 27%; height: 6px; border-radius: 3px; background: #C9501E"></span></span><span style="font-size: 11px; color: #6B7280">▼ $20</span><span style="width: 52px; text-align: right">$510</span></div>
+        <div style="display: flex; gap: 8px; align-items: center; padding: 7px 0"><span style="background: #EEF0F4; color: #374151; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 600">❔ Not sorted</span><span style="flex: 1; display: flex"><span style="width: 23%; height: 6px; border-radius: 3px; background: #8A93A3"></span></span><span style="width: 52px; text-align: right">$420</span></div>
+      </div>
+    </div>
+
+    <div style="position: absolute; left: 10px; right: 10px; bottom: 14px">
+      <div style="background: rgba(255,255,255,0.94); border-radius: 999px; padding: 8px 18px; display: flex; justify-content: space-around; font-size: 11px; box-shadow: 0 4px 16px rgba(0,0,0,0.1)"><span style="color: #4B5563">◉ Today</span><span style="color: #0A64D8; font-weight: 600">◷ So far</span><span style="color: #4B5563">↗ Ahead</span></div>
+    </div>
+  </div>
+</div></div>
+        <div class="screen mac" role="img" aria-label="So far on the Mac: where your money went in 2026, from who paid, to what you saved, spent and paid in tax, and spending by category" style="max-width: 100%"><div style="width: 1000px; height: 640px; box-sizing: border-box; border-radius: 14px; overflow: hidden; background: #FFFFFF; box-shadow: 0 30px 80px rgba(11,29,58,0.28); border: 1px solid #D5DBE5; font-family: -apple-system, 'SF Pro Text', system-ui, sans-serif; color: #111418; font-size: 13px; line-height: 1.3; display: flex">
+  <div style="flex: 0 0 220px; background: #EEF1F6; border-right: 1px solid #DCE1EA; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; font-variant-numeric: tabular-nums">
+    <div aria-hidden="true" style="display: flex; gap: 8px; padding: 0 6px 16px"><span style="width: 12px; height: 12px; border-radius: 50%; background: #FF5F57"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #FEBC2E"></span><span style="width: 12px; height: 12px; border-radius: 50%; background: #28C840"></span></div>
+    <span style="padding: 6px 10px">◉ Today</span>
+    <span style="padding: 6px 10px; background: #2A63B8; color: #FFFFFF; border-radius: 8px">◷ So far</span>
+    <span style="padding: 6px 10px">↗ Ahead</span>
+    <span style="padding: 12px 10px 4px; font-size: 11px; font-weight: 600; color: #6B7280; display: flex; justify-content: space-between"><span>Accounts</span><span>$486,200</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span>All Accounts</span><span style="color: #6B7280">7</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span><span style="color: #1A8A5A">●</span> Cash</span><span style="color: #4B5563">$40,440</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span><span style="color: #2A72BE">●</span> Investments</span><span style="color: #4B5563">$183,330</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span><span style="color: #5B4FC7">●</span> Retirement</span><span style="color: #4B5563">$148,300</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span><span style="color: #A87A0A">●</span> Property</span><span style="color: #4B5563">$520,000</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span><span style="color: #C23B3B">●</span> Debts</span><span style="color: #4B5563">−$405,870</span></span>
+    <span style="padding: 12px 10px 4px; font-size: 11px; font-weight: 600; color: #6B7280">Plans</span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span>Base case</span><span style="color: #6B7280">63</span></span>
+    <span style="padding: 5px 10px; display: flex; justify-content: space-between"><span>Part time from 50</span><span style="color: #6B7280">61</span></span>
+    <span style="padding: 12px 10px 4px; font-size: 11px; font-weight: 600; color: #6B7280">Library</span>
+    <span style="padding: 5px 10px">Money In and Out</span>
+    <span style="padding: 5px 10px">Import…</span>
+  </div>
+  <div style="flex: 1; min-width: 0; padding: 22px 30px; display: flex; flex-direction: column; gap: 12px; background: #F7F8FA">
+    <div style="display: flex; justify-content: space-between; align-items: center">
+      <strong style="font-size: 20px">Where your money went</strong>
+      <div style="display: flex; background: #E7E9EE; border-radius: 8px; padding: 2px; font-size: 12px">
+        <span style="background: #FFFFFF; border-radius: 6px; padding: 4px 12px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1)">2026 so far</span><span style="padding: 4px 12px">October</span><span style="padding: 4px 12px">Last 12 months</span>
+      </div>
+    </div>
+    <p style="margin: 0; color: #24344F; font-size: 14px">$96,000 came in. You saved $24,000 of it, spent $54,000 and paid $18,000 in tax.</p>
+    <div style="background: #FFFFFF; border-radius: 14px; padding: 18px 16px 10px; border: 1px solid #E5E8EE">
+      <svg role="img" aria-label="Who paid, what came in, and where it went: saved, tax, and spending by category" width="700" height="400" viewBox="0 0 700 400" font-family="-apple-system, system-ui, sans-serif">
+<path d="M160.0 20.0 C230.0 20.0 230.0 20.0 300.0 20.0 L300.0 350.0 C230.0 350.0 230.0 350.0 160.0 350.0 Z" fill="#2A63B8" fill-opacity="0.22"></path>
+<path d="M160.0 358.0 C230.0 358.0 230.0 350.0 300.0 350.0 L300.0 371.0 C230.0 371.0 230.0 379.0 160.0 379.0 Z" fill="#2A63B8" fill-opacity="0.22"></path>
+<path d="M160.0 387.0 C230.0 387.0 230.0 371.0 300.0 371.0 L300.0 380.0 C230.0 380.0 230.0 396.0 160.0 396.0 Z" fill="#2A63B8" fill-opacity="0.22"></path>
+<rect x="150" y="20.0" width="10" height="330.0" rx="2" fill="#2A63B8"></rect>
+<text x="142" y="189.0" text-anchor="end" font-size="12" fill="#1F2937">Salary <tspan fill="#6B7280">$88,000</tspan></text>
+<rect x="150" y="358.0" width="10" height="21.0" rx="2" fill="#2A63B8"></rect>
+<text x="142" y="372.5" text-anchor="end" font-size="12" fill="#1F2937">Side work <tspan fill="#6B7280">$5,600</tspan></text>
+<rect x="150" y="387.0" width="10" height="9.0" rx="2" fill="#2A63B8"></rect>
+<text x="142" y="395.5" text-anchor="end" font-size="12" fill="#1F2937">Other income <tspan fill="#6B7280">$2,400</tspan></text>
+<path d="M310.0 20.0 C390.0 20.0 390.0 20.0 470.0 20.0 L470.0 110.0 C390.0 110.0 390.0 110.0 310.0 110.0 Z" fill="#1A8A5A" fill-opacity="0.28"></path>
+<path d="M310.0 110.0 C390.0 110.0 390.0 120.0 470.0 120.0 L470.0 322.5 C390.0 322.5 390.0 312.5 310.0 312.5 Z" fill="#E58A5C" fill-opacity="0.28"></path>
+<path d="M310.0 312.5 C390.0 312.5 390.0 332.5 470.0 332.5 L470.0 400.0 C390.0 400.0 390.0 380.0 310.0 380.0 Z" fill="#C9501E" fill-opacity="0.28"></path>
+<path d="M480.0 120.0 C520.0 120.0 520.0 102.5 560.0 102.5 L560.0 172.2 C520.0 172.2 520.0 189.8 480.0 189.8 Z" fill="#2A72BE" fill-opacity="0.3"></path>
+<path d="M480.0 189.8 C520.0 189.8 520.0 177.2 560.0 177.2 L560.0 208.8 C520.0 208.8 520.0 221.2 480.0 221.2 Z" fill="#1A8A5A" fill-opacity="0.3"></path>
+<path d="M480.0 221.2 C520.0 221.2 520.0 213.8 560.0 213.8 L560.0 237.0 C520.0 237.0 520.0 244.5 480.0 244.5 Z" fill="#1E8A9E" fill-opacity="0.3"></path>
+<path d="M480.0 244.5 C520.0 244.5 520.0 242.0 560.0 242.0 L560.0 261.1 C520.0 261.1 520.0 263.6 480.0 263.6 Z" fill="#C9501E" fill-opacity="0.3"></path>
+<path d="M480.0 263.6 C520.0 263.6 520.0 266.1 560.0 266.1 L560.0 282.2 C520.0 282.2 520.0 279.8 480.0 279.8 Z" fill="#A87A0A" fill-opacity="0.3"></path>
+<path d="M480.0 279.8 C520.0 279.8 520.0 287.2 560.0 287.2 L560.0 302.2 C520.0 302.2 520.0 294.8 480.0 294.8 Z" fill="#5B4FC7" fill-opacity="0.3"></path>
+<path d="M480.0 294.8 C520.0 294.8 520.0 307.2 560.0 307.2 L560.0 319.2 C520.0 319.2 520.0 306.8 480.0 306.8 Z" fill="#C2416F" fill-opacity="0.3"></path>
+<path d="M480.0 306.8 C520.0 306.8 520.0 324.2 560.0 324.2 L560.0 340.0 C520.0 340.0 520.0 322.5 480.0 322.5 Z" fill="#8A93A3" fill-opacity="0.3"></path>
+<rect x="300" y="20" width="10" height="360.0" rx="2" fill="#2A63B8"></rect>
+<text x="318" y="14" font-size="12" font-weight="600" fill="#1F2937">Came in $96,000</text>
+<rect x="470" y="20.0" width="10" height="90.0" rx="2" fill="#1A8A5A"></rect>
+<text x="464" y="69.0" text-anchor="end" font-size="12" font-weight="600" fill="#1F2937">Saved</text>
+<text x="464" y="83.0" text-anchor="end" font-size="11" fill="#4B5563">$24,000</text>
+<rect x="470" y="120.0" width="10" height="202.5" rx="2" fill="#E58A5C"></rect>
+<text x="464" y="225.2" text-anchor="end" font-size="12" font-weight="600" fill="#1F2937">Spent</text>
+<text x="464" y="239.2" text-anchor="end" font-size="11" fill="#4B5563">$54,000</text>
+<rect x="470" y="332.5" width="10" height="67.5" rx="2" fill="#C9501E"></rect>
+<text x="464" y="370.2" text-anchor="end" font-size="12" font-weight="600" fill="#1F2937">Tax</text>
+<text x="464" y="384.2" text-anchor="end" font-size="11" fill="#4B5563">$18,000</text>
+<rect x="560" y="102.5" width="10" height="69.8" rx="2" fill="#2A72BE"></rect>
+<text x="577" y="141.4" font-size="12" fill="#1F2937">🏠 Home <tspan fill="#4B5563">$18,600</tspan></text>
+<rect x="560" y="177.2" width="10" height="31.5" rx="2" fill="#1A8A5A"></rect>
+<text x="577" y="197.0" font-size="12" fill="#1F2937">🛒 Groceries <tspan fill="#4B5563">$8,400</tspan></text>
+<rect x="560" y="213.8" width="10" height="23.2" rx="2" fill="#1E8A9E"></rect>
+<text x="577" y="229.4" font-size="12" fill="#1F2937">✈️ Travel <tspan fill="#4B5563">$6,200</tspan></text>
+<rect x="560" y="242.0" width="10" height="19.1" rx="2" fill="#C9501E"></rect>
+<text x="577" y="255.6" font-size="12" fill="#1F2937">🍝 Eating out <tspan fill="#4B5563">$5,100</tspan></text>
+<rect x="560" y="266.1" width="10" height="16.1" rx="2" fill="#A87A0A"></rect>
+<text x="577" y="278.2" font-size="12" fill="#1F2937">🧾 Bills <tspan fill="#4B5563">$4,300</tspan></text>
+<rect x="560" y="287.2" width="10" height="15.0" rx="2" fill="#5B4FC7"></rect>
+<text x="577" y="298.8" font-size="12" fill="#1F2937">🚆 Transport <tspan fill="#4B5563">$4,000</tspan></text>
+<rect x="560" y="307.2" width="10" height="12.0" rx="2" fill="#C2416F"></rect>
+<text x="577" y="317.2" font-size="12" fill="#1F2937">🛍️ Shopping <tspan fill="#4B5563">$3,200</tspan></text>
+<rect x="560" y="324.2" width="10" height="15.8" rx="2" fill="#8A93A3"></rect>
+<text x="577" y="336.1" font-size="12" fill="#1F2937">❔ Not sorted <tspan fill="#4B5563">$4,200</tspan></text>
+      </svg>
+    </div>
+  </div>
+</div></div>
       </div>
     </div>
   </section>
 
-  <!-- Accounts -->
-  <section style="padding: 104px max(20px, 5vw)">
-    <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap-reverse; gap: 64px; align-items: center">
-      <div style="flex: 0 1 340px; min-width: 0; margin: 0 auto">
-        <div style="width: 320px; max-width: 100%; border-radius: 46px; padding: 10px; background: #050D1C; box-shadow: 0 30px 70px rgba(0,0,0,0.4)">
-          <div style="height: 600px; overflow: hidden; border-radius: 36px; background: #F2F2F7; color: #111418; padding: 46px 14px 0; display: flex; flex-direction: column; gap: 12px; font-size: 13px">
-            <span style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px"><strong style="font-size: 26px">Accounts</strong><span style="color: #0A64D8; font-size: 18px; letter-spacing: 0.1em">⋯ +</span></span>
-            <div style="background: #FFFFFF; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px">
-              <span style="display: flex; justify-content: space-between; color: #6B7280; font-size: 12px"><span>Net worth</span><span style="color: #0A64D8">Last 3 years ▾</span></span>
-              <strong style="font-size: 24px; font-variant-numeric: tabular-nums">€332,455</strong>
-              <span style="font-size: 12px; color: #1A8A5A">▲ €5,418 in September · ▲ 13.7% this year</span>
-              <svg viewBox="0 0 260 60" style="width: 100%; height: auto; display: block; margin-top: 6px" aria-hidden="true"><path d="M2 48 L30 46 L58 47 L86 42 L114 40 L142 36 L170 30 L198 27 L226 20 L258 14 L258 60 L2 60 Z" fill="#D6ECFF"></path><path d="M2 48 L30 46 L58 47 L86 42 L114 40 L142 36 L170 30 L198 27 L226 20 L258 14" fill="none" stroke="#2A72BE" stroke-width="2"></path></svg>
-              <span style="display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: #4A5568; margin-top: 4px"><span>● Real estate 66%</span><span>● Equity 14%</span><span>● Crypto &amp; gold 11%</span></span>
-            </div>
-            <div style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px; font-variant-numeric: tabular-nums">
-              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2; font-size: 11px; letter-spacing: 0.06em; color: #6B7280"><span>CASH</span><span>€21,576</span></div>
-              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Conto deposito</span><span>€17,366 ›</span></div>
-              <div style="display: flex; justify-content: space-between; padding: 10px 0"><span>Conto Fineco <span style="color: #B07A00">◷</span></span><span>€4,211 ›</span></div>
-            </div>
-            <div style="background: #FFFFFF; border-radius: 16px; padding: 4px 16px; font-variant-numeric: tabular-nums">
-              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Investments</span><span>€57,410 ›</span></div>
-              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Crypto &amp; gold</span><span>€53,309 ›</span></div>
-              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Pension <span style="color: #B07A00">◷</span></span><span>€29,210 ›</span></div>
-              <div style="display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #ECEEF2"><span>Property</span><span>€312,000 ›</span></div>
-              <div style="display: flex; justify-content: space-between; padding: 10px 0"><span>Debts</span><span>−€141,050 ›</span></div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
-        <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">Everything you own, in one net worth.</h2>
-        <p style="margin: 0; color: #A9BCD9; font-size: 19px">Bank accounts, ETFs, crypto, gold, pension funds, your home and your mortgage. A broker account works out its holdings from its trades, with average cost and gains.</p>
-        <p style="margin: 0; color: #A9BCD9">A small clock marks a value that's getting old, so you know what the next check-in needs.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Privacy, with the widgets -->
   <section id="private" style="padding: 104px max(20px, 5vw); background: #0F2447">
     <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
-      <div style="display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between; align-items: center">
-        <h2 style="flex: 1 1 420px; min-width: 0; margin: 0; max-width: 760px; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance">Your money stays in your own iCloud Drive.</h2>
-        <div style="display: flex; flex-wrap: wrap; gap: 18px">
-          <div style="width: 158px; height: 158px; border-radius: 30px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; background: linear-gradient(180deg, #0F2A55 0%, #2A63B8 62%, #F1B75C 100%); position: relative; overflow: hidden">
-            <span style="font-size: 12px; color: #CFE0F7">Last Monday</span>
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; color: #FFFFFF">27 Mar</span>
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 30px; line-height: 1; color: #FFE08A">2051</span>
-            <span style="font-size: 12px; color: #E4EDFA">At 63 · 9 in 10</span>
-            <svg aria-hidden="true" viewBox="0 0 100 40" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34px"><path d="M0 30 L15 25 L26 28 L41 18 L53 22 L68 10 L81 13 L100 2 L100 40 L0 40 Z" fill="#0B1D3A"></path></svg>
-          </div>
-          <div style="width: 158px; height: 158px; border-radius: 30px; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; background: #F4F7FC; color: #0B1D3A">
-            <span style="font-size: 12px; color: #4A5D7A">Next milestone</span>
-            <span style="font-weight: 600; font-size: 16px; line-height: 1.2">A round amount</span>
-            <div style="height: 8px; border-radius: 4px; background: #D9E3F2; margin-top: 6px"><div style="width: 90%; height: 8px; border-radius: 4px; background: #0A64D8"></div></div>
-            <span style="font-size: 12px; color: #4A5D7A">90% there · late 2028</span>
-          </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-between">
+        <h2 style="flex: 1 1 420px; min-width: 0; margin: 0; max-width: 760px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">Your money stays in your iCloud Drive.</h2>
+        <div aria-label="Small widget showing the date March 27, 2051" role="img" style="flex: 0 0 170px; height: 170px; border-radius: 28px; overflow: hidden; position: relative; background: linear-gradient(180deg, #0F2A55 0%, #2A63B8 62%, #F1B75C 92%); padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; font-family: -apple-system, system-ui, sans-serif; color: #FFFFFF">
+          <span style="font-size: 11px; color: #DCE7F7">Last Monday</span>
+          <span style="font-size: 26px; font-weight: 800; line-height: 1.05">Mar 27</span>
+          <span style="font-size: 26px; font-weight: 800; line-height: 1.05; color: #FFE08A">2051</span>
+          <span style="font-size: 11px; color: #E4EDFA">At 63 · 9 of 10</span>
+          <svg aria-hidden="true" viewBox="0 0 170 40" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px"><circle cx="70" cy="38" r="16" fill="#F5B82E"></circle><path d="M0 34 L40 28 L70 31 L105 20 L135 24 L170 12 L170 40 L0 40 Z" fill="#0B1D3A"></path></svg>
         </div>
       </div>
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 40px">
-        <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1.5px solid #2A4A7A; padding-top: 22px">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
           <h3 style="margin: 0; font-size: 20px; font-weight: 600; color: #FFFFFF">No account, no server</h3>
-          <p style="margin: 0; color: #A9BCD9">Nothing to sign up for. Your iPhone, iPad and Mac read the same folder, and iCloud keeps it in sync.</p>
+          <p style="margin: 0; color: #B4C6E2">There's nothing to sign up for, and no server of ours in between. Your library syncs between your devices through your own iCloud Drive.</p>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1.5px solid #2A4A7A; padding-top: 22px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
           <h3 style="margin: 0; font-size: 20px; font-weight: 600; color: #FFFFFF">Plain files you can open</h3>
-          <p style="margin: 0; color: #A9BCD9">Every account, value and plan is a small JSON file. Export it all as CSV whenever you like.</p>
+          <p style="margin: 0; color: #B4C6E2">Accounts, months and plans are JSON files in a folder you can see in Finder. Export them, back them up, or read them yourself.</p>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1.5px solid #2A4A7A; padding-top: 22px">
+        <div style="display: flex; flex-direction: column; gap: 8px">
           <h3 style="margin: 0; font-size: 20px; font-weight: 600; color: #FFFFFF">Amounts out of sight</h3>
-          <p style="margin: 0; color: #A9BCD9">One tap hides every amount on screen. Notifications and widgets on a locked phone show ages and years, like the two above, never balances.</p>
+          <p style="margin: 0; color: #B4C6E2">One tap hides every amount, and the widgets hide them on a locked phone. The date and the shapes of the charts stay.</p>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <h3 style="margin: 0; font-size: 20px; font-weight: 600; color: #FFFFFF">End-to-end encryption <span style="font-size: 13px; font-weight: 600; color: #0B1D3A; background: #FFE08A; border-radius: 999px; padding: 2px 9px; vertical-align: 3px">Coming</span></h3>
+          <p style="margin: 0; color: #B4C6E2">We're building sync that encrypts your library on your devices, with keys only they hold. Then not even Apple can read what's stored in iCloud.</p>
         </div>
       </div>
     </div>
   </section>
-  <!-- Closing band -->
-  <section id="beta" style="position: relative; overflow: hidden; padding: 112px max(20px, 5vw) 220px; background: linear-gradient(180deg, #0B1D3A 0%, #2A63B8 70%, #F1B75C 100%)">
-    <div style="position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 20px">
-      <h2 style="margin: 0; font-family: 'Bricolage Grotesque', 'Figtree', sans-serif; font-weight: 800; font-size: clamp(44px, 6vw, 84px); line-height: 0.98; letter-spacing: -0.025em; color: #FFFFFF; text-wrap: balance">When is your last Monday?</h2>
-      <p style="margin: 0; font-size: 19px; color: #E4EDFA; max-width: 48ch">Last Monday is free to download for iPhone, iPad and Mac, and in beta on TestFlight now. Plus adds more plans, the levers and Export Calculations, for €34.99 a year after a free month, or €99.99 once.</p>
-      <a href="support/#beta" style="background: #FFE08A; color: #0B1D3A; text-decoration: none; font-weight: 600; padding: 16px 28px; border-radius: 999px">Join the TestFlight beta</a>
+
+  <section id="beta" style="position: relative; overflow: hidden; padding: 112px max(20px, 5vw) 200px; background: linear-gradient(180deg, #0B1D3A 0%, #2A63B8 70%, #F1B75C 100%)">
+    <div style="position: relative; z-index: 2; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 22px; text-align: center">
+      <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(44px, 6vw, 84px); line-height: 0.98; letter-spacing: -0.025em; color: #FFFFFF">Find your date.</h2>
+      <p style="margin: 0; font-size: 19px; color: #E4EDFA; max-width: 46ch">Last Monday is in beta on TestFlight for iPhone, iPad and Mac. Install TestFlight, open the link, and the app is yours to try.</p>
+      <a href="[TestFlight link]" style="background: #FFE08A; color: #0B1D3A; text-decoration: none; font-weight: 600; font-size: 18px; padding: 17px 32px; border-radius: 999px">Join the beta on TestFlight</a>
+      <p style="margin: 0; font-size: 14px; color: #E4EDFA">Needs iOS 26, iPadOS 26 or macOS 26.</p>
     </div>
-    <div aria-hidden="true" style="position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; height: 200px">
-      <div style="position: absolute; left: 56%; bottom: 10px; width: 180px; height: 180px; border-radius: 50%; background: radial-gradient(circle at 50% 45%, #FFE08A 0%, #EDA100 70%)"></div>
-      <svg viewBox="0 0 1000 200" preserveAspectRatio="none" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M0 170 L146 150 L264 162 L410 120 L532 136 L684 92 L811 106 L1000 50 L1000 200 L0 200 Z" fill="#0B1D3A"></path><path d="M0 170 L146 150 L264 162 L410 120 L532 136 L684 92 L811 106 L1000 50" fill="none" stroke="#9EC5F4" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg>
-    </div>
+    <svg aria-hidden="true" viewBox="0 0 1000 160" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 160px"><path d="M0 130 L180 110 L330 124 L480 86 L620 100 L780 56 L1000 30 L1000 160 L0 160 Z" fill="#0B1D3A"></path></svg>
   </section>
 
   <footer style="padding: 32px max(20px, 5vw) 48px; background: #0B1D3A">
-    <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; font-size: 14px; color: #8EA3C4">
-      <span>Last Monday. Estimates from a simplified model, not financial or tax advice.</span>
-      <span style="display: flex; flex-wrap: wrap; gap: 20px"><a href="privacy/" style="color: #BFD3EF">Privacy</a><a href="terms/" style="color: #BFD3EF">Terms</a><a href="support/" style="color: #BFD3EF">Support</a></span>
+    <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 20px 32px; justify-content: space-between; font-size: 15px; color: #A9BCD9">
+      <span>© 2026 Johannes · <a href="mailto:mail@j23n.com">mail@j23n.com</a></span>
+      <span style="display: flex; gap: 24px"><a href="privacy/">Privacy</a><a href="terms/">Terms</a><a href="support/">Support</a></span>
     </div>
   </footer>
 </div>
