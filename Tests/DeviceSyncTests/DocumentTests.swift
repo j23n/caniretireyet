@@ -22,6 +22,27 @@ extension LibraryDocument {
         copy.actor = ActorId()
         return LibraryDocument(path: path, document: copy)
     }
+
+    /// Writes the file's JSON `seconds` after the clocks started.
+    func write(_ json: JSONValue, at seconds: TimeInterval) throws {
+        // Automerge can fail later on a document that committed nothing.
+        guard self.json() != json else { return }
+        try update(to: json)
+        document.commitWith(message: nil, timestamp: Date(timeIntervalSince1970: seconds))
+        #expect(self.json() == json)
+    }
+
+    /// Merges two devices' copies both ways. Both show the same.
+    func meet(_ other: LibraryDocument) throws {
+        try document.merge(other: other.document)
+        try other.document.merge(other: document)
+        #expect(json() == other.json())
+        #expect(conflicts() == other.conflicts())
+    }
+}
+
+func version(_ value: JSONValue, at seconds: TimeInterval) -> SyncConflict.Version {
+    .init(value: value, writtenAt: Date(timeIntervalSince1970: seconds))
 }
 
 @Suite struct DocumentTests {
@@ -81,21 +102,171 @@ extension LibraryDocument {
         #expect(a.conflicts().isEmpty)
     }
 
-    /// The same record added on two devices: one wins whole, and the other is
-    /// listed as a conflict.
-    @Test func theSameRecordAddedTwiceIsAConflict() throws {
-        let path = "history/2027/2027-01.json"
-        let a = try newDocument(path)
-        let b = try newDocument(path)
-        try a.update(to: ["prices": [["date": "2027-01-02", "instrument": "vwce", "price": "120"]]])
-        try b.update(to: ["prices": [["date": "2027-01-02", "instrument": "vwce", "price": "125"]]])
-        try a.document.merge(other: b.document)
-        try b.document.merge(other: a.document)
-        #expect(a.json() == b.json())
-        #expect(try #require(a.json()?["prices"]?.arrayValue).count == 1)
+    /// The same record added on two devices is one whose fields merge.
+    @Test func theSameRecordAddedTwiceMerges() throws {
+        func prices(_ fields: [String: JSONValue]) -> JSONValue {
+            ["prices": [.object(["date": "2027-01-02", "instrument": "vwce"].merging(fields) { $1 })]]
+        }
+        let a = try newDocument("history/2027/2027-01.json"), b = try newDocument("history/2027/2027-01.json")
+        try a.write(prices(["price": "120", "source": "manual"]), at: 1)
+        try b.write(prices(["price": "125"]), at: 2)
+        try a.meet(b)
+        #expect(a.json() == prices(["price": "125", "source": "manual"]))
+        #expect(a.conflicts() == [SyncConflict(path: a.path, location: ["prices", "2027-01-02|vwce", "price"],
+                                               versions: [version("125", at: 2), version("120", at: 1)])])
+
+        // Both devices change it afterwards, in either copy of the record.
+        try a.write(prices(["price": "125", "source": "yahoo"]), at: 3)
+        try b.write(prices(["price": "130", "source": "manual"]), at: 4)
+        try a.meet(b)
+        #expect(a.json() == prices(["price": "130", "source": "yahoo"]))
+        #expect(a.conflicts().isEmpty)
+        // A field taken out is out of both, and so is the record.
+        try a.write(prices(["price": "130"]), at: 5)
+        try a.meet(b)
+        #expect(b.json() == prices(["price": "130"]))
+        try b.write([:], at: 6)
+        try a.meet(b)
+        #expect(a.json() == [:])
+        try a.write(prices(["price": "130"]), at: 7)
+        try a.meet(b)
+        #expect(b.json() == prices(["price": "130"]))
+        #expect(b.conflicts().isEmpty)
+    }
+
+    /// A pension or a flexible spending rule added to a plan on both devices.
+    @Test func anObjectAddedOnTwoDevicesMerges() throws {
+        let a = try newDocument("plans/base.json"), b = try newDocument("plans/base.json")
+        try a.write(["spending": ["monthly": "2700", "tags": ["a"]]], at: 1)
+        try b.write(["spending": ["monthly": "3000", "floor": "2000", "tags": ["b"]]], at: 2)
+        try a.meet(b)
+        #expect(a.json() == ["spending": ["monthly": "3000", "floor": "2000", "tags": ["b"]]])
+        #expect(Set(a.conflicts().map(\.location)) == [["spending", "monthly"], ["spending", "tags"]])
+        try a.write(["spending": ["monthly": "3000", "floor": "2000", "tags": ["b", "c"]]], at: 3)
+        try a.meet(b)
+        #expect(b.json()?["spending"]?["tags"] == ["b", "c"])
+    }
+
+    /// The later one by the devices' clocks, whichever Automerge would show.
+    @Test(arguments: [true, false]) func theLaterValueCounts(firstIsLater: Bool) throws {
+        let a = try newDocument("plans/base.json")
+        try a.write(["pay": "1"], at: 1)
+        let b = try a.copy()
+        // More changes on one device don't make its value count.
+        try a.write(["pay": "2"], at: 2)
+        try a.write(["pay": "3"], at: 3)
+        try a.write(["pay": "4"], at: firstIsLater ? 9 : 4)
+        try b.write(["pay": "5"], at: 5)
+        try a.meet(b)
+        #expect(a.json() == ["pay": firstIsLater ? "4" : "5"])
+        // Something newer elsewhere in the file changes nothing.
+        try (firstIsLater ? b : a).write(["pay": try #require(a.json()?["pay"]), "note": "x"], at: 20)
+        try a.meet(b)
+        #expect(a.json()?["pay"] == (firstIsLater ? "4" : "5"))
+        #expect(a.conflicts().first?.versions.map(\.value) == (firstIsLater ? ["4", "5"] : ["5", "4"]))
+    }
+
+    /// Choosing settles a conflict, also with the value that shows already.
+    @Test(arguments: ["100", "120"]) func choosingSettles(value: String) throws {
+        let record: [JSONValue] = [["date": "2027-01-31", "account": "directa", "balance": "90"]]
+        func valuations(_ balance: String) -> JSONValue { ["valuations": [["date": "2027-01-31", "account": "directa", "balance": .string(balance)]]] }
+        let a = try newDocument("history/2027/2027-01.json")
+        try a.write(["valuations": .array(record)], at: 1)
+        let b = try a.copy()
+        try a.write(valuations("100"), at: 2)
+        try b.write(valuations("120"), at: 3)
+        try a.meet(b)
         let conflict = try #require(a.conflicts().first)
-        #expect(conflict.location == ["prices", "2027-01-02|vwce"])
-        #expect(conflict.hidden.count == 1)
+        #expect(conflict.location == ["valuations", "2027-01-31|directa", "balance"])
+        try a.settle(conflict.location, to: .string(value))
+        a.document.commitWith(message: nil, timestamp: Date(timeIntervalSince1970: 4))
+        try a.meet(b)
+        #expect(b.json() == valuations(value))
+        #expect(b.conflicts().isEmpty)
+
+        // An edit another device made before the choice doesn't undo it.
+        let late = try newDocument(a.path)
+        try late.write(valuations("130"), at: 3.5)
+        try a.meet(late)
+        #expect(a.json() == valuations(value))
+    }
+
+    /// Also when each device added the record itself.
+    @Test(arguments: ["100", "120"]) func choosingSettlesARecordAddedTwice(value: String) throws {
+        func valuations(_ balance: String) -> JSONValue { ["valuations": [["date": "2027-01-31", "account": "directa", "balance": .string(balance)]]] }
+        let a = try newDocument("history/2027/2027-01.json"), b = try newDocument(a.path), late = try newDocument(a.path)
+        try a.write(valuations("100"), at: 2)
+        try b.write(valuations("120"), at: 3)
+        try a.meet(b)
+        try b.settle(["valuations", "2027-01-31|directa", "balance"], to: .string(value))
+        b.document.commitWith(message: nil, timestamp: Date(timeIntervalSince1970: 5))
+        try late.write(valuations("130"), at: 4)
+        try b.meet(late)
+        try a.meet(b)
+        #expect(a.json() == valuations(value))
+    }
+
+    /// Random edits to records that three devices add on their own.
+    @Test(arguments: 0..<30) func recordEditsConverge(seed: Int) throws {
+        var random = HouseholdRandom(seed: UInt64(seed))
+        let devices = try (0..<3).map { _ in try newDocument("history/2027/2027-01.json") }
+        for time in 1..<25 {
+            let device = devices.randomElement(using: &random)!
+            var records = device.json()?["valuations"]?.arrayValue ?? []
+            let account = ["a", "b"].randomElement(using: &random)!
+            var record: [String: JSONValue] = ["date": "2027-01-31", "account": .string(account)]
+            if let index = records.firstIndex(where: { $0["account"]?.stringValue == account }), case .object(let there) = records.remove(at: index) {
+                record = there
+            }
+            switch Int.random(in: 0..<6, using: &random) {
+            case 0: record = [:]
+            case 1: record["positions"] = [["instrument": "vwce", "quantity": .number(Decimal(Int.random(in: 1..<9, using: &random)))]]
+            case 2: record["note"] = record["note"] == nil ? "n" : nil
+            default: record["balance"] = .string("\(Int.random(in: 0..<4, using: &random))")
+            }
+            if !record.isEmpty { records.append(.object(record)) }
+            records.sort { ($0["account"]?.stringValue ?? "") < ($1["account"]?.stringValue ?? "") }
+            try device.write(records.isEmpty ? [:] : ["valuations": .array(records)], at: Double(time))
+            if Bool.random(using: &random) { try device.document.merge(other: devices.randomElement(using: &random)!.copy().document) }
+        }
+        for a in devices { for b in devices where a.document !== b.document { try a.document.merge(other: b.document) } }
+        for a in devices { for b in devices where a.document !== b.document { try a.meet(b) } }
+    }
+
+    @Test func choosingSettlesInsideAPlansLists() throws {
+        func plan(_ pay: JSONValue) -> JSONValue { ["work": [["name": "First", "netIncome": "1"], ["name": "Second", "netIncome": pay]]] }
+        let document = try merged("plans/base.json", plan("40"), plan("42"), plan("45"))
+        let conflict = try #require(document.conflicts().first)
+        try document.settle(conflict.location, to: "50")
+        #expect(document.json() == plan("50"))
+        #expect(document.conflicts().isEmpty)
+        // A place that's gone.
+        try document.settle(["work", "7", "netIncome"], to: "1")
+        #expect(document.json() == plan("50"))
+    }
+
+    @Test func keepingADeletedRecordSettlesIt() throws {
+        let item: JSONValue = ["id": "food", "name": "Food"], edited: JSONValue = ["id": "food", "name": "Meals"]
+        let document = try merged("library.json", ["categories": [item]], ["categories": []], ["categories": [edited]])
+        let conflict = try #require(document.conflicts().first)
+        try document.settleKept(conflict.location)
+        #expect(document.json() == ["categories": [edited]])
+        #expect(document.conflicts().isEmpty)
+    }
+
+    /// What the person confirmed a line to be beats a later suggestion.
+    @Test(arguments: [true, false]) func aConfirmedLineBeatsASuggestion(isInBothFiles: Bool) throws {
+        func line(_ fields: [String: JSONValue]) -> JSONValue {
+            ["lines": [.object(["date": "2027-01-02", "account": "conto", "id": "a", "amount": "-5"].merging(fields) { $1 })]]
+        }
+        let a = try newDocument("history/2027/2027-01.json")
+        let b = isInBothFiles ? try newDocument(a.path) : a
+        try a.write(line(["class": "spending", "category": "shopping"]), at: 1)
+        let c = isInBothFiles ? b : try a.copy()
+        try a.write(line(["class": "spending", "category": "groceries", "confirmed": true]), at: 2)
+        try c.write(line(["class": "spending", "category": "transport"]), at: 3)
+        try a.meet(c)
+        #expect(c.json() == line(["class": "spending", "category": "groceries", "confirmed": true]))
     }
 
     @Test func editsToDifferentFieldsOfOneRecordMerge() throws {

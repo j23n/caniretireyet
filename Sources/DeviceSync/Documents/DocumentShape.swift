@@ -11,6 +11,15 @@ struct RecordRule: Sendable, Equatable {
     var keyFields: [String]
     /// Lists of keyed records inside each record.
     var nested: [String: RecordRule] = [:]
+    /// Fields that say what a record is. One written with the record's
+    /// ``confirmedKey`` counts before a suggestion.
+    var confirmed: Set<String> = []
+    /// Fields where the first value in order counts, and that nobody needs to
+    /// hear about.
+    var firstCounts: Set<String> = []
+
+    static let confirmedKey = "confirmed"
+    static let plain = RecordRule(keyFields: [])
 }
 
 struct DocumentShape: Sendable, Equatable {
@@ -23,6 +32,9 @@ struct DocumentShape: Sendable, Equatable {
     /// Which genesis change: `file/<n>`, whose actor is derived from it.
     var genesisName: String
 
+    /// The file's own fields.
+    var root: RecordRule { RecordRule(keyFields: [], nested: records) }
+
     static let plain = DocumentShape(records: [:], genesis: [], genesisName: "file/1")
 
     /// The shape of the file at `path` (relative to the library folder).
@@ -32,7 +44,8 @@ struct DocumentShape: Sendable, Equatable {
             let positions = RecordRule(keyFields: ["instrument"])
             var records: [String: RecordRule] = [:]
             for list in MonthFile.recordLists {
-                records[list.name] = RecordRule(keyFields: list.keyFields, nested: list.name == "valuations" ? ["positions": positions] : [:])
+                records[list.name] = RecordRule(keyFields: list.keyFields, nested: list.name == "valuations" ? ["positions": positions] : [:],
+                                                confirmed: list.name == "lines" ? ["category", "class", "otherAccount"] : [])
             }
             return DocumentShape(records: records, genesis: ["fx", "indices", "lines", "prices", "trades", "valuations"], genesisName: "file/2")
         case .headlines?:
