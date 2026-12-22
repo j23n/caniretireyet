@@ -122,7 +122,7 @@ private struct CategoryEditor: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(draft.name.isEmpty ? original.name : draft.name)
+        .personalNavigationTitle(draft.name.isEmpty ? original.name : draft.name, hidden: "Category")
         .disabled(!library.canEdit)
         .onDisappear(perform: save)
     }

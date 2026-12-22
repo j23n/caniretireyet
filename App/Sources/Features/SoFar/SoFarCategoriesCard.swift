@@ -80,6 +80,7 @@ struct SoFarCategoriesCard: View {
             Text(verbatim: category?.effectiveEmoji ?? "❔")
                 .frame(width: 30, height: 30)
                 .background(tint.surface, in: Circle())
+                .privacySensitiveInFeedback(category.map { !$0.isBuiltIn } ?? false)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
