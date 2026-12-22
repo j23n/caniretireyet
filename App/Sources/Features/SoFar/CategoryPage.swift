@@ -212,6 +212,7 @@ struct CategoryPage: View {
             SectionHeader(AmountFormat.monthName(month.month.firstDay, locale: locale)) {
                 AmountText(month.total, currency: currency)
             }
+            .privacySensitiveInFeedback()
         }
     }
 
@@ -268,24 +269,5 @@ private struct CategoryLineEditor: View {
         }
         .background(Palette.page)
         .navigationTitle("Line")
-    }
-}
-
-/// A category's lines by month, newest first, each month's total in the
-/// base currency.
-enum CategoryLinesByMonth {
-    struct Month: Hashable {
-        let month: YearMonth
-        let total: Decimal
-        let lines: [CategorySpending.Line]
-    }
-
-    /// `lines`, newest first, by the month of their date.
-    static func months(_ lines: [CategorySpending.Line]) -> [Month] {
-        let byMonth = Dictionary(grouping: lines) { $0.line.date.yearMonth }
-        return byMonth.keys.sorted(by: >).map { month in
-            let lines = (byMonth[month] ?? []).sorted { $0.line.key > $1.line.key }
-            return Month(month: month, total: lines.reduce(Decimal(0)) { $0 + $1.spent }, lines: lines)
-        }
     }
 }

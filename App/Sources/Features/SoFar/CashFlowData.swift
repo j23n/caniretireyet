@@ -149,3 +149,23 @@ extension CashFlowOption {
         }
     }
 }
+
+/// A category's lines by the month of the value that counts them, newest
+/// first, each month's total in the base currency: so a period's months add
+/// up to its total, as *Money in and out*'s do.
+enum CategoryLinesByMonth {
+    struct Month: Hashable {
+        let month: YearMonth
+        let total: Decimal
+        let lines: [CategorySpending.Line]
+    }
+
+    /// `lines`, newest first, by the month of the value that counts them.
+    static func months(_ lines: [CategorySpending.Line]) -> [Month] {
+        let byMonth = Dictionary(grouping: lines) { $0.countedOn.yearMonth }
+        return byMonth.keys.sorted(by: >).map { month in
+            let lines = (byMonth[month] ?? []).sorted { $0.line.key > $1.line.key }
+            return Month(month: month, total: lines.reduce(Decimal(0)) { $0 + $1.spent }, lines: lines)
+        }
+    }
+}

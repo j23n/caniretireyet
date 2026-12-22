@@ -30,10 +30,15 @@ public struct CategorySpending: Hashable, Sendable {
     public struct Line: Hashable, Sendable {
         public var line: BankLine
         public var spent: Decimal
+        /// The date of the value the line counts in, which is the month
+        /// it's shown in, as money in and out is.
+        public var countedOn: CalendarDate
 
-        public init(line: BankLine, spent: Decimal) {
+        /// `countedOn` is the line's own date unless it's given.
+        public init(line: BankLine, spent: Decimal, countedOn: CalendarDate? = nil) {
             self.line = line
             self.spent = spent
+            self.countedOn = countedOn ?? line.date
         }
     }
 
@@ -93,19 +98,21 @@ extension Valuator {
         let counted = countedLines(in: library, from: from, through: through, accounts: only) { line, _ in
             line.statementClass == .spending
         }
-        return CategorySpending(lines: counted.lines.map { CategorySpending.Line(line: $0.line, spent: -$0.amount) },
+        return CategorySpending(lines: counted.lines.map {
+            CategorySpending.Line(line: $0.line, spent: -$0.amount, countedOn: $0.countedOn)
+        },
                                 unconverted: counted.unconverted)
     }
 
     /// The lines `isIncluded` accepts, for their account's kind, that the
     /// money in and out of the values dated from `from` through `through`
     /// counts, none removed, each with its amount in the base currency at
-    /// its value's date; and the accounts whose lines couldn't be
+    /// its value's date, and that date; and the accounts whose lines couldn't be
     /// converted, sorted.
     func countedLines(in library: Library, from: CalendarDate, through: CalendarDate, accounts only: Set<AccountID>?,
                       where isIncluded: (BankLine, AccountKind) -> Bool)
-        -> (lines: [(line: BankLine, amount: Decimal)], unconverted: [AccountID]) {
-        var counted: [(line: BankLine, amount: Decimal)] = []
+        -> (lines: [(line: BankLine, amount: Decimal, countedOn: CalendarDate)], unconverted: [AccountID]) {
+        var counted: [(line: BankLine, amount: Decimal, countedOn: CalendarDate)] = []
         var unconverted: Set<AccountID> = []
         for account in accounts.values.sorted(by: { $0.id < $1.id }) where account.kind.recordsMoneyInOut {
             if let only, !only.contains(account.id) { continue }
@@ -121,7 +128,7 @@ extension Valuator {
                         unconverted.insert(account.id)
                         continue
                     }
-                    counted.append((line, amount))
+                    counted.append((line, amount, valuation.date))
                 }
             }
         }

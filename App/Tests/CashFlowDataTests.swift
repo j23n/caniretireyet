@@ -92,6 +92,21 @@ struct CashFlowDataTests {
         #expect(notSorted.lines.count == 3)
     }
 
+    /// A line of late December that January's value counts is in January.
+    @Test func aLineIsInTheMonthOfTheValueThatCountsIt() throws {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
+        ])
+        library.upsert(Valuation(account: "conto", date: "2025-12-15", balance: 1000))
+        library.upsert(Valuation(account: "conto", date: "2026-01-15", balance: 960, moneyIn: 0, moneyOut: 40))
+        library.upsert(BankLine(account: "conto", date: "2025-12-20", id: "a", amount: -40, statementClass: .spending,
+                                category: "groceries"))
+        let spending = Valuator(library: library)
+            .categorySpending(in: library, from: "2026-01-01", through: "2026-12-31")
+        let january = try #require(YearMonth(year: 2026, month: 1))
+        #expect(CategoryLinesByMonth.months(spending.lines).map(\.month) == [january])
+    }
+
     @Test func onlyTheLargestPlacesAreNamed() {
         let groups = NamedLines.grouped([("Coop", 5), ("coop", 10), ("", 3), ("Lidl", 20)])
         #expect(groups == [NamedLines(name: "Lidl", amount: 20, lines: 1), NamedLines(name: "Coop", amount: 15, lines: 2),
