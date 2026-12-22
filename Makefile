@@ -8,6 +8,9 @@ PYTHON ?= python3
 
 PROJECT_SPEC := project.yml
 XCODEPROJ := CanIRetireYet.xcodeproj
+# The project lists every file, so it's generated again when a folder's files change: a new branch
+# adds some, or a pull removes one.
+PROJECT_INPUTS := $(shell find App -type d)
 # Where your team and bundle identifier were before Signing.xcconfig: make project warns while it exists.
 SIGNING_OLD := App/Config/Local.xcconfig
 SCHEME := CanIRetireYet

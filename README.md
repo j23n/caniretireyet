@@ -20,7 +20,7 @@ You need a Mac with Xcode 26 and an Apple Developer account (for iCloud).
    open CanIRetireYet.xcodeproj
    ```
 
-   Run `xcodegen` (or `make project`) again after pulling changes that add or remove files or change `project.yml`: Xcode only sees them in a newly generated project.
+   Run `xcodegen` (or `make project`) again after pulling changes that add or remove files or change `project.yml`: Xcode only sees them in a newly generated project. The `make` commands that build the app do this by themselves.
 2. **Set your team.** `make signing TEAM=ABCDE12345` writes your Apple Developer team ID (developer.apple.com → Account → Membership details) into `Signing.xcconfig` at the root; then generate again. The bundle identifier is j23n's, `com.j23n.caniretireyet`. To build your own copy under another team, put your own in the same file:
 
    ```
