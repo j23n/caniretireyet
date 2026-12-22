@@ -78,6 +78,7 @@ import TestSupport
     static let objects: [(name: String, keys: Set<String>, file: String, pointer: String)] = [
         ("LibrarySettings", LibrarySettings.knownKeys, "library.schema.json", ""),
         ("Person", Person.knownKeys, "library.schema.json", "/properties/person"),
+        ("SpendingCategory", SpendingCategory.knownKeys, "library.schema.json", "/properties/categories/items"),
         ("Account", Account.knownKeys, "account.schema.json", ""),
         ("IncludeIn", IncludeIn.knownKeys, "account.schema.json", "/properties/includeIn"),
         ("Instrument", Instrument.knownKeys, "instrument.schema.json", ""),
@@ -262,7 +263,8 @@ import TestSupport
         try checkRoundTrip(LibrarySettings.self, """
             {
               "baseCurrency": "EUR", "inflationIndex": "hicp-ea", "mainPlan": "base",
-              "person": { "birthDate": "1988-04-12", "name": "Alex Example" }, "schemaVersion": 5, "taxResidence": "IT"
+              "person": { "birthDate": "1988-04-12", "name": "Alex Example" }, "schemaVersion": 5, "taxResidence": "IT",
+              "categories": [{ "color": "pink", "emoji": "🐶", "id": "dog", "name": "Dog" }, { "hidden": true, "id": "travel", "name": "Travel" }]
             }
             """, against: "library.schema.json")
     }
@@ -308,7 +310,7 @@ import TestSupport
               "name": "Directa, movimenti",
               "onConflict": "keep",
               "target": "price",
-              "rules": [{ "class": "transfer", "match": "Giroconto" }],
+              "rules": [{ "class": "transfer", "match": "Giroconto" }, { "category": "groceries", "class": "spending", "match": "Esselunga" }],
               "answers": [{ "amount": "1200", "class": "oneOff", "date": "2025-03-14", "match": "Bonifico da Notaio Bianchi" }],
               "tradeTypes": { "Acquisto": "buy", "Giroconto": "ignore" }
             }

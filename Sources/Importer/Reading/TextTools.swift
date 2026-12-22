@@ -71,8 +71,14 @@ enum TextTools {
     /// Whether `words` contains `phrase`'s words (folded) as consecutive
     /// whole words.
     static func contains(_ words: [String], phrase: [String]) -> Bool {
-        guard let first = phrase.first, phrase.count <= words.count else { return false }
-        return (0...(words.count - phrase.count)).contains { start in
+        position(of: phrase, in: words) != nil
+    }
+
+    /// Where `phrase`'s words first come in `words` (folded) as consecutive
+    /// whole words; `nil` when they don't.
+    static func position(of phrase: [String], in words: [String]) -> Int? {
+        guard let first = phrase.first, phrase.count <= words.count else { return nil }
+        return (0...(words.count - phrase.count)).first { start in
             words[start] == first && phrase.indices.allSatisfy { words[start + $0] == phrase[$0] }
         }
     }

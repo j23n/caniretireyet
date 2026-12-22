@@ -150,11 +150,11 @@ public enum CSVExport {
     static func lines(_ months: [MonthFile]) -> File {
         let rows = months.flatMap(\.lines).sortedByKey().map { line in
             [line.date.description, line.account.rawValue, line.id.rawValue, line.amount.fileString, line.text,
-             line.statementClass.rawValue, line.otherAccount?.rawValue ?? "", line.note ?? "",
+             line.statementClass.rawValue, line.otherAccount?.rawValue ?? "", line.category?.rawValue ?? "", line.note ?? "",
              yesNo(line.isRemoved), yesNo(line.isConfirmed), line.source?.rawValue ?? ""]
         }
-        return table("lines.csv", ["date", "account", "id", "amount", "text", "class", "other_account", "note",
-                                   "removed", "confirmed", "source"], rows)
+        return table("lines.csv", ["date", "account", "id", "amount", "text", "class", "other_account", "category",
+                                   "note", "removed", "confirmed", "source"], rows)
     }
 
     /// `prices.csv`: every recorded price, per the instrument's unit.

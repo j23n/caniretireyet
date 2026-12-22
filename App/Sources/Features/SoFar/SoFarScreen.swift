@@ -6,9 +6,10 @@ import Tracker
 /// So far (UI.md, "So far"): how you've been doing, from your own records,
 /// always against the main plan, one year at a time. One page: the chosen
 /// year's chart against what you planned in January, with ‹ › to step
-/// through the years; its tiles; the year month by month, on a line; its
-/// savings rate and money in and out by month; and year by year, which
-/// opens a year at the top.
+/// through the years; its tiles; the year month by month, on a line; where
+/// its money went, and what was spent in each category; its savings rate
+/// and money in and out by month; and year by year, which opens a year at
+/// the top.
 struct SoFarScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
@@ -115,8 +116,8 @@ struct SoFarView: View {
         }
     }
 
-    /// The chosen year's chart and tiles, its line, its savings rate and
-    /// money in and out by month, then every year.
+    /// The chosen year's chart and tiles, its line, where its money went,
+    /// its savings rate and money in and out by month, then every year.
     @ViewBuilder
     private func content(_ timeline: PlanProgressTimeline, history: PlanAnswerHistory,
                          selectYear: @escaping (Int) -> Void) -> some View {
@@ -145,6 +146,10 @@ struct SoFarView: View {
                 }
                 .padding(.horizontal, Metrics.xs)
                 PlanYearLine(card: card, text: milestoneText)
+            }
+            if let rate = card.year.pay {
+                SoFarSpending(year: card.year, rate: rate, currency: card.currency)
+                    .id(card.year.year)
             }
         } else {
             Card {

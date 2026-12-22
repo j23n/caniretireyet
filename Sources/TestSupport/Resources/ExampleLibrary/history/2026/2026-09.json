@@ -7,6 +7,7 @@
     {
       "account": "conto-fineco",
       "amount": "-120.35",
+      "category": "bills",
       "class": "spending",
       "date": "2026-09-01",
       "id": "3shhuxcd",
@@ -38,6 +39,7 @@
     {
       "account": "conto-fineco",
       "amount": "-86.4",
+      "category": "groceries",
       "class": "spending",
       "date": "2026-09-05",
       "id": "fb5r6eap",
@@ -47,6 +49,7 @@
     {
       "account": "conto-fineco",
       "amount": "-1250",
+      "category": "childcare",
       "class": "spending",
       "confirmed": true,
       "date": "2026-09-10",
@@ -57,6 +60,7 @@
     {
       "account": "conto-fineco",
       "amount": "-64.9",
+      "category": "health",
       "class": "spending",
       "date": "2026-09-12",
       "id": "wt6pto5r",
@@ -66,6 +70,7 @@
     {
       "account": "conto-fineco",
       "amount": "-312",
+      "category": "transport",
       "class": "spending",
       "confirmed": true,
       "date": "2026-09-15",
@@ -77,6 +82,7 @@
     {
       "account": "conto-fineco",
       "amount": "-93.2",
+      "category": "groceries",
       "class": "spending",
       "date": "2026-09-19",
       "id": "fbuterrn",
@@ -88,6 +94,7 @@
     {
       "account": "conto-fineco",
       "amount": "-93.2",
+      "category": "groceries",
       "class": "spending",
       "date": "2026-09-19",
       "id": "jropcpq6",
@@ -97,6 +104,7 @@
     {
       "account": "conto-fineco",
       "amount": "-48",
+      "category": "eating-out",
       "class": "spending",
       "date": "2026-09-23",
       "id": "fdeqnzxp",
@@ -106,6 +114,7 @@
     {
       "account": "conto-fineco",
       "amount": "-579.8",
+      "category": "shopping",
       "class": "spending",
       "date": "2026-09-26",
       "id": "pz6d3pt5",

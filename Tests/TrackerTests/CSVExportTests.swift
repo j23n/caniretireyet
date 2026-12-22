@@ -76,7 +76,8 @@ import TestSupport
         #expect(rows(try file("inflation.csv")).count == months.flatMap(\.indices).count + 1)
         let lines = rows(try file("lines.csv"))
         #expect(lines.count == months.flatMap(\.lines).count + 1)
-        #expect(lines.filter { $0[8] == "yes" }.count == 1)
+        #expect(lines.filter { $0[9] == "yes" }.count == 1)
+        #expect(lines.filter { $0[7] == "groceries" }.count == 3)
 
         let trade = try #require(months.flatMap(\.trades).first { $0.id == "q4nkf6gi" })
         let row = try #require(rows(try file("trades.csv")).first { $0[2] == "q4nkf6gi" })

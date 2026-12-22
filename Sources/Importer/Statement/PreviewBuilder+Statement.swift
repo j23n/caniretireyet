@@ -162,6 +162,7 @@ extension PreviewBuilder {
     /// recurring one; else the sign. Then the lines that need an answer.
     private func classify(_ read: [ReadLine], account: Account) -> [StatementLine] {
         let names = accountNames(excluding: account)
+        let categories = Set(library.settings.visibleCategories.map(\.id))
         let answered = answeredAssets(read, account: account)
         let open = read.indices.filter { index in
             session.statementLineClasses[read[index].row] == nil && read[index].decided == nil
@@ -211,6 +212,7 @@ extension PreviewBuilder {
             classified.lineID = line.lineID
             classified.isRemoved = line.stored?.isRemoved == true
             classified.note = line.stored?.note
+            if chosen.0 == .spending { classified.category = category(of: line, available: categories) }
             return classified
         }
         Self.markRecurring(&lines)
@@ -221,6 +223,21 @@ extension PreviewBuilder {
         Self.markPurchaseQuestions(&lines, history: history)
         Self.markPassThroughs(&lines)
         return lines
+    }
+
+    /// The category of a spending line (docs/IMPORT.md, "Categories"): the
+    /// library's line's when it was confirmed as spending, else the
+    /// profile's rule's, else the one the usual names of shops suggest
+    /// among `available` (``CategoryWords``), from who was paid, then the
+    /// whole text. A hidden category isn't suggested, by a rule either.
+    private func category(of line: ReadLine, available: Set<CategoryID>) -> CategoryID? {
+        if let decided = line.decided, decided.statementClass == .spending { return decided.category }
+        if let rule = line.rule, rule.statementClass == .spending, let category = rule.category,
+           !library.settings.category(category).isHidden {
+            return category
+        }
+        return CategoryWords.suggestion(for: line.senderWords, available: available)
+            ?? CategoryWords.suggestion(for: line.words, available: available)
     }
 
     /// The profile's remembered answer for `line`, chosen for it in an

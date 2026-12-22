@@ -104,6 +104,10 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
     public var isRemoved = false
     /// The note of the library's line.
     public var note: String?
+    /// For spending: the category it's sorted into (``Model/SpendingCategory``),
+    /// from the library's line once it's confirmed, else the profile's rule,
+    /// else the usual names of shops (``CategoryWords``).
+    public var category: CategoryID?
 
     public var id: Int { row }
 
@@ -126,7 +130,8 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
     func bankLine(account: AccountID) -> BankLine {
         let isConfirmed = source == .chosen && !isRemoved && !staysSuggestion
         return BankLine(account: account, date: date, id: lineID, amount: amount, text: text,
-                        statementClass: statementClass, otherAccount: otherAccount, note: note,
+                        statementClass: statementClass, otherAccount: otherAccount,
+                        category: statementClass == .spending ? category : nil, note: note,
                         removed: isRemoved ? true : nil, confirmed: isConfirmed ? true : nil, source: .import)
     }
 

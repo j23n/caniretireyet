@@ -30,6 +30,10 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// For money moved between your accounts (``StatementClass/transfer``):
     /// the other account, when it's known.
     public var otherAccount: AccountID?
+    /// For spending (``StatementClass/spending``): the category it's sorted
+    /// into (``SpendingCategory``), suggested by the import until the line
+    /// is confirmed. Without one, it's spending not sorted.
+    public var category: CategoryID?
     /// Your note.
     public var note: String?
     /// Whether you removed it, such as a duplicate: it counts in nothing.
@@ -43,8 +47,8 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
 
     public init(
         account: AccountID, date: CalendarDate, id: BankLineID, amount: Decimal, text: String = "",
-        statementClass: StatementClass, otherAccount: AccountID? = nil, note: String? = nil,
-        removed: Bool? = nil, confirmed: Bool? = nil, source: DataSource? = nil
+        statementClass: StatementClass, otherAccount: AccountID? = nil, category: CategoryID? = nil,
+        note: String? = nil, removed: Bool? = nil, confirmed: Bool? = nil, source: DataSource? = nil
     ) {
         self.account = account
         self.date = date
@@ -53,6 +57,7 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         self.text = text
         self.statementClass = statementClass
         self.otherAccount = otherAccount
+        self.category = category
         self.note = note
         self.removed = removed
         self.confirmed = confirmed
@@ -66,13 +71,20 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
 
     /// Whether you confirmed what the line is (``confirmed``).
     public var isConfirmed: Bool { confirmed ?? false }
+
+    /// The category the line's spending counts in: ``category`` while the
+    /// line is spending and not removed; `nil` otherwise, and for spending
+    /// not sorted.
+    public var spendingCategory: CategoryID? {
+        statementClass == .spending && !isRemoved ? category : nil
+    }
 }
 
 extension BankLine: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case account, date, id, amount, text
         case statementClass = "class"
-        case otherAccount, note, removed, confirmed, source
+        case otherAccount, category, note, removed, confirmed, source
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -86,6 +98,7 @@ extension BankLine: Codable {
         text = try c.decodeIfPresent(String.self, forKey: .text) ?? ""
         statementClass = try c.decode(StatementClass.self, forKey: .statementClass)
         otherAccount = try c.decodeIfPresent(AccountID.self, forKey: .otherAccount)
+        category = try c.decodeIfPresent(CategoryID.self, forKey: .category)
         note = try c.decodeIfPresent(String.self, forKey: .note)
         removed = try c.decodeIfPresent(Bool.self, forKey: .removed)
         confirmed = try c.decodeIfPresent(Bool.self, forKey: .confirmed)
@@ -101,6 +114,7 @@ extension BankLine: Codable {
         if !text.isEmpty { try c.encode(text, forKey: .text) }
         try c.encode(statementClass, forKey: .statementClass)
         try c.encodeIfPresent(otherAccount, forKey: .otherAccount)
+        try c.encodeIfPresent(category, forKey: .category)
         try c.encodeIfPresent(note, forKey: .note)
         if isRemoved { try c.encode(true, forKey: .removed) }
         if isConfirmed { try c.encode(true, forKey: .confirmed) }

@@ -44,6 +44,11 @@ struct SettingsScreen: View {
             YouSection()
             PricesSection()
             CheckInSection()
+            Section {
+                NavigationLink("Categories") { CategoriesScreen() }
+            } header: {
+                Text("Spending")
+            }
             NotesSection()
             PrivacySection()
             PlusSection()

@@ -7,7 +7,8 @@ import Tracker
 /// amount and date, and what it is, chosen from buttons. Money moved asks
 /// to which of your accounts: it's saved at once, not spent. The same can
 /// go to the month's other lines with the same words and be remembered for
-/// the next statement (on iPhone, only for money moved). A note, *Remove
+/// the next statement (on iPhone, only for money moved). Spending can be
+/// sorted into a category, chosen from badges, or a new one. A note, *Remove
 /// Line* for a line listed twice (or *Restore Line*), and *Confirm*, which
 /// checks it.
 struct MonthLineEditor: View {
@@ -22,6 +23,7 @@ struct MonthLineEditor: View {
     @Environment(\.locale) private var locale
     @State private var edit: MonthLineEdit
     @State private var errorMessage: String?
+    @State private var newCategory: NewCategoryDraft?
     @FocusState private var isEditingNote: Bool
 
     init(line: BankLine, month: AccountMonth, account: Account, done: @escaping () -> Void) {
@@ -38,6 +40,9 @@ struct MonthLineEditor: View {
             classButtons
             if edit.statementClass == .transfer {
                 otherAccountPicker
+            }
+            if edit.statementClass == .spending {
+                categoryPicker
             }
             if edit.offersSimilar(isWide: layout.isWide) {
                 similarToggles
@@ -63,6 +68,14 @@ struct MonthLineEditor: View {
                 .disabled(line.isRemoved)
             }
             .disabled(!library.canEdit)
+        }
+        .alert("New Category", isPresented: newCategoryShown, presenting: newCategory) { _ in
+            TextField("Name", text: newCategoryName)
+            TextField("Emoji (optional)", text: newCategoryEmoji)
+            Button("Cancel", role: .cancel) { newCategory = nil }
+            Button("Add") { addCategory() }
+        } message: { _ in
+            Text("Sorts this line, and any line you choose it for later.")
         }
         .onChange(of: edit.statementClass) { _, _ in
             edit.dropSimilarNotOffered(isWide: layout.isWide)
@@ -146,6 +159,65 @@ struct MonthLineEditor: View {
         }
     }
 
+    /// The categories to choose from as badges, the line's own among them
+    /// even when it's hidden; *None* and *New…* after them.
+    private var categoryPicker: some View {
+        VStack(alignment: .leading, spacing: Metrics.s) {
+            Text("Category")
+                .font(.app(.subheadline).weight(.semibold))
+                .foregroundStyle(Palette.secondaryInk)
+            FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
+                ForEach(MonthLineEdit.categories(library.settings, keeping: edit.category)) { category in
+                    Button {
+                        edit.category = edit.category == category.id ? nil : category.id
+                    } label: {
+                        CategoryBadge(category: category, isChosen: edit.category == category.id)
+                            .opacity(edit.category == nil || edit.category == category.id ? 1 : 0.6)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(edit.category == category.id ? .isSelected : [])
+                }
+                Button("New…") { newCategory = NewCategoryDraft() }
+                    .font(.app(.caption).weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .disabled(!library.canEdit)
+            }
+            Text(edit.category == nil ? "Not sorted: it still counts as spent."
+                 : "Shows on So far under where your money went.")
+                .font(.app(.caption))
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var newCategoryShown: Binding<Bool> {
+        Binding { newCategory != nil } set: { if !$0 { newCategory = nil } }
+    }
+
+    private var newCategoryName: Binding<String> {
+        Binding { newCategory?.name ?? "" } set: { newCategory?.name = $0 }
+    }
+
+    private var newCategoryEmoji: Binding<String> {
+        Binding { newCategory?.emoji ?? "" } set: { newCategory?.emoji = $0 }
+    }
+
+    /// Adds the new category to the library and chooses it for the line.
+    private func addCategory() {
+        guard let draft = newCategory, let name = draft.trimmedName else {
+            newCategory = nil
+            return
+        }
+        newCategory = nil
+        var id: CategoryID?
+        do {
+            try library.update { id = $0.settings.addCategory(name: name, emoji: draft.trimmedEmoji, color: nil) }
+            edit.category = id
+        } catch {
+            errorMessage = LibraryStore.describe(error)
+        }
+    }
+
     /// What the account's pill says: its name, or "Not one of mine".
     private var otherName: String {
         edit.other.flatMap { library.library.accounts[$0]?.name } ?? "Not one of mine"
@@ -217,5 +289,22 @@ struct MonthLineEditor: View {
         } catch {
             errorMessage = LibraryStore.describe(error)
         }
+    }
+}
+
+/// A category typed in the line's editor, before it's added.
+struct NewCategoryDraft: Hashable, Sendable {
+    var name = ""
+    var emoji = ""
+
+    /// The name without spaces around it; `nil` when it's empty.
+    var trimmedName: String? {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? nil : name
+    }
+
+    /// The emoji's first character, if it's typed.
+    var trimmedEmoji: String? {
+        emoji.trimmingCharacters(in: .whitespacesAndNewlines).first.map(String.init)
     }
 }

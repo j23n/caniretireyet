@@ -23,7 +23,9 @@ struct SpendingCommand: RetireSubcommand {
             principal repaid is saved. Came in is money in plus what was paid into pension funds and \
             TFR. A one-off, such as an inheritance, is saved but neither came in nor spent, so the rate \
             is what the pay saved, saved less the one-offs, over what came in. Spent is what came in \
-            less what the pay saved.
+            less what the pay saved. When statement lines are sorted into spending categories, also \
+            what was spent in each category; what the categories don't explain, such as card bills, \
+            cash and accounts without lines, is not sorted.
             """)
 
     @OptionGroup var options: LibraryOptions
@@ -57,7 +59,11 @@ struct SpendingCommand: RetireSubcommand {
         let through = year.map { CalendarDate.lastDay(ofYear: $0) } ?? context.today
         let summary = valuator.moneyInOut(from: from, through: through, accounts: only ?? valuator.cameInAccounts)
         let savings = only == nil ? valuator.savingsRate(from: from, through: through) : nil
-        try context.console.print(Report(summary: summary, account: only?.first, savings: savings), json: json)
+        let flow = savings.map { valuator.cashFlow(in: loaded.library, of: $0) }
+        let names = Dictionary(loaded.library.settings.allCategories.map { ($0.id, $0.name) },
+                               uniquingKeysWith: { first, _ in first })
+        try context.console.print(Report(summary: summary, account: only?.first, savings: savings, flow: flow,
+                                         categoryNames: names), json: json)
     }
 
     struct Report: CommandReport {
@@ -65,6 +71,15 @@ struct SpendingCommand: RetireSubcommand {
         let account: AccountID?
         /// The savings rate over the same values; `nil` for one account.
         var savings: SavingsRate? = nil
+        /// Where the money went over the savings rate's days; `nil` for one account.
+        var flow: CashFlow? = nil
+        /// The categories' names, by ID.
+        var categoryNames: [CategoryID: String] = [:]
+
+        /// A category's name: its own, else ``Model/SpendingCategory/unlisted(_:)``'s.
+        private func name(_ id: CategoryID) -> String {
+            categoryNames[id] ?? SpendingCategory.unlisted(id).name
+        }
 
         func lines() -> [String] {
             let whose = account.map { " of \($0)" } ?? ""
@@ -109,6 +124,21 @@ struct SpendingCommand: RetireSubcommand {
                 if savings.spent < 0 {
                     lines.append("More was saved than came in: some income may not be recorded.")
                 }
+                if let flow, !flow.categories.isEmpty {
+                    lines.append("Spent by category:")
+                    var categories = TextTable([.left(""), .right(""), .right("")], showsHeader: false)
+                    for entry in flow.categories.entries {
+                        categories.add([name(entry.category), Format.amount(entry.amount),
+                                        Wording.count(entry.lines, "line")])
+                    }
+                    categories.add(["Not sorted", Format.signed(flow.notSorted), ""])
+                    lines += categories.lines()
+                    lines.append(flow.notSorted < 0
+                        ? "The categories add up to more than was spent: some income or a move between your "
+                            + "accounts may not be recorded."
+                        : "Not sorted is what the categories don't explain: card bills paid in one go, cash, "
+                            + "accounts without lines and lines without a category.")
+                }
             }
             if !summary.isComplete { lines.append(unconverted) }
             return lines
@@ -128,7 +158,12 @@ struct SpendingCommand: RetireSubcommand {
                  saved: savings.map { Format.json($0.saved) },
                  spent: savings.map { Format.json($0.spent) },
                  spentPerYear: savings.map { Format.json($0.spentPerYear) },
-                 oneOffs: savings.map { Format.json($0.oneOffs) })
+                 oneOffs: savings.map { Format.json($0.oneOffs) },
+                 categories: flow?.categories.entries.map { entry in
+                     JSON.Category(id: entry.category.rawValue, name: name(entry.category),
+                                   amount: Format.json(entry.amount), lines: entry.lines)
+                 },
+                 notSorted: flow.map { Format.json($0.notSorted) })
         }
 
         struct JSON: Encodable {
@@ -170,6 +205,19 @@ struct SpendingCommand: RetireSubcommand {
             /// Money from outside that was neither income nor spending: in
             /// saved, not in came in or spent.
             var oneOffs: String?
+            /// What was spent in each category, the most first; absent for
+            /// one account or when no money in and out was counted.
+            var categories: [Category]?
+            /// What was spent that no category explains: spent less the
+            /// categories. Below zero when they add up to more than was spent.
+            var notSorted: String?
+
+            struct Category: Encodable {
+                var id: String
+                var name: String
+                var amount: String
+                var lines: Int
+            }
         }
     }
 }

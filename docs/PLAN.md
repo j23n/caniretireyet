@@ -81,7 +81,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 ### Non-goals
 
 - Connecting to banks or brokers (PSD2 and similar). Monthly check-ins from files you download are a deliberate design choice, not a gap.
-- Budgeting or categorising expenses.
+- Budgets: spending limits, alerts and envelopes. Spending is sorted into categories to show where it went, never to set a limit on it.
 - Investment advice or tax filing.
 - Android, Windows or web versions.
 
@@ -314,7 +314,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 ### M4: Depth (pick by interest)
 
 - Historical and bootstrapped return sequences. Variable withdrawal strategies (a guardrails rule is done: flexible spending, [PLANNER.md](PLANNER.md#flexible-spending)).
-- Tracking actual income and spending, to measure your real savings rate: started, as money in and out of cash and savings accounts, and the savings rate they give with pension contributions ([PROGRESS.md](PROGRESS.md#money-in-and-out)).
+- Tracking actual income and spending, to measure your real savings rate: started, as money in and out of cash and savings accounts, and the savings rate they give with pension contributions ([PROGRESS.md](PROGRESS.md#money-in-and-out)). Where the money went: done, as spending categories on statement lines and So far's cash flow, from what came in to tax, each category and what was saved ([PROGRESS.md](PROGRESS.md#where-your-money-went)).
 - Cost basis from transactions: done, as trades ([TRADES.md](TRADES.md)), with the app's screens and broker transaction CSVs importing into them ([IMPORT.md](IMPORT.md)). Still to do: lots (FIFO).
 - Reading `.xlsx` and `.numbers` files directly.
 - Planning for a partner or household.

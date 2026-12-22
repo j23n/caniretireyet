@@ -50,6 +50,7 @@ struct MonthsDataTests {
         library.save([shop])
         let lines = try Self.september(library).lines
         #expect(lines.filter(MonthLineFilter.toCheck.shows).map(\.id) == ["pay", "shop1"])
+        #expect(lines.filter(MonthLineFilter.notSorted.shows).map(\.id) == ["shop1"])
         #expect(lines.filter(MonthLineFilter.spending.shows).map(\.id) == ["shop1"])
         #expect(lines.filter(MonthLineFilter.removed.shows).map(\.id) == ["shop2"])
         #expect(lines.filter(MonthLineFilter.all.shows).count == 3)
@@ -118,6 +119,40 @@ struct MonthsDataTests {
         #expect(!edit.offersSimilar(isWide: false))
         edit.dropSimilarNotOffered(isWide: false)
         #expect(!edit.appliesToSimilar && !edit.remembers)
+    }
+
+    /// A category goes to the similar lines with the class, and only to
+    /// spending: a line that becomes something else drops it.
+    @Test func aCategoryGoesWithSpending() throws {
+        var library = Self.library()
+        let month = try Self.september(library)
+        let shop = try #require(library.lines(for: "conto").first { $0.id == "shop1" })
+        var edit = MonthLineEdit(shop)
+        edit.category = "groceries"
+        edit.appliesToSimilar = true
+        edit.apply(to: shop, in: month, library: &library)
+        let categories = library.lines(for: "conto").filter { $0.id != "pay" }.map(\.category)
+        let groceries: CategoryID = "groceries"
+        #expect(categories == [groceries, groceries])
+
+        let sorted = try #require(library.lines(for: "conto").first { $0.id == "shop1" })
+        var moved = MonthLineEdit(sorted)
+        #expect(moved.category == "groceries")
+        moved.statementClass = .transfer
+        #expect(moved.changedLines(sorted, in: month, library: library).first?.category == nil)
+    }
+
+    /// The editor offers the visible categories, and a hidden one only for
+    /// the line that has it.
+    @Test func theEditorOffersTheLinesHiddenCategory() {
+        var settings = LibrarySettings(baseCurrency: .eur)
+        var travel = settings.category("travel")
+        travel.hidden = true
+        settings.updateCategory(travel)
+        let offered = MonthLineEdit.categories(settings, keeping: nil).map(\.id)
+        #expect(!offered.contains("travel"))
+        #expect(MonthLineEdit.categories(settings, keeping: "travel").map(\.id).last == "travel")
+        #expect(MonthLineEdit.categories(settings, keeping: "groceries").map(\.id) == offered)
     }
 
     /// Four typed numbers: what moved between your accounts is the rest.

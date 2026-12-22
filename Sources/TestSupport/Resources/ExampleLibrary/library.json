@@ -1,5 +1,8 @@
 {
   "baseCurrency": "EUR",
+  "categories": [
+    { "color": "teal", "emoji": "👶", "id": "childcare", "name": "Childcare" }
+  ],
   "mainPlan": "base",
   "person": { "birthDate": "1988-04-12", "name": "Alex Example" },
   "schemaVersion": 5,

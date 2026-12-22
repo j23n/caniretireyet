@@ -57,6 +57,8 @@ Last Monday/                        ← the app's folder in iCloud Drive
 
 Files the app doesn't know are ignored. A file's name is its ID (`accounts/<id>.json`), and a record's date decides its month file.
 
+A bank line's or an import rule's `category` is the ID of a spending category: one of the app's own (`home`, `groceries`, `eating-out`, `transport`, `travel`, `shopping`, `bills`, `health`) or one in `library.json`'s `categories`, which can also rename, recolor or hide the app's ([IMPORT.md](../IMPORT.md#categories)). A category neither lists still loads, named after its ID.
+
 ## How values are computed
 
 The value of an account on a date **D**:
@@ -129,7 +131,7 @@ To open the library in a spreadsheet or take it to another app, Settings › Lib
 | `valuations.csv` | valuation | `date`, `account`, `balance`, `cash`, `positions` (how many, in `positions.csv`), `saved` (as recorded), `money_in`, `money_out`, `one_off`, `tax`, `interest`, `note`, `source` |
 | `positions.csv` | position in a valuation | `date`, `account`, `instrument`, `quantity`, `cost_basis` |
 | `trades.csv` | trade | `date`, `account`, `id`, `type`, `instrument`, `quantity`, `price`, `currency`, `amount`, `fees`, `tax`, `cost`, `ratio`, `settlement`, `note`, `source` |
-| `lines.csv` | bank statement line, removed ones too | `date`, `account`, `id`, `amount`, `text`, `class`, `other_account`, `note`, `removed`, `confirmed` (`yes` or `no`), `source` |
+| `lines.csv` | bank statement line, removed ones too | `date`, `account`, `id`, `amount`, `text`, `class`, `other_account`, `category`, `note`, `removed`, `confirmed` (`yes` or `no`), `source` |
 | `prices.csv` | price | `date`, `instrument`, `price`, `currency`, `source` |
 | `fx.csv` | exchange rate | `date`, `base`, `quote`, `rate` (1 base = rate × quote), `source` |
 | `inflation.csv` | index value | `date`, `index`, `value`, `source` |

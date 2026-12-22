@@ -18,7 +18,7 @@ struct KnownKeysTests {
         source: .manual, settlement: .external)
     private static let line = BankLine(
         account: "conto", date: "2026-03-05", id: "affitto", amount: -900, text: "Affitto", statementClass: .transfer,
-        otherAccount: "risparmio", note: "n", removed: true, confirmed: true, source: .import)
+        otherAccount: "risparmio", category: "home", note: "n", removed: true, confirmed: true, source: .import)
     private static let summary = HeadlineSummary(confidence: d("0.9"), earliestAge: 54, successAtTarget: d("0.86"),
                                                  readiness: d("0.58"))
     private static let format = ImportFormat(
@@ -57,7 +57,10 @@ struct KnownKeysTests {
     /// A fully populated value of every type with known keys.
     private static var samples: [(any Encodable, Set<String>)] { [
         (LibrarySettings(person: Person(name: "Me", birthDate: "1988-04-12"), taxResidence: .it, mainPlan: "base",
-                         inflationIndex: .hicpEA), LibrarySettings.knownKeys),
+                         inflationIndex: .hicpEA,
+                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true)]),
+         LibrarySettings.knownKeys),
+        (SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true), SpendingCategory.knownKeys),
         (Person(name: "Me", birthDate: "1988-04-12"), Person.knownKeys),
         (Account(id: "a", name: "A", kind: .cash, currency: .eur, opened: "2020-01-01", closed: "2025-01-01",
                  institution: "Bank", country: .it, valuation: .balance, assetClasses: .single(.cash),
@@ -100,7 +103,8 @@ struct KnownKeysTests {
                        rules: [StatementRule(match: "Giroconto", statementClass: .transfer)],
                        answers: [StatementAnswer(date: "2026-03-03", amount: 35, match: "Rimborso spese",
                                                  statementClass: .income)]), ImportProfile.knownKeys),
-        (StatementRule(match: "Accantonamento", statementClass: .transfer, account: "tax-pot"), StatementRule.knownKeys),
+        (StatementRule(match: "Accantonamento", statementClass: .transfer, account: "tax-pot", category: "bills"),
+         StatementRule.knownKeys),
         (StatementAnswer(date: "2026-03-03", amount: 35, match: "Rimborso spese", statementClass: .income),
          StatementAnswer.knownKeys),
         (ImportFileSettings(encoding: .utf8, delimiter: ";", headerRow: 1, excludeRows: ["Totale"]), ImportFileSettings.knownKeys),
