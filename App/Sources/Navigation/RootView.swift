@@ -81,15 +81,13 @@ struct RootView: View {
     /// steps keep their answers while *See My Answer* opens the library.
     @ViewBuilder
     private var content: some View {
-        if showsOnboarding {
-            if library.phase == .needsSetup
-                && (encryptedSync.state == .catchingUp || encryptedSync.state == .off && encryptedSync.vaultExists) {
-                // A new device of someone who syncs: join instead of starting
-                // a second library.
-                NavigationStack { EncryptedSyncScreen() }
-            } else {
-                OnboardingScreen()
-            }
+        if showsSyncSetup {
+            NavigationStack { EncryptedSyncScreen() }
+        } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
+            // A new device may have a library to join instead of onboarding.
+            LibraryOpeningView()
+        } else if showsOnboarding {
+            OnboardingScreen()
         } else {
             switch library.phase {
             case .starting, .needsSetup:
@@ -100,6 +98,18 @@ struct RootView: View {
                 mainNavigation
                     .modifier(AppPresentation())
             }
+        }
+    }
+
+    /// Whether the app asks for what this device needs before its library syncs
+    /// (docs/SYNC.md, "Setting up"): instead of onboarding on a new device of
+    /// someone who has a library, after onboarding for someone new, and once
+    /// after the update that moves everyone's library.
+    private var showsSyncSetup: Bool {
+        switch encryptedSync.setup {
+        case .gettingLibrary: true
+        case .join, .saveRecoveryCode: !encryptedSync.isSetupPostponed && !navigation.finishesOnboarding
+        case nil: false
         }
     }
 
@@ -242,7 +252,7 @@ private struct AppSheetView: View {
 /// Shown when the library can't be opened, with a way forward. Starting a
 /// library on this device is offered only when iCloud Drive isn't
 /// available, not for a passing failure: it would leave the library in
-/// iCloud Drive behind (Settings → Library switches back to it).
+/// iCloud Drive behind (setting up sync offers to switch back to it).
 private struct LibraryUnavailableView: View {
     let message: String
     @Environment(LibraryStore.self) private var library

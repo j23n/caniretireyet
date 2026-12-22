@@ -101,6 +101,7 @@ struct StatusBanner: View {
 }
 
 /// The library's own state as banners: an upgrade of its format, read-only,
+/// why it doesn't sync,
 /// a failed save, files that couldn't be read, conflicts that were merged or
 /// failed, and files a save copied to backups or kept because they changed
 /// elsewhere. Shows nothing when all is well. Screens put it at the top of
@@ -115,7 +116,7 @@ struct LibraryStatusBanners: View {
     /// screen that shows the banners in a card of its own (Today's
     /// "Needs attention").
     static func showsAny(for library: LibraryStore) -> Bool {
-        library.upgrade != nil || library.isReadOnly || library.movedToEncryptedSync || library.lastError != nil
+        library.upgrade != nil || library.isReadOnly || library.syncNotice != nil || library.lastError != nil
             || library.loadIssues.contains { $0.severity == .error }
             || !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty
     }
@@ -130,9 +131,19 @@ struct LibraryStatusBanners: View {
             if let reason = library.readOnlyReason {
                 StatusBanner(.info, "Read-only", message: LibraryStoreError.readOnly(reason).message)
             }
-            if library.movedToEncryptedSync {
-                StatusBanner(.info, "Your library moved to encrypted sync", message: LibraryStoreError.movedToEncryptedSync.message,
-                             actionTitle: "Join") { navigation.show(.sync) }
+            switch library.syncNotice {
+            case .joinNeeded:
+                StatusBanner(.info, "Add this device", message: LibraryStoreError.joinNeeded.message,
+                             actionTitle: "Add") { navigation.show(.sync) }
+            case .removed:
+                StatusBanner(.warning, "This device doesn't sync any more",
+                             message: "It was removed on another device. Changes you make here stay here.",
+                             actionTitle: "Show details") { navigation.show(.sync) }
+            case .paused:
+                StatusBanner(.info, "Sync is paused",
+                             message: "iCloud Drive isn't available. Your changes are saved on this device and sync once it's back.")
+            case nil:
+                EmptyView()
             }
             if let error = library.lastError {
                 StatusBanner(.error, "Something went wrong with the library", message: error, personal: .message,

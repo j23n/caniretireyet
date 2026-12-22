@@ -3,10 +3,11 @@ import CoreImage.CIFilterBuiltins
 import DeviceSync
 import SwiftUI
 
-/// Library → Sync & backups → Encrypted sync (docs/SYNC.md): turning it on
-/// with a recovery code, joining with a code from another device, the
-/// devices in sync, adding and removing one, and changing or using the
-/// recovery code.
+/// Library → Sync & backups → Devices & recovery code (docs/SYNC.md): the
+/// devices in sync, adding and removing one, and changing or using the recovery
+/// code. The root view also shows it, before anything else, while this device
+/// needs setting up: saving the recovery code on the first device, or joining
+/// with a code from another one.
 struct EncryptedSyncScreen: View {
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(LibraryStore.self) private var library
@@ -19,14 +20,16 @@ struct EncryptedSyncScreen: View {
     @State private var errorMessage: String?
     @State private var removing: SyncDevice?
     @State private var confirmsRemovingPlainLibrary = false
-    @State private var confirmsGoingBack = false
+    @State private var confirmsRestoringOriginal = false
+    @State private var confirmsStartingOver = false
 
     var body: some View {
         Form {
             switch sync.state {
             case .unavailable:
                 Section {
-                    Text("Encrypted sync needs iCloud Drive. Sign in to iCloud and turn on iCloud Drive for this app.")
+                    Text("iCloud Drive isn't available, so your library is only on this device. You can use the app as usual. "
+                        + "To sync, sign in to iCloud and turn on iCloud Drive for this app.")
                         .foregroundStyle(Palette.secondaryInk)
                 }
             case .off:
@@ -42,7 +45,7 @@ struct EncryptedSyncScreen: View {
                 onSections
             case .removed:
                 Section {
-                    Text("This device was removed from encrypted sync on another device. Its library stays here as it was.")
+                    Text("This device was removed on another device. Its library stays here as it was.")
                     joinRows(keepingEdits: true)
                 } footer: {
                     Text("Joining again brings in what you changed on this device meanwhile.")
@@ -53,11 +56,15 @@ struct EncryptedSyncScreen: View {
                 Section {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(Palette.warning)
+                    // Never keep the person out of their library.
+                    if sync.setup == .saveRecoveryCode && !sync.isSetupPostponed {
+                        Button("Try Again Later") { sync.postponeSetup() }
+                    }
                 }
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("Encrypted sync")
+        .navigationTitle(title)
         .disabled(isWorking)
         .confirmationDialog("Remove \(removing?.name ?? "this device")?", isPresented: removingBinding, titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
@@ -73,11 +80,27 @@ struct EncryptedSyncScreen: View {
             Text("Do this once every device you use has joined. A copy of the files goes to backups/ on this device, and iCloud Drive "
                 + "keeps deleted files in Recently Deleted for 30 days.")
         }
-        .confirmationDialog("Go back to the library in iCloud Drive?", isPresented: $confirmsGoingBack, titleVisibility: .visible) {
-            Button("Go Back", role: .destructive) { run { try await sync.goBackToICloudDrive() } }
+        .confirmationDialog("Restore the library from iCloud Drive?", isPresented: $confirmsRestoringOriginal, titleVisibility: .visible) {
+            Button("Restore", role: .destructive) { run { try await sync.restoreOriginal() } }
         } message: {
-            Text("This device opens the library in iCloud Drive again, as it was when you turned on encrypted sync. What you changed "
-                + "since isn't in it, and stays in a copy on this device. Other devices that joined go on without this one.")
+            Text("Your library goes back to how it was before it moved, on all your devices. What you changed since isn't in it. A copy "
+                + "of your library as it is now goes to backups first.")
+        }
+        .confirmationDialog("Start again without the synced library?", isPresented: $confirmsStartingOver, titleVisibility: .visible) {
+            Button("Start Again", role: .destructive) { run { await sync.startOver() } }
+        } message: {
+            Text("Do this only if none of your devices opens your library any more and you lost the recovery code. "
+                + (library.phase == .ready ? "The library on this device becomes the one that syncs." : "You start with a new library.")
+                + " Devices that still sync the other one don't get it.")
+        }
+    }
+
+    private var title: LocalizedStringKey {
+        switch sync.setup {
+        case .saveRecoveryCode: "Save your recovery code"
+        case .join: "Add this device"
+        case .gettingLibrary: "Getting your library"
+        case nil: "Devices & recovery code"
         }
     }
 
@@ -85,45 +108,81 @@ struct EncryptedSyncScreen: View {
         Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
     }
 
-    // MARK: Off
+    // MARK: Setting up
 
     @ViewBuilder private var offSections: some View {
-        if sync.vaultExists || sync.plainLibraryMoved {
+        switch sync.setup {
+        case .saveRecoveryCode: saveCodeSections
+        case .join: joinSections
+        case .gettingLibrary, nil:
             Section {
-                Text("Encrypted sync is set up on another of your devices. On that device, open Encrypted sync and choose "
-                    + "Add a Device, then type the code it shows here.")
+                Text(library.isReadOnly
+                    ? "This library is read-only here, so it doesn't sync yet." : "Looking for your library in iCloud…")
                     .foregroundStyle(Palette.secondaryInk)
-                joinRows
-            } header: {
-                Text("Join")
-            } footer: {
-                Text("The library on this device is replaced by the one in sync. A copy of its files goes to backups/ first.")
             }
-            recoverSection
-        } else {
+        }
+    }
+
+    @ViewBuilder private var saveCodeSections: some View {
+        Section {
+            Text("Your library syncs between your devices through iCloud. It's encrypted on them first, so only your devices can read "
+                + "it. Not even Apple can.")
+            if let newCode {
+                recoveryCodeRows(newCode)
+                Button("Continue") {
+                    run {
+                        try await sync.setUp(savedCode: newCode)
+                        self.newCode = nil
+                    }
+                }
+                .disabled(!savedCode)
+            }
+        } footer: {
+            if library.location?.kind == .iCloud {
+                Text("The files in iCloud Drive stay there as they are, so you can always go back to them. Update Last Monday on "
+                    + "your other devices too, and add them with a code from this one.")
+            } else {
+                Text("You can add your other devices afterwards, with a code from this one.")
+            }
+        }
+        .onAppear {
+            guard newCode == nil else { return }
+            newCode = RecoveryCode()
+            savedCode = false
+        }
+        if sync.hasOtherLibraryInICloud {
             Section {
-                if let newCode {
-                    recoveryCodeRows(newCode)
-                    Button("Turn On Encrypted Sync") {
-                        run { try await sync.turnOn(savedCode: newCode) }
-                    }
-                    .disabled(!savedCode)
-                } else {
-                    Text("Your library syncs through iCloud, encrypted on this device so that only your devices can read it. "
-                        + "Not even Apple can.")
-                    Button("Set Up Encrypted Sync") {
-                        newCode = RecoveryCode()
-                        savedCode = false
-                    }
-                }
-            } header: {
-                Text("Set up")
+                Button("Use the Library in iCloud Drive Instead") { run { try await sync.useLibraryInICloud() } }
             } footer: {
-                if library.location?.kind == .iCloud {
-                    Text("Your library is copied from iCloud Drive onto this device, and your other devices join with a code. The files in "
-                        + "iCloud Drive stay as they are until you remove them, and you can go back to them.")
-                }
+                Text("iCloud Drive has another library than the one on this device. Only one of them syncs. A copy of this one goes to "
+                    + "backups if you switch.")
             }
+        }
+    }
+
+    @ViewBuilder private var joinSections: some View {
+        Section {
+            Text("Your library is on another of your devices. Open Last Monday there, go to Settings, Sync & backups, Devices & "
+                + "recovery code, and choose Add a Device. Then type the code it shows here.")
+                .foregroundStyle(Palette.secondaryInk)
+            joinRows
+        } footer: {
+            if library.phase == .ready {
+                Text("The library on this device is replaced by the one from there. A copy of its files goes to backups first.")
+            }
+        }
+        if library.phase == .ready && !sync.isSetupPostponed && sync.joiningCode == nil {
+            Section {
+                Button("Look at This Device's Library") { sync.postponeSetup() }
+            } footer: {
+                Text("You can change it once this device is added.")
+            }
+        }
+        recoverSection
+        Section {
+            Button("Start Again…", role: .destructive) { confirmsStartingOver = true }
+        } footer: {
+            Text("If you have neither another device nor the recovery code.")
         }
     }
 
@@ -214,9 +273,11 @@ struct EncryptedSyncScreen: View {
             warningRows
             if let other = sync.lastReport?.sync.otherVault {
                 Text(other.wins
-                    ? "Another device set up encrypted sync at the same time as this one. If it's yours, choose Add a "
-                        + "Device on it, and type its code here. Your recovery code from this device then no longer works."
-                    : "Another device set up encrypted sync at the same time as this one. If it's yours, add it from here.")
+                    ? "Another of your devices set up its library at the same time as this one, so they don't share one yet. Choose "
+                        + "Add a Device on it, and type its code here. Then keep its recovery code: the one from this device no "
+                        + "longer works."
+                    : "Another of your devices set up its library at the same time as this one, so they don't share one yet. "
+                        + "Choose Add a Device here, and type the code there.")
                     .foregroundStyle(Palette.warning)
                 if other.wins { joinRows(keepingEdits: true) }
             }
@@ -306,12 +367,12 @@ struct EncryptedSyncScreen: View {
         if sync.watchesPlainLibrary {
             Section {
                 Button("Remove the Unencrypted Copy…", role: .destructive) { confirmsRemovingPlainLibrary = true }
-                Button("Go Back to iCloud Drive…") { confirmsGoingBack = true }
+                Button("Restore This Library…") { confirmsRestoringOriginal = true }
             } header: {
-                Text("Old library in iCloud Drive")
+                Text("Original library in iCloud Drive")
             } footer: {
-                Text("It's still there, as it was. Until every device has joined, changes that other devices make there still come in. "
-                    + "Remove it once they all have.")
+                Text("It's still there, as it was before it moved, and Apple can read it. Until every device is added, changes that "
+                    + "the others make there still come in. Remove it once they all are.")
             }
         }
     }
@@ -364,7 +425,7 @@ struct EncryptedSyncScreen: View {
                     .foregroundStyle(Palette.secondaryInk)
                 Button("Approve") { run { try await sync.approve() } }
             } else {
-                Text("On the new device, open Encrypted sync and type this code. It works once, for ten minutes.")
+                Text("Open Last Monday on the new device and type this code. It works once, for ten minutes.")
                     .foregroundStyle(Palette.secondaryInk)
                 Text(code.text)
                     .font(.app(.title3).monospaced())

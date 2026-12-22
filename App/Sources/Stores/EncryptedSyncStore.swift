@@ -17,13 +17,17 @@ import UIKit
 /// store syncs after saves, when the app becomes active and every minute,
 /// and asks the library store to reload what other devices changed.
 ///
-/// It also moves a plain library in iCloud Drive into encrypted sync once,
-/// and tells a device that still opens that plain library that it moved.
+/// There's no switch: every library syncs this way. Until this device does,
+/// ``setup`` says what the person must do, and the root view asks for it. A
+/// plain library in iCloud Drive moves once, as part of that, and a device that
+/// still opens it is told that it moved.
 @Observable @MainActor
 final class EncryptedSyncStore {
     enum State: Equatable, Sendable {
-        /// Not in this build or profile, or iCloud Drive isn't available.
+        /// Not in this profile, or iCloud Drive isn't available. The library
+        /// works on this device meanwhile.
         case unavailable
+        /// This device isn't set up yet (``setup``).
         case off
         /// Joined, and still getting the library from the other devices.
         case catchingUp
@@ -48,11 +52,22 @@ final class EncryptedSyncStore {
     /// recovering needs the person's word that losing it is fine.
     private(set) var recoveryIsIncomplete = false
     /// Whether this iCloud account already has a vault, so this device joins
-    /// it instead of setting one up.
-    private(set) var vaultExists = false
+    /// it instead of setting one up; `nil` while that isn't known.
+    private(set) var vaultExists: Bool?
     /// Whether this device still opens a plain library in iCloud Drive that
     /// another device moved to encrypted sync.
     private(set) var plainLibraryMoved = false
+    /// Whether the library that's open is on this device, and iCloud Drive has
+    /// another one that hasn't moved.
+    private(set) var hasOtherLibraryInICloud = false
+    /// Whether iCloud is still being asked for another device's library, so
+    /// first launch waits.
+    private(set) var isLookingForLibrary = false
+    /// Whether the person can't get into the synced library any more and
+    /// starts another one.
+    private(set) var startsOver = false
+    /// Whether the person put ``setup`` off until the app opens again.
+    private(set) var isSetupPostponed = false
     /// Whether this device moved the plain library and still brings in what
     /// devices that weren't updated change there.
     private(set) var watchesPlainLibrary = false
@@ -75,6 +90,10 @@ final class EncryptedSyncStore {
     @ObservationIgnored private var offerTask: Task<Void, Never>?
     @ObservationIgnored private var offeredAt: Date?
     @ObservationIgnored private var joinTask: Task<Void, Never>?
+    @ObservationIgnored private var lookup: Task<Bool, Never>?
+    @ObservationIgnored private var isStarting = false
+    /// Whether iCloud reported a vault that isn't listed on this device yet.
+    @ObservationIgnored private var foundVault = false
 
     /// How often sync runs while nothing else asks for it.
     static let interval: TimeInterval = 60
@@ -88,21 +107,72 @@ final class EncryptedSyncStore {
         self.isEnabled = isEnabled
     }
 
+    // MARK: Setting up
+
+    /// What must be done before this device's library syncs; `nil` for nothing.
+    var setup: SyncSetup? {
+        let phase: SyncPhase
+        switch state {
+        case .unavailable: return nil
+        case .off: phase = .off
+        case .catchingUp: phase = .catchingUp
+        case .on: phase = .on
+        case .removed: phase = .removed
+        }
+        return .needed(phase: phase, vaultExists: vaultExists, plainLibraryMoved: plainLibraryMoved, startsOver: startsOver,
+                       hasLibrary: library.phase == .ready && !library.isReadOnly)
+    }
+
+    /// Opens the app without ``setup`` until the next launch: to look at the
+    /// library before this device joins, or after setting up failed.
+    func postponeSetup() { isSetupPostponed = true }
+
+    /// Sets sync up again beside a library nobody can get into any more.
+    func startOver() async {
+        startsOver = true
+        isSetupPostponed = false
+        await refresh()
+    }
+
     // MARK: Starting
 
+    /// Starts asking iCloud whether another device has a synced library, on a
+    /// device without one. It takes a few seconds, so call it while the library
+    /// opens.
+    func lookForLibrary() {
+        guard isEnabled, preferences.libraryLocation == nil, locator.isICloudAvailable else { return }
+        isLookingForLibrary = true
+        lookup = Task { [locator] in await locator.containsSyncedLibrary() }
+    }
+
     /// Finds the store in iCloud and this device's sync state, and starts
-    /// syncing when sync is on. Call after the library has opened. Until the
-    /// person turns sync on, it only looks whether another device did.
+    /// syncing. Call after the library has opened. Before this device is set
+    /// up, it only looks whether another one is.
     func start() async {
-        guard isEnabled, engine == nil else {
-            await refresh()
-            return
+        guard isEnabled, !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        if engine == nil { await makeEngine() }
+        if library.phase == .needsSetup, let lookup { foundVault = await lookup.value }
+        await refresh()
+        isLookingForLibrary = false
+        switch state {
+        case .unavailable, .removed: break
+        case .off: waitForSetup()
+        case .catchingUp: startCatchingUp()
+        case .on:
+            // The app may have stopped right after this device was set up.
+            if preferences.libraryLocation != .local { await openLibraryOnThisDevice() }
+            startLoop()
         }
+    }
+
+    private func makeEngine() async {
         guard let documents = await locator.iCloudLibraryURL() else { return }
         do {
             let access = CoordinatedFileAccess()
             let store = FolderObjectStore(
-                folder: documents.deletingLastPathComponent().appendingPathComponent("Sync", isDirectory: true),
+                folder: documents.deletingLastPathComponent().appendingPathComponent(LibraryLocator.syncFolderName, isDirectory: true),
                 files: StoreFolderAccess(access))
             let plain = PlainLibrary(url: documents, files: access)
             engine = try EncryptedLibrary(
@@ -111,16 +181,26 @@ final class EncryptedSyncStore {
             self.plain = plain
         } catch {
             lastError = Self.describe(error)
-            return
         }
-        await refresh()
-        if state == .on {
-            // The app may have stopped right after sync was turned on.
-            if preferences.libraryLocation != .local { await openLibraryOnThisDevice() }
-            startLoop()
-        } else if state == .catchingUp {
-            startCatchingUp()
+    }
+
+    /// Looks every few seconds whether another device set sync up meanwhile,
+    /// so this one joins it instead.
+    private func waitForSetup() {
+        loop?.cancel()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self, self.state == .off else { return }
+                await self.refresh()
+            }
         }
+    }
+
+    /// Whether this device was set up before, whatever iCloud says now.
+    private static var hasSynced: Bool {
+        guard let folder = try? stateFolder() else { return false }
+        return FileManager.default.fileExists(atPath: folder.appendingPathComponent("library.plist").path)
     }
 
     private static func stateFolder() throws -> URL {
@@ -129,10 +209,14 @@ final class EncryptedSyncStore {
             .appendingPathComponent("Sync", isDirectory: true)
     }
 
-    /// The app became active: sync now.
+    /// The app became active: sync now, or look again whether iCloud Drive is
+    /// there.
     func becameActive() {
-        guard state == .on else { return }
-        Task { await syncNow() }
+        if engine == nil, library.phase != .starting {
+            Task { await start() }
+        } else if state == .on {
+            Task { await syncNow() }
+        }
     }
 
     // MARK: Syncing
@@ -182,7 +266,10 @@ final class EncryptedSyncStore {
     /// Reads the engine's state for the screen, and whether the plain
     /// library this device opens moved.
     private func refresh() async {
-        guard let engine else { return }
+        guard let engine else {
+            library.setSyncNotice(isEnabled && preferences.libraryLocation == .local && Self.hasSynced ? .paused : nil)
+            return
+        }
         switch await engine.phase {
         case .on: state = .on
         case .off: state = .off
@@ -195,57 +282,60 @@ final class EncryptedSyncStore {
         recoveryCodeSavedAt = await engine.recoveryCodeSavedAt
         watchesPlainLibrary = await engine.watchesPlainLibrary
         recoveryCodeChanged = await engine.recoveryCodeChanged
-        if state == .off || state == .removed { vaultExists = (try? await engine.vaultExists()) ?? false }
-        plainLibraryMoved = (state == .off || state == .removed) && library.location?.kind == .iCloud && plain?.hasMoved == true
-        library.setMovedToEncryptedSync(plainLibraryMoved)
+        if state == .off { vaultExists = (try? await engine.vaultExists()).map { $0 || foundVault } }
+        // First launch looks for its marker too, once the plain files are gone.
+        plainLibraryMoved = state == .off && library.location?.kind != .local && plain?.hasMoved == true
+        hasOtherLibraryInICloud = state == .off && library.location?.kind == .local && plain.map { $0.holdsLibrary && !$0.hasMoved } == true
+        library.setSyncNotice(state == .removed ? .removed : setup == .join && library.phase == .ready ? .joinNeeded : nil)
     }
-
-    // MARK: Turning on
 
     /// Sets up encrypted sync on this device, the first one, once the person
     /// saved `code`. A library in iCloud Drive moves into it: its files are
     /// copied to this device and stay as they are, and a note beside them
     /// tells the other devices to join. From then on the library is on this
     /// device.
-    func turnOn(savedCode code: RecoveryCode) async throws {
+    func setUp(savedCode code: RecoveryCode) async throws {
         guard let engine else { throw EncryptedSyncError.unavailable }
         await library.waitForPendingWrites()
-        if library.location?.kind == .iCloud {
-            try await engine.moveFromICloudDrive(savedCode: code)
-        } else {
-            try await engine.start(savedCode: code)
+        do {
+            if library.location?.kind == .iCloud {
+                try await engine.moveFromICloudDrive(savedCode: code, besidesOthers: startsOver)
+            } else {
+                try await engine.start(savedCode: code, besidesOthers: startsOver)
+            }
+        } catch {
+            // Another device may have been first.
+            await refresh()
+            throw error
         }
+        startsOver = false
         await openLibraryOnThisDevice()
         startLoop()
+    }
+
+    /// Opens the library in iCloud Drive instead of the one on this device, so
+    /// that one moves into sync (``hasOtherLibraryInICloud``).
+    func useLibraryInICloud() async throws {
+        try await library.useICloudLibrary()
+        await refresh()
     }
 
     /// Opens the library on this device, where sync keeps it.
     private func openLibraryOnThisDevice() async {
         preferences.libraryLocation = .local
-        library.setMovedToEncryptedSync(false)
+        library.setSyncNotice(nil)
         await library.start()
         await refresh()
     }
 
-    /// Takes the move out of iCloud Drive back: the library in iCloud Drive
-    /// counts again, as it was, with what other apps changed there. What
-    /// changed since stays in the copy on this device.
-    func goBackToICloudDrive() async throws {
+    /// Puts the library that was in iCloud Drive before it moved back, on every
+    /// device. A copy of the library as it is goes to `backups/` first.
+    func restoreOriginal() async throws {
         guard let engine else { return }
-        stopLoop()
-        await cancelOffer()
         await library.waitForPendingWrites()
-        do { try await engine.goBackToPlainLibrary() } catch {
-            startLoop()
-            throw error
-        }
-        self.engine = nil
-        state = .off
-        lastReport = nil
-        lastError = nil
-        preferences.libraryLocation = .iCloud
-        await library.start()
-        await start()
+        lastReport = try await engine.restorePlainLibrary()
+        await library.reloadAll()
+        await syncNow()
     }
 
     // MARK: Joining
@@ -260,7 +350,7 @@ final class EncryptedSyncStore {
         stopLoop()
         await library.waitForPendingWrites()
         do { try await engine.requestToJoin(with: code, keepingEdits: keepingEdits) } catch {
-            if state == .on { startLoop() }
+            resumeLoop()
             throw error
         }
         joiningCode = code
@@ -313,7 +403,17 @@ final class EncryptedSyncStore {
         joinProgress = nil
         try? await engine?.cancelJoining()
         await refresh()
-        if state == .on { startLoop() } else if state == .catchingUp { startCatchingUp() }
+        resumeLoop()
+    }
+
+    /// Goes on with what runs in the background in this state.
+    private func resumeLoop() {
+        switch state {
+        case .on: startLoop()
+        case .catchingUp: startCatchingUp()
+        case .off: waitForSetup()
+        case .unavailable, .removed: break
+        }
     }
 
     private func finishJoining() async {
@@ -368,7 +468,7 @@ final class EncryptedSyncStore {
         } catch {
             recoveryIsIncomplete = error as? SyncError == .incomplete
             await refresh()
-            if state == .on { startLoop() }
+            resumeLoop()
             throw error
         }
         await openLibraryOnThisDevice()
@@ -493,9 +593,9 @@ final class EncryptedSyncStore {
             case .damaged, .untrusted, .unknownKeyring:
                 return "Something in the sync folder didn't check out, so it wasn't used."
             case .alreadySetUp:
-                return "Encrypted sync is already set up in this iCloud account. Join it with a code from one of your other devices."
+                return "Another of your devices already syncs a library in this iCloud account. Add this device with a code from there."
             case .notSetUp:
-                return "Encrypted sync isn't set up on this device. Join with a code from one of your other devices."
+                return "This device doesn't sync yet. Add it with a code from one of your other devices."
             case .removed:
                 return "This device was removed from encrypted sync on another device."
             case .wrongCode:
@@ -532,7 +632,7 @@ enum EncryptedSyncError: Error, Equatable, LocalizedError {
 
     var message: String {
         switch self {
-        case .unavailable: "Encrypted sync needs iCloud Drive. Sign in to iCloud and turn on iCloud Drive for this app."
+        case .unavailable: "Sync needs iCloud Drive. Sign in to iCloud and turn on iCloud Drive for this app."
         case .invalidCode: "That code isn't complete. Check each character and try again."
         }
     }

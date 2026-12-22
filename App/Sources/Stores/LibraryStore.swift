@@ -13,7 +13,7 @@ import Tracker
 ///   loads it; ``opening`` says which step it's at, and whether it has
 ///   stalled, for the opening screen. Without a library, ``phase`` is
 ///   `.needsSetup` and the app shows onboarding, which calls
-///   ``createLibrary(in:settings:)``.
+///   ``createLibrary(settings:)``.
 /// - **Edit.** ``update(_:)`` changes ``library`` in memory first; the files
 ///   that changed are then written in the background, one save at a time.
 ///   Each write is merged with the file on disk (PLAN.md, "Merging, saving and undo"),
@@ -46,8 +46,6 @@ final class LibraryStore {
         case saving
         /// Reloading files changed elsewhere, or merging conflicts.
         case syncing
-        /// Moving the library into iCloud Drive.
-        case moving
     }
 
     /// Something a save found on disk and couldn't simply write over: a file
@@ -119,10 +117,9 @@ final class LibraryStore {
     private(set) var openingFailedWithoutICloud = false
     /// Whether the library is being opened or moved: edits are refused.
     private(set) var isRelocating = false
-    /// Whether another device moved this plain library in iCloud Drive to
-    /// encrypted sync (``EncryptedSyncStore``). Edits are refused until this
-    /// device joins, which opens the library from the vault instead.
-    private(set) var movedToEncryptedSync = false
+    /// Why the library doesn't sync, for the banners (``EncryptedSyncStore``
+    /// sets it); `nil` while it does, or while that isn't worth saying.
+    private(set) var syncNotice: SyncNotice?
 
     // MARK: Plumbing
 
@@ -178,11 +175,9 @@ final class LibraryStore {
 
     /// A store without a library, for first launch's screen tests
     /// (``ScreenLaunch``): onboarding shows at once, and *See My Answer*
-    /// creates one on this device, in `folder`. It never looks for iCloud
-    /// Drive (``start()`` does), so ``isICloudAvailable`` stays false and
-    /// onboarding offers only this device.
+    /// creates one in `folder`. It never looks at iCloud Drive.
     static func needingSetup(in folder: URL, preferences: AppPreferences?) -> LibraryStore {
-        let store = LibraryStore(locator: LibraryLocator(localFolder: folder), preferences: preferences)
+        let store = LibraryStore(locator: LibraryLocator(localFolder: folder, usesICloud: false), preferences: preferences)
         store.phase = .needsSetup
         return store
     }
@@ -211,14 +206,12 @@ final class LibraryStore {
 
     /// Whether edits are possible: loaded, not read-only, and not being
     /// opened or moved.
-    var canEdit: Bool { phase == .ready && !isReadOnly && !isRelocating && !movedToEncryptedSync }
+    var canEdit: Bool { phase == .ready && !isReadOnly && !isRelocating && syncNotice != .joinNeeded }
 
-    /// Refuses edits from now on, or allows them again, as
-    /// ``movedToEncryptedSync`` says.
-    func setMovedToEncryptedSync(_ moved: Bool) {
-        guard moved != movedToEncryptedSync else { return }
-        movedToEncryptedSync = moved
-        if moved { LibraryLog.notice("The plain library moved to encrypted sync on another device: edits are refused") }
+    func setSyncNotice(_ notice: SyncNotice?) {
+        guard notice != syncNotice else { return }
+        syncNotice = notice
+        LibraryLog.notice("Sync: \(notice.map { "\($0)" } ?? "nothing to say")")
     }
 
     // MARK: Opening
@@ -354,17 +347,21 @@ final class LibraryStore {
         }
     }
 
-    /// Creates a new library in iCloud Drive or on this device and opens it.
-    /// If a library has appeared there meanwhile (synced from another
-    /// device), that one is opened instead.
-    func createLibrary(in kind: LibraryLocationKind, settings: LibrarySettings) async throws {
-        guard let location = try await locator.location(kind) else { throw LibraryStoreError.iCloudUnavailable }
-        let sync = LibrarySync(location: location)
-        if await !location.containsLibrary(waitingUpTo: .seconds(3)) {
-            try await sync.createLibrary(settings: settings)
+    /// Creates a new library on this device and opens it. If a library has
+    /// appeared in iCloud Drive meanwhile (from another device), that one is
+    /// opened instead.
+    func createLibrary(settings: LibrarySettings) async throws {
+        if let iCloud = try await locator.location(.iCloud), await iCloud.containsLibrary(waitingUpTo: .seconds(3)) {
+            preferences?.libraryLocation = .iCloud
+            await open(iCloud, holdsLibrary: true)
+        } else {
+            let location = LibraryLocation(kind: .local, url: try locator.localLibraryURL())
+            if await !location.containsLibrary() {
+                try await LibrarySync(location: location).createLibrary(settings: settings)
+            }
+            preferences?.libraryLocation = .local
+            await open(location)
         }
-        preferences?.libraryLocation = kind
-        await open(location)
         if case .failed(let message) = phase { throw LibraryStoreError.openFailed(message) }
         // Overtaken (Try Again on the opening screen): that attempt opens it.
         if phase == .starting { throw LibraryStoreError.busy }
@@ -389,11 +386,11 @@ final class LibraryStore {
     }
 
     /// Opens the library in iCloud Drive instead of the one on this device
-    /// (Settings → Library), e.g. once iCloud Drive is back after a library
-    /// was started here without it. The library on this device stays where
-    /// it is. Throws ``LibraryStoreError/iCloudUnavailable`` without iCloud
+    /// before either syncs, e.g. once iCloud Drive is back after a library was
+    /// started here without it. Setting up sync then moves that one, and copies
+    /// this one to a backup. Throws ``LibraryStoreError/iCloudUnavailable`` without iCloud
     /// Drive, and ``LibraryStoreError/noICloudLibrary`` when iCloud doesn't
-    /// report a library there (*Move to iCloud Drive* moves this one).
+    /// report a library there.
     func useICloudLibrary() async throws {
         guard location?.kind == .local else { return }
         guard !isRelocating else { throw LibraryStoreError.busy }
@@ -402,36 +399,6 @@ final class LibraryStore {
         LibraryLog.notice("Switching to the library in iCloud Drive")
         preferences?.libraryLocation = .iCloud
         await open(destination, holdsLibrary: true)
-    }
-
-    /// Moves a library kept on this device into iCloud Drive and opens it
-    /// there. It waits for the queued saves, and edits are refused until
-    /// it's done. Refused when iCloud Drive already has a library, also one
-    /// iCloud knows of that isn't on this device yet (the probe onboarding
-    /// uses, `LibraryLocation.containsLibrary(waitingUpTo:)`), and when an
-    /// item to move is already there (``LibraryMover``).
-    func moveToICloud() async throws {
-        guard let current = location, current.kind == .local, let sync else { return }
-        guard !isRelocating else { throw LibraryStoreError.busy }
-        guard let destination = try await locator.location(.iCloud) else { throw LibraryStoreError.iCloudUnavailable }
-        guard await !destination.containsLibrary() else {
-            throw LibraryMoveError.destinationHasLibrary(path: destination.url.path)
-        }
-        isRelocating = true
-        stopWatching()
-        await ioTail?.value
-        activity = .moving
-        do {
-            try await LibraryMover.move(from: current, to: destination)
-        } catch {
-            activity = .idle
-            isRelocating = false
-            startWatching(current, sync: sync, since: diskSnapshot)
-            throw error
-        }
-        activity = .idle
-        preferences?.libraryLocation = .iCloud
-        await open(destination)
     }
 
     /// Reads the whole library again, e.g. for pull to refresh. Files with
@@ -714,7 +681,7 @@ final class LibraryStore {
         guard phase == .ready else { throw LibraryStoreError.notLoaded }
         if let readOnlyReason { throw LibraryStoreError.readOnly(readOnlyReason) }
         guard !isRelocating else { throw LibraryStoreError.busy }
-        guard !movedToEncryptedSync else { throw LibraryStoreError.movedToEncryptedSync }
+        guard syncNotice != .joinNeeded else { throw LibraryStoreError.joinNeeded }
         let previous = library
         var next = previous
         try edit(&next)
@@ -907,9 +874,19 @@ final class LibraryStore {
     static func describe(_ error: any Error) -> String {
         if let error = error as? LibraryStoreError { return error.message }
         if let error = error as? StorageError { return error.description }
-        if let error = error as? LibraryMoveError { return error.description }
         return error.localizedDescription
     }
+}
+
+/// Why the library on this device doesn't sync (docs/SYNC.md).
+enum SyncNotice: Equatable, Sendable {
+    /// Another device set up encrypted sync and this one hasn't joined. Edits
+    /// are refused until it does, because its library is replaced then.
+    case joinNeeded
+    /// Another device removed this one.
+    case removed
+    /// It synced, but iCloud Drive isn't available now.
+    case paused
 }
 
 /// Why the library store refused or failed to do something.
@@ -929,8 +906,8 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
     case saveFailed(String)
     /// The library is being opened or moved.
     case busy
-    /// Another device moved this library to encrypted sync.
-    case movedToEncryptedSync
+    /// The library syncs from another device, and this one hasn't joined.
+    case joinNeeded
 
     var message: String {
         switch self {
@@ -944,16 +921,16 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
         case .iCloudUnavailable:
             "iCloud Drive isn't available. Sign in to iCloud and turn on iCloud Drive for this app."
         case .noICloudLibrary:
-            "There's no library in iCloud Drive. To put this one there, use Move to iCloud Drive."
+            "There's no library in iCloud Drive."
         case .openFailed(let message):
             message
         case .saveFailed(let message):
             "Couldn't save your changes. \(message)"
         case .busy:
             "The library is being opened or moved. Try again in a moment."
-        case .movedToEncryptedSync:
-            "This library moved to encrypted sync on another device. To make changes here, join it in Settings, "
-                + "Sync & backups, Encrypted sync."
+        case .joinNeeded:
+            "Your library syncs from another of your devices, and this one hasn't been added yet. You can look at the "
+                + "library here, and change it once this device is added."
         }
     }
 

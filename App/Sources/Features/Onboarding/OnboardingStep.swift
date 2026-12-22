@@ -5,8 +5,7 @@ import Foundation
 enum OnboardingStep: String, CaseIterable, Sendable {
     /// The question the app answers, and what the tour leads to.
     case welcome
-    /// Birth date, country and currency, and whether to keep the library in
-    /// iCloud Drive.
+    /// Birth date, country and currency.
     case you
     /// Rough amounts of what you have today, and pay and spending a month.
     case money

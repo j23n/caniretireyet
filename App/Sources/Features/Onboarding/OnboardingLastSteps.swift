@@ -156,10 +156,8 @@ private struct OnboardingImportFiles: View {
                     .padding(.top, Metrics.xs)
             }
             #if os(iOS)
-            Label(library.location?.kind == .iCloud
-                  ? "Importing is easier on a Mac. Open Last Monday there; your library is already in iCloud "
-                    + "Drive."
-                  : "Importing is easier on a Mac, where your files usually are.",
+            Label("Importing is easier on a Mac, where your files usually are. You can add your Mac when you've "
+                    + "finished here.",
                   systemImage: "macbook.and.iphone")
                 .font(.app(.body))
                 .foregroundStyle(Palette.secondaryInk)

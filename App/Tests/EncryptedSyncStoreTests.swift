@@ -4,7 +4,7 @@ import Testing
 @testable import CanIRetireYet
 
 /// The app's side of encrypted sync (docs/SYNC.md): what a store does
-/// without iCloud, and edits on a library another device moved.
+/// without iCloud, and edits on a library that another device syncs.
 @MainActor
 struct EncryptedSyncStoreTests {
     @Test func aStoreThatIsntEnabledNeverStarts() async throws {
@@ -16,13 +16,13 @@ struct EncryptedSyncStoreTests {
         #expect(store.devices.isEmpty)
     }
 
-    @Test func aLibraryThatMovedRefusesEdits() {
+    @Test func aLibraryThatHasntJoinedRefusesEdits() {
         let library = LibraryStore.inMemory(PreviewLibrary.library)
         #expect(library.canEdit)
-        library.setMovedToEncryptedSync(true)
+        library.setSyncNotice(.joinNeeded)
         #expect(!library.canEdit)
-        #expect(throws: LibraryStoreError.movedToEncryptedSync) { try library.update { _ in } }
-        library.setMovedToEncryptedSync(false)
+        #expect(throws: LibraryStoreError.joinNeeded) { try library.update { _ in } }
+        library.setSyncNotice(nil)
         #expect(library.canEdit)
     }
 

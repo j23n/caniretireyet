@@ -3,10 +3,11 @@ import Foundation
 /// Where a library folder is kept.
 public enum LibraryLocationKind: String, Hashable, Sendable, Codable, CaseIterable, CustomStringConvertible {
     /// The `Documents/` folder of the app's iCloud container, shown as
-    /// "Last Monday" in iCloud Drive. Synced between devices.
+    /// "Last Monday" in iCloud Drive: a library that hasn't moved to encrypted
+    /// sync yet.
     case iCloud
-    /// A folder in the app's Application Support on this device. Not synced;
-    /// it can be moved to iCloud later.
+    /// A folder in the app's Application Support on this device, which
+    /// encrypted sync keeps in step with the other devices.
     case local
 
     /// "iCloud Drive" or "This device".

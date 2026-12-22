@@ -9,7 +9,7 @@ import SwiftUI
 ///
 /// 1. The question the app answers (``OnboardingWelcome``).
 /// 2. About you: birth date, country (which sets the currency and names
-///    the inflation index), and iCloud Drive (``OnboardingYouStep``).
+///    the inflation index) (``OnboardingYouStep``).
 /// 3. Your money: what you have today, pay and spending a month
 ///    (``OnboardingMoneyStep``).
 /// 4. Pension and retirement: a state pension, when to stop, the tax on investments
@@ -84,7 +84,6 @@ struct OnboardingScreen: View {
             }
         }
         .onAppear {
-            if !library.isICloudAvailable { model.keepsInICloud = false }
             if let requested = navigation.requestedOnboardingStep {
                 model.step = requested
                 navigation.requestedOnboardingStep = nil

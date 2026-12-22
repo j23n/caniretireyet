@@ -1,8 +1,8 @@
 # Encrypted sync
 
-How Last Monday keeps a person's devices in step with end-to-end encryption. [SyncKit](https://github.com/j23n/synckit) does the cryptography, the list of devices, pairing, recovery and merging; its [FORMAT.md](https://github.com/j23n/synckit/blob/main/docs/FORMAT.md) is the specification of what goes into the store. This document says how this app uses it. The code is the `DeviceSync` module (`EncryptedLibrary`); the app's side is `EncryptedSyncStore` and the Encrypted sync screen.
+How Last Monday keeps a person's devices in step with end-to-end encryption. [SyncKit](https://github.com/j23n/synckit) does the cryptography, the list of devices, pairing, recovery and merging; its [FORMAT.md](https://github.com/j23n/synckit/blob/main/docs/FORMAT.md) is the specification of what goes into the store. This document says how this app uses it. The code is the `DeviceSync` module (`EncryptedLibrary`); the app's side is `EncryptedSyncStore` and `EncryptedSyncScreen`.
 
-Sync is off until the person turns it on. Until then the app only looks whether another of their devices did.
+There is one way to sync, it's always on, and there's no switch. Where the sealed objects are kept is behind SyncKit's `ObjectStore`, so another place than iCloud can be added without changing anything else here.
 
 ## What syncs
 
@@ -39,19 +39,40 @@ The store is a folder of files written with coordinated file access (`StoreFolde
 
 On launch, when the app becomes active, a few seconds after each save, and every minute while the app is open. Then the library store reloads the files that changed.
 
+## Setting up
+
+A device can't sync before the person has saved the recovery code or let it join, so the app asks for that before anything else (`SyncSetup`, shown by the root view):
+
+| This device | What it shows |
+| --- | --- |
+| Someone new | First launch as before. After its last step: *Save your recovery code*. |
+| Updated from a version without encrypted sync, first device | *Save your recovery code*, then the library moves (below). |
+| Updated, and another device moved the library already | *Add this device*: a code from the other device, or the recovery code. *Look at This Device's Library* opens it read-only until the next launch. |
+| New, and iCloud has a synced library | *Add this device* instead of onboarding. The app asks iCloud for a few seconds first (`LibraryLocator.containsSyncedLibrary`). |
+| Without iCloud Drive | Nothing. The library works on this device. The app looks again whenever it becomes active. A device that synced before says *Sync is paused*. |
+| Removed on another device | The library stays and can be edited. A banner says that it doesn't sync, and the screen offers to join again with those edits. |
+| Neither another device nor the recovery code left | *Start Again* sets up another vault with the library on this device, or with a new one. |
+
+- Edits are refused while a device should join and hasn't, because joining replaces its library.
+- When setting up fails, *Try Again Later* opens the library as before. The next launch asks again.
+- A device that can't tell whether iCloud has a vault doesn't set one up.
+- When two devices set up at the same time, both say so, and one joins the other.
+- When a library was started on this device while iCloud Drive was off, and iCloud Drive has another one, the screen offers to use that one instead.
+- A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read stays on its device until it's fixed.
+
 ## Moving a library out of iCloud Drive
 
-A library in iCloud Drive moves once, when the person turns encrypted sync on, on one device, after saving the recovery code. **Its files are never changed**; only the person removes them.
+A library in iCloud Drive moves once, on one device, after the person saved the recovery code. **Its files are never changed**; only the person removes them.
 
 1. The library is open, so every file is downloaded. Its files are read, then copied into the local library folder. Files already there go to `backups/` first.
 2. The vault is set up, and everything goes up.
 3. Once a sync finished, `MOVED.json` is written beside the plain files. From then on this device opens the local library.
 4. Until the plain files are removed, each sync on this device brings in what other devices still change there, the same way as edits to the library's own files.
-5. An updated app on another device sees `MOVED.json`, refuses edits to the plain library and offers to join. A new device whose iCloud account has a vault is offered joining instead of onboarding.
-6. *Go Back to iCloud Drive* takes the move back: it deletes `MOVED.json` and this device's sync state, and opens the plain library again. When no other device has joined, it deletes the store too. What changed since the move stays in the local library folder.
+5. An updated app on another device sees `MOVED.json`, refuses edits to the plain library and offers to join.
+6. *Restore This Library* puts the plain files back as the library on every device, after a copy of the library as it is goes to `backups/`. The plain files stay. An older version of the app opens the local library folder, and can switch to the plain library in iCloud Drive.
 7. *Remove the Unencrypted Copy* deletes the plain library's files, after a copy of them goes to `backups/`. `MOVED.json` and the README stay.
 
-A library kept only on the device turns on in place.
+A library kept only on the device is set up in place.
 
 ## Joining, recovering and the library that was there
 
@@ -64,4 +85,5 @@ A library kept only on the device turns on in place.
 
 - **Scanning the QR code.** The device in sync shows the code and its QR code; the new device types the code.
 - **Keeping some devices when recovering.** SyncKit can; the screen removes all others.
-- **A new vault after losing the code.** A person who still has the code can change it on a device. One who lost it can go back to iCloud Drive only while the plain files are there.
+- **Replacing a lost recovery code** on a device that still syncs. Changing it needs the current one.
+- **Choosing where the data is kept.** It's always the app's iCloud container.

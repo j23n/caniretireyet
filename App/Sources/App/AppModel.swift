@@ -115,6 +115,7 @@ final class AppModel {
             keepInStep()
         }
         guard library.phase == .starting else { return }
+        encryptedSync.lookForLibrary()
         await library.start()
         await encryptedSync.start()
     }

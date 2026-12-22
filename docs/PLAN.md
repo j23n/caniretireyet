@@ -16,7 +16,7 @@ A private app for iPhone and Mac with two halves:
 
    The result answers one question: **can I retire yet, and if not, at what age, and how confident is that?**
 
-All data lives in a folder of plain JSON files in iCloud Drive. The apps on your iPhone and Mac both read and write that folder. With encrypted sync on, the folder stays on each device instead, and the devices sync through iCloud end-to-end encrypted ([SYNC.md](SYNC.md)).
+All data lives in a folder of plain JSON files on each device. The devices keep their folders in step through iCloud, end-to-end encrypted ([SYNC.md](SYNC.md)).
 
 ### Principles
 
@@ -49,7 +49,7 @@ All data lives in a folder of plain JSON files in iCloud Drive. The apps on your
   - accounts that haven't been updated recently.
 - Import from any spreadsheet or CSV export: you map the columns, the importer handles the file's date and number formats, and the mapping can be saved and reused ([IMPORT.md](IMPORT.md)).
 - What was saved into each account, recorded from the imported files or worked out from its records. Savings and returns can then be measured later ([PROGRESS.md](PROGRESS.md)).
-- Sync between iPhone and Mac through iCloud Drive.
+- Sync between iPhone and Mac through iCloud, end-to-end encrypted.
 
 **Planner**
 
@@ -91,7 +91,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 | --- | --- | --- |
 | Platform | One SwiftUI app target for iPhone, iPad and Mac. Minimum iOS 26 and macOS 26. | One codebase with a native feel on both platforms and first-class iCloud Drive APIs. A personal app doesn't need to support old OS versions. |
 | Source of truth | A folder of small JSON files, called "the library". | Human-readable, diffable and easy to back up. The data is tiny (thousands of records), so no database is needed. |
-| Sync | iCloud Drive, in the app's own iCloud container. It shows up as a "Last Monday" folder in Files and Finder. Encrypted sync, which the person turns on, keeps the folder on each device and syncs through sealed objects in the same container, merged with Automerge ([SYNC.md](SYNC.md)). | No server, it works offline, and the files stay visible and editable. Encrypted sync adds that nobody but the person's devices can read the data, Apple included. |
+| Sync | Always on and end-to-end encrypted: the folder is on each device, and the devices sync through sealed objects in the app's own iCloud container, merged with Automerge ([SYNC.md](SYNC.md)). | No server, it works offline, and nobody but the person's devices can read the data, Apple included. |
 | History model | Point-in-time valuations (balances and quantities) by default. An investment account can opt in to trades (`"valuation": "trades"`): its holdings, average cost, cash and realised gains are worked out from buys, sells, deposits and the like, and its imports record the trades and the cash a broker statement shows ([TRADES.md](TRADES.md)). | Valuations match the monthly workflow, and closing an account never touches its history. Trades give an exact purchase cost (*costo medio ponderato*), realised gains, dividends and exact flows for a broker account, which the tax on sales needs. Both styles work for a trades account: record every deposit, or import the cash from statements. |
 | Money | `Decimal` for every recorded amount, stored as strings in JSON. | No floating-point rounding errors in the tracker. |
 | Currencies | Each account has its own currency; the base currency is EUR. Each check-in stores the prices and FX rates it used. | Past net worth can always be recomputed, even if a price source goes away. |
@@ -140,12 +140,14 @@ Only `CloudSync` and the app need Apple frameworks.
 
 ### How the app works at runtime
 
-1. **Load.** At launch, `CloudSync` finds the iCloud container. If iCloud is off, it uses a local folder that can be moved to iCloud later. For a library in iCloud Drive, `CloudSync` first makes sure every file is on the device, downloading the missing ones all at once with progress (see "Sync with iCloud Drive"). `Storage` then loads the whole library into memory, which takes milliseconds because it's small. The opening screen says which step it's at, and never dead-ends.
+1. **Load.** At launch, `CloudSync` finds the iCloud container. The library is a local folder; without iCloud it stays on the device until iCloud is there. For a library in iCloud Drive that hasn't moved to encrypted sync yet, `CloudSync` first makes sure every file is on the device, downloading the missing ones all at once with progress (see "A library in iCloud Drive"). `Storage` then loads the whole library into memory, which takes milliseconds because it's small. The opening screen says which step it's at, and never dead-ends.
 2. **Edit.** The UI reads from an `@Observable` `LibraryStore`. An edit changes the in-memory model first. `Storage` then writes only the files that changed. Writes are atomic and go through `NSFileCoordinator`. Each write is merged with the file on disk, so a change that arrived from the other device (or a text editor) and hasn't been reloaded yet is never overwritten unseen ([Merging, saving and undo](#merging-saving-and-undo)); the store then reloads what was merged in.
 3. **Watch.** `CloudSync` watches the folder: an `NSMetadataQuery` for a library in iCloud Drive (which also downloads files that aren't on the device yet), or by comparing modification dates for a library on this device. When the other device, or you in a text editor, changes a file, the store reloads that file and the UI updates.
 4. **Plan.** The planner runs in a background task on an immutable snapshot of the library and the plan. It recomputes after changes (debounced), so the results stay live while you edit a plan.
 
-### Sync with iCloud Drive
+### A library in iCloud Drive
+
+Before encrypted sync ([SYNC.md](SYNC.md)), the library was a folder in iCloud Drive. The app still opens one there, until its first device moves it.
 
 - **Location.** The library is the `Documents/` folder of the app's iCloud container. Files are downloaded eagerly because they're tiny, before the library is read and whenever they change, so the "Optimize Storage" setting never leaves gaps.
 - **Keeping conflicts rare.** There is one file per account, instrument and plan. History is grouped by month, so a check-in touches one file and past months are rarely edited. Unchanged files are never rewritten.
@@ -245,9 +247,8 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 
 ### Security and privacy
 
-- iCloud Drive encrypts data in transit and at rest. Turning on **Advanced Data Protection** makes it end-to-end encrypted.
-- The files are deliberately plain text: anyone with access to your Mac or your iCloud account can read them. That is the price of a file-based design. An optional Face ID lock (M3) protects the app itself.
-- With encrypted sync, the files stay on each device, and what goes through iCloud is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost. The plain files that were in iCloud Drive before stay there until the person removes them ([SYNC.md](SYNC.md)).
+- The files are deliberately plain text: anyone with access to your unlocked Mac can read them. That is the price of a file-based design. An optional Face ID lock (M3) protects the app itself.
+- The files stay on each device, and what goes through iCloud is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost. The plain files that were in iCloud Drive before stay there until the person removes them ([SYNC.md](SYNC.md)).
 - Your real financial data never goes into this repository. The tests use a made-up example library.
 
 ## 5. Development workflow

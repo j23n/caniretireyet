@@ -19,6 +19,7 @@ import SwiftUI
 /// profile is open or until it's hidden. Previews have no session.
 struct SettingsScreen: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(EncryptedSyncStore.self) private var encryptedSync
     @Environment(AppSession.self) private var session: AppSession?
     @State private var csvExport: LibraryCSVExport?
     /// Taps on the version so far, toward showing the Test profiles section.
@@ -88,10 +89,11 @@ struct SettingsScreen: View {
     }
 
     private var syncSummary: String {
-        switch library.location?.kind {
-        case .iCloud?: "Synced with your other devices through iCloud Drive."
-        case .local?: "Kept on this device only."
-        case nil: ""
+        switch encryptedSync.state {
+        case .on, .catchingUp: "Synced between your devices through iCloud, end-to-end encrypted."
+        case .removed: "This device was removed from sync, so its library is only here."
+        case .off: "This device's library doesn't sync yet."
+        case .unavailable: "iCloud Drive isn't available, so your library is only on this device. It syncs once iCloud Drive is on."
         }
     }
 
