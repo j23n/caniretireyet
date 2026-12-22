@@ -8,7 +8,11 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SWIFT="${SWIFT:-swift}"
 
-[ -d Packages/automerge-swift ] || "$SWIFT" package edit automerge-swift
+# After `rm -rf .build` SwiftPM no longer knows the copy, so it's made again.
+if [ ! -d Packages/automerge-swift ] || ! grep -qs '"edited"' .build/workspace-state.json; then
+  rm -rf Packages/automerge-swift
+  "$SWIFT" package edit automerge-swift
+fi
 rm -f Packages/automerge-swift/Sources/Automerge/_AutomergeLinux.swift
 
 mkdir -p .deps
