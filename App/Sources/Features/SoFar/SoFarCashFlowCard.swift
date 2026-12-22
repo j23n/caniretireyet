@@ -1,29 +1,80 @@
 import Model
+import Planner
 import SwiftUI
 import Tracker
 
+/// Where the chosen year's money went on So far (UI.md, "Where your money
+/// went"): the cash flow, and what was spent in each category, over the
+/// period chosen: the year, its latest month or the last 12 months.
+struct SoFarSpending: View {
+    let year: PlanProgressYear
+    /// The year's pay.
+    let rate: SavingsRate
+    let currency: CurrencyCode
+
+    @Environment(LibraryStore.self) private var library
+    @State private var period: CashFlowPeriod?
+
+    var body: some View {
+        let valuator = library.valuator
+        let options = CashFlowOption.options(year: year.year, rate: rate, end: year.to, isLatest: year.isLatest,
+                                             library: library.library, valuator: valuator)
+        if let option = options.first(where: { $0.period == period }) ?? options.first {
+            SoFarCashFlowCard(options: options, option: option, period: $period, isSoFar: year.isLatest,
+                              currency: currency)
+            if !option.flow.categories.isEmpty || !option.flow.categories.unsortedLines.isEmpty {
+                SoFarCategoriesCard(option: option,
+                                    before: CashFlowOption.yearBefore(year.year, library: library.library,
+                                                                      valuator: valuator),
+                                    currency: currency)
+            }
+        }
+    }
+}
+
 /// *Where your money went* on So far (UI.md, "Where your money went"): the
-/// year's cash flow from left to right, from what came in to the tax, what
+/// period's cash flow from left to right, from what came in to the tax, what
 /// was spent in each category and what was saved, with a sentence over it.
 struct SoFarCashFlowCard: View {
-    let flow: CashFlow
-    let year: Int
+    let options: [CashFlowOption]
+    let option: CashFlowOption
+    @Binding var period: CashFlowPeriod?
+    /// Whether the year isn't over: "2026 so far".
+    let isSoFar: Bool
     let currency: CurrencyCode
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
+    /// The part of the last column tapped on iPhone, whose name shows under the chart.
+    @State private var read: CashFlowLayout.Role?
+
+    private var flow: CashFlow { option.flow }
 
     var body: some View {
         Card {
+            if options.count > 1 {
+                Picker("Period", selection: $period) {
+                    ForEach(options, id: \.period) { option in
+                        Text(verbatim: CashFlowWords.name(option.period, isSoFar: isSoFar, locale: locale))
+                            .tag(Optional(option.period))
+                    }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .personalControl()
+            }
             AmountSentenceText(CashFlowWords.sentence(flow.pay, amount: amount))
                 .font(.app(.body))
                 .fixedSize(horizontal: false, vertical: true)
             if let chart = Self.chart(flow, isWide: layout.isWide) {
                 CashFlowChart(chart: chart.layout, settings: library.settings, currency: currency,
-                              isWide: layout.isWide)
+                              isWide: layout.isWide, read: $read)
                     .frame(height: chart.height)
                     .padding(.vertical, Metrics.xs)
+                if !layout.isWide, let last = chart.layout.lastSplit, !last.isEmpty {
+                    readLine(last.first { $0.role == read })
+                }
             }
             ForEach(CashFlowWords.notes(flow, amount: amount), id: \.self) { note in
                 AmountSentenceText(note)
@@ -33,13 +84,38 @@ struct SoFarCashFlowCard: View {
             }
         } header: {
             SectionHeader("Where your money went") {
-                Text(verbatim: String(year))
-                    .font(.app(.footnote))
-                    .monospacedDigit()
-                    .foregroundStyle(Palette.secondaryInk)
-                    .privacySensitiveInFeedback()
+                if options.count == 1 {
+                    Text(verbatim: CashFlowWords.name(option.period, isSoFar: isSoFar, locale: locale))
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                        .privacySensitiveInFeedback()
+                }
             }
         }
+        .onAppear { if period == nil { period = option.period } }
+        .onChange(of: option.period) { _, _ in read = nil }
+    }
+
+    /// iPhone's last column has no names: the one tapped, or how to read it.
+    @ViewBuilder
+    private func readLine(_ node: CashFlowLayout.Node?) -> some View {
+        Group {
+            if let node {
+                HStack(spacing: Metrics.xs) {
+                    Text(verbatim: CashFlowWords.title(node.role, settings: library.settings))
+                        .fontWeight(.semibold)
+                        .privacySensitiveInFeedback(CashFlowWords.isPersonal(node.role, settings: library.settings))
+                    AmountText(node.amount, currency: currency)
+                }
+                .foregroundStyle(Palette.ink)
+            } else {
+                Text("Tap an amount on the right to see its name.")
+                    .foregroundStyle(Palette.secondaryInk)
+            }
+        }
+        .font(.app(.footnote))
+        .lineLimit(1)
+        .accessibilityHidden(true)
     }
 
     private func amount(_ value: Decimal) -> String {
@@ -59,14 +135,53 @@ struct SoFarCashFlowCard: View {
 
 /// The words of *Where your money went*.
 enum CashFlowWords {
+    /// "2026 so far", "2025", "October", "Last 12 months".
+    static func name(_ period: CashFlowPeriod, isSoFar: Bool, locale: Locale) -> String {
+        switch period {
+        case .year(let year): isSoFar ? "\(String(year)) so far" : String(year)
+        case .month(let month): AmountFormat.monthName(month.firstDay, locale: locale)
+        case .lastTwelveMonths: "Last 12 months"
+        }
+    }
+
+    /// What a part of the chart is called.
+    static func title(_ role: CashFlowLayout.Role, settings: LibrarySettings) -> String {
+        switch role {
+        case .moneyIn: "Into your accounts"
+        case .income(let name): CategoryBadge.shortName(name)
+        case .otherIncome: "Other income"
+        case .pension: "Into pensions"
+        case .cameIn: "Came in"
+        case .saved: "Saved"
+        case .spent: "Spent"
+        case .tax: "Tax"
+        case .group(let group): group == .debts ? "Debts paid off" : group.description
+        case .category(let id): CategoryBadge.shortName(settings.category(id).name)
+        case .otherCategories: "Other categories"
+        case .notSorted: "Not sorted"
+        }
+    }
+
+    /// Whether the title is the person's own words: who paid them, or a
+    /// category of their own.
+    static func isPersonal(_ role: CashFlowLayout.Role, settings: LibrarySettings) -> Bool {
+        switch role {
+        case .income: true
+        case .category(let id): !settings.category(id).isBuiltIn
+        default: false
+        }
+    }
+
     /// "57.600 € came in. You saved 14.800 € of it, spent 33.000 € and paid
     /// 9.800 € in tax."
     static func sentence(_ pay: WhatMoved.Pay, amount: (Decimal) -> String) -> AmountSentence {
         var sentence: AmountSentence = "\(amount: amount(pay.cameIn)) came in. "
-        let saved: AmountSentence = pay.savedFromPay >= 0
-            ? "You saved \(amount: amount(pay.savedFromPay)) of it"
-            : "You spent \(amount: amount(pay.savedFromPay)) more than came in"
-        sentence += saved
+        guard pay.savedFromPay >= 0 else {
+            sentence += "You spent \(amount: amount(pay.spent)), \(amount: amount(-pay.savedFromPay)) more than "
+            sentence += pay.tax > 0 ? "was left after \(amount: amount(pay.tax)) in tax." : "that."
+            return sentence
+        }
+        sentence += "You saved \(amount: amount(pay.savedFromPay)) of it"
         if pay.tax > 0 {
             sentence += ", spent \(amount: amount(pay.spent)) and paid \(amount: amount(pay.tax)) in tax."
         } else {
@@ -107,6 +222,8 @@ private struct CashFlowChart: View {
     let settings: LibrarySettings
     let currency: CurrencyCode
     let isWide: Bool
+    /// The part of the last column tapped on iPhone.
+    @Binding var read: CashFlowLayout.Role?
 
     private let barWidth: CGFloat = 10
 
@@ -174,20 +291,23 @@ private struct CashFlowChart: View {
             : max(40, (xs.count > node.column + 1 ? xs[node.column + 1] - xs[node.column] : trailingRoom) - barWidth - 10)
         let x = isFirst ? xs[node.column] - 6 - room / 2 : xs[node.column] + barWidth + 6 + room / 2
         Group {
-            if isLast, !isWide {
+            if isLast, !isWide, chart.lastSplit != nil {
                 HStack(spacing: 3) {
                     symbol(node.role)
                     AmountText(node.amount, currency: currency)
                 }
                 .lineLimit(1)
+                .fontWeight(read == node.role ? .semibold : .regular)
+                .contentShape(Rectangle())
+                .onTapGesture { read = read == node.role ? nil : node.role }
             } else {
                 VStack(alignment: isFirst ? .trailing : .leading, spacing: 0) {
                     HStack(spacing: 3) {
                         if isLast { symbol(node.role) }
-                        Text(verbatim: title(node.role))
+                        Text(verbatim: CashFlowWords.title(node.role, settings: settings))
                             .fontWeight(.semibold)
                             .foregroundStyle(Palette.ink)
-                            .privacySensitiveInFeedback(isPersonal(node.role))
+                            .privacySensitiveInFeedback(CashFlowWords.isPersonal(node.role, settings: settings))
                     }
                     AmountText(node.amount, currency: currency)
                         .foregroundStyle(Palette.secondaryInk)
@@ -224,31 +344,9 @@ private struct CashFlowChart: View {
         }
     }
 
-    private func title(_ role: CashFlowLayout.Role) -> String {
-        switch role {
-        case .moneyIn: "Into your accounts"
-        case .pension: "Into pensions"
-        case .cameIn: "Came in"
-        case .saved: "Saved"
-        case .spent: "Spent"
-        case .tax: "Tax"
-        case .group(let group): group == .debts ? "Debts paid off" : group.description
-        case .category(let id): CategoryBadge.shortName(settings.category(id).name)
-        case .otherCategories: "Other categories"
-        case .notSorted: "Not sorted"
-        }
-    }
-
-    /// Whether the role's title is the person's own words: a category of
-    /// their own.
-    private func isPersonal(_ role: CashFlowLayout.Role) -> Bool {
-        guard case .category(let id) = role else { return false }
-        return !settings.category(id).isBuiltIn
-    }
-
     private func color(of role: CashFlowLayout.Role) -> Color {
         switch role {
-        case .moneyIn, .cameIn: TodayMovedLine.Kind.cameIn.color
+        case .moneyIn, .income, .otherIncome, .cameIn: TodayMovedLine.Kind.cameIn.color
         case .pension: TodayMovedLine.Kind.pension.color
         case .saved: TodayMovedLine.Kind.saved.color
         case .spent: TodayMovedLine.Kind.spent.color

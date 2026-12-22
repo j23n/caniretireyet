@@ -148,11 +148,8 @@ struct SoFarView: View {
                 PlanYearLine(card: card, text: milestoneText)
             }
             if let rate = card.year.pay {
-                let flow = library.valuator.cashFlow(in: library.library, of: rate)
-                SoFarCashFlowCard(flow: flow, year: card.year.year, currency: card.currency)
-                if !flow.categories.isEmpty {
-                    SoFarCategoriesCard(flow: flow, year: card.year.year, currency: card.currency)
-                }
+                SoFarSpending(year: card.year, rate: rate, currency: card.currency)
+                    .id(card.year.year)
             }
         } else {
             Card {

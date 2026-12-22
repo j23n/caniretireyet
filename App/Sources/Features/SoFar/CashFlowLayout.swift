@@ -7,8 +7,9 @@ import Tracker
 /// columns of nodes, left to right, each as tall as its amount, and the
 /// ribbons between them, as wide as what flows.
 ///
-/// - What came in, split into what reached your accounts and what went into
-///   pensions when some did (on the Mac and iPad: `splitsPay`).
+/// - On the Mac and iPad (`splitsPay`), who paid what reached your accounts,
+///   where the income lines say so (``IncomeSource``), and what went into
+///   pensions when some did.
 /// - What came in, whole.
 /// - What the pay saved, what was spent, and the tax when there's some.
 /// - What was saved, by account group (``CashFlow/splitsSaved``, and only
@@ -21,6 +22,8 @@ struct CashFlowLayout: Hashable {
     /// What a node stands for.
     enum Role: Hashable {
         case moneyIn, pension, cameIn, saved, spent, tax
+        case income(String)
+        case otherIncome
         case group(AccountGroup)
         case category(CategoryID)
         case otherCategories
@@ -60,18 +63,23 @@ struct CashFlowLayout: Hashable {
 
     /// The cash flow's nodes and links, not yet placed; `nil` when it can't
     /// be drawn (``CashFlow/canBeDrawn``). With `splitsPay`, what came in
-    /// starts as what reached your accounts and what went into pensions.
+    /// starts as who paid it and what went into pensions.
     init?(_ flow: CashFlow, splitsPay: Bool = true) {
         guard flow.canBeDrawn else { return nil }
         let pay = flow.pay
         var nodes: [Node] = []
         var links: [Link] = []
         var column = 0
-        if splitsPay, pay.pension > 0 {
-            nodes.append(Node(role: .moneyIn, amount: pay.moneyIn, column: 0))
-            nodes.append(Node(role: .pension, amount: pay.pension, column: 0))
-            links.append(Link(from: .moneyIn, to: .cameIn, amount: pay.moneyIn))
-            links.append(Link(from: .pension, to: .cameIn, amount: pay.pension))
+        let income = splitsPay ? IncomeSource.sources(flow) : nil
+        if splitsPay, pay.pension > 0 || income != nil {
+            var sources: [(Role, Decimal)] = [(.moneyIn, pay.moneyIn)]
+            if let income {
+                sources = income.named.map { (.income($0.name), $0.amount) } + [(.otherIncome, income.rest)]
+            }
+            for (role, amount) in sources + [(.pension, pay.pension)] where amount > 0 {
+                nodes.append(Node(role: role, amount: amount, column: 0))
+                links.append(Link(from: role, to: .cameIn, amount: amount))
+            }
             column = 1
         }
         nodes.append(Node(role: .cameIn, amount: pay.cameIn, column: column))
@@ -115,6 +123,13 @@ struct CashFlowLayout: Hashable {
     /// The nodes of `column`, top to bottom.
     func nodes(in column: Int) -> [Node] {
         nodes.filter { $0.column == column }
+    }
+
+    /// The last column, when it splits what was saved or spent: the parts
+    /// iPhone draws without their names.
+    var lastSplit: [Node]? {
+        let last = nodes(in: columns - 1)
+        return last.contains { $0.role == .spent || $0.role == .saved } ? nil : last
     }
 
     /// The node for `role`.
