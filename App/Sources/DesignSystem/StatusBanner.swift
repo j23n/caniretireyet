@@ -142,6 +142,10 @@ struct LibraryStatusBanners: View {
             case .paused:
                 StatusBanner(.info, "Sync is paused",
                              message: "iCloud Drive isn't available. Your changes are saved on this device and sync once it's back.")
+            case .deviceInQuestion:
+                StatusBanner(.warning, "A device you removed is back",
+                             message: "Your changes stay on this device until you say whether it may sync.",
+                             actionTitle: "Decide") { navigation.show(.sync) }
             case nil:
                 EmptyView()
             }

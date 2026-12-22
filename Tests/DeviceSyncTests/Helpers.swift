@@ -24,12 +24,14 @@ final class TestClock: @unchecked Sendable {
     func advance(_ seconds: TimeInterval) { lock.withLock { current += seconds } }
 }
 
-/// The store's folder, which tests can take offline.
+/// The store's folder, which tests can take offline, or make slow to show
+/// some objects.
 final class TestStore: ObjectStore, @unchecked Sendable {
     let folder: TemporaryFolder
     private let base: FolderObjectStore
     private let lock = NSLock()
     private var offline = false
+    private var late: Set<String> = []
 
     init() throws {
         folder = try TemporaryFolder()
@@ -41,10 +43,20 @@ final class TestStore: ObjectStore, @unchecked Sendable {
         set { lock.withLock { offline = newValue } }
     }
 
+    /// Objects that aren't shown yet.
+    var hidden: Set<String> {
+        get { lock.withLock { late } }
+        set { lock.withLock { late = newValue } }
+    }
+
     private func connect() throws { if isOffline { throw ObjectStoreError.unavailable("offline") } }
 
-    func list(_ prefix: String) async throws -> [String] { try connect(); return try await base.list(prefix) }
-    func get(_ name: String) async throws -> Data { try connect(); return try await base.get(name) }
+    func list(_ prefix: String) async throws -> [String] { try connect(); return try await base.list(prefix).filter { !hidden.contains($0) } }
+    func get(_ name: String) async throws -> Data {
+        try connect()
+        guard !hidden.contains(name) else { throw ObjectStoreError.notFound(name) }
+        return try await base.get(name)
+    }
     func create(_ name: String, _ data: Data) async throws { try connect(); try await base.create(name, data) }
     func delete(_ name: String) async throws { try connect(); try await base.delete(name) }
 

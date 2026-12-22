@@ -51,6 +51,11 @@ final class EncryptedSyncStore {
     /// Whether iCloud doesn't show everything the other devices wrote, so
     /// recovering needs the person's word that losing it is fine.
     private(set) var recoveryIsIncomplete = false
+    /// The lists of devices to choose from when recovering can't tell which
+    /// one counts, because two devices removed each other.
+    private(set) var recoverySides: [KeyringSide] = []
+    /// The one chosen for the last try.
+    private(set) var recoverySide: KeyringSide?
     /// Whether this iCloud account already has a vault, so this device joins
     /// it instead of setting one up; `nil` while that isn't known.
     private(set) var vaultExists: Bool?
@@ -293,7 +298,8 @@ final class EncryptedSyncStore {
         // First launch looks for its marker too, once the plain files are gone.
         plainLibraryMoved = state == .off && library.location?.kind != .local && plain?.hasMoved == true
         hasOtherLibraryInICloud = state == .off && library.location?.kind == .local && plain.map { $0.holdsLibrary && !$0.hasMoved } == true
-        library.setSyncNotice(state == .removed ? .removed : setup == .join && library.phase == .ready ? .joinNeeded : nil)
+        library.setSyncNotice(state == .removed ? .removed : setup == .join && library.phase == .ready ? .joinNeeded
+            : heldFor.isEmpty ? nil : .deviceInQuestion)
     }
 
     /// Sets up encrypted sync on this device, the first one, once the person
@@ -463,17 +469,24 @@ final class EncryptedSyncStore {
     /// Opens the library in sync with the recovery code when no other device
     /// is left. The other devices are removed, and the library on this device
     /// is replaced; a copy of its files goes to `backups/` first.
-    func recover(with text: String, acceptingLosses: Bool = false) async throws {
+    /// `side`: the list of devices to go on with, from ``recoverySides``.
+    func recover(with text: String, side: KeyringSide? = nil, acceptingLosses: Bool = false) async throws {
         guard let engine else { throw EncryptedSyncError.unavailable }
         guard let code = RecoveryCode(text) else { throw EncryptedSyncError.invalidCode }
         stopLoop()
         await library.waitForPendingWrites()
         do {
-            lastReport = try await engine.recover(with: code, acceptingLosses: acceptingLosses)
+            lastReport = try await engine.recover(with: code, side: side?.id, acceptingLosses: acceptingLosses)
             lastError = nil
             recoveryIsIncomplete = false
+            recoverySides = []
+            recoverySide = nil
         } catch {
             recoveryIsIncomplete = error as? SyncError == .incomplete
+            recoverySide = side
+            if [.keyringStalemate, .keyringIncomplete].contains(error as? SyncError) {
+                recoverySides = (try? await engine.keyringSides(with: code)) ?? []
+            }
             await refresh()
             resumeLoop()
             throw error
@@ -543,6 +556,24 @@ final class EncryptedSyncStore {
         guard let engine else { return }
         try await engine.remove(device.id)
         await refresh()
+        await syncNow()
+    }
+
+    /// The devices that someone removed and that are back all the same. This
+    /// one sends no changes until the person decides about each.
+    var heldFor: [SyncDevice] { devices.filter { lastReport?.sync.heldFor.contains($0.id) == true } }
+
+    /// Lets a device stay that another one removed.
+    func trust(_ device: SyncDevice) async throws {
+        try await engine?.trust(device.id)
+        await syncNow()
+    }
+
+    /// The devices listed here are the ones that sync, after the recovery
+    /// code was changed on two devices at once.
+    func keepThisList() async throws {
+        try await engine?.giveUpOtherSides()
+        await syncNow()
     }
 
     /// Replaces the recovery code; needs the current one.
@@ -609,14 +640,16 @@ final class EncryptedSyncStore {
                 return "That code doesn't open your encrypted library."
             case .codeExpired:
                 return "The code expired. Show a new one on your other device."
-            case .wentBackwards:
-                return "iCloud is showing older sync data than this device already has. Sync waits until it catches up."
             case .incomplete:
                 return "iCloud doesn't show everything your other devices wrote yet. Wait a while and try again."
             case .needsNewerApp:
                 return "Another device uses a newer version of encrypted sync. Update the app to keep syncing."
+            case .keyringIncomplete:
+                return "iCloud doesn't show every change to your devices yet. Wait a while and try again, or choose which devices to go on with."
+            case .notOnEverySide:
+                return "Your devices don't agree whether that one is in sync. Add it again afterwards."
             case .keyringStalemate:
-                return "Two devices removed each other at the same time. Enter your recovery code to settle it."
+                return "Two of your devices removed each other. Choose which devices to go on with."
             case .replaced:
                 return "iCloud holds something else under a name this device wrote. Sync stopped to be safe."
             case .inUse:

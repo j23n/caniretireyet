@@ -23,9 +23,6 @@ struct LibraryDocument {
 
     static let kind = "file"
     static let fileKey = "file"
-    /// Changed when a deleted file comes back, so that it does even with the
-    /// contents it had.
-    static let restoredKey = "restored"
     /// In a deleted object: the hash of its contents when it was deleted.
     static let deletedKey = "sync:deleted"
     /// Beside a list that isn't in the file: this and the list's key. The list

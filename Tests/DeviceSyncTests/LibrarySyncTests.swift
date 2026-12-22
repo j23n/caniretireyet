@@ -332,6 +332,31 @@ private let account = "accounts/directa.json"
         await #expect(throws: SyncError.removed) { try await mac.sync.sync() }
     }
 
+    @Test func recoveringAsksWhichDevicesToGoOnWithWhenTwoRemovedEachOther() async throws {
+        let vault = try TestVault()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone"), code = RecoveryCode()
+        try await mac.sync.start(savedCode: code)
+        try await vault.pair(phone, via: mac)
+        func id(_ device: TestDevice) async throws -> String { try #require(await device.sync.devices().first { $0.isThisDevice }).id }
+        let macID = try await id(mac), phoneID = try await id(phone)
+        let before = try Set(await vault.store.list(""))
+        try await mac.sync.remove(phoneID)
+        vault.store.hidden = try Set(await vault.store.list("")).subtracting(before)
+        try await phone.sync.remove(macID)
+        try phone.edit(account) { $0["name"] = "From the iPhone" }
+        try await phone.sync.sync()
+        vault.store.hidden = []
+
+        let fresh = try vault.device("New Mac")
+        await #expect(throws: SyncError.keyringStalemate) { try await fresh.sync.recover(with: code) }
+        let sides = try await fresh.sync.keyringSides(with: code)
+        #expect(Set(sides.map { $0.devices.map(\.name) }) == [["Mac"], ["iPhone"]])
+        let side = try #require(sides.first { $0.devices.map(\.name) == ["iPhone"] })
+        _ = try await fresh.sync.recover(with: code, side: side.id)
+        #expect(await fresh.sync.devices().map(\.name) == ["New Mac"])
+        #expect(try fresh.json(account)["name"] == "From the iPhone")
+    }
+
     @Test func anotherDeviceHearsThatTheRecoveryCodeChanged() async throws {
         let vault = try TestVault()
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")

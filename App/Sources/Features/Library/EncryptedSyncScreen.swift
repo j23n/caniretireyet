@@ -242,10 +242,21 @@ struct EncryptedSyncScreen: View {
                 run { try await sync.recover(with: text) }
             }
             .disabled(RecoveryCode(currentCodeText) == nil)
+            ForEach(sync.recoverySides) { side in
+                Button("Go On With \(side.devices.map(\.name).formatted(.list(type: .and)))") {
+                    let text = currentCodeText
+                    run { try await sync.recover(with: text, side: side) }
+                }
+                .privacySensitiveInFeedback()
+            }
+            if !sync.recoverySides.isEmpty {
+                Text("Choose the devices you still have. What the others changed since then isn't kept.")
+                    .foregroundStyle(Palette.warning)
+            }
             if sync.recoveryIsIncomplete {
                 Button("Recover What's There", role: .destructive) {
                     let text = currentCodeText
-                    run { try await sync.recover(with: text, acceptingLosses: true) }
+                    run { try await sync.recover(with: text, side: sync.recoverySide, acceptingLosses: true) }
                 }
                 Text("iCloud doesn't show everything your other devices wrote. What's missing now can't be read afterwards.")
                     .foregroundStyle(Palette.warning)
@@ -283,11 +294,28 @@ struct EncryptedSyncScreen: View {
             }
         }
 
+        ForEach(sync.heldFor) { device in
+            Section {
+                Text("Is \(device.name) still yours?")
+                    .fontWeight(.semibold)
+                    .privacySensitiveInFeedback()
+                Button("Yes, Keep It") { run { try await sync.trust(device) } }
+                Button("No, Remove It", role: .destructive) { removing = device }
+            } footer: {
+                Text("It was removed on one of your devices, but another change to your devices brought it back. This device sends no "
+                    + "changes until you answer. Your other devices may ask too.")
+            }
+        }
+
         if sync.lastReport?.sync.isKeyringDisputed == true {
             Section {
-                Text("Your devices disagree about which of them are in sync, because one was removed on one device and not on another. "
-                    + "Check the list below. Your recovery code settles it.")
+                Text("Your devices disagree about which of them are in sync, because two of them were changed at the same time. "
+                    + "Check the list below. If two devices removed each other, your recovery code settles it.")
                     .foregroundStyle(Palette.warning)
+                Button("Keep This List") { run { try await sync.keepThisList() } }
+            } footer: {
+                Text("If you changed the recovery code on two devices, first add the devices missing from this list again, then "
+                    + "choose Keep This List.")
             }
             recoverSection
         }
@@ -395,6 +423,10 @@ struct EncryptedSyncScreen: View {
             } else if report.sync.isWaitingForKeyring {
                 Text("Waiting for iCloud to show a change to your devices.")
                     .foregroundStyle(Palette.secondaryInk)
+            }
+            if report.sync.needsNewerApp {
+                Text("Another of your devices uses a newer version of Last Monday. Update the app here to get its changes.")
+                    .foregroundStyle(Palette.warning)
             }
             if !report.sync.rejected.isEmpty {
                 Text("Something in the sync folder didn't check out, so it wasn't used. If this stays, remove the device that "

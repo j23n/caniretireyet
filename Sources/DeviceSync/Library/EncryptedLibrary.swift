@@ -196,15 +196,19 @@ public actor EncryptedLibrary {
     /// that hadn't gone out of a device that was in it. A copy of the files
     /// goes to a backup.
     ///
-    /// - Parameter acceptingLosses: go on even if iCloud doesn't show
-    ///   everything the other devices wrote (``SyncError/incomplete``).
-    public func recover(with code: RecoveryCode, acceptingLosses: Bool = false) async throws -> LibrarySyncReport {
+    /// - Parameters:
+    ///   - acceptingLosses: go on even if iCloud doesn't show everything the
+    ///     other devices wrote (``SyncError/incomplete``).
+    ///   - side: which devices to go on with, by ``KeyringSide/id``, when they
+    ///     removed each other (``SyncError/keyringStalemate``) or iCloud lacks
+    ///     a change to them (``SyncError/keyringIncomplete``).
+    public func recover(with code: RecoveryCode, side: String? = nil, acceptingLosses: Bool = false) async throws -> LibrarySyncReport {
         try await exclusively {
             var report = LibrarySyncReport()
             let phase = await engine.phase
             if phase == .on || phase == .removed { try await readEdits(&report) }
             try await willEnter(keepingEdits: false)
-            do { report.sync = try await engine.recover(with: code, keepingEdits: false, acceptingLosses: acceptingLosses) } catch {
+            do { report.sync = try await engine.recover(with: code, keepingEdits: false, side: side, acceptingLosses: acceptingLosses) } catch {
                 // It may have worked all the same.
                 try await finishEntering()
                 isEntering = false
@@ -254,6 +258,17 @@ public actor EncryptedLibrary {
     /// Removes a device. What syncing meanwhile brought is written to the
     /// library by the next ``sync()``.
     public func remove(_ id: String) async throws { _ = try await engine.remove(id) }
+
+    /// Lets a device stay that another one removed (`SyncReport.heldFor`).
+    /// This device sends its edits again.
+    public func trust(_ id: String) async throws { try await engine.trust(id) }
+
+    /// The lists of devices to pick from when recovering can't go on by itself.
+    public func keyringSides(with code: RecoveryCode) async throws -> [KeyringSide] { try await engine.keyringSides(with: code) }
+
+    /// Ends the dispute after the recovery code was changed on two devices at
+    /// once, for the devices listed here.
+    public func giveUpOtherSides() async throws { try await engine.giveUpOtherSides() }
 
     public func changeRecoveryCode(from current: RecoveryCode, to new: RecoveryCode) async throws {
         try await engine.changeRecoveryCode(from: current, to: new)
@@ -357,14 +372,9 @@ public actor EncryptedLibrary {
             if current != nil, current == base { try await engine.delete(id) }
             return
         }
-        let isBack = current == nil, now = clock()
-        guard let merged = JSONMerge.merge(base: isBack ? nil : base, theirs: theirs, current: current, shape: .of(path)) else { return }
+        guard let merged = JSONMerge.merge(base: current == nil ? nil : base, theirs: theirs, current: current, shape: .of(path)) else { return }
         try await engine.edit(id) { document in
-            let file = LibraryDocument(path: path, document: document)
-            if isBack, file.json() == merged {
-                try document.put(obj: .ROOT, key: LibraryDocument.restoredKey, value: .Timestamp(now))
-            }
-            try file.update(to: merged)
+            try LibraryDocument(path: path, document: document).update(to: merged)
         }
     }
 

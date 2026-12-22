@@ -887,6 +887,9 @@ enum SyncNotice: Equatable, Sendable {
     case removed
     /// It synced, but iCloud Drive isn't available now.
     case paused
+    /// A device that was removed is back, and sync sends nothing until the
+    /// person says whether it may stay.
+    case deviceInQuestion
 }
 
 /// Why the library store refused or failed to do something.
