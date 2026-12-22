@@ -284,7 +284,7 @@ final class EncryptedSyncStore {
         case .removed: state = .removed
         }
         devices = await engine.devices()
-        conflicts = await engine.conflicts
+        conflicts = await engine.conflicts()
         lastSynced = await engine.lastSynced
         recoveryCodeSavedAt = await engine.recoveryCodeSavedAt
         watchesPlainLibrary = await engine.watchesPlainLibrary
@@ -609,12 +609,12 @@ final class EncryptedSyncStore {
                 return "That code doesn't open your encrypted library."
             case .codeExpired:
                 return "The code expired. Show a new one on your other device."
-            case .wentBackwards:
-                return "iCloud is showing older sync data than this device already has. Sync waits until it catches up."
-            case .incomplete:
+            case .incomplete, .keyringIncomplete:
                 return "iCloud doesn't show everything your other devices wrote yet. Wait a while and try again."
             case .needsNewerApp:
                 return "Another device uses a newer version of encrypted sync. Update the app to keep syncing."
+            case .notOnEverySide(let device):
+                return "Your devices don't agree yet whether “\(device)” is one of them. Remove it, then add it again."
             case .keyringStalemate:
                 return "Two devices removed each other at the same time. Enter your recovery code to settle it."
             case .replaced:
