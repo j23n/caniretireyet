@@ -1,4 +1,5 @@
 // swift-tools-version: 6.2
+import Foundation
 import PackageDescription
 
 /// Library modules, in dependency order. Each one is exported as a product so
@@ -15,7 +16,25 @@ let libraries: [(name: String, dependencies: [Target.Dependency])] = [
     // What the widgets show: built from the library with Tracker's net
     // worth, change and breakdown, read by the widget extension.
     ("Glance", ["Model", "Tracker"]),
+    // End-to-end encrypted sync between devices (docs/SYNC.md): the library's
+    // files as Automerge documents, sealed with swift-crypto's keys. The only
+    // library module with third-party dependencies (CLAUDE.md).
+    ("DeviceSync", [
+        "Model", "Storage", "CZlib",
+        .product(name: "Crypto", package: "swift-crypto"),
+        .product(name: "Automerge", package: "automerge-swift"),
+    ]),
 ]
+
+/// Automerge ships its Rust core prebuilt for Apple platforms only. On Linux,
+/// tools/automerge-linux/setup.sh builds the same library into .deps/.
+#if os(Linux)
+let automergeLinker: [LinkerSetting] = [
+    .unsafeFlags(["-L\(Context.packageDirectory)/.deps", "-luniffi_automerge"]),
+]
+#else
+let automergeLinker: [LinkerSetting] = []
+#endif
 
 /// Test targets that ship resources, e.g. sample files.
 let testResources: [String: [Resource]] = [
@@ -29,6 +48,8 @@ let testDependencies: [String: [Target.Dependency]] = [
     "ImporterTests": ["Tracker"],
     // Checks that a reload keeps the problems (`Library.problems()`) of the files it didn't read.
     "CloudSyncTests": ["Tracker"],
+    // Syncs made-up libraries between devices, checked with Storage's loader.
+    "DeviceSyncTests": ["Storage"],
 ]
 
 let package = Package(
@@ -39,9 +60,15 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
+        .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
     ],
     targets: libraries.map { library in
-        .target(name: library.name, dependencies: library.dependencies)
+        .target(
+            name: library.name,
+            dependencies: library.dependencies,
+            linkerSettings: library.name == "DeviceSync" ? automergeLinker : []
+        )
     } + libraries.map { library in
         .testTarget(
             name: "\(library.name)Tests",
@@ -50,6 +77,9 @@ let package = Package(
             resources: testResources["\(library.name)Tests"]
         )
     } + [
+        // zlib, which compresses what DeviceSync seals: the system's on
+        // Apple platforms, Ubuntu's zlib1g-dev on Linux.
+        .systemLibrary(name: "CZlib", providers: [.apt(["zlib1g-dev"])]),
         // Test-only helpers, the made-up example library and the reference
         // ledgers (docs/PROGRESS.md, "Reference ledgers"). Not a product.
         .target(

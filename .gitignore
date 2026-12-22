@@ -17,3 +17,7 @@ App/Config/Local.xcconfig
 
 # Claude Code agent worktrees
 .claude/worktrees/
+
+# The Linux build of Automerge (tools/automerge-linux/setup.sh)
+Packages/
+.deps/
