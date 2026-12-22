@@ -89,8 +89,8 @@ A library kept only on the device is set up in place.
 
 - **Joining** replaces the library on the device with the one in sync, once all of that has arrived. Its files go to `backups/` first. A device that was removed joins again with the edits it made meanwhile.
 - **Both devices show a number**, and the person confirms it on both.
-- **Recovering** with the recovery code removes the other devices, and replaces the library the same way. When two devices removed each other, the person picks the list of devices to go on with.
-- **A removed device that's back.** When its removal crossed another change to the devices, nobody can tell whether it may stay. Each device that notices sends nothing and asks: a banner on Today, and *Yes, Keep It* or *No, Remove It* on the Sync screen.
+- **Recovering** with the recovery code removes the other devices, and replaces the library the same way. It uploads the whole library again under the new device's name first, and can be canceled until then. When two devices removed each other, the person picks the list of devices to go on with.
+- **A removed device that's back.** When its removal crossed another change to the devices, or it added a device itself, nobody can tell whether it may stay. Each device that notices sends nothing and asks: a banner on Today, and *Yes, Keep It* or *No, Remove It* on the Sync screen. When two devices removed each other, a third one asks about both.
 - **A recovery code changed on two devices at once** leaves two lists of devices. After the missing ones are added again, *Keep This List* settles it.
 - **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch.
 
