@@ -14,6 +14,8 @@ public struct StoreFolderAccess: FolderAccess {
     public func readData(at url: URL) throws -> Data { try files.readData(at: url) }
     public func createFile(at url: URL, with data: Data) throws -> Bool { try files.replaceData(at: url, ifContentsAre: nil, with: data) }
 
+    public func isUploaded(at url: URL) throws -> Bool { try files.isUploaded(at: url) }
+
     public func removeFile(at url: URL, in folder: URL) throws {
         if files.fileExists(at: url) { try files.removeItem(at: url) }
         // `rmdir` leaves a folder that isn't empty.

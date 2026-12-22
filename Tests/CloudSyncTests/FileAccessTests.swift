@@ -34,6 +34,13 @@ struct FileAccessTests {
         #expect(try access.listFiles(in: folder.url("missing")) == [])
     }
 
+    /// Outside iCloud Drive there's nothing to wait for.
+    @Test func aFileOutsideICloudCountsAsUploaded() throws {
+        let folder = try TemporaryFolder()
+        try folder.write("a.json", "{}")
+        #expect(try CoordinatedFileAccess().isUploaded(at: folder.url("a.json")))
+    }
+
     @Test func readsWritesAndDeletes() throws {
         let folder = try TemporaryFolder()
         let access = CoordinatedFileAccess()

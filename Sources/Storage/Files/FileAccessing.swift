@@ -41,9 +41,16 @@ public protocol FileAccessing: Sendable {
     /// access check and write inside one coordinated write. The default
     /// implementation reads, compares and writes with the other methods.
     func replaceData(at url: URL, ifContentsAre expected: Data?, with data: Data?) throws -> Bool
+
+    /// Whether the file at `url` is safe outside this device: in iCloud
+    /// Drive, that it's uploaded. The default implementation says `true`,
+    /// since any other folder has nowhere to upload it.
+    func isUploaded(at url: URL) throws -> Bool
 }
 
 extension FileAccessing {
+    public func isUploaded(at url: URL) throws -> Bool { true }
+
     public func replaceData(at url: URL, ifContentsAre expected: Data?, with data: Data?) throws -> Bool {
         let current = fileExists(at: url) ? try readData(at: url) : nil
         guard current == expected else { return false }
