@@ -166,6 +166,8 @@ struct MonthLineEdit: Hashable, Sendable {
     var statementClass: StatementClass
     /// For money moved: the other account.
     var other: AccountID?
+    /// For spending: its category, if any.
+    var category: CategoryID?
     var note: String
     /// Give the same to the month's other lines with ``phrase``.
     var appliesToSimilar = false
@@ -177,8 +179,19 @@ struct MonthLineEdit: Hashable, Sendable {
     init(_ line: BankLine) {
         statementClass = line.statementClass
         other = line.otherAccount
+        category = line.category
         note = line.note ?? ""
         phrase = line.suggestedPhrase
+    }
+
+    /// The categories the editor offers, as `settings` lists them, without
+    /// the hidden ones but with `kept`, the line's own, wherever it's from.
+    static func categories(_ settings: LibrarySettings, keeping kept: CategoryID?) -> [SpendingCategory] {
+        var categories = settings.visibleCategories
+        if let kept, !categories.contains(where: { $0.id == kept }) {
+            categories.append(settings.category(kept))
+        }
+        return categories
     }
 
     /// Whether the editor offers *The same for the other lines* and
@@ -198,7 +211,8 @@ struct MonthLineEdit: Hashable, Sendable {
 
     /// The lines it changes in `library`: `line`, and with
     /// ``appliesToSimilar`` the month's other lines with ``phrase`` that
-    /// aren't confirmed, each confirmed with the class chosen.
+    /// aren't confirmed, each confirmed with the class chosen, and for
+    /// spending the category chosen.
     func changedLines(_ line: BankLine, in month: AccountMonth, library: Library) -> [BankLine] {
         var lines = [line]
         if appliesToSimilar {
@@ -210,6 +224,7 @@ struct MonthLineEdit: Hashable, Sendable {
             var changed = similar
             changed.statementClass = statementClass
             changed.otherAccount = statementClass == .transfer ? other : nil
+            changed.category = statementClass == .spending ? category : nil
             changed.confirmed = true
             if similar.key == line.key { changed.note = trimmed.isEmpty ? nil : trimmed }
             return changed
@@ -222,7 +237,8 @@ struct MonthLineEdit: Hashable, Sendable {
         let lines = changedLines(line, in: month, library: library)
         library.save(lines)
         if remembers, !phrase.trimmingCharacters(in: .whitespaces).isEmpty {
-            library.rememberStatementRule(statementClass, other: other, for: phrase, account: line.account)
+            library.rememberStatementRule(statementClass, other: other, category: category, for: phrase,
+                                          account: line.account)
         }
     }
 }

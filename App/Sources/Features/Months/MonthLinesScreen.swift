@@ -373,13 +373,14 @@ private struct MonthLinesList: View {
     }
 }
 
-/// One line: the bank's text and its amount, then its date and its class,
-/// and its note on the Mac and iPad.
+/// One line: the bank's text and its amount, then its date, its class and
+/// for spending its category, and its note on the Mac and iPad.
 private struct MonthLineRow: View {
     let line: BankLine
     let currency: CurrencyCode
     let otherName: String?
 
+    @Environment(LibraryStore.self) private var library
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
@@ -397,6 +398,10 @@ private struct MonthLineRow: View {
                         .foregroundStyle(Palette.secondaryInk)
                         .privacySensitiveInFeedback()
                     MonthLineChip(line: line, otherName: otherName)
+                    if let category = line.spendingCategory {
+                        CategoryBadge(category: library.settings.category(category),
+                                      isSuggestion: !line.isConfirmed)
+                    }
                     if layout.isWide, let note = line.note {
                         Text(note)
                             .font(.app(.caption))
