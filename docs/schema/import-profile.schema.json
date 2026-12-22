@@ -109,6 +109,10 @@
           "account": {
             "description": "With class transfer: the account the lines' money moves to or from. A tax pot gets its side of the move (IMPORT.md, Moved to or from an account).",
             "$ref": "common.schema.json#/$defs/slug"
+          },
+          "category": {
+            "description": "With class spending: the spending category the lines are sorted into (library.json's categories).",
+            "$ref": "common.schema.json#/$defs/slug"
           }
         }
       }

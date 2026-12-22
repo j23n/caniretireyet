@@ -35,6 +35,25 @@
       "description": "The consumer price index amounts are put in today's money with and real returns computed with: an index of the history files' indices, hicp-<country> (a country's harmonised index, hicp-de, hicp-ch), hicp-ea (the euro area's), cpi-us (the United States' CPI-U) or cpi-gb (the United Kingdom's CPI). Left out, it's worked out in this order: the index of taxResidence, when the country has one (its HICP, else its CPI); else, of the indices in the base currency the library has values of, the one with the most; else the index of the base currency (the euro area's for EUR, Switzerland's for CHF, cpi-us for USD, cpi-gb for GBP); else none, and amounts stay in the money of their dates. Eurostat publishes an HICP for every EU country, Iceland, Norway, Switzerland, Albania, Montenegro, North Macedonia, Serbia and Türkiye (ISO codes: hicp-gr for Greece). Settings › You and retire settings --inflation-index set it; Automatic leaves it out.",
       "type": "string",
       "pattern": "^[a-z0-9-]+$"
+    },
+    "categories": {
+      "description": "Spending categories of your own, and the app's own as you changed them (PROGRESS.md, Where your money went). The app has home, groceries, eating-out, transport, travel, shopping, bills and health; an entry with one of their IDs replaces it, so it can be renamed, recolored or hidden. Entries with other IDs are your own, listed after the app's in this order. A bank line's or a rule's category is one of these IDs. Left out when empty.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "$ref": "common.schema.json#/$defs/slug" },
+          "name": { "type": "string", "minLength": 1 },
+          "emoji": { "description": "One emoji that stands for it, shown before its name and on its badges.", "type": "string" },
+          "color": {
+            "description": "The color of its badges and bars. Left out, one is picked from the ID.",
+            "$comment": "Open enum: a color this version doesn't know is picked from the ID.",
+            "enum": ["blue", "green", "orange", "violet", "teal", "pink", "yellow", "red", "grey"]
+          },
+          "hidden": { "description": "Hidden from the lists to choose from; lines that have it keep it. Written only when true.", "const": true }
+        }
+      }
     }
   },
   "examples": [
@@ -44,6 +63,14 @@
       "person": { "birthDate": "1988-04-12", "name": "Me" },
       "schemaVersion": 5,
       "taxResidence": "IT"
+    },
+    {
+      "baseCurrency": "EUR",
+      "categories": [
+        { "color": "pink", "emoji": "🐶", "id": "dog", "name": "Dog" },
+        { "hidden": true, "id": "travel", "name": "Travel" }
+      ],
+      "schemaVersion": 5
     }
   ]
 }

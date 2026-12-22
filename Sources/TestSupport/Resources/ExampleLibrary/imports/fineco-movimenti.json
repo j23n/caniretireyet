@@ -18,6 +18,7 @@
   "onConflict": "ask",
   "rules": [
     { "class": "transfer", "match": "Bonifico a favore di Directa" },
-    { "class": "spending", "match": "Addebito carta di credito" }
+    { "class": "spending", "match": "Addebito carta di credito" },
+    { "category": "groceries", "class": "spending", "match": "Esselunga" }
   ]
 }

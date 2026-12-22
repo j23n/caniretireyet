@@ -46,17 +46,23 @@ public struct StatementRule: Codable, Hashable, Sendable, KnownKeysProviding {
     /// `transfer`: a tax pot that gets money every month (docs/IMPORT.md,
     /// "Moved to or from an account").
     public var account: AccountID?
+    /// With the class `spending`: the category the lines' spending is
+    /// sorted into (``SpendingCategory``).
+    public var category: CategoryID?
 
-    public init(match: String, statementClass: StatementClass, account: AccountID? = nil) {
+    public init(match: String, statementClass: StatementClass, account: AccountID? = nil,
+                category: CategoryID? = nil) {
         self.match = match
         self.statementClass = statementClass
         self.account = account
+        self.category = category
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
         case match
         case statementClass = "class"
         case account
+        case category
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }

@@ -35,6 +35,10 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
     /// e.g. `hicp-ea`, when it isn't the default. As written; see
     /// ``Library/effectiveInflationIndex``.
     public var inflationIndex: IndexID?
+    /// Spending categories of your own, and the app's own as you renamed,
+    /// recolored or hid them (``SpendingCategory``); see
+    /// ``allCategories``. Left out when there are none.
+    public var categories: [SpendingCategory]?
 
     public init(
         schemaVersion: Int = LibrarySettings.currentSchemaVersion,
@@ -42,7 +46,8 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
         person: Person? = nil,
         taxResidence: CountryCode? = nil,
         mainPlan: PlanID? = nil,
-        inflationIndex: IndexID? = nil
+        inflationIndex: IndexID? = nil,
+        categories: [SpendingCategory]? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.baseCurrency = baseCurrency
@@ -50,13 +55,36 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
         self.taxResidence = taxResidence
         self.mainPlan = mainPlan
         self.inflationIndex = inflationIndex
+        self.categories = categories
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case schemaVersion, baseCurrency, person, taxResidence, mainPlan, inflationIndex
+        case schemaVersion, baseCurrency, person, taxResidence, mainPlan, inflationIndex, categories
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try c.decode(Int.self, forKey: .schemaVersion)
+        baseCurrency = try c.decode(CurrencyCode.self, forKey: .baseCurrency)
+        person = try c.decodeIfPresent(Person.self, forKey: .person)
+        taxResidence = try c.decodeIfPresent(CountryCode.self, forKey: .taxResidence)
+        mainPlan = try c.decodeIfPresent(PlanID.self, forKey: .mainPlan)
+        inflationIndex = try c.decodeIfPresent(IndexID.self, forKey: .inflationIndex)
+        categories = try c.decodeIfPresent([SpendingCategory].self, forKey: .categories)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(schemaVersion, forKey: .schemaVersion)
+        try c.encode(baseCurrency, forKey: .baseCurrency)
+        try c.encodeIfPresent(person, forKey: .person)
+        try c.encodeIfPresent(taxResidence, forKey: .taxResidence)
+        try c.encodeIfPresent(mainPlan, forKey: .mainPlan)
+        try c.encodeIfPresent(inflationIndex, forKey: .inflationIndex)
+        if let categories, !categories.isEmpty { try c.encode(categories, forKey: .categories) }
+    }
 }
 
 /// The person the library belongs to. Plans use the birth date for ages.
