@@ -332,7 +332,8 @@ A cash, savings or tax-pot account's statement lines can be kept in the monthly 
 
 - its **account**, its **date** (the day the bank booked it) and its **amount**: money in positive, money out negative, in the account's currency. Each line keeps its own date, whatever check-ins the account has: check-ins are when balances are compared, not the shape of the data;
 - the bank's **text**, its description and counterparty as the file writes them;
-- what it **is** (`class`): income, spending, tax, interest, a one-off, money moved between your accounts (`transfer`, with the other account in `otherAccount` when it's known) or not counted (`ignore`). There are no spending categories ([PLAN.md](PLAN.md#non-goals)), and a line isn't split: a note says what a mixed line was;
+- what it **is** (`class`): income, spending, tax, interest, a one-off, money moved between your accounts (`transfer`, with the other account in `otherAccount` when it's known) or not counted (`ignore`). A line isn't split: a note says what a mixed line was;
+- for spending, its **category** (`category`), such as `groceries`: one of the library's spending categories ([Categories](#categories)), to show where the money went. Only a spending line that isn't removed counts in one (`BankLine.spendingCategory`);
 - a **note**; whether it was **removed**, such as a line a bank's export has twice: it stays in the file, so importing the statement again doesn't bring it back, but counts in nothing; and whether what it is was **confirmed**, or is still the import's suggestion.
 
 Lines are keyed by account, date and **ID**. An imported line's ID is made from its account, date, amount and text, and its position among the file's lines with all of these equal (`BankLineID.stable`), so importing the same file again finds the same lines and keeps what you changed. A line typed in gets a random ID. Loading points out a line of an account, or moved to an account, that doesn't exist.
@@ -406,6 +407,15 @@ Money in classified by its sign that is more than a typical month's spending in 
 Last, money that **passed through** the account needs no answer: a line in and a line out of the same amount within 4 days, both classified by their sign and at least one needing an answer, such as savings moved to a broker by way of the current account. Both are transfers (`StatementLine.Source.passThrough`). The pairs nearest in date come first, each line once. A class chosen for either line, or a rule, takes it out of the pair.
 
 Nothing is left out unclassified, so a statement imports without any rules; the classes are there to be corrected. Why money in defaults to spending paid back: what you saved comes from the balances, so a wrong class never changes it. A missed income lowers what came in and what you spent by the same amount, and a large one is asked about, while counting every refund as income would raise both with nothing to show it. The preview lists each line with its class and why (`ImportPreview.statementLines`).
+
+### Categories
+
+A spending line can be sorted into a **category** (`BankLine.category`), to show where the money went on So far ([PROGRESS.md](PROGRESS.md#where-your-money-went)). Categories only split what was spent: what was spent is still worked out from the balances, so a line in the wrong category, or in none, never changes the savings rate.
+
+- **Which categories.** The app has its own: `home`, `groceries`, `eating-out`, `transport`, `travel`, `shopping`, `bills` and `health` (`SpendingCategory.builtIn`), each with an emoji and a color. `library.json`'s `categories` adds your own, and can rename, recolor or hide one of the app's (`LibrarySettings.categories`, `allCategories`). A hidden category isn't offered or suggested; lines that have it keep it. A line can name a category the library doesn't list, such as one written by a newer app: it shows under its ID (`SpendingCategory.unlisted(_:)`).
+- **Suggested on import** for each spending line (`ImportPreview.statementLines`' `category`), from the first of these that says one: a confirmed line's own category when the import finds the line again; the category of the rule that classified it as spending; the usual words of a shop or a kind of spending in the sender's words, then in the whole text (`CategoryWords`: `Esselunga`, `Lidl` or `Supermarkt` for groceries, `Trenitalia` or `Tankstelle` for transport, `Farmacia` or `Apotheke` for health, and so on). Only visible categories are suggested. A line without any stays unsorted.
+- **Remembered** like a class: a rule with a `category` sorts every spending line with its words (`Library.rememberStatementRule(_:other:category:for:account:)`, the line editor's *Remember it*). A line that isn't spending keeps no category.
+- **Chosen** on a month's lines ([UI.md](UI.md#a-months-lines)), where a line's badge shows its category, dashed with a question mark while it's the import's suggestion.
 
 ### Moved to or from an account
 
@@ -482,12 +492,13 @@ The example library's `imports/fineco-movimenti.json` reads an Italian bank's mo
   "onConflict": "ask",
   "rules": [
     { "class": "transfer", "match": "Bonifico a favore di Directa" },
-    { "class": "spending", "match": "Addebito carta di credito" }
+    { "class": "spending", "match": "Addebito carta di credito" },
+    { "category": "groceries", "class": "spending", "match": "Esselunga" }
   ]
 }
 ```
 
-The fields are those of any profile ([import-profile.schema.json](schema/import-profile.schema.json)), with `rules` and `answers`.
+The fields are those of any profile ([import-profile.schema.json](schema/import-profile.schema.json)), with `rules` and `answers`. A spending rule's `category` sorts its lines ([Categories](#categories)).
 
 ### The sample statements
 

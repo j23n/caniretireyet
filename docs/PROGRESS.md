@@ -184,7 +184,7 @@ Two kinds of data are needed for the comparisons above.
 
 ## Money in and out
 
-A rough view of what you earn and spend, for cash and savings accounts only: no categories and no budgets ([PLAN.md](PLAN.md#non-goals)).
+A rough view of what you earn and spend, for cash and savings accounts only: no budgets ([PLAN.md](PLAN.md#non-goals)). Spending categories only split what was spent ([Where your money went](#where-your-money-went)).
 
 - **Which accounts.** Every account of kind `cash` or `savings` records money in and out at each value after its first ([ACCOUNTS.md](ACCOUNTS.md)). Other kinds never record them. A prepaid card, or any other cash account you spend from, is a `cash` account: money moved to it is a transfer, so what you spend from it counts only in its own money out.
 - **What they mean.** Each valuation can carry `moneyIn`, the money that arrived from outside your tracked accounts since the account's previous valuation (salary, a pension, gifts), and `moneyOut`, the money that left them (spending, bills, rent). A refund lowers money out rather than adding to money in. Both are in the account's currency and never negative. Money moved between two tracked accounts (to the broker, to the savings account) is in neither, so money out is roughly what you spent. Credit card, loan and mortgage payments are the exception: they're money out of the account they leave even when you track the debt, a card's since it pays for what you bought with it, a loan's or a mortgage's like rent ([ACCOUNTS.md](ACCOUNTS.md#loans-and-mortgages)). Absent means not recorded for that period.
@@ -207,10 +207,21 @@ What was saved is counted once, per stretch between two check-ins (or a check-in
 
 So moving money into a new account saves nothing, a loan you start tracking isn't counted as spent, and holdings or a balance brought in from outside are started with, not saved. It's a guess: what was saved can't tell a transfer from spending, so a new account added in a month you drew money down from an account whose values don't record money in and out absorbs that drawdown as saved. And a sale counts what the belonging was worth, not the price it brought, which the cash account's money moved hides among its other transfers: in a new account of the same stretch, what it sold for below its worth counts as saved, and what it brought beyond its worth as started with.
 
+## Where your money went
+
+What came in over a period, and where it went: tax, what was spent in each spending category, and what was saved (Tracker's `CashFlow`, `Valuator.cashFlow(in:of:)`; `retire spending`; So far's *Where your money went* and *Spent by category*, [UI.md](UI.md#where-your-money-went)).
+
+- **Every number is the savings rate's** (`SavingsRate`): came in, tax, spent and saved from pay, over the days its pay covers ([Money in and out](#money-in-and-out)). So the flow adds up to *Your pay*: came in = tax + spent + saved from pay.
+- **What was spent splits into categories** (`CategorySpending`, `Valuator.categorySpending(in:of:)`): the spending lines that the money in and out of the values counted covers, each value's lines over the days after the account's value before it, through the value's date, as the lines' sums count them. A line counts what it spent: money out positive, money paid back below zero. Each is converted to the base currency at its value's date. An account whose value can't be converted is left out and named (`CategorySpending.unconverted`).
+- **Not sorted is the rest** (`CashFlow.notSorted`): what was spent less what the categories add up to. Card payments, cash, values typed without lines and lines without a category are in it. Spent stays worked out from the balances, so a category never changes the savings rate. When the lines sorted add up to more than was spent, usually because some income or a transfer wasn't recorded, spending isn't split (`CashFlow.splitsSpending`).
+- **What was saved splits by account group** (`CashFlow.savedByGroup`, from `SavingsRate.savedByAccount`), when more than one group saved and none took money out (`CashFlow.splitsSaved`). The groups count the one-offs too, so with a one-off the chart doesn't split what was saved.
+- **It can't be drawn** when nothing came in, or the tax, what was spent or what the pay saved is below zero (`CashFlow.canBeDrawn`).
+
 ## What changes in the files
 
 - **Valuations:** an optional `saved` field, and optional `moneyIn` and `moneyOut` for cash and savings accounts ([Money in and out](#money-in-and-out)).
 - **Monthly history files:** a list of `indices` (consumer price index values).
+- **Bank lines** in the monthly history files: an optional `category` on spending lines; **`library.json`:** an optional `categories` list ([Where your money went](#where-your-money-went)).
 - **A new `projections/` folder:** baselines and headlines. They are the one deliberate exception to "only inputs are stored", because they record what you expected at the time.
 
 Details are in the [schemas](schema/).
