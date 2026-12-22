@@ -12,6 +12,7 @@ struct RootView: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
+    @Environment(EncryptedSyncStore.self) private var encryptedSync
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -27,6 +28,7 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task { await library.refreshFromDisk() }
+                encryptedSync.becameActive()
                 // A free month or a year may have ended while the app was away.
                 Task { await plus.refresh() }
             }
@@ -80,7 +82,14 @@ struct RootView: View {
     @ViewBuilder
     private var content: some View {
         if showsOnboarding {
-            OnboardingScreen()
+            if library.phase == .needsSetup
+                && (encryptedSync.state == .catchingUp || encryptedSync.state == .off && encryptedSync.vaultExists) {
+                // A new device of someone who syncs: join instead of starting
+                // a second library.
+                NavigationStack { EncryptedSyncScreen() }
+            } else {
+                OnboardingScreen()
+            }
         } else {
             switch library.phase {
             case .starting, .needsSetup:

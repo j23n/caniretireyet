@@ -32,6 +32,11 @@ struct SyncScreen: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink("Encrypted sync") { EncryptedSyncScreen() }
+            } footer: {
+                Text("Keeps your devices in step through iCloud, encrypted so that only your devices can read it.")
+            }
             Section("Library") {
                 LibraryLocationRows()
                 LabeledContent("Status", value: statusText)
@@ -239,6 +244,7 @@ struct SyncScreen: View {
 /// Sync screen.
 struct LibraryLocationRows: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(EncryptedSyncStore.self) private var encryptedSync
     @State private var isMoving = false
     @State private var isSwitching = false
     @State private var moveError: String?
@@ -262,7 +268,10 @@ struct LibraryLocationRows: View {
         if let showError {
             Text(showError).font(.app(.footnote)).foregroundStyle(Palette.critical)
         }
-        if library.location?.kind == .local && library.isICloudAvailable {
+        // With encrypted sync on, the library stays on this device: sync
+        // keeps it in step, and moving it would empty the folder it syncs.
+        if library.location?.kind == .local && library.isICloudAvailable
+            && encryptedSync.state != .on && encryptedSync.state != .catchingUp {
             Button {
                 Task {
                     isMoving = true

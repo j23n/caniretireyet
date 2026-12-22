@@ -115,7 +115,7 @@ struct LibraryStatusBanners: View {
     /// screen that shows the banners in a card of its own (Today's
     /// "Needs attention").
     static func showsAny(for library: LibraryStore) -> Bool {
-        library.upgrade != nil || library.isReadOnly || library.lastError != nil
+        library.upgrade != nil || library.isReadOnly || library.movedToEncryptedSync || library.lastError != nil
             || library.loadIssues.contains { $0.severity == .error }
             || !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty
     }
@@ -129,6 +129,10 @@ struct LibraryStatusBanners: View {
             }
             if let reason = library.readOnlyReason {
                 StatusBanner(.info, "Read-only", message: LibraryStoreError.readOnly(reason).message)
+            }
+            if library.movedToEncryptedSync {
+                StatusBanner(.info, "Your library moved to encrypted sync", message: LibraryStoreError.movedToEncryptedSync.message,
+                             actionTitle: "Join") { navigation.show(.sync) }
             }
             if let error = library.lastError {
                 StatusBanner(.error, "Something went wrong with the library", message: error, personal: .message,
