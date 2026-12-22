@@ -48,15 +48,18 @@ extension Library {
 
     /// Remembers in `account`'s statement profile (``statementProfile(for:)``)
     /// that every line whose text has `phrase` is `statementClass`, moved to
-    /// or from `other` for a transfer, so the next statement suggests it.
+    /// or from `other` for a transfer, sorted into `category` for spending,
+    /// so the next statement suggests it.
     /// It replaces a rule for the same words. Returns whether the account
     /// has a profile to remember it in.
     @discardableResult
     public mutating func rememberStatementRule(_ statementClass: StatementClass, other: AccountID? = nil,
+                                               category: CategoryID? = nil,
                                                for phrase: String, account: AccountID) -> Bool {
         guard var profile = statementProfile(for: account) else { return false }
         let rule = StatementRule(match: phrase, statementClass: statementClass,
-                                 account: statementClass == .transfer ? other : nil)
+                                 account: statementClass == .transfer ? other : nil,
+                                 category: statementClass == .spending ? category : nil)
         profile.setStatementRule(rule, for: phrase)
         importProfiles[profile.id] = profile
         return true

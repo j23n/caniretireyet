@@ -1,0 +1,72 @@
+import Foundation
+@testable import Importer
+import Model
+import Testing
+import TestSupport
+
+/// A statement's spending lines get a category (IMPORT.md, "Categories"):
+/// the library's line's once it's confirmed, else the profile's rule's,
+/// else the one the usual names of shops suggest. The made-up January of
+/// ``StatementLinesTests``: rent, a payment at Esselunga listed twice, and pay.
+struct StatementCategoryTests {
+    static func categories(_ preview: ImportPreview) -> [CategoryID?] {
+        preview.lines.map(\.category)
+    }
+
+    @Test func theUsualNamesOfShopsSuggestACategory() throws {
+        let preview = try StatementLinesTests.preview(against: StatementLinesTests.library())
+        #expect(Self.categories(preview) == ["home", "groceries", "groceries", nil])
+        #expect(preview.lines.map(\.isConfirmed) == [false, false, false, true])
+    }
+
+    @Test func aRulesCategoryComesBeforeTheUsualNames() throws {
+        var session = try ImportSession(data: Data(StatementLinesTests.statement.utf8))
+        session.proposeMapping(layout: .statement)
+        session.profile.constants.account = "conto"
+        session.profile.rules = [StatementRule(match: "Esselunga", statementClass: .spending, category: "eating-out")]
+        let preview = session.preview(against: StatementLinesTests.library(), today: StatementLinesTests.today)
+        #expect(Self.categories(preview).prefix(3) == ["home", "eating-out", "eating-out"])
+    }
+
+    @Test func aConfirmedLineKeepsItsCategoryWhenTheFileIsImportedAgain() throws {
+        var library = try StatementLinesTests.preview(against: StatementLinesTests.library())
+            .apply(to: StatementLinesTests.library()).library
+        var twice = try #require(library.line(StatementLinesTests.twice))
+        twice.category = "shopping"
+        twice.confirmed = true
+        library.upsert(twice)
+        let again = try StatementLinesTests.preview(against: library)
+        #expect(again.lines.first { $0.key == StatementLinesTests.twice }?.category == "shopping")
+        #expect(again.apply(to: library).linesWritten == 0)
+    }
+
+    @Test func aHiddenCategoryIsntSuggested() throws {
+        var library = StatementLinesTests.library()
+        library.settings.categories = [SpendingCategory(id: "home", name: "Home", hidden: true)]
+        let preview = try StatementLinesTests.preview(against: library)
+        #expect(Self.categories(preview) == [nil, "groceries", "groceries", nil])
+    }
+
+    @Test func onlySpendingHasACategory() {
+        let words = TextTools.words("Rimborso Esselunga")
+        #expect(CategoryWords.suggestion(for: words, available: ["groceries"]) == "groceries")
+        #expect(CategoryWords.suggestion(for: words, available: []) == nil)
+        let line = StatementLine(row: 1, date: "2026-01-05", amount: 50, text: "Esselunga", sender: "Esselunga",
+                                 statementClass: .income, source: .chosen, category: "groceries")
+        #expect(line.bankLine(account: "conto").category == nil)
+    }
+
+    @Test func rememberingASpendingLineKeepsItsCategory() throws {
+        var library = StatementLinesTests.library()
+        let profile = ImportProfile(id: "bank", name: "Bank", layout: .statement,
+                                    constants: ImportConstants(account: "conto"))
+        library.importProfiles[profile.id] = profile
+        let spending = library.rememberStatementRule(.spending, category: "groceries", for: "Esselunga",
+                                                     account: "conto")
+        let moved = library.rememberStatementRule(.transfer, other: "risparmio", category: "groceries",
+                                                  for: "Giroconto", account: "conto")
+        #expect(spending && moved)
+        let rules = try #require(library.importProfiles["bank"]?.rules)
+        #expect(rules.map(\.category) == ["groceries", nil])
+    }
+}
