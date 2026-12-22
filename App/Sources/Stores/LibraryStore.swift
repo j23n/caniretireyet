@@ -119,6 +119,10 @@ final class LibraryStore {
     private(set) var openingFailedWithoutICloud = false
     /// Whether the library is being opened or moved: edits are refused.
     private(set) var isRelocating = false
+    /// Whether another device moved this plain library in iCloud Drive to
+    /// encrypted sync (``EncryptedSyncStore``). Edits are refused until this
+    /// device joins, which opens the library from the vault instead.
+    private(set) var movedToEncryptedSync = false
 
     // MARK: Plumbing
 
@@ -207,7 +211,15 @@ final class LibraryStore {
 
     /// Whether edits are possible: loaded, not read-only, and not being
     /// opened or moved.
-    var canEdit: Bool { phase == .ready && !isReadOnly && !isRelocating }
+    var canEdit: Bool { phase == .ready && !isReadOnly && !isRelocating && !movedToEncryptedSync }
+
+    /// Refuses edits from now on, or allows them again, as
+    /// ``movedToEncryptedSync`` says.
+    func setMovedToEncryptedSync(_ moved: Bool) {
+        guard moved != movedToEncryptedSync else { return }
+        movedToEncryptedSync = moved
+        if moved { LibraryLog.notice("The plain library moved to encrypted sync on another device: edits are refused") }
+    }
 
     // MARK: Opening
 
@@ -702,6 +714,7 @@ final class LibraryStore {
         guard phase == .ready else { throw LibraryStoreError.notLoaded }
         if let readOnlyReason { throw LibraryStoreError.readOnly(readOnlyReason) }
         guard !isRelocating else { throw LibraryStoreError.busy }
+        guard !movedToEncryptedSync else { throw LibraryStoreError.movedToEncryptedSync }
         let previous = library
         var next = previous
         try edit(&next)
@@ -916,6 +929,8 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
     case saveFailed(String)
     /// The library is being opened or moved.
     case busy
+    /// Another device moved this library to encrypted sync.
+    case movedToEncryptedSync
 
     var message: String {
         switch self {
@@ -936,6 +951,9 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
             "Couldn't save your changes. \(message)"
         case .busy:
             "The library is being opened or moved. Try again in a moment."
+        case .movedToEncryptedSync:
+            "This library moved to encrypted sync on another device. To make changes here, join it in Settings, "
+                + "Sync & backups, Encrypted sync."
         }
     }
 

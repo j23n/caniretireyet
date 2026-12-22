@@ -24,6 +24,8 @@ final class AppModel {
     let onboarding: OnboardingModel
     /// Plus, the paid tier: whether this person has it, and the paywall.
     let plus: PlusStore
+    /// End-to-end encrypted sync between the person's devices.
+    let encryptedSync: EncryptedSyncStore
     #if FEEDBACK
     /// In-app feedback, in Debug builds (`Feedback.swift`).
     let feedback: FeedbackCenter
@@ -31,7 +33,7 @@ final class AppModel {
 
     init(preferences: AppPreferences, library: LibraryStore, prices: PriceStore, planEngine: any PlanEngine,
          plus: PlusStore, planResults: PlanResultsArchive? = nil, widgetSnapshotURL: URL? = nil,
-         schedulesNotes: Bool = false) {
+         schedulesNotes: Bool = false, syncsDevices: Bool = false) {
         self.preferences = preferences
         navigation = AppNavigation()
         self.library = library
@@ -42,6 +44,7 @@ final class AppModel {
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()
         self.plus = plus
+        encryptedSync = EncryptedSyncStore(library: library, preferences: preferences, isEnabled: syncsDevices)
         #if FEEDBACK
         feedback = .caniretireyet(navigation: navigation)
         #endif
@@ -59,7 +62,7 @@ final class AppModel {
             planEngine: PlannerPlanEngine(),
             plus: .live,
             planResults: PlanResultsArchive.standard(),
-            widgetSnapshotURL: AppGroup.snapshotURL, schedulesNotes: true)
+            widgetSnapshotURL: AppGroup.snapshotURL, schedulesNotes: true, syncsDevices: true)
     }
 
     /// The app in a test profile (``TestProfile``): as ``live()``, but the
@@ -113,6 +116,7 @@ final class AppModel {
         }
         guard library.phase == .starting else { return }
         await library.start()
+        await encryptedSync.start()
     }
 
     /// Keeps the stores in step for as long as the model lives, one step
