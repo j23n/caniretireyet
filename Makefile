@@ -26,7 +26,7 @@ SCREENSHOTS ?= $(CURDIR)/.build/screenshots
 SCREENSHOT_SCRIPT := .github/scripts/screenshots.py
 SCREEN_TESTS := CanIRetireYetScreenTests
 
-.PHONY: help bootstrap test build-package oracle screenshots ci-linux ci-macos ci-macos-app clean
+.PHONY: help bootstrap test build-package automerge-linux oracle screenshots ci-linux ci-macos ci-macos-app clean
 
 help:
 	@echo "make bootstrap    XcodeGen and the Xcode project"
@@ -43,6 +43,15 @@ bootstrap: tools project
 # The package and the CLI; no warnings in our code (CLAUDE.md).
 build-package:
 	$(SWIFT) build
+
+# DeviceSync's Automerge on Linux: its Rust core, built once into .deps/ (tools/automerge-linux).
+# Macs use the prebuilt framework that automerge-swift ships.
+automerge-linux:
+	SWIFT="$(SWIFT)" tools/automerge-linux/setup.sh
+
+ifeq ($(shell uname -s),Linux)
+build-package swift-test: automerge-linux
+endif
 
 test: swift-test
 

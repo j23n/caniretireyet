@@ -1,0 +1,33 @@
+import Foundation
+
+/// What ``EncryptedLibrary`` remembers beside SyncKit's own state.
+struct LibraryState: Codable, Sendable {
+    /// Joining or recovering that may not have finished.
+    struct Entering: Codable, Sendable {
+        /// This device's ID in sync before, if it had one: with another one it
+        /// got in.
+        var formerDevice: String?
+        /// Whether the library on this device stays, and goes in as edits.
+        var keepingEdits: Bool
+    }
+
+    /// The plain library in iCloud Drive that this device moved.
+    enum Plain: String, Codable, Sendable {
+        /// Its files are in sync, but the first sync hasn't finished.
+        case moving
+        /// The others are told, and what they still change there comes in.
+        case watching
+    }
+
+    var entering: Entering?
+    var plain: Plain?
+    /// Whether the library's files must be replaced by what's in sync.
+    var mustReplaceLibrary = false
+    /// Files whose document changed, still to be written to the library.
+    var unwritten: Set<String> = []
+    /// Values two devices wrote at once, by file.
+    var conflicts: [String: [SyncConflict]] = [:]
+    /// Whether another device changed the recovery code, until the person
+    /// has seen that.
+    var recoveryCodeChanged = false
+}

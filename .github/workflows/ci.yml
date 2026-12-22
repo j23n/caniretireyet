@@ -38,6 +38,10 @@ jobs:
     uses: j23n/apple-ci/.github/workflows/linux.yml@main
     with:
       name: Linux · swift build and test
+      # SyncKit links zlib and SQLite, and Automerge's Rust core is built once and kept (make automerge-linux).
+      apt-packages: zlib1g-dev libsqlite3-dev
+      cache-path: .deps
+      cache-key: automerge-swift-0.7.2
 
   # On a pull request the app's Mac build and tests (make ci-macos-app): Linux has tested the package
   # on the same commit. On main, and by hand, also the iOS Simulator's build and
