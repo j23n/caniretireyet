@@ -140,6 +140,170 @@ extension LibraryDocument {
         #expect(food["color"] == "green")
     }
 
+    /// Two copies of `json`, each changed at the same time, merged both ways.
+    private func merged(_ path: String, _ json: JSONValue, _ first: JSONValue, _ second: JSONValue) throws -> LibraryDocument {
+        let a = try newDocument(path)
+        try a.update(to: json)
+        let b = try a.copy()
+        try a.update(to: first)
+        try b.update(to: second)
+        #expect(a.json() == first)
+        #expect(b.json() == second)
+        try a.document.merge(other: b.document)
+        try b.document.merge(other: a.document)
+        #expect(a.json() == b.json())
+        #expect(a.conflicts() == b.conflicts())
+        return a
+    }
+
+    /// A plan's jobs, pensions and events have no `id`. Both pays would count.
+    @Test func aJobEditedOnTwoDevicesStaysOneJob() throws {
+        func plan(_ pay: JSONValue, until: JSONValue = "2028-12-31") -> JSONValue {
+            ["work": [["from": "2026-01-01", "name": "Employee", "netIncome": pay, "until": until],
+                      ["from": "2029-01-01", "name": "Self-employed", "netIncome": "48000"]]]
+        }
+        let document = try merged("plans/base.json", plan("40000"), plan("42000"), plan("45000", until: "2027-12-31"))
+        let jobs = try #require(document.json()?["work"]?.arrayValue)
+        #expect(jobs.count == 2)
+        #expect(jobs[0]["until"] == "2027-12-31")
+        let conflict = try #require(document.conflicts().first)
+        #expect(document.conflicts().count == 1)
+        #expect(conflict.location == ["work", "0", "netIncome"])
+        #expect(Set([conflict.shown] + conflict.hidden) == ["42000", "45000"])
+    }
+
+    /// Whatever kind of object it is, and also inside a record.
+    @Test(arguments: [
+        ("history/2027/2027-01.json", "valuations", ["date": "2027-01-31", "account": "directa", "balance": "100"], "balance"),
+        ("plans/base.json", "events", ["age": 62, "name": "Inheritance", "amount": "100"], "amount"),
+        ("library.json", "categories", ["id": "food", "name": "Food"], "name"),
+    ] as [(String, String, [String: JSONValue], String)])
+    func anEditOutlivesADeletion(path: String, list: String, item: [String: JSONValue], field: String) throws {
+        var edited = item
+        edited[field] = "200"
+        let document = try merged(path, ["x": "y", list: [.object(item)]], ["x": "y"], ["x": "y", list: [.object(edited)]])
+        #expect(document.json() == ["x": "y", list: [.object(edited)]])
+        let conflict = try #require(document.conflicts().first)
+        #expect(document.conflicts().count == 1)
+        #expect(conflict.wasDeleted)
+
+        // An edit elsewhere in the file settles nothing; deleting it again does.
+        try document.update(to: ["x": "z", list: [.object(edited)]])
+        #expect(document.conflicts().count == 1)
+        try document.update(to: ["x": "z"])
+        #expect(document.json() == ["x": "z"])
+        #expect(document.conflicts().isEmpty)
+        // And it can come back as it was.
+        try document.update(to: ["x": "z", list: [.object(edited)]])
+        #expect(document.json() == ["x": "z", list: [.object(edited)]])
+        #expect(document.conflicts().isEmpty)
+    }
+
+    @Test func anEditKeepsARecordThatWasDeletedMeanwhile() throws {
+        let path = "history/2027/2027-01.json"
+        let item: JSONValue = ["date": "2027-01-31", "account": "directa", "balance": "100"]
+        let edited: JSONValue = ["date": "2027-01-31", "account": "directa", "balance": "200"]
+        let document = try merged(path, ["valuations": [item]], [:], ["valuations": [edited]])
+        // Back to what it held when it was deleted: it's still there.
+        try document.update(to: ["valuations": [item]])
+        #expect(document.json() == ["valuations": [item]])
+        #expect(document.conflicts().isEmpty)
+    }
+
+    /// Deleting the last event leaves the list out of the file.
+    @Test func anEventAddedWhileTheLastOneIsDeletedStays() throws {
+        let first: JSONValue = ["name": "New car", "year": 2031], second: JSONValue = ["name": "Boat", "year": 2035]
+        let document = try merged("plans/base.json", ["events": [first]], [:], ["events": [first, second]])
+        #expect(document.json() == ["events": [second]])
+        try document.update(to: ["events": []])
+        #expect(document.json() == ["events": []])
+        try document.update(to: [:])
+        #expect(document.json() == [:])
+    }
+
+    @Test func aDeletionOnBothDevicesIsADeletion() throws {
+        let item: JSONValue = ["id": "food", "name": "Food"], rent: JSONValue = ["id": "rent", "name": "Rent"]
+        let document = try merged("library.json", ["categories": [item, rent]], ["categories": [rent]], ["categories": [rent]])
+        #expect(document.json() == ["categories": [rent]])
+        #expect(document.conflicts().isEmpty)
+    }
+
+    @Test func aCategoryRenamedOnTwoDevicesIsAConflict() throws {
+        func categories(_ name: JSONValue) -> JSONValue { ["categories": [["id": "rent", "name": "Rent"], ["id": "food", "name": name]]] }
+        let document = try merged("library.json", categories("Food"), categories("Groceries"), categories("Eating"))
+        #expect(document.conflicts().map(\.location) == [["categories", "food", "name"]])
+    }
+
+    /// Saving something else in the file must not settle a conflict that
+    /// nobody has looked at.
+    @Test func aConflictStaysUntilItsValueIsWritten() throws {
+        let document = try merged("accounts/directa.json", ["name": "A", "notes": "n"], ["name": "B", "notes": "n"], ["name": "C", "notes": "n"])
+        let shown = try #require(document.json()?["name"])
+        try document.update(to: ["name": shown, "notes": "m"])
+        #expect(document.conflicts().count == 1)
+        try document.update(to: ["name": "D", "notes": "m"])
+        #expect(document.conflicts().isEmpty)
+    }
+
+    /// Random edits to a list, on two devices at once: each shows what it
+    /// wrote, and both end up with the same.
+    @Test(arguments: 0..<40) func listEditsConverge(seed: Int) throws {
+        var random = HouseholdRandom(seed: UInt64(seed))
+        func item() -> JSONValue {
+            ["name": .string(["a", "b", "c", "d"].randomElement(using: &random)!), "year": .number(Decimal(Int.random(in: 0..<4, using: &random))),
+             "amount": .number(Decimal(Int.random(in: 0..<4, using: &random)))]
+        }
+        func edited(_ items: [JSONValue]) -> [JSONValue] {
+            var items = items
+            for _ in 0..<Int.random(in: 1...3, using: &random) {
+                let index = Int.random(in: 0...items.count, using: &random)
+                switch Int.random(in: 0..<3, using: &random) {
+                case 0: items.insert(item(), at: index)
+                case 1: if index < items.count { items.remove(at: index) }
+                default: if index < items.count { items[index] = item() }
+                }
+            }
+            return items
+        }
+        var items = (0..<4).map { _ in item() }
+        let a = try newDocument("plans/base.json")
+        try a.update(to: ["events": .array(items)])
+        let b = try a.copy()
+        for _ in 0..<6 {
+            for document in [a, b] {
+                let wanted: JSONValue = ["events": .array(edited(items))]
+                try document.update(to: wanted)
+                #expect(document.json() == wanted)
+            }
+            try a.document.merge(other: b.document)
+            try b.document.merge(other: a.document)
+            #expect(a.json() == b.json())
+            items = a.json()?["events"]?.arrayValue ?? []
+        }
+    }
+
+    // MARK: Merging a file that is behind
+
+    private func merge(_ base: JSONValue, _ theirs: JSONValue, _ current: JSONValue) -> JSONValue? {
+        JSONMerge.merge(base: base, theirs: theirs, current: current, shape: .plain)
+    }
+
+    @Test func listsMergeElementByElement() {
+        func job(_ name: String, _ pay: Int) -> JSONValue { ["name": .string(name), "pay": .number(Decimal(pay))] }
+        let base: JSONValue = [job("a", 1), job("b", 1), job("c", 1)]
+        // A change here and one there.
+        #expect(merge(base, [job("a", 2), job("b", 1), job("c", 1)], [job("a", 1), job("b", 1), job("c", 3)])
+            == [job("a", 2), job("b", 1), job("c", 3)])
+        // Both added one.
+        #expect(merge(base, [job("a", 1), job("x", 1), job("b", 1), job("c", 1)], [job("a", 1), job("b", 1), job("c", 1), job("y", 1)])
+            == [job("a", 1), job("x", 1), job("b", 1), job("c", 1), job("y", 1)])
+        // Deleted here; there it was left alone, or edited.
+        #expect(merge(base, [job("b", 1), job("c", 1)], [job("a", 1), job("b", 1), job("c", 2)]) == [job("b", 1), job("c", 2)])
+        #expect(merge(base, [job("b", 1), job("c", 1)], [job("a", 5), job("b", 1), job("c", 1)]) == [job("a", 5), job("b", 1), job("c", 1)])
+        // Edited here, deleted there.
+        #expect(merge(base, [job("a", 1), job("b", 7), job("c", 1)], [job("a", 1), job("c", 1)]) == [job("a", 1), job("b", 7), job("c", 1)])
+    }
+
     @Test func numbersStayExact() throws {
         let document = try newDocument("plans/base.json")
         let json: JSONValue = ["endAge": 95, "share": .number(Decimal(string: "0.035")!), "big": 12_345_678_901]

@@ -7,7 +7,9 @@ Sync is off until the person turns it on. Until then the app only looks whether 
 ## What syncs
 
 - **Each library file is one entity**, `file:<path>`, such as `file:history/2026/2026-12.json`. Prices, FX rates and index values in a month file sync like the rest, because the person edits and imports them.
-- **Inside a document**, the file's JSON is the map `file`. Record lists are maps keyed by each record's key fields joined with `|`: a month's lines, valuations, trades, prices, FX and index records, a valuation's positions by instrument, and a headline file's headlines. Two devices that add the same record share one entry. Every other list, such as the categories in `library.json` and an import profile's rules, stays a list, because the person chose its order. In those, objects with the same `id` are the same item, so edits to its fields merge.
+- **Inside a document**, the file's JSON is the map `file`. Record lists are maps keyed by each record's key fields joined with `|`: a month's lines, valuations, trades, prices, FX and index records, a valuation's positions by instrument, and a headline file's headlines. Two devices that add the same record share one entry. Every other list, such as the categories in `library.json`, an import profile's rules or a plan's jobs, stays a list, because the person chose its order.
+- **Items of a list** are changed in place (`ListAlignment`), so edits to their fields on two devices merge. Objects with the same `id` are the same item. Without an `id`, an object is the same item when it has the same `name`, or when at least half of its fields are equal. So a job whose pay changes on two devices stays one job.
+- **Deleting an object** in a file marks it instead of taking it out: `sync:deleted` in it holds a hash of what it was. If another device edited it at the same time, the contents no longer match the hash, and it stays, with the edit. A list left out of its file has `sync:absent:<key>` beside it, and is back once another device adds something to it.
 - **Numbers** are Automerge `F64`. Money and dates are strings already, as in the files.
 - **Genesis changes** make the record maps of month files (`file/2`) and headline files (`file/3`); other files only get the map `file` (`file/1`). The tests pin each one's hash. Never change one.
 - **Deleting a file** deletes its entity. An edit made on another device that didn't know brings it back.
@@ -17,10 +19,10 @@ Sync is off until the person turns it on. Until then the app only looks whether 
 
 The library stays a folder of plain JSON files on each device, the local library folder, and the app reads and saves it as before.
 
-- **Base copies.** Sync keeps a copy of each file as it last read or wrote it. What differs from it is what the person changed. Only that change goes into the document, field by field and record by record (`JSONMerge`), so a file that hasn't caught up with its document undoes nothing in it.
+- **Base copies.** Sync keeps a copy of each file as it last read or wrote it. What differs from it is what the person changed. Only that change goes into the document, field by field, record by record and item by item (`JSONMerge`), so a file that hasn't caught up with its document undoes nothing in it.
 - **Writing.** Sync writes a file only while it still is its base copy. A file changed meanwhile waits for the next sync, which brings that change in first. Files still to be written are remembered, so a stop anywhere loses none.
 - **A library without `library.json`** counts as missing, not as deleted: it deletes nothing on other devices.
-- **Conflicts.** When two devices change the same value at once, every device shows the same one. The screen lists them until someone writes the value again.
+- **Conflicts.** When two devices change the same value at once, every device shows the same one. A record edited on one device and deleted on another stays, and counts as a conflict too. The screen lists them until someone writes another value; saving something else in the file settles nothing.
 
 ## Where things are
 
