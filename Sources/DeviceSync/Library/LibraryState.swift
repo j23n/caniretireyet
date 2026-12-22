@@ -30,4 +30,7 @@ struct LibraryState: Codable, Sendable {
     /// Whether another device changed the recovery code, until the person
     /// has seen that.
     var recoveryCodeChanged = false
+    /// Whether this vault was set up although there was another one, which
+    /// isn't worth telling the person about then.
+    var isBesidesOthers = false
 }

@@ -133,6 +133,7 @@ public actor EncryptedLibrary {
         state.unwritten = []
         state.conflicts = [:]
         state.recoveryCodeChanged = false
+        state.isBesidesOthers = besidesOthers
         try save()
         // The library as it is counts, whatever was in sync here before.
         let paths = try libraryPaths(in: library, files)
@@ -140,7 +141,10 @@ public actor EncryptedLibrary {
         try copies.clear()
         var report = LibrarySyncReport()
         try await readEdits(&report)
-        guard report.unreadableFiles.isEmpty else { throw EncryptedLibraryError.unreadableFiles(report.unreadableFiles) }
+        // Other files that can't be read stay here, and go up once they're fixed.
+        guard !report.unreadableFiles.contains(LibraryFile.settings.path) else {
+            throw EncryptedLibraryError.unreadableFiles(report.unreadableFiles)
+        }
         do { try await engine.start(savedCode: code, besidesOthers: besidesOthers) } catch {
             guard await engine.phase == .on else { throw error }
         }
@@ -218,6 +222,7 @@ public actor EncryptedLibrary {
         guard let entering = state.entering else { return }
         if let id = await ownID(), id != entering.formerDevice {
             state.mustReplaceLibrary = !entering.keepingEdits
+            state.isBesidesOthers = false
             state.conflicts = [:]
             state.entering = nil
             isEntering = false
@@ -266,6 +271,7 @@ public actor EncryptedLibrary {
                 report.sync = try await engine.unhandledChanges()
             }
             try await writeArrived(&report)
+            if state.isBesidesOthers { report.sync.otherVault = nil }
             if let failure { throw failure }
             if state.plain == .moving, await engine.lastSynced != nil { try tellOthers() }
             return report

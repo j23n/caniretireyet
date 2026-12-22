@@ -18,6 +18,9 @@ public struct PlainLibrary: Sendable {
 
     var marker: URL { url.appendingPathComponent(Self.markerName) }
 
+    /// Whether there's a library in the folder.
+    public var holdsLibrary: Bool { files.fileExists(at: url.appendingPathComponent(LibraryFile.settings.path)) }
+
     /// Whether the library moved to encrypted sync: its marker is there.
     public var hasMoved: Bool { files.fileExists(at: marker) }
 }
@@ -116,28 +119,30 @@ extension EncryptedLibrary {
         }
     }
 
-    /// Takes the move back: the plain library counts again, as it is in iCloud
-    /// Drive. What changed in sync since stays in this device's library
-    /// folder. Closes sync on this device and forgets its state; make a new
-    /// ``EncryptedLibrary`` afterwards.
-    ///
-    /// When no other device has joined, the sealed objects are deleted too.
-    /// Otherwise those devices go on without this one.
-    public func goBackToPlainLibrary() async throws {
+    /// Puts the plain library's files back as the library, on every device:
+    /// they're as they were when it moved, with what devices that haven't
+    /// joined changed there since. A copy of the library as it is goes to a
+    /// backup first. The plain files stay as they are.
+    public func restorePlainLibrary() async throws -> LibrarySyncReport {
         try await exclusively {
             guard let plain, state.plain != nil else { throw EncryptedLibraryError.noLibrary }
-            guard plain.files.fileExists(at: plain.url.appendingPathComponent(LibraryFile.settings.path)) else {
-                throw EncryptedLibraryError.noLibrary
+            var contents: [String: Data] = [:]
+            for path in try libraryPaths(in: plain.url, plain.files) {
+                contents[path] = try plain.files.readData(at: plain.url.appendingPathComponent(path))
             }
-            // The vault's ID comes second in a name.
-            let names = try await store.list("")
-            let vaults = Set(names.filter { $0.hasPrefix("keys/") }.compactMap { $0.split(separator: "/").dropFirst().first })
-            if await engine.devices().allSatisfy(\.isThisDevice), vaults.count <= 1 {
-                for name in names { try await store.delete(name) }
-            }
-            try plain.files.removeItem(at: plain.marker)
-            await engine.close()
-            try FileManager.default.removeItem(at: stateFolder)
+            guard contents[LibraryFile.settings.path] != nil else { throw EncryptedLibraryError.noLibrary }
+            // What other devices wrote and this one hasn't yet is replaced too.
+            var report = LibrarySyncReport()
+            try await readEdits(&report)
+            try await writeArrived(&report)
+            let existing = try libraryPaths(in: library, files)
+            _ = try LibraryFolder(root: library, files: files).backup(paths: existing.sorted(), label: "before-original", date: clock())
+            for path in existing.subtracting(contents.keys) { try files.removeItem(at: library.appendingPathComponent(path)) }
+            for (path, data) in contents { try files.writeData(data, to: library.appendingPathComponent(path)) }
+            report = LibrarySyncReport()
+            try await readEdits(&report)
+            report.changedPaths = existing.union(contents.keys)
+            return report
         }
     }
 }

@@ -114,36 +114,45 @@ private let account = "accounts/directa.json"
         #expect(try mac.contents() == contents)
     }
 
-    @Test func theMoveCanBeTakenBack() async throws {
+    /// The original stays as it was, and can replace what's in sync.
+    @Test func theOriginalCanBeRestoredOnEveryDevice() async throws {
         let vault = try TestVault()
         let plain = try TemporaryFolder.exampleLibrary(), before = try bytes(plain)
         let mac = try vault.device("Mac", plain: plain.url)
         try await mac.sync.moveFromICloudDrive(savedCode: RecoveryCode())
-        try mac.edit(account) { $0["name"] = "Edited in sync" }
-        try await mac.sync.sync()
-        try await mac.sync.goBackToPlainLibrary()
-        #expect(try bytes(plain) == before)
-        #expect(try vault.store.bytes().isEmpty)
+        let original = try mac.contents()
+        let phone = try vault.device("iPhone")
+        try await vault.pair(phone, via: mac)
+        try phone.edit(account) { $0["name"] = "Edited in sync" }
+        try phone.write("accounts/added.json", ["id": "added", "name": "Added", "kind": "cash", "currency": "EUR"])
+        try phone.delete("instruments/gold.json")
+        try await vault.settle(phone, mac)
         #expect(try mac.json(account)["name"] == "Edited in sync")
 
-        // And made again, from the plain library as it is now.
-        try await mac.restart()
-        #expect(await mac.sync.phase == .off)
-        #expect(try await !mac.sync.vaultExists())
-        try await mac.sync.moveFromICloudDrive(savedCode: RecoveryCode())
-        #expect(try mac.json(account)["name"] == "Directa")
+        _ = try await mac.sync.restorePlainLibrary()
+        try await vault.settle(mac, phone)
+        #expect(try mac.contents() == original)
+        #expect(try phone.contents() == original)
+        let backup = try #require(try mac.backups().first { $0.label == "before-original" })
+        #expect(backup.files.contains("accounts/added.json"))
+        var after = try bytes(plain)
+        after.removeValue(forKey: PlainLibrary.markerName)
+        #expect(after == before)
     }
 
-    @Test func goingBackLeavesTheOtherDevicesInSync() async throws {
+    /// Everyone's library moves, also one with a file someone broke by hand.
+    @Test func aFileThatCantBeReadDoesntStopTheMove() async throws {
         let vault = try TestVault()
-        let (mac, plain) = try await moved(vault)
-        let phone = try vault.device("iPhone"), pad = try vault.device("iPad")
+        let plain = try TemporaryFolder.exampleLibrary()
+        try plain.write(account, "{ broken")
+        let mac = try vault.device("Mac", plain: plain.url)
+        try await mac.sync.moveFromICloudDrive(savedCode: RecoveryCode())
+        #expect(try mac.library.text(account) == "{ broken")
+        #expect(try await mac.sync.sync().unreadableFiles.contains(account))
+        try mac.write(account, ["id": "directa", "name": "Fixed", "kind": "investment", "currency": "EUR"])
+        let phone = try vault.device("iPhone")
         try await vault.pair(phone, via: mac)
-        try await vault.pair(pad, via: mac)
-        try await mac.sync.goBackToPlainLibrary()
-        #expect(!FileManager.default.fileExists(atPath: plain.url(PlainLibrary.markerName).path))
-        try phone.edit(account) { $0["name"] = "Still in sync" }
-        try await vault.settle(phone, pad)
-        #expect(try pad.json(account)["name"] == "Still in sync")
+        try await vault.settle(mac, phone)
+        #expect(try phone.json(account)["name"] == "Fixed")
     }
 }
