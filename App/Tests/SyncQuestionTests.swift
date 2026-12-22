@@ -133,7 +133,7 @@ struct SyncQuestionStoreTests {
     @Test func anAccountsPageFindsTheQuestionAboutItsValue() throws {
         let sync = try store(PreviewLibrary.library)
         let key = ValuationKey(account: "fondo-pensione", date: "2026-09-30")
-        #expect(sync.question(for: key) == nil)
+        #expect(sync.question(for: key)?.value == nil)
         sync.showConflicts([SyncConflict(path: "history/2026/2026-09.json", location: ["valuations", "2026-09-30|fondo-pensione", "balance"],
                                          versions: [.init(value: "1", device: "MacBook"), .init(value: "2", device: "iPhone")])])
         #expect(sync.review.questions.count == 1)
