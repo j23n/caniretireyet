@@ -214,7 +214,7 @@ struct EncryptedSyncScreen: View {
             Text(code.text)
                 .font(.app(.body).monospaced())
                 .textSelection(.enabled)
-                .privacySensitive()
+                .privacySensitiveInFeedback()
             Toggle("I saved my recovery code", isOn: $savedCode)
         }
     }
@@ -244,7 +244,6 @@ struct EncryptedSyncScreen: View {
         } else {
             TextField("Code from your other device", text: $codeText)
                 .autocorrectionDisabled()
-                .privacySensitive()
             Button(keepingEdits ? "Join, Keeping This Library's Changes" : "Join") {
                 let text = codeText
                 run { try await sync.join(with: text, keepingEdits: keepingEdits) }
@@ -257,7 +256,6 @@ struct EncryptedSyncScreen: View {
         Section {
             TextField("Recovery code", text: $currentCodeText)
                 .autocorrectionDisabled()
-                .privacySensitive()
             Button("Recover") {
                 let text = currentCodeText
                 recovering = run { try await sync.recover(with: text) }
@@ -512,14 +510,14 @@ struct EncryptedSyncScreen: View {
                 Text(code.text)
                     .font(.app(.title3).monospaced())
                     .textSelection(.enabled)
-                    .privacySensitive()
+                    .privacySensitiveInFeedback()
                 if let image = QRCode.image(for: code.qrContent) {
                     Image(decorative: image, scale: 1)
                         .interpolation(.none)
                         .resizable()
                         .scaledToFit()
                         .frame(maxWidth: 200)
-                        .privacySensitive()
+                        .privacySensitiveInFeedback()
                 }
             }
             Button("Cancel", role: .cancel) { Task { await sync.cancelOffer() } }

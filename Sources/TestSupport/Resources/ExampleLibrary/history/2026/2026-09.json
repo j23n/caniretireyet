@@ -11,6 +11,7 @@
       "class": "spending",
       "date": "2026-09-01",
       "id": "3shhuxcd",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Enel Energia bolletta agosto"
     },
@@ -21,6 +22,7 @@
       "confirmed": true,
       "date": "2026-09-02",
       "id": "bszjelqo",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "otherAccount": "mutuo-casa",
       "source": "import",
       "text": "Rata mutuo casa settembre"
@@ -32,6 +34,7 @@
       "confirmed": true,
       "date": "2026-09-04",
       "id": "jzfjdhnp",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "otherAccount": "conto-deposito",
       "source": "import",
       "text": "Giroconto a Conto deposito"
@@ -43,6 +46,7 @@
       "class": "spending",
       "date": "2026-09-05",
       "id": "fb5r6eap",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Esselunga Milano"
     },
@@ -54,6 +58,7 @@
       "confirmed": true,
       "date": "2026-09-10",
       "id": "6vjtg6ez",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Asilo nido settembre"
     },
@@ -64,6 +69,7 @@
       "class": "spending",
       "date": "2026-09-12",
       "id": "wt6pto5r",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Farmacia Comunale"
     },
@@ -75,6 +81,7 @@
       "confirmed": true,
       "date": "2026-09-15",
       "id": "5ak6shs7",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "note": "yearly",
       "source": "import",
       "text": "Assicurazione auto"
@@ -86,6 +93,7 @@
       "class": "spending",
       "date": "2026-09-19",
       "id": "fbuterrn",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "note": "in the export twice",
       "removed": true,
       "source": "import",
@@ -98,6 +106,7 @@
       "class": "spending",
       "date": "2026-09-19",
       "id": "jropcpq6",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Esselunga Milano"
     },
@@ -108,6 +117,7 @@
       "class": "spending",
       "date": "2026-09-23",
       "id": "fdeqnzxp",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Ristorante Da Gino"
     },
@@ -118,6 +128,7 @@
       "class": "spending",
       "date": "2026-09-26",
       "id": "pz6d3pt5",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Amazon EU"
     },
@@ -128,6 +139,7 @@
       "confirmed": true,
       "date": "2026-09-27",
       "id": "dkllr6q2",
+      "import": "2026-09-30 k3f9q2ab MacBook",
       "source": "import",
       "text": "Stipendio ACME Srl settembre"
     }

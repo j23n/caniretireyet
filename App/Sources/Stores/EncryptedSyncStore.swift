@@ -629,13 +629,14 @@ final class EncryptedSyncStore {
 
     // MARK: Words
 
-    static var deviceName: String {
+    /// Read once, because asking the Mac for it can take a while.
+    static let deviceName: String = {
         #if os(macOS)
         Host.current().localizedName ?? "Mac"
         #else
         UIDevice.current.name
         #endif
-    }
+    }()
 
     static var deviceKind: String {
         #if os(macOS)

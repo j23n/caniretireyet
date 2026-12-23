@@ -446,6 +446,7 @@ public actor EncryptedLibrary {
         if state.mustReplaceLibrary { try await replaceLibrary() }
         guard !state.mustReplaceLibrary else { return }
 
+        try rememberLines()
         // Paths this version doesn't know wait for one that does.
         for path in state.unwritten.sorted() {
             guard let id = LibraryDocument.entity(path) else { continue }

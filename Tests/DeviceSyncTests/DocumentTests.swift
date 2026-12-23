@@ -61,6 +61,16 @@ func version(_ value: JSONValue, at seconds: TimeInterval) -> SyncConflict.Versi
         }
     }
 
+    /// A number never goes through `Double`, and no text is taken for one.
+    @Test(arguments: ["1.123456789012345678", "0.1", "-0.04", "3", "-9223372036854775808", "123456789012345678901234567890",
+                      #""sync:number:3""#, #""sync:text:a""#, #""1.50""#])
+    func valuesStayExact(_ text: String) throws {
+        let json = try CanonicalJSON.parse(Data(#"{"a":\#(text),"list":[\#(text)]}"#.utf8))
+        let document = try newDocument("plans/base.json")
+        try document.update(to: json)
+        #expect(try document.copy().json() == json)
+    }
+
     @Test func writingTheSameJSONChangesNothing() throws {
         let path = "history/2026/2026-09.json"
         let json = try CanonicalJSON.parse(Fixtures.data(for: path))

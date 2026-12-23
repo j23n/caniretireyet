@@ -10,22 +10,40 @@ import Tracker
 /// before the app shows the merged files (docs/SYNC.md, "Imported on two
 /// devices").
 extension EncryptedLibrary {
+    /// Notes what the months of the accounts here are counted from, before the
+    /// month files that came in are written.
+    func rememberLines() throws {
+        guard state.uncounted == nil, state.unwritten.contains(where: { LibraryFile(path: $0)?.holdsLines == true }) else { return }
+        var bases: [String: String] = [:]
+        if files.fileExists(at: library) {
+            let before = try LibraryFolder(root: library, files: files).load().library, others = state.conflicts.values.joined().otherBalances
+            let accounts = before.months.values.flatMap { $0.lines.map(\.account) + $0.valuations.map(\.account) }
+            for account in Set(accounts) {
+                bases[account.rawValue] = Self.basis(of: account, in: before, others[account] ?? [:])
+            }
+        }
+        state.uncounted = bases
+        try save()
+    }
+
     /// Counts the months again of accounts whose lines or balances changed with
-    /// what came in. The next sync sends the result, which other devices reach
+    /// what came in. One that wasn't on this device is as another device
+    /// counted it. The next sync sends the result, which other devices reach
     /// on their own from the same lines.
     func countMergedLines(_ report: inout LibrarySyncReport) throws {
-        guard report.changedPaths.contains(where: { LibraryFile(path: $0)?.holdsLines == true }) else { return }
+        guard let bases = state.uncounted else { return }
+        state.uncounted = nil
         let folder = LibraryFolder(root: library, files: files)
         let loaded = try folder.load()
         // One that a newer version of the app wrote is that version's to count.
-        guard loaded.report.readOnlyReason == nil else { return }
+        guard loaded.report.readOnlyReason == nil else { return try save() }
         let before = loaded.library, others = state.conflicts.values.joined().otherBalances
         var library = before
         for account in Set(library.months.values.flatMap { $0.lines.map(\.account) }).sorted() {
             // Only once for the same lines and balances: another version of the
             // app may count them otherwise, and two would never stop.
             let basis = Self.basis(of: account, in: library, others[account] ?? [:])
-            guard state.counted[account.rawValue] != basis else { continue }
+            guard let known = bases[account.rawValue], known != basis, state.counted[account.rawValue] != basis else { continue }
             state.counted[account.rawValue] = basis
             library.countMergedLines(of: account, otherBalances: others[account] ?? [:])
         }
