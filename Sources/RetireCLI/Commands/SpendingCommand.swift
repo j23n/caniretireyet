@@ -138,7 +138,7 @@ struct SpendingCommand: RetireSubcommand {
                         categories.add([name(entry.category), Format.amount(entry.amount),
                                         Wording.count(entry.lines, "line")])
                         for part in parts(of: entry.category, in: flow.categories) {
-                            let name = part.category == entry.category ? "No category" : name(part.category)
+                            let name = part.category == entry.category ? "Other" : name(part.category)
                             categories.add(["  " + name, Format.amount(part.amount), Wording.count(part.lines, "line")])
                         }
                     }

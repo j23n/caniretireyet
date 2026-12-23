@@ -399,11 +399,12 @@ struct AccountForm: Hashable, Sendable {
         if let original, original.kind.isIncludedByDefault == byDefault,
            original.includedInNetWorth == includedInNetWorth, original.includedInPlan == includedInPlan {
             account.includeIn = original.includeIn
-        } else if includedInNetWorth == byDefault && includedInPlan == byDefault {
-            account.includeIn = nil
         } else {
-            account.includeIn = IncludeIn(netWorth: includedInNetWorth == byDefault ? nil : includedInNetWorth,
-                                          plan: includedInPlan == byDefault ? nil : includedInPlan)
+            // The form doesn't ask whether the account is on budget, so what its file says is kept.
+            let included = IncludeIn(netWorth: includedInNetWorth == byDefault ? nil : includedInNetWorth,
+                                     plan: includedInPlan == byDefault ? nil : includedInPlan,
+                                     budget: original?.includeIn?.budget)
+            account.includeIn = included == IncludeIn() ? nil : included
         }
 
         if !takesAssetMix {

@@ -3,6 +3,7 @@
   "country": "DE",
   "currency": "EUR",
   "id": "old-bank",
+  "includeIn": { "budget": false },
   "institution": "Old Bank AG",
   "kind": "cash",
   "name": "Old bank",

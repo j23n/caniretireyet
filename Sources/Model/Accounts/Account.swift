@@ -141,6 +141,14 @@ extension Account {
         includeIn?.plan ?? kind.isIncludedByDefault
     }
 
+    /// Whether the account is on budget: its money in and out counts toward
+    /// the month (docs/ACCOUNTS.md, "On and off budget"). By default a
+    /// current account or a credit card is, and any other isn't
+    /// (``AccountKind/isOnBudgetByDefault``).
+    public var isOnBudget: Bool {
+        includeIn?.budget ?? kind.isOnBudgetByDefault
+    }
+
     /// Where the account's values come from: `values` if set, otherwise
     /// ``ValueEntry/imported``.
     public var effectiveValues: ValueEntry {
@@ -282,18 +290,21 @@ extension Account: Codable {
 }
 
 /// An account's `includeIn` object: `{ "netWorth": true, "plan": false }`.
-/// Absent flags mean `true`.
+/// An absent flag follows the account's kind (``Account/includedInNetWorth``,
+/// ``Account/includedInPlan``, ``Account/isOnBudget``).
 public struct IncludeIn: Codable, Hashable, Sendable, KnownKeysProviding {
     public var netWorth: Bool?
     public var plan: Bool?
+    public var budget: Bool?
 
-    public init(netWorth: Bool? = nil, plan: Bool? = nil) {
+    public init(netWorth: Bool? = nil, plan: Bool? = nil, budget: Bool? = nil) {
         self.netWorth = netWorth
         self.plan = plan
+        self.budget = budget
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case netWorth, plan
+        case netWorth, plan, budget
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }

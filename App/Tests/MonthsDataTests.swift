@@ -153,6 +153,8 @@ struct MonthsDataTests {
         #expect(!offered.contains("travel"))
         #expect(MonthLineEdit.categories(settings, keeping: "travel").map(\.id).last == "travel")
         #expect(MonthLineEdit.categories(settings, keeping: "groceries").map(\.id) == offered)
+        // A category inside a group is offered only for the line that has it.
+        #expect(MonthLineEdit.categories(settings, keeping: "fuel").map(\.id) == offered + ["fuel"])
     }
 
     /// Four typed numbers: what moved between your accounts is the rest.

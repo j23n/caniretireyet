@@ -88,13 +88,13 @@ public enum CSVExport {
              account.institution ?? "", account.country?.rawValue ?? "", account.opened.description,
              account.closed?.description ?? "", account.valuationMode.rawValue,
              account.availableFromAge.map(String.init) ?? "", account.withdrawalTaxRate?.fileString ?? "",
-             yesNo(account.includedInNetWorth), yesNo(account.includedInPlan), mix(account.assetClasses),
-             account.successor?.rawValue ?? "",
+             yesNo(account.includedInNetWorth), yesNo(account.includedInPlan), yesNo(account.isOnBudget),
+             mix(account.assetClasses), account.successor?.rawValue ?? "",
              account.tags.joined(separator: "; "), account.notes ?? "", account.depreciation?.fileString ?? ""]
         }
         return table("accounts.csv", ["id", "name", "kind", "currency", "institution", "country", "opened", "closed",
                                       "valuation", "available_from_age", "withdrawal_tax_rate", "in_net_worth",
-                                      "in_plans",
+                                      "in_plans", "on_budget",
                                       "asset_classes", "successor", "tags", "notes", "depreciation"], rows)
     }
 

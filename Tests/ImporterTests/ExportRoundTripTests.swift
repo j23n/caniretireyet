@@ -62,7 +62,9 @@ struct ExportRoundTripTests {
                 valuation: text(row, "valuation").map { ValuationMode($0) },
                 assetClasses: mix(text(row, "asset_classes")),
                 availableFromAge: text(row, "available_from_age").flatMap { Int($0) },
-                includeIn: IncludeIn(netWorth: text(row, "in_net_worth") == "yes", plan: text(row, "in_plans") == "yes"),
+                includeIn: IncludeIn(
+                    netWorth: text(row, "in_net_worth") == "yes", plan: text(row, "in_plans") == "yes",
+                    budget: text(row, "on_budget") == "yes"),
                 successor: text(row, "successor").map { AccountID($0) },
                 tags: text(row, "tags")?.components(separatedBy: "; ") ?? [], notes: text(row, "notes"),
                 depreciation: decimal(row, "depreciation"),
