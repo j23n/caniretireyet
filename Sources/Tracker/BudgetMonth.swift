@@ -25,13 +25,13 @@ public struct BudgetMonth: Hashable, Sendable {
     public var month: YearMonth
     /// The currency of the amounts: the library's base currency.
     public var currency: CurrencyCode
-    /// The accounts counted, sorted.
+    /// The accounts counted that were open in the month, sorted.
     public var accounts: [AccountID]
     /// What came in: income and interest, from lines and from totals typed
     /// without them.
     public var recordedIn: Decimal
-    /// What was spent, less what came back. Payments to a loan, a mortgage
-    /// or a card are in it.
+    /// What was spent, less what came back. Payments to a loan or a mortgage
+    /// are in it, and to a card in ``cardsByPayment``.
     public var recordedSpent: Decimal
     /// Tax paid, less refunds, and what was set aside in tax pots off budget.
     public var tax: Decimal
@@ -54,6 +54,10 @@ public struct BudgetMonth: Hashable, Sendable {
     /// The cards on budget whose lines don't cover the month, so what was
     /// paid to them is their spending. Sorted.
     public var cardsByPayment: [AccountID]
+    /// The cards on budget whose lines end with the month before. What was
+    /// paid to them is that month's bill, which their lines counted, and
+    /// what was bought with them isn't known yet. Sorted.
+    public var cardsWaiting: [AccountID]
 
     /// What came in, with what balances rose by unexplained, which has no
     /// line that says what it was.
@@ -125,7 +129,11 @@ extension Valuator {
         for account in counted {
             if account.kind == .creditCard && !cards.counts(account.id, in: month) {
                 if account.isOpen(onAnyDayFrom: month.firstDay, through: month.lastDay) {
-                    sums.cardsByPayment.append(account.id)
+                    if cards.settles(account.id, in: month) {
+                        sums.cardsWaiting.append(account.id)
+                    } else {
+                        sums.cardsByPayment.append(account.id)
+                    }
                 }
                 continue
             }
@@ -148,7 +156,8 @@ extension Valuator {
             spending: CategorySpending(lines: sums.lines, unconverted: sums.unconverted.sorted(),
                                        groups: library.settings.categoryGroups),
             unexplained: sums.unexplained, moves: moves, unconverted: sums.unconverted.sorted(),
-            unrecorded: sums.unrecorded.sorted(), cardsByPayment: sums.cardsByPayment)
+            unrecorded: sums.unrecorded.sorted(), cardsByPayment: sums.cardsByPayment,
+            cardsWaiting: sums.cardsWaiting)
     }
 
     /// Adds one line of the month.
@@ -157,7 +166,7 @@ extension Valuator {
         let isMove = line.statementClass == .transfer || line.statementClass == .spending
         let other = (cards.payments[line.key] ?? line.otherAccount).flatMap { accounts[$0] }
         // The card's own lines are the spending, so paying it is a move between accounts on budget.
-        if isMove, let other, cards.counts(other.id, in: line.date.yearMonth) { return }
+        if isMove, let other, cards.settles(other.id, in: line.date.yearMonth) { return }
         let amount = quote.convert(-line.amount)
         if isMove, let kind = other?.kind, kind.isLiability && (amount > 0 || kind == .creditCard) {
             // Paying a debt off is what the month's money went to. Money a loan brings in isn't came in, so
@@ -239,6 +248,7 @@ private struct BudgetSums {
     var unconverted: Set<AccountID> = []
     var unrecorded: Set<AccountID> = []
     var cardsByPayment: [AccountID] = []
+    var cardsWaiting: [AccountID] = []
 
     /// Adds what moved from the accounts whose totals were typed to the
     /// moves that name no account, less what other accounts' lines say

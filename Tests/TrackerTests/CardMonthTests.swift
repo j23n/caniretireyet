@@ -64,25 +64,60 @@ struct CardMonthTests {
         #expect(may.spent == 90)
         #expect(may.notSorted == 90)
         #expect(may.cardsByPayment == ["card"])
-        // After its last line too, or what's spent would be missing.
-        var library = Self.library([], Self.summer)
-        library.upsert(Self.line("bank", "2026-09-09", "pay-august", -5))
-        #expect(Self.month("2026-09", library).spent == 5)
-        #expect(Self.month("2026-09", library).cardsByPayment == ["card"])
+    }
+
+    /// The month after the last line pays for purchases its lines counted,
+    /// so it counts nothing, and the ones after it count by payments again:
+    /// each purchase counts once.
+    @Test func theBillAfterTheLastLineIsNothing() {
+        let library = Self.library([], Self.summer + [
+            Self.line("bank", "2026-08-09", "pay-july", -40, .spending, to: "card"),
+            Self.line("bank", "2026-09-09", "pay-august", -5, .spending, to: "card"),
+            Self.line("bank", "2026-10-09", "pay-september", -80, .spending, to: "card"),
+        ])
+        let september = Self.month("2026-09", library), october = Self.month("2026-10", library)
+        #expect(september.spent == 0 && september.moves.isEmpty)
+        #expect(september.cardsWaiting == ["card"] && september.cardsByPayment.isEmpty)
+        #expect(october.spent == 80)
+        #expect(october.cardsWaiting.isEmpty && october.cardsByPayment == ["card"])
+    }
+
+    /// A statement never imported leaves months without a line, which count
+    /// by payments, so what was bought isn't lost.
+    @Test func aStatementMissingInBetweenCountsByPayments() {
+        let library = Self.library([], Self.summer + [
+            Self.line("bank", "2026-09-09", "pay-august", -5, .spending, to: "card"),
+            Self.line("bank", "2026-10-09", "pay-september", -80, .spending, to: "card"),
+            Self.line("card", "2026-11-03", "november", -20, .spending, "coffee"),
+        ])
+        #expect(Self.month("2026-09", library).cardsWaiting == ["card"])
+        #expect(Self.month("2026-10", library).spent == 80)
+        #expect(Self.month("2026-10", library).cardsByPayment == ["card"])
+        #expect(Self.month("2026-11", library).spent == 20)
+        #expect(Self.month("2026-11", library).cardsByPayment.isEmpty)
+    }
+
+    /// Something bought from the bank for as much as the card was paid from
+    /// elsewhere isn't the card's payment.
+    @Test func aPurchaseOfTheSameAmountIsntThePayment() {
+        let library = Self.library([], Self.summer.filter { $0.account == "card" } + [
+            Self.line("bank", "2026-07-09", "market", -300, .spending, "groceries"),
+        ])
+        let july = Self.month("2026-07", library)
+        #expect(july.spent == 340)
+        #expect(july.moves == [.init(account: nil, amount: -300)])
     }
 
     /// Lines that lead from a balance before the month cover it from its
-    /// first day, and a balance that stays covers a month without any.
+    /// first day.
     @Test func balancesSayWhichMonthsTheLinesCover() {
         let library = Self.library([
             Valuation(account: "card", date: "2026-04-30", balance: 0),
             Valuation(account: "card", date: "2026-05-31", balance: -70),
             Valuation(account: "card", date: "2026-08-31", balance: -45),
-            Valuation(account: "card", date: "2026-09-30", balance: -45),
         ], Self.summer.filter { $0.id != "pay-april" })
         #expect(Self.month("2026-05", library).spent == 70)
         #expect(Self.month("2026-08", library).unexplained == 0)
-        #expect(Self.month("2026-09", library).cardsByPayment.isEmpty)
     }
 
     @Test func aRefundLowersItsCategory() {

@@ -240,9 +240,10 @@ A card's purchases and the payment of its bill are the same money. A card on bud
 
 - **By its lines** in the months they cover in full: each purchase on its own day, in its category, and a refund lowers it. Paying the bill is then a move between two accounts on budget, which is nothing.
 - **By its payments** in every other month, as a card without lines does: what the bank account paid to it is spent, and not sorted. `BudgetMonth.cardsByPayment` names the card.
-- **The months covered** run from the month after the first line's through the last line's. The first line's own month is covered too when its lines lead from a balance before it to the next one. After the last line, a month whose balance stayed the same is covered as well.
-- **At the switch,** the last month counted by payments shows the bill for the month before, and the first one counted by lines shows its own purchases. What was bought in the month between is in neither.
-- **Which payment is a card's:** the bank line names the card, or the card's line names the bank account, or both moved the same amount within 4 days of each other. A named pair can be 10 days apart.
+- **The months covered** are those with a line of the card, from the month after the first line's. The first line's own month is covered too when its lines lead from a balance before it to the next one. Paying the bill is a line as well, so a month without any is one whose statement is missing.
+- **At the first statement,** the last month counted by payments shows the bill for the month before, and the first one counted by lines shows its own purchases. What was bought in the month between is in neither.
+- **After the last statement,** the first month's payment is the bill for purchases the lines counted already, so it's nothing. What was bought in that month isn't known until the next statement (`BudgetMonth.cardsWaiting` names the card). Each month after it counts by payments.
+- **Which payment is a card's:** the bank line names the card, or the card's line names the bank account, or both moved the same amount within 4 days of each other and the bank line has no category, since one with a category bought something. A named pair can be 10 days apart.
 - **When the bank account's totals were typed,** they have the card's bill in what was spent. A payment the card received that no bank line shows comes out of them.
 - **The card's balance checks its lines** as a bank account's does: what it grew by without a line is spent, not sorted.
 - **A card off budget** is a debt like any other, so paying it is spent.
