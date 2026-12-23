@@ -8,9 +8,9 @@ import SyncKit
 /// (docs/SYNC.md, "What syncs").
 ///
 /// The root holds the file's JSON object under `file`. Objects are maps,
-/// lists are lists, strings, booleans and null are themselves, and numbers
-/// are `F64`. Money and dates are strings in the files already, so they stay
-/// exact. Lists of keyed records are maps (``DocumentShape``).
+/// lists are lists, and strings, booleans and null are themselves. Whole
+/// numbers are `Int`, and other numbers strings (``numberPrefix``), so they
+/// stay exact. Lists of keyed records are maps (``DocumentShape``).
 ///
 /// Deleting an object marks it instead of taking it out, so an edit that
 /// another device made to it at the same time isn't lost: the mark holds a
@@ -33,6 +33,11 @@ struct LibraryDocument {
     /// copy of its object: this and the value's key, with something new each
     /// time. The history doesn't show writing the same value again.
     static let chosenPrefix = "sync:chosen:"
+
+    /// Before a number that isn't whole, written as a string.
+    static let numberPrefix = "sync:number:"
+    /// Before a string that starts like one of sync's own.
+    static let textPrefix = "sync:text:"
 
     private static func isMark(_ key: String) -> Bool { key == deletedKey || key.hasPrefix(absentPrefix) || key.hasPrefix(chosenPrefix) }
 
@@ -212,15 +217,20 @@ struct LibraryDocument {
 
     private static func render(_ scalar: ScalarValue) -> JSONValue {
         switch scalar {
-        case .String(let text): .string(text)
+        case .String(let text):
+            if text.hasPrefix(textPrefix) {
+                .string(String(text.dropFirst(textPrefix.count)))
+            } else if text.hasPrefix(numberPrefix) {
+                Decimal(string: String(text.dropFirst(numberPrefix.count)), locale: Locale(identifier: "en_US_POSIX")).map(JSONValue.number) ?? .null
+            } else {
+                .string(text)
+            }
         case .Int(let number): .number(Decimal(number))
         case .Uint(let number): .number(Decimal(number))
         case .Counter(let number): .number(Decimal(number))
-        case .F64(let number):
-            if number == number.rounded(), abs(number) < 9_007_199_254_740_992 { .number(Decimal(Int64(number))) }
-            else { Decimal(string: "\(number)", locale: Locale(identifier: "en_US_POSIX")).map(JSONValue.number) ?? .null }
         case .Boolean(let flag): .bool(flag)
-        case .Null, .Bytes, .Timestamp, .Unknown: .null
+        // This app writes none of these.
+        case .Null, .F64, .Bytes, .Timestamp, .Unknown: .null
         }
     }
 
@@ -454,9 +464,10 @@ struct LibraryDocument {
         switch value {
         case .null: return .Null
         case .bool(let flag): return .Boolean(flag)
-        case .string(let text): return .String(text)
+        case .string(let text): return .String(text.hasPrefix("sync:") ? textPrefix + text : text)
         case .number(let number):
-            return .F64(Double("\(number)") ?? NSDecimalNumber(decimal: number).doubleValue)
+            // `description` is exact, unlike anything that goes through `Double`.
+            return Int64("\(number)").map(ScalarValue.Int) ?? .String(numberPrefix + "\(number)")
         case .array, .object: return .Null
         }
     }
