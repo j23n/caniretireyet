@@ -5,7 +5,8 @@ import Tracker
 
 /// Credit cards in a budget month (PROGRESS.md, "Credit cards"): a card
 /// counts by its own lines in the months they cover in full, and by its
-/// payments in every other, never by both.
+/// payments in every other. Only the first month after a missing statement
+/// counts by both.
 struct CardMonthTests {
     private static func line(_ account: AccountID, _ date: CalendarDate, _ id: BankLineID, _ amount: Decimal,
                              _ statementClass: StatementClass = .spending, _ category: CategoryID? = nil,
@@ -195,6 +196,22 @@ struct CardMonthTests {
         #expect(july.notSorted == 1200)
         #expect(july.kept == 760)
         #expect(july.moves.isEmpty)
+    }
+
+    /// The bill for a month whose statement is missing stays in the typed
+    /// totals, and it came from the bank, not from elsewhere.
+    @Test func typedTotalsKeepTheBillForAMissingStatement() {
+        let library = Self.library([
+            Valuation(account: "bank", date: "2026-09-30", balance: 1000),
+            Valuation(account: "bank", date: "2026-10-31", balance: 1420, moneyIn: 500, moneyOut: 80),
+        ], Self.summer.filter { $0.account == "card" } + [
+            Self.line("card", "2026-10-03", "october", -20, .spending, "coffee"),
+            Self.line("card", "2026-10-09", "paid-september", 80, .transfer),
+        ])
+        let october = Self.month("2026-10", library)
+        #expect(october.spent == 100)
+        #expect(october.kept == 400)
+        #expect(october.moves.isEmpty)
     }
 
     /// A payment no account on budget made is money from elsewhere.

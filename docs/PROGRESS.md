@@ -225,7 +225,7 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 
 - **Came in** is income and interest. **One-offs**, such as an inheritance, are apart, in neither came in nor kept.
 - **Spent** is the spending lines, less what came back, in the base currency at each line's date. Money moved to a loan, a mortgage or a card is spent too: it's what the month's money went to. A payment to a mortgage counts in *Rent or mortgage* unless its line names another category. Money a loan or a mortgage pays out is a move, neither came in nor spent; what a card sends back lowers what was spent.
-- **A credit card** counts by its own lines or by its payments, never both ([Credit cards](#credit-cards)).
+- **A credit card** counts by its own lines or by its payments, so nothing counts twice ([Credit cards](#credit-cards)).
 - **Tax** is the tax paid, less refunds, and what moved to a tax pot off budget. **Went out** is spent and tax.
 - **Kept** is came in less went out, whether it's still in the accounts on budget or moved off (`BudgetMonth.moves`). A move between two accounts on budget is nothing. Money taken from savings lowers the moves, and isn't came in.
 - **A balance checks the lines.** When an account's lines since its value before lead to its balance, they say everything. Otherwise what the value recorded beyond them counts too: totals typed without lines, or for more days than the lines cover. What's left after that is **unexplained**: money that left without a line is spent, money that arrived without one came in. Typed totals leave out what moved between your accounts, so there what's left is a move to an account no line names.
@@ -236,7 +236,7 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 
 ### Credit cards
 
-A card's purchases and the payment of its bill are the same money. A card on budget counts by one of them in each month (`CardLines`):
+A card's purchases and the payment of its bill are the same money. A card on budget counts by one of them in each month, and by both only in the month after a missing statement (`CardLines`):
 
 - **By its lines** in the months they cover in full: each purchase on its own day, in its category, and a refund lowers it. Paying the bill is then a move between two accounts on budget, which is nothing.
 - **By its payments** in every other month, as a card without lines does: what the bank account paid to it is spent, and not sorted. `BudgetMonth.cardsByPayment` names the card.
@@ -245,7 +245,7 @@ A card's purchases and the payment of its bill are the same money. A card on bud
 - **After the last statement,** the first month's payment is the bill for purchases the lines counted already, so it's nothing. A payment that doesn't name the card can't be told from other spending there, because no line of the card has its amount. What was bought in that month isn't known until the next statement (`BudgetMonth.cardsWaiting` names the card). Each month after it counts by payments.
 - **When a statement in between is missing,** the first month with lines again counts its payment too: it's the bill for a month without lines. So each purchase still counts once, in the month it's paid.
 - **Which payment is a card's:** the bank line names the card, or the card's line names the bank account, or both moved the same amount within 4 days of each other and the bank line has no category, since one with a category bought something. A named pair can be 10 days apart.
-- **When the bank account's totals were typed,** they have the card's bill in what was spent. A payment the card received that no bank line shows comes out of them.
+- **When the bank account's totals were typed,** they have the card's bill in what was spent. A payment the card received that no bank line shows comes out of them, unless it's the bill for a month whose statement is missing.
 - **The card's balance checks its lines** as a bank account's does: what it grew by without a line is spent, not sorted.
 - **A card off budget** is a debt like any other, so paying it is spent.
 

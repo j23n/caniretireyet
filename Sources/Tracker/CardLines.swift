@@ -3,7 +3,9 @@ import Model
 
 /// How the credit cards on budget count in a budget month (PROGRESS.md,
 /// "Credit cards"): by their own lines in the months those cover in full,
-/// and by the payments from the bank in every other month, never by both.
+/// and by the payments from the bank in every other month. The first month
+/// with lines after a missing statement counts by both, since its payment is
+/// the bill for the month without lines.
 struct CardLines {
     /// The months in which a card's lines are its spending.
     private(set) var covered: [AccountID: Set<YearMonth>] = [:]
@@ -72,7 +74,7 @@ struct CardLines {
         }
         for stretch in stretches { left[stretch.value.key] = stretch.beyond.moneyOut }
         for into in incoming.sorted(by: { $0.key < $1.key })
-        where !received.contains(into.key) && settles(into.account, in: into.date.yearMonth) {
+        where !received.contains(into.key) && counts(into.account, in: into.date.yearMonth) {
             let holding = stretches.first { stretch in
                 let bank = stretch.value.account
                 return stretch.previous.date < into.date && into.date <= stretch.value.date
@@ -81,7 +83,8 @@ struct CardLines {
             }
             guard let key = holding?.value.key else { continue }
             left[key, default: 0] -= into.amount
-            inTotals[key, default: 0] += into.amount
+            // The bill for a month without lines stays spent.
+            if settles(into.account, in: into.date.yearMonth) { inTotals[key, default: 0] += into.amount }
             received.insert(into.key)
         }
     }
