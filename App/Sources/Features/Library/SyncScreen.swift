@@ -57,56 +57,53 @@ struct SyncScreen: View {
                 }
             }
 
-            Section {
-                if library.mergedConflicts.isEmpty && library.conflictFailures.isEmpty && library.saveNotices.isEmpty {
-                    Text("No sync conflicts since the app opened.")
-                        .foregroundStyle(Palette.secondaryInk)
-                }
-                ForEach(library.saveNotices) { notice in
-                    Label {
+            // What two devices changed in a synced library is on the Sync screen.
+            if !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty {
+                Section {
+                    ForEach(library.saveNotices) { notice in
+                        Label {
+                            VStack(alignment: .leading, spacing: Metrics.xs) {
+                                Text(notice.path).font(.app(.callout).monospaced())
+                                Text(notice.summary).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
+                                Text(notice.date, format: .dateTime.day().month().hour().minute())
+                                    .font(.app(.caption))
+                                    .foregroundStyle(Palette.mutedInk)
+                            }
+                            .privacySensitiveInFeedback()
+                        } icon: {
+                            Image(systemName: "doc.on.doc").foregroundStyle(Palette.warning)
+                        }
+                    }
+                    ForEach(library.mergedConflicts) { conflict in
                         VStack(alignment: .leading, spacing: Metrics.xs) {
-                            Text(notice.path).font(.app(.callout).monospaced())
-                            Text(notice.summary).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                            Text(notice.date, format: .dateTime.day().month().hour().minute())
+                            Text(conflict.path).font(.app(.callout).monospaced())
+                            Text(conflict.summary).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
+                            Text(conflict.resolvedAt, format: .dateTime.day().month().hour().minute())
                                 .font(.app(.caption))
                                 .foregroundStyle(Palette.mutedInk)
                         }
                         .privacySensitiveInFeedback()
-                    } icon: {
-                        Image(systemName: "doc.on.doc").foregroundStyle(Palette.warning)
                     }
-                }
-                ForEach(library.mergedConflicts) { conflict in
-                    VStack(alignment: .leading, spacing: Metrics.xs) {
-                        Text(conflict.path).font(.app(.callout).monospaced())
-                        Text(conflict.summary).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                        Text(conflict.resolvedAt, format: .dateTime.day().month().hour().minute())
-                            .font(.app(.caption))
-                            .foregroundStyle(Palette.mutedInk)
-                    }
-                    .privacySensitiveInFeedback()
-                }
-                ForEach(library.conflictFailures) { failure in
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(failure.path).font(.app(.callout).monospaced())
-                            Text(failure.message).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
+                    ForEach(library.conflictFailures) { failure in
+                        Label {
+                            VStack(alignment: .leading) {
+                                Text(failure.path).font(.app(.callout).monospaced())
+                                Text(failure.message).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
+                            }
+                            .privacySensitiveInFeedback()
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.warning)
                         }
-                        .privacySensitiveInFeedback()
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.warning)
                     }
-                }
-                if !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty {
                     Button("Clear this list") { library.dismissMergedConflicts() }
+                } header: {
+                    Text("Sync conflicts")
+                } footer: {
+                    Text("When two devices change the same file before it syncs, the app merges them record by record. "
+                        + "History keeps every record; for other files the newest version wins. When the app saves a "
+                        + "file that was changed elsewhere, it merges history record by record, and copies any other "
+                        + "file to backups before replacing it.")
                 }
-            } header: {
-                Text("Sync conflicts")
-            } footer: {
-                Text("When two devices change the same file before it syncs, the app merges them record by record. "
-                    + "History keeps every record; for other files the newest version wins. When the app saves a "
-                    + "file that was changed elsewhere, it merges history record by record, and copies any other "
-                    + "file to backups before replacing it.")
             }
 
             Section("Files with problems") {

@@ -11,17 +11,30 @@ extension View {
 }
 
 /// Asks what only the person can decide after two devices changed the same
-/// thing (UI.md, "Changed on two devices").
+/// thing (UI.md, "Changed on two devices"). It closes once the question is
+/// answered, also on another device, and follows it when its values change.
 struct SyncQuestionSheet: View {
     let question: SyncQuestion
 
+    @Environment(EncryptedSyncStore.self) private var sync
+    @Environment(\.dismiss) private var dismiss
+    /// The question as it was last asked, which stays while the sheet closes.
+    @State private var latest: SyncQuestion?
+
     var body: some View {
+        let asked = sync.review.questions.first { $0.id == question.id }
+        let shown = asked ?? latest ?? question
         Group {
-            switch question {
+            switch shown {
             case .value(let value): SyncValueSheet(question: value)
             case .checkIn(let checkIn): SyncCheckInSheet(checkIn: checkIn)
             case .payment(let payment): SyncPaymentSheet(payment: payment)
             }
+        }
+        // Other values start with nothing chosen.
+        .id(shown)
+        .onChange(of: asked, initial: true) { before, now in
+            if let now { latest = now } else if before != nil { dismiss() }
         }
         #if os(iOS)
         .presentationDragIndicator(.visible)

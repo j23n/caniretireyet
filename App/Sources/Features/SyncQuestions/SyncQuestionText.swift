@@ -90,11 +90,13 @@ struct SyncQuestionText {
         }
     }
 
-    /// Why there are several, with the balance before to compare with.
+    /// What it's about and why there are several, with the balance before to
+    /// compare with.
     func explanation(_ question: ValueConflict) -> AmountSentence {
         switch question.subject {
         case .value(let key, let field):
-            let typed: AmountSentence = "You typed it on two devices before they could sync."
+            let typed = AmountSentence("This is for \(accountName(key.account)) on \(day(key.date)). "
+                + "You typed it on two devices before they could sync.")
             guard field.isBalance, let before = previous(key) else { return typed }
             return typed + " \(before)."
         case .plan: return "You changed this on two devices before they could sync. Your date depends on it."
@@ -177,6 +179,15 @@ struct SyncQuestionText {
     }
 
     // MARK: After choosing
+
+    /// When an answer came too late.
+    static let answeredAlready = "This was answered or changed meanwhile, so nothing changed just now."
+
+    /// What the banner says after an answer or an undo.
+    func outcome(_ choice: SyncChoice) -> String {
+        if choice.isOvertaken { return Self.answeredAlready }
+        return choice.countsBoth ? "Two payments, both count." : chosen(choice.question)
+    }
 
     func chosen(_ question: SyncQuestion) -> String {
         guard case .payment(let payment) = question else { return "Chosen. Your other devices follow." }

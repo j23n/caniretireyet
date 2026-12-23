@@ -3,7 +3,8 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Says that the last answer counts, with *Undo*, until it's put away.
+/// Says that the last answer counts, with *Undo*, or that another one came
+/// first, until it's put away.
 struct SyncChoiceBanner: View {
     /// Shows only answers about this account.
     var account: AccountID?
@@ -22,13 +23,15 @@ struct SyncChoiceBanner: View {
                         Text(text.title(choice.question))
                             .fontWeight(.semibold)
                             .privacySensitiveInFeedback()
-                        Text(choice.countsBoth ? "Two payments, both count." : text.chosen(choice.question))
+                        Text(text.outcome(choice))
                             .privacySensitiveInFeedback()
                     }
                     .font(.app(.subheadline))
                     Spacer(minLength: Metrics.s)
-                    Button("Undo") { undo(choice) }
-                        .fontWeight(.semibold)
+                    if !choice.isOvertaken {
+                        Button("Undo") { undo(choice) }
+                            .fontWeight(.semibold)
+                    }
                     Button {
                         sync.lastChoice = nil
                     } label: {
@@ -46,7 +49,7 @@ struct SyncChoiceBanner: View {
             }
             .padding(Metrics.m)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Palette.good.opacity(0.12), in: RoundedRectangle(cornerRadius: Metrics.tileRadius, style: .continuous))
+            .background((choice.isOvertaken ? Palette.warning : Palette.good).opacity(0.12), in: RoundedRectangle(cornerRadius: Metrics.tileRadius, style: .continuous))
         }
     }
 

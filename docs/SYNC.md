@@ -35,7 +35,7 @@ The library stays a folder of plain JSON files on each device, the local library
 | Two amounts or ages in a plan. | Names, notes, colors, trades, what an account holds (its positions), and the plan's and accounts' other settings, a plan's years and phases included: the later one counts. A line's kind and category: the confirmed one counts. |
 | A payment that may be in twice ([IMPORT.md](IMPORT.md#lines)). | A record deleted on one device and changed on another: it stays. |
 
-Fetched prices and rates, and what the app writes itself, are neither asked about nor listed. `EncryptedLibrary.settle(_:)` settles a conflict on every device. The devices' names come from SyncKit, which puts the device's ID in every change.
+Fetched prices and rates, and what the app writes itself, are neither asked about nor listed. `EncryptedLibrary.settle(_:)` settles a conflict on every device. An answer counts only while the conflict is still there with the values the person saw (`SyncAnswer.basis`), so a late one never replaces another device's answer. The devices' names come from SyncKit, which puts the device's ID in every change.
 
 ## Imported on two devices
 

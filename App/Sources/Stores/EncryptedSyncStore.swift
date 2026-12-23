@@ -46,7 +46,7 @@ final class EncryptedSyncStore {
     /// Values two devices wrote at once (``review``).
     private(set) var conflicts: [SyncConflict] = []
     /// Conflicts the person settled and then undid, so they're asked again.
-    var reopened: [SyncConflict] = []
+    var reopened: [ValueConflict] = []
     /// The last question answered since the app opened, until it's undone or
     /// put away.
     var lastChoice: SyncChoice?
@@ -277,7 +277,12 @@ final class EncryptedSyncStore {
     func writeAnswers(_ answers: [SyncAnswer]) async throws {
         guard let engine, state == .on else { throw EncryptedSyncError.unavailable }
         await library.waitForPendingWrites()
-        _ = try await engine.settle(answers)
+        do { _ = try await engine.settle(answers) } catch {
+            // Shows what counts instead.
+            await library.refreshFromDisk()
+            await refresh()
+            throw error
+        }
         await library.refreshFromDisk()
         await refresh()
         Task { await syncNow() }
@@ -664,6 +669,8 @@ final class EncryptedSyncStore {
                 return "There's no library to work with. Open your library first, then try again."
             case .unreadableFiles(let paths):
                 return "Some library files can't be read, so nothing changed: \(paths.joined(separator: ", ")). Fix them, then try again."
+            case .answeredAlready:
+                return SyncQuestionText.answeredAlready
             }
         case let error as SyncError:
             switch error {
