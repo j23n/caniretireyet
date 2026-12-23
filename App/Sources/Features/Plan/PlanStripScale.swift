@@ -4,9 +4,9 @@ import Planner
 
 extension PlanStripScale {
     /// A gridline's amount, compact with the decimals the ticks need to read
-    /// apart: "1,1M €", "1,15M €", "1,2M €".
+    /// apart: "1,1M €", "1,15M €", "1,2M €", or "$1.15M"
+    /// in US English.
     func label(_ tick: Double, currency: CurrencyCode, locale: Locale = .current) -> String {
-        let amount = AmountFormat.compact(tick, step: step, locale: locale)
-        return "\(amount) \(AmountFormat.symbol(for: currency, locale: locale))"
+        AmountFormat.compactAmount(tick, step: step, currency: currency, locale: locale)
     }
 }

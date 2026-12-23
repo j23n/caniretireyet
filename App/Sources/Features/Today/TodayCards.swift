@@ -24,12 +24,13 @@ struct TodayPayTile: View {
     let pay: WhatMoved.Pay
 
     @Environment(\.locale) private var locale
+    @Environment(\.baseCurrency) private var baseCurrency
 
     var body: some View {
         ColorTile {
             TileLabel(TodayText.payTitle(from: pay.from ?? moved.from, to: pay.through ?? moved.to, today: .today(),
                                          locale: locale),
-                      emoji: "💶")
+                      emoji: AmountFormat.banknotes(baseCurrency))
                 .privacySensitiveInFeedback()
             Spacer(minLength: Metrics.s)
             HStack(alignment: .center, spacing: Metrics.l) {
