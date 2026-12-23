@@ -8,6 +8,8 @@ struct SyncChoice: Equatable, Sendable {
     var question: SyncQuestion
     /// The account's value as it was, for a payment that now counts once.
     var value: Valuation?
+    /// Whether the two lines are two payments, which both count.
+    var countsBoth = false
 }
 
 /// What two devices changed at once (docs/SYNC.md, "What the app asks").
@@ -54,6 +56,7 @@ extension EncryptedSyncStore {
     /// They're two payments, so nobody asks again.
     func countBoth(_ payment: RepeatedPayment) throws {
         try library.update { $0.countBoth(payment) }
+        lastChoice = SyncChoice(question: .payment(payment), countsBoth: true)
     }
 
     /// Puts what counted before back, and asks again.

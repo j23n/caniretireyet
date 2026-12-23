@@ -152,4 +152,17 @@ struct SyncQuestionStoreTests {
         #expect(sync.library.library == before)
         #expect(sync.review.questions == [.payment(payment)])
     }
+
+    @Test func twoPaymentsAreAskedAboutAgainOnceUndone() async throws {
+        let before = SyncQuestionTextTests.libraryWithARepeatedPayment
+        let sync = try store(before)
+        guard case .payment(let payment)? = sync.review.questions.first else { Issue.record("no question"); return }
+        try sync.countBoth(payment)
+        #expect(sync.review.questions.isEmpty)
+        let choice = try #require(sync.lastChoice)
+        #expect(choice.countsBoth)
+        try await sync.undo(choice)
+        #expect(sync.library.library == before)
+        #expect(sync.review.questions == [.payment(payment)])
+    }
 }

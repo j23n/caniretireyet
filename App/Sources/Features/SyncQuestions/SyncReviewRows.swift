@@ -22,7 +22,7 @@ struct SyncChoiceBanner: View {
                         Text(text.title(choice.question))
                             .fontWeight(.semibold)
                             .privacySensitiveInFeedback()
-                        Text(text.chosen(choice.question))
+                        Text(choice.countsBoth ? "Two payments, both count." : text.chosen(choice.question))
                             .privacySensitiveInFeedback()
                     }
                     .font(.app(.subheadline))

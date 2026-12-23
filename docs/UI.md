@@ -938,7 +938,7 @@ Each opens a sheet, and *Decide Later* closes it without an answer:
 
 - **Which balance is right?** The values with their device and time, the one that counts marked "Counts until you choose", *Type Another Amount…*, the balance before to compare with, and *Net worth with this*. For a plan's amount or age, each option says the last Monday at work it leads to.
 - **You checked in on two devices.** The accounts that differ, a column for each device; *Use All* (on iPhone *All From MacBook*) or one by one. On the Mac the difference is a column too.
-- **Is this the same payment?** The two lines, their dates and imports, and that the month adds up with one of them. *Same Payment, Count It Once* or *Two Payments, See All Lines*, which is never asked again.
+- **Is this the same payment?** The two lines, their dates and imports, and that the month adds up with one of them. *Same Payment, Count It Once* or *Two Payments, See All Lines*, which isn't asked again unless it's undone.
 
 After an answer a banner says what counts, with *Undo*, until it's dismissed or the app closes.
 
