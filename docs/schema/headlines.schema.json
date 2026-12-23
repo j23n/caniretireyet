@@ -30,6 +30,25 @@
       "required": ["date", "engine", "planHash"],
       "properties": {
         "date": { "description": "The check-in's date.", "$ref": "common.schema.json#/$defs/date" },
+        "budget": {
+          "description": "The budget of the month the check-in closed (PROGRESS.md, The budget month), so changing the plan or an account later leaves the month as it was. Only the main plan's record has one. Left out when the check-in closed no month, and in records made before budgets.",
+          "type": "object",
+          "required": ["month", "amounts", "accounts"],
+          "properties": {
+            "month": { "description": "The month closed.", "$ref": "common.schema.json#/$defs/yearMonth" },
+            "amounts": {
+              "description": "What each group of spending categories got for the month, in the base currency, by the group's ID.",
+              "type": "object",
+              "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
+              "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" }
+            },
+            "accounts": {
+              "description": "The accounts that were on budget.",
+              "type": "array",
+              "items": { "$ref": "common.schema.json#/$defs/slug" }
+            }
+          }
+        },
         "coastAge": {
           "description": "The earliest retirement age reaching the confidence level if nothing more were saved from the check-in on (PLANNER.md, Ages without): the coast age. Left out when none does, and in records made before it existed.",
           "type": "integer"

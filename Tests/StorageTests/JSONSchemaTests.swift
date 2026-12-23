@@ -124,6 +124,7 @@ import TestSupport
         ("BaselineYear", BaselineYear.knownKeys, "baseline.schema.json", "/properties/years/items"),
         ("HeadlineFile", HeadlineFile.knownKeys, "headlines.schema.json", ""),
         ("HeadlineSummary", HeadlineSummary.knownKeys, "headlines.schema.json", "/$defs/summary"),
+        ("MonthBudget", MonthBudget.knownKeys, "headlines.schema.json", "/$defs/headline/properties/budget"),
         ("Headline", Headline.knownKeys, "headlines.schema.json", "/$defs/headline"),
         ("ImportProfile", ImportProfile.knownKeys, "import-profile.schema.json", ""),
         ("ImportFileSettings", ImportFileSettings.knownKeys, "import-profile.schema.json", "/properties/file"),

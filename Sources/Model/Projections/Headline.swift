@@ -91,6 +91,9 @@ extension HeadlineFile: RecordFile {
 public struct Headline: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// The check-in date. The record's key.
     public var date: CalendarDate
+    /// The budget of the month the check-in closed (``MonthBudget``). `nil`
+    /// when it closed none, and in records made before budgets.
+    public var budget: MonthBudget?
     /// The earliest retirement age reaching the confidence level if nothing
     /// more were saved from the check-in on: the coast age (PLANNER.md,
     /// "Ages without"). `nil` when none does, and in records made before it
@@ -117,10 +120,11 @@ public struct Headline: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     public var successAtTarget: Decimal?
 
     public init(
-        date: CalendarDate, coastAge: Int? = nil, confidence: Decimal? = nil, earliestAge: Int? = nil, engine: String,
-        paceAge: Int? = nil, planHash: String, readiness: Decimal? = nil, successAtTarget: Decimal? = nil
+        date: CalendarDate, budget: MonthBudget? = nil, coastAge: Int? = nil, confidence: Decimal? = nil, earliestAge: Int? = nil,
+        engine: String, paceAge: Int? = nil, planHash: String, readiness: Decimal? = nil, successAtTarget: Decimal? = nil
     ) {
         self.date = date
+        self.budget = budget
         self.coastAge = coastAge
         self.confidence = confidence
         self.earliestAge = earliestAge
@@ -142,7 +146,7 @@ public struct Headline: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
 
 extension Headline: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case date, coastAge, confidence, earliestAge, engine, paceAge, planHash, readiness, successAtTarget
+        case date, budget, coastAge, confidence, earliestAge, engine, paceAge, planHash, readiness, successAtTarget
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -150,6 +154,7 @@ extension Headline: Codable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         date = try c.decode(CalendarDate.self, forKey: .date)
+        budget = try c.decodeIfPresent(MonthBudget.self, forKey: .budget)
         coastAge = try c.decodeIfPresent(Int.self, forKey: .coastAge)
         confidence = try c.decodeDecimalIfPresent(forKey: .confidence)
         earliestAge = try c.decodeIfPresent(Int.self, forKey: .earliestAge)
@@ -163,6 +168,7 @@ extension Headline: Codable {
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(date, forKey: .date)
+        try c.encodeIfPresent(budget, forKey: .budget)
         try c.encodeIfPresent(coastAge, forKey: .coastAge)
         try c.encodeDecimalIfPresent(confidence, forKey: .confidence)
         try c.encodeIfPresent(earliestAge, forKey: .earliestAge)
