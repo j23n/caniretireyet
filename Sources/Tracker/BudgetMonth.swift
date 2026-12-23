@@ -31,7 +31,8 @@ public struct BudgetMonth: Hashable, Sendable {
     /// without them.
     public var recordedIn: Decimal
     /// What was spent, less what came back. Payments to a loan or a mortgage
-    /// are in it, and to a card in ``cardsByPayment``.
+    /// are in it, and to a card in ``cardsByPayment`` or in its first month
+    /// with lines after a missing statement.
     public var recordedSpent: Decimal
     /// Tax paid, less refunds, and what was set aside in tax pots off budget.
     public var tax: Decimal
