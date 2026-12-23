@@ -70,13 +70,16 @@ public struct Trade: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// money added (a buy, a fee, a tax) or taken out (a sell). See
     /// ``isSettledExternally``.
     public var settlement: TradeSettlement?
+    /// Which import added it. `nil` for one typed in, and for trades imported
+    /// before this was kept.
+    public var importMark: ImportMark?
 
     public init(
         account: AccountID, date: CalendarDate, id: TradeID = .random(), type: TradeType,
         instrument: InstrumentID? = nil, quantity: Decimal? = nil, price: Decimal? = nil,
         currency: CurrencyCode? = nil, amount: Decimal? = nil, fees: Decimal? = nil, tax: Decimal? = nil,
         cost: Decimal? = nil, ratio: Decimal? = nil, note: String? = nil, source: DataSource? = nil,
-        settlement: TradeSettlement? = nil
+        settlement: TradeSettlement? = nil, importMark: ImportMark? = nil
     ) {
         self.account = account
         self.date = date
@@ -94,6 +97,7 @@ public struct Trade: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         self.note = note
         self.source = source
         self.settlement = settlement
+        self.importMark = importMark
     }
 
     public var key: TradeKey { TradeKey(account: account, date: date, id: id) }
@@ -124,6 +128,7 @@ extension Trade: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case account, date, id, type, instrument, quantity, price, currency, amount, fees, tax, cost, ratio, note,
              source, settlement
+        case importMark = "import"
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -146,6 +151,7 @@ extension Trade: Codable {
         note = try c.decodeIfPresent(String.self, forKey: .note)
         source = try c.decodeIfPresent(DataSource.self, forKey: .source)
         settlement = try c.decodeIfPresent(TradeSettlement.self, forKey: .settlement)
+        importMark = try c.decodeIfPresent(ImportMark.self, forKey: .importMark)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -166,6 +172,7 @@ extension Trade: Codable {
         try c.encodeIfPresent(note, forKey: .note)
         try c.encodeIfPresent(source, forKey: .source)
         try c.encodeIfPresent(settlement, forKey: .settlement)
+        try c.encodeIfPresent(importMark, forKey: .importMark)
     }
 }
 

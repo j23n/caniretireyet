@@ -117,6 +117,41 @@ extension Library {
     }
 }
 
+extension Library {
+    /// Writes the money in and out of `account`'s values from its lines
+    /// (``countLines(of:)``) after two devices' lines and values came together
+    /// (docs/SYNC.md, "Imported on two devices"). Where the devices had
+    /// different balances for one date, the one that the lines add up to
+    /// counts: those since the value before, or else those up to the next
+    /// value. When none does, or more than one, the balance stays.
+    ///
+    /// - Parameter otherBalances: the balances another device had, by date.
+    public mutating func countMergedLines(of account: AccountID, otherBalances: [CalendarDate: [Decimal]] = [:]) {
+        for date in otherBalances.keys.sorted() {
+            guard let balance = balanceThatAddsUp(of: account, on: date, otherBalances: otherBalances),
+                  var value = valuations(for: account).first(where: { $0.date == date }), value.amountForLines != balance else { continue }
+            if value.balance != nil { value.balance = balance } else { value.cash = balance }
+            upsert(value)
+        }
+        countLines(of: account)
+    }
+
+    /// The balance of `account` on `date` that its lines add up to, of the one
+    /// it has and `otherBalances`.
+    public func balanceThatAddsUp(of account: AccountID, on date: CalendarDate, otherBalances: [CalendarDate: [Decimal]] = [:]) -> Decimal? {
+        let stretches = lineStretches(of: account)
+        func options(_ date: CalendarDate, _ own: Decimal) -> Set<Decimal> { Set([own] + otherBalances[date, default: []]) }
+        if let before = stretches.first(where: { $0.through == date }), let own = before.closing, let expected = before.expectedClosing,
+           options(date, own).contains(expected) {
+            return expected
+        }
+        guard let after = stretches.first(where: { $0.from == date && $0.through != nil }), let own = after.opening,
+              let end = after.through, let closing = after.closing else { return nil }
+        let fitting = options(date, own).filter { options(end, closing).contains($0 + after.total) }
+        return fitting.count == 1 ? fitting.first : nil
+    }
+}
+
 extension Valuation {
     /// The balance bank lines are checked against: the balance, else the cash.
     var amountForLines: Decimal? { balance ?? cash }

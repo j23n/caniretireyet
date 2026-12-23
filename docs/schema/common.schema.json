@@ -36,6 +36,11 @@
       "$comment": "Open enum.",
       "enum": ["manual", "import", "ledger", "yahoo", "coingecko", "gold-api", "ecb", "eurostat", "bls", "ons"]
     },
+    "importMark": {
+      "description": "Which import added a record: the day, the import's own ID (8 random lowercase base32 characters), and the name of the device when it's known, separated by spaces. Everything one import adds has the same. Left out for records typed in, and for those imported before it was kept.",
+      "type": "string",
+      "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01]) [a-z0-9]+( .+)?$"
+    },
     "age": { "description": "An age in whole years.", "type": "integer", "minimum": 0, "maximum": 150 }
   }
 }

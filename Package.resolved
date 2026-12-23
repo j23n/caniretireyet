@@ -1,12 +1,13 @@
 {
-  "originHash" : "c3232150a7a8ffbcca5f932e1b31ca8df4cc96c53a73484199c7e9cf68462a1a",
+  "originHash" : "7ed16de1b5f74b74aa6461e4074d6b2e1893b15ad89afa1be96576cbce6dde63",
   "pins" : [
     {
-      "identity" : "feedbackkit",
+      "identity" : "sqlcipher.swift",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/j23n/feedbackkit",
+      "location" : "https://github.com/sqlcipher/SQLCipher.swift.git",
       "state" : {
-        "revision" : "47902b322188462f383aafab00494d66de59e48c"
+        "revision" : "356aa093b6b29a66b015f6adb11cf08663504a48",
+        "version" : "4.22.0"
       }
     },
     {
@@ -16,6 +17,32 @@
       "state" : {
         "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
         "version" : "1.8.2"
+      }
+    },
+    {
+      "identity" : "swift-asn1",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-asn1.git",
+      "state" : {
+        "revision" : "298eca20ac3bff311aea140d21ee221f1cc04460",
+        "version" : "1.8.1"
+      }
+    },
+    {
+      "identity" : "swift-crypto",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-crypto.git",
+      "state" : {
+        "revision" : "df01f95c89b1e93435419ed15ffd51c9d98293db",
+        "version" : "5.4.0"
+      }
+    },
+    {
+      "identity" : "synckit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/j23n/synckit.git",
+      "state" : {
+        "revision" : "eba40ff4ce0a9fbcf4eea444a7c03597b2821625"
       }
     }
   ],

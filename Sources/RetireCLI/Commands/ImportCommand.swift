@@ -418,8 +418,9 @@ struct ImportCommand: RetireSubcommand {
         let blocked = apply && !preview.ambiguities.isEmpty && !acceptGuesses
 
         if apply, !blocked {
-            report.outcome = try write(preview.apply(to: loaded.library), session: session,
-                                       loaded: loaded, context: context)
+            var result = preview.apply(to: loaded.library)
+            result.mark(on: context.today, device: nil, since: loaded.library)
+            report.outcome = try write(result, session: session, loaded: loaded, context: context)
         } else if saveProfile != nil {
             try loaded.checkWritable()
             var library = loaded.library

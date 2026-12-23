@@ -32,6 +32,11 @@ struct SyncScreen: View {
 
     var body: some View {
         Form {
+            Section {
+                NavigationLink("Devices & recovery code") { EncryptedSyncScreen() }
+            } footer: {
+                Text("Your library syncs through iCloud, encrypted so that only your devices can read it.")
+            }
             Section("Library") {
                 LibraryLocationRows()
                 LabeledContent("Status", value: statusText)
@@ -228,20 +233,14 @@ struct SyncScreen: View {
         case .loading: "Loading…"
         case .saving: "Saving…"
         case .syncing: "Merging changes…"
-        case .moving: "Moving to iCloud Drive…"
         }
     }
 }
 
-/// Where the library is kept, with the actions that go with it: show it in
-/// Files or Finder, and for a library on this device, move it into iCloud
-/// Drive or switch to the library already there. Used by Settings and the
-/// Sync screen.
+/// Where the library is kept, and showing it in Files or Finder. Used by
+/// Settings and the Sync screen.
 struct LibraryLocationRows: View {
     @Environment(LibraryStore.self) private var library
-    @State private var isMoving = false
-    @State private var isSwitching = false
-    @State private var moveError: String?
     /// Why *Show in Files* didn't open the folder.
     @State private var showError: String?
 
@@ -261,53 +260,6 @@ struct LibraryLocationRows: View {
         }
         if let showError {
             Text(showError).font(.app(.footnote)).foregroundStyle(Palette.critical)
-        }
-        if library.location?.kind == .local && library.isICloudAvailable {
-            Button {
-                Task {
-                    isMoving = true
-                    defer { isMoving = false }
-                    do {
-                        try await library.moveToICloud()
-                    } catch {
-                        moveError = LibraryStore.describe(error)
-                    }
-                }
-            } label: {
-                if isMoving {
-                    ProgressView()
-                } else {
-                    Text("Move to iCloud Drive")
-                }
-            }
-            .disabled(isMoving || isSwitching)
-            Button {
-                Task {
-                    isSwitching = true
-                    defer { isSwitching = false }
-                    moveError = nil
-                    do {
-                        try await library.useICloudLibrary()
-                    } catch {
-                        moveError = LibraryStore.describe(error)
-                    }
-                }
-            } label: {
-                if isSwitching {
-                    ProgressView()
-                } else {
-                    Text("Use the iCloud Drive Library")
-                }
-            }
-            .disabled(isMoving || isSwitching)
-            Text("Moving puts this library in iCloud Drive. If iCloud Drive already has one, use that instead: "
-                + "this one then stays on this device.")
-                .font(.app(.footnote))
-                .foregroundStyle(Palette.secondaryInk)
-        }
-        if let moveError {
-            Text(moveError).font(.app(.footnote)).foregroundStyle(Palette.critical)
-                .privacySensitiveInFeedback()
         }
     }
 

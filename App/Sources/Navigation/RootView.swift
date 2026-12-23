@@ -12,6 +12,7 @@ struct RootView: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
+    @Environment(EncryptedSyncStore.self) private var encryptedSync
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -27,6 +28,7 @@ struct RootView: View {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 Task { await library.refreshFromDisk() }
+                encryptedSync.becameActive()
                 // A free month or a year may have ended while the app was away.
                 Task { await plus.refresh() }
             }
@@ -79,7 +81,12 @@ struct RootView: View {
     /// steps keep their answers while *See My Answer* opens the library.
     @ViewBuilder
     private var content: some View {
-        if showsOnboarding {
+        if showsSyncSetup {
+            NavigationStack { EncryptedSyncScreen() }
+        } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
+            // A new device may have a library to join instead of onboarding.
+            LibraryOpeningView()
+        } else if showsOnboarding {
             OnboardingScreen()
         } else {
             switch library.phase {
@@ -91,6 +98,18 @@ struct RootView: View {
                 mainNavigation
                     .modifier(AppPresentation())
             }
+        }
+    }
+
+    /// Whether the app asks for what this device needs before its library syncs
+    /// (docs/SYNC.md, "Setting up"): instead of onboarding on a new device of
+    /// someone who has a library, after onboarding for someone new, and once
+    /// after the update that moves everyone's library.
+    private var showsSyncSetup: Bool {
+        switch encryptedSync.setup {
+        case .gettingLibrary: true
+        case .join, .saveRecoveryCode: !encryptedSync.isSetupPostponed && !navigation.finishesOnboarding
+        case nil: false
         }
     }
 
@@ -233,7 +252,7 @@ private struct AppSheetView: View {
 /// Shown when the library can't be opened, with a way forward. Starting a
 /// library on this device is offered only when iCloud Drive isn't
 /// available, not for a passing failure: it would leave the library in
-/// iCloud Drive behind (Settings → Library switches back to it).
+/// iCloud Drive behind (setting up sync offers to switch back to it).
 private struct LibraryUnavailableView: View {
     let message: String
     @Environment(LibraryStore.self) private var library

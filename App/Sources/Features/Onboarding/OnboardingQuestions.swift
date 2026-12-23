@@ -27,20 +27,18 @@ struct OnboardingWelcome: View {
                               detail: "Once a month, type your balances or import your statements. Your answer moves "
                                 + "with them.")
                 OnboardingRow(title: "Your data stays with you", systemImage: "doc.text",
-                              detail: "Your library is stored as files in iCloud Drive or on this device. There is "
-                                + "no account and no server.")
+                              detail: "Your library is files on your devices. It syncs between them through your "
+                                + "iCloud, end-to-end encrypted. There is no account and no server.")
             }
             .onboardingCard()
         }
     }
 }
 
-/// About you: your age first, since the answer is an age; the
-/// country, which sets the currency and names the inflation index; and
-/// whether to keep the library in iCloud Drive.
+/// About you: your age first, since the answer is an age; and the
+/// country, which sets the currency and names the inflation index.
 struct OnboardingYouStep: View {
     @Environment(OnboardingModel.self) private var model
-    @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
 
     var body: some View {
@@ -82,20 +80,6 @@ struct OnboardingYouStep: View {
                         .foregroundStyle(Palette.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            .onboardingCard()
-            VStack(alignment: .leading, spacing: Metrics.xs) {
-                Toggle("Keep in iCloud Drive", isOn: $model.keepsInICloud)
-                    .disabled(!library.isICloudAvailable || model.tourRecords != nil)
-                Text(model.tourRecords != nil
-                     ? "Your library is already created, so this can't change here."
-                     : library.isICloudAvailable
-                     ? "Your iPhone and Mac use the same library. Turn this off to keep it on this device only."
-                     : "iCloud Drive is off, so your library stays on this device. You can move it to iCloud Drive "
-                        + "later in Settings.")
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .onboardingCard()
         }

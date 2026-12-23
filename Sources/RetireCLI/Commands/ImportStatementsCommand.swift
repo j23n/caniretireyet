@@ -185,7 +185,8 @@ struct ImportStatementsCommand: RetireSubcommand {
                                             library: library, apply: apply, rows: rows)
         let blocked = report.blockers(acceptGuesses: acceptGuesses)
         if apply, blocked.isEmpty {
-            let result = statements.batch.apply(previews.map(\.preview), to: library, remembering: false).result
+            var result = statements.batch.apply(previews.map(\.preview), to: library, remembering: false).result
+            result.mark(on: context.today, device: nil, since: library)
             var outcome = ImportReport.Outcome(result: result)
             if result.hasChanges {
                 try loaded.checkWritable()

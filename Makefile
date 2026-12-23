@@ -8,6 +8,9 @@ PYTHON ?= python3
 
 PROJECT_SPEC := project.yml
 XCODEPROJ := CanIRetireYet.xcodeproj
+# The project lists every file, so it's generated again when a folder's files change: a new branch
+# adds some, or a pull removes one.
+PROJECT_INPUTS := $(shell find App -type d)
 # Where your team and bundle identifier were before Signing.xcconfig: make project warns while it exists.
 SIGNING_OLD := App/Config/Local.xcconfig
 SCHEME := CanIRetireYet
@@ -30,7 +33,7 @@ US_SCREENSHOTS ?= $(CURDIR)/.build/us-screenshots
 # Numbers and dates as in the US, whatever the Mac's own region is.
 SCREENSHOT_REGION := -testLanguage en -testRegion US
 
-.PHONY: help bootstrap test build-package oracle screenshots screenshots-us ci-linux ci-macos ci-macos-app clean
+.PHONY: help bootstrap test build-package automerge-linux oracle screenshots screenshots-us ci-linux ci-macos ci-macos-app clean
 
 help:
 	@echo "make bootstrap    XcodeGen and the Xcode project"
@@ -48,6 +51,15 @@ bootstrap: tools project
 # The package and the CLI; no warnings in our code (CLAUDE.md).
 build-package:
 	$(SWIFT) build
+
+# DeviceSync's Automerge on Linux: its Rust core, built once into .deps/ (tools/automerge-linux).
+# Macs use the prebuilt framework that automerge-swift ships.
+automerge-linux:
+	SWIFT="$(SWIFT)" tools/automerge-linux/setup.sh
+
+ifeq ($(shell uname -s),Linux)
+build-package swift-test: automerge-linux
+endif
 
 test: swift-test
 

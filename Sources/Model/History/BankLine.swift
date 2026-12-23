@@ -44,11 +44,15 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     public var confirmed: Bool?
     /// Where the line came from: `import`, or `manual` for one typed in.
     public var source: DataSource?
+    /// Which import added it. `nil` for one typed in, and for lines imported
+    /// before this was kept.
+    public var importMark: ImportMark?
 
     public init(
         account: AccountID, date: CalendarDate, id: BankLineID, amount: Decimal, text: String = "",
         statementClass: StatementClass, otherAccount: AccountID? = nil, category: CategoryID? = nil,
-        note: String? = nil, removed: Bool? = nil, confirmed: Bool? = nil, source: DataSource? = nil
+        note: String? = nil, removed: Bool? = nil, confirmed: Bool? = nil, source: DataSource? = nil,
+        importMark: ImportMark? = nil
     ) {
         self.account = account
         self.date = date
@@ -62,6 +66,7 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         self.removed = removed
         self.confirmed = confirmed
         self.source = source
+        self.importMark = importMark
     }
 
     public var key: BankLineKey { BankLineKey(account: account, date: date, id: id) }
@@ -85,6 +90,7 @@ extension BankLine: Codable {
         case account, date, id, amount, text
         case statementClass = "class"
         case otherAccount, category, note, removed, confirmed, source
+        case importMark = "import"
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -103,6 +109,7 @@ extension BankLine: Codable {
         removed = try c.decodeIfPresent(Bool.self, forKey: .removed)
         confirmed = try c.decodeIfPresent(Bool.self, forKey: .confirmed)
         source = try c.decodeIfPresent(DataSource.self, forKey: .source)
+        importMark = try c.decodeIfPresent(ImportMark.self, forKey: .importMark)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -119,6 +126,7 @@ extension BankLine: Codable {
         if isRemoved { try c.encode(true, forKey: .removed) }
         if isConfirmed { try c.encode(true, forKey: .confirmed) }
         try c.encodeIfPresent(source, forKey: .source)
+        try c.encodeIfPresent(importMark, forKey: .importMark)
     }
 }
 

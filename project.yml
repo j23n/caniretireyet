@@ -150,6 +150,8 @@ targets:
       - package: CanIRetireYetKit
         product: CloudSync
       - package: CanIRetireYetKit
+        product: DeviceSync
+      - package: CanIRetireYetKit
         product: Glance
       - package: FeedbackKit
         product: FeedbackKit

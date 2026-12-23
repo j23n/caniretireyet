@@ -5,10 +5,12 @@
 // - `LibraryLocator` finds the library folder: the `Documents/` folder of the
 //   app's iCloud container (looked up off the main thread), or a local folder
 //   in Application Support when iCloud isn't available. `LibraryLocation`
-//   says which one is in use; `LibraryMover` moves a local library to iCloud.
+//   says which one is in use.
 //   `LibraryLocation.containsLibrary(waitingUpTo:)` asks iCloud Drive (an
 //   `NSMetadataQuery`) whether a library exists there before the app offers
 //   to create one, since on a new device its files may not be listed yet.
+//   `LibraryLocator.containsSyncedLibrary(waitingUpTo:)` asks the same about
+//   encrypted sync's store.
 // - `CoordinatedFileAccess` is Storage's `FileAccessing` through
 //   `NSFileCoordinator`: coordinated reads, atomic writes and deletes, so the
 //   app cooperates with iCloud Drive. Files that aren't downloaded yet are
