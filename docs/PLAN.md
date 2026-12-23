@@ -78,9 +78,9 @@ All data lives in a folder of plain JSON files on each device. The devices keep 
 
 A goal, not built yet. A budget is what a group of spending, such as groceries, gets each month. It connects the two halves of the app: the tracker shows what the group cost, and the planner works out what that means for the date.
 
-- **One set of numbers.** The budget of a group is the amount the main plan spends on it. Changing the budget changes the date, so there's no second number to keep in step.
-- **Groups and categories.** The app's eight categories become groups, *Children & family* joins them, and each group holds a few categories of its own. A budget belongs to a group.
-- **On and off budget.** Money in and out of an on-budget account counts toward the month. An off-budget account counts only toward net worth and the date. Money moved from on to off budget counts as kept.
+- **One set of numbers.** The budget of a group is the amount the main plan spends on it while working; the plan has another for after. The groups add up to the plan's two totals. Changing the budget changes the date, so there's no second number to keep in step.
+- **Groups and categories.** The app's eight categories become groups and keep their IDs, *Children & family* joins them, and each group holds a few categories. A category of your own is a group until you put it in one. A budget belongs to a group.
+- **On and off budget.** Money in and out of an on-budget account counts toward the month. An off-budget account counts only toward net worth and the date. Money moved from on to off budget counts as kept. Cash accounts and credit cards start on budget and everything else off, and each account can be switched.
 - **A closed month keeps the budget it had,** also when the budget changes later.
 - **Going over is information.** The app shows the amount and what it does to the date.
 - **Trying comes first.** A change to a budget or a plan shows its effect before it's kept.
