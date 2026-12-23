@@ -22,29 +22,7 @@ public struct CoordinatedFileAccess: FileAccessing {
     public init() {}
 
     public func listFiles(in directory: URL) throws -> [String] {
-        let fileManager = FileManager.default
-        let root = directory.path
-        var isDirectory: ObjCBool = false
-        guard fileManager.fileExists(atPath: root, isDirectory: &isDirectory), isDirectory.boolValue else { return [] }
-        guard let enumerator = fileManager.enumerator(atPath: root) else { return [] }
-        var files: Set<String> = []
-        while let relativePath = enumerator.nextObject() as? String {
-            let name = (relativePath as NSString).lastPathComponent
-            var entryIsDirectory: ObjCBool = false
-            let exists = fileManager.fileExists(
-                atPath: (root as NSString).appendingPathComponent(relativePath), isDirectory: &entryIsDirectory)
-            guard exists else { continue }
-            if entryIsDirectory.boolValue {
-                if name.hasPrefix(".") { enumerator.skipDescendants() }
-                continue
-            }
-            if name.hasPrefix(".") {
-                if let real = ICloudPlaceholder.realPath(forPlaceholderPath: relativePath) { files.insert(real) }
-                continue
-            }
-            files.insert(relativePath)
-        }
-        return files.sorted()
+        try FolderListing.files(in: directory, nameOfHidden: ICloudPlaceholder.realName(forPlaceholder:))
     }
 
     public func fileExists(at url: URL) -> Bool {
@@ -54,6 +32,12 @@ public struct CoordinatedFileAccess: FileAccessing {
 
     public func readData(at url: URL) throws -> Data {
         try Coordination.read(url) { try Data(contentsOf: $0) }
+    }
+
+    /// Once the limit is over, iCloud Drive goes on downloading the file, so a
+    /// later read finds it.
+    public func readData(at url: URL, within limit: TimeInterval) throws -> Data {
+        try Coordination.read(url, within: limit) { try Data(contentsOf: $0) }
     }
 
     public func writeData(_ data: Data, to url: URL) throws {
@@ -135,13 +119,34 @@ enum Coordination {
         var result: Result<Value, any Error>?
     }
 
+    #if canImport(Darwin)
+    /// Cancels a coordinator from another thread, which it allows
+    /// (`NSFileCoordinator.cancel()`).
+    private struct Canceller: @unchecked Sendable {
+        let coordinator: NSFileCoordinator
+    }
+
+    /// A queue of its own, so that a limit ends a read also when reads that
+    /// wait for downloads hold every thread of the shared ones.
+    private static let timers = DispatchQueue(label: "com.j23n.caniretireyet.read-limits", qos: .utility)
+    #endif
+
     /// Runs `body` with the URL to read from, inside a coordinated read.
-    static func read<Value>(_ url: URL, _ body: @Sendable (URL) throws -> Value) throws -> Value {
+    /// Throws when the file isn't there to read within `limit` seconds.
+    static func read<Value>(_ url: URL, within limit: TimeInterval? = nil, _ body: @Sendable (URL) throws -> Value) throws -> Value {
         #if canImport(Darwin)
         let outcome = Outcome<Value>()
         var coordinationError: NSError?
-        NSFileCoordinator(filePresenter: nil).coordinate(readingItemAt: url, options: [], error: &coordinationError) {
-            accessURL in
+        let coordinator = NSFileCoordinator(filePresenter: nil)
+        var timer: DispatchWorkItem?
+        if let limit {
+            let canceller = Canceller(coordinator: coordinator)
+            let item = DispatchWorkItem { canceller.coordinator.cancel() }
+            timers.asyncAfter(deadline: .now() + limit, execute: item)
+            timer = item
+        }
+        defer { timer?.cancel() }
+        coordinator.coordinate(readingItemAt: url, options: [], error: &coordinationError) { accessURL in
             outcome.result = Result { try body(accessURL) }
         }
         if let coordinationError { throw coordinationError }
