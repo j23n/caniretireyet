@@ -51,6 +51,9 @@ enum ScreenCapture {
             }
             try await Task.sleep(for: .milliseconds(250))
         }
+        #if os(macOS)
+        await window.becomeActive()
+        #endif
         try await Task.sleep(for: settle)
         let png = try #require(window.png(), Comment(rawValue: "\(name): the window couldn't be drawn."))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -73,9 +76,26 @@ private final class CaptureWindow {
         // The app's own window has the app's name until a screen has a title.
         window.title = "Last Monday"
         window.setContentSize(size)
+        // A pointer over the window would show a chart's callout, and a click
+        // would open another screen.
+        window.ignoresMouseEvents = true
         // An inactive app's window draws its sidebar and buttons grayed out.
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Opening the app again activates it even when another app is in front,
+    /// which may ignore `activate()`.
+    func becomeActive() async {
+        for _ in 0..<20 where !(NSApp.isActive && window.isKeyWindow) {
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
+            _ = try? await NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: configuration)
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+            try? await Task.sleep(for: .milliseconds(500))
+        }
+        window.makeFirstResponder(nil)
     }
 
     /// The whole window, its title bar and toolbar too: as the window
