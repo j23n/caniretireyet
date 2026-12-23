@@ -332,6 +332,26 @@ private let account = "accounts/directa.json"
         await #expect(throws: SyncError.removed) { try await mac.sync.sync() }
     }
 
+    @Test func changesThatDontArriveForDaysAreMentioned() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try await vault.settle(mac, phone)
+        let before = try Set(await vault.store.list(""))
+        try phone.edit(account) { $0["name"] = "First" }
+        try await phone.sync.sync()
+        let lost = try Set(await vault.store.list("")).subtracting(before)
+        try phone.edit(account) { $0["name"] = "Second" }
+        try await phone.sync.sync()
+
+        vault.store.hidden = lost
+        #expect(try await mac.sync.sync().missingFrom.isEmpty)
+        vault.clock.advance(4 * 24 * 60 * 60)
+        #expect(try await mac.sync.sync().missingFrom == ["iPhone"])
+        vault.store.hidden = []
+        #expect(try await mac.sync.sync().missingFrom.isEmpty)
+        #expect(try mac.json(account)["name"] == "Second")
+    }
+
     @Test func recoveringAsksWhichDevicesToGoOnWithWhenTwoRemovedEachOther() async throws {
         let vault = try TestVault()
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone"), code = RecoveryCode()

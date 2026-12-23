@@ -457,7 +457,7 @@ struct EncryptedSyncScreen: View {
                     .foregroundStyle(Palette.warning)
             }
             if !report.unreadableFiles.isEmpty {
-                Text("Changes in files that can't be read wait until they're fixed.")
+                Text("Changes in files that can't be read or sent wait until they're fixed.")
                     .foregroundStyle(Palette.warning)
             }
             if report.sync.isLeftOut {
@@ -477,10 +477,10 @@ struct EncryptedSyncScreen: View {
                     + "doesn't sync and add it again.")
                     .foregroundStyle(Palette.warning)
             }
-            if !report.sync.behind.isEmpty {
-                let names = sync.devices.filter { report.sync.behind.contains($0.id) }.map(\.name)
-                Text("Waiting for iCloud to show everything that \(names.formatted(.list(type: .and))) wrote.")
-                    .foregroundStyle(Palette.secondaryInk)
+            if !report.missingFrom.isEmpty {
+                Text("Some changes from \(report.missingFrom.sorted().formatted(.list(type: .and))) haven't arrived for days. Open the app "
+                    + "there, if you still can.")
+                    .foregroundStyle(Palette.warning)
                     .privacySensitiveInFeedback()
             }
             if !report.sync.quietDevices.isEmpty {
