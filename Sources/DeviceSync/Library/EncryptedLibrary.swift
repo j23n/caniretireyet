@@ -28,6 +28,9 @@ public actor EncryptedLibrary {
     let plainCopies: BaseCopies
     let plain: PlainLibrary?
     let clock: @Sendable () -> Date
+    /// How long another device's changes may take to arrive before the
+    /// person hears about it.
+    static let behindTooLong: TimeInterval = 3 * 24 * 60 * 60
     var state: LibraryState
 
     private var isBusy = false
@@ -297,6 +300,7 @@ public actor EncryptedLibrary {
             try await writeArrived(&report)
             if state.isBesidesOthers { report.sync.otherVault = nil }
             if let failure { throw failure }
+            try await noteBehind(&report)
             if state.plain == .moving, await engine.lastSynced != nil { try tellOthers() }
             return report
         }
@@ -352,7 +356,11 @@ public actor EncryptedLibrary {
                 state.unwritten.insert(path)
                 try save()
             }
-            try await edit(id, from: before, to: theirs)
+            do { try await edit(id, from: before, to: theirs) } catch SyncError.tooLarge, SyncError.unsound {
+                // Only this file waits, not everything after it.
+                report.unreadableFiles.append(path)
+                continue
+            }
             // An edit settles the conflicts it writes over.
             if state.conflicts[path] != nil {
                 state.conflicts[path] = try await conflicts(in: id)
@@ -375,6 +383,17 @@ public actor EncryptedLibrary {
         guard let merged = JSONMerge.merge(base: current == nil ? nil : base, theirs: theirs, current: current, shape: .of(path)) else { return }
         try await engine.edit(id) { document in
             try LibraryDocument(path: path, document: document).update(to: merged)
+        }
+    }
+
+    /// Notes since when each device in `SyncReport.behind` is, and names
+    /// those that stay there for days.
+    private func noteBehind(_ report: inout LibrarySyncReport) async throws {
+        let now = clock(), before = state.behindSince
+        state.behindSince = Dictionary(uniqueKeysWithValues: report.sync.behind.map { ($0, before[$0] ?? now) })
+        if state.behindSince != before { try save() }
+        for (id, since) in state.behindSince where now.timeIntervalSince(since) > Self.behindTooLong {
+            if let name = await engine.writer(id)?.name { report.missingFrom.insert(name) }
         }
     }
 
@@ -438,11 +457,14 @@ public actor EncryptedLibrary {
 public struct LibrarySyncReport: Sendable, Equatable {
     /// Library files it wrote or deleted.
     public var changedPaths: Set<String> = []
-    /// Files that couldn't be read, so their edits wait.
+    /// Files that couldn't be read or are too large, so their edits wait.
     public var unreadableFiles: [String] = []
     /// The library's folder has no `library.json` any more. Nothing it lacks
     /// was deleted on the other devices.
     public var isLibraryMissing = false
+    /// The names of devices, also of removed ones, that wrote something which
+    /// hasn't arrived here for days.
+    public var missingFrom: Set<String> = []
     /// What SyncKit says about the sync itself.
     public var sync = SyncReport()
 

@@ -30,6 +30,9 @@ struct LibraryState: Codable, Sendable {
     /// What each account's months were last counted from
     /// (``EncryptedLibrary/countMergedLines(_:)``).
     var counted: [String: String] = [:]
+    /// Since when devices have written more than arrived here
+    /// (``LibrarySyncReport/missingFrom``).
+    var behindSince: [String: Date] = [:]
     /// Whether another device changed the recovery code, until the person
     /// has seen that.
     var recoveryCodeChanged = false

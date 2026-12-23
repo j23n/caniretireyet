@@ -60,7 +60,7 @@ A device can't sync before the person has saved the recovery code or let it join
 | Updated, and another device moved the library already | *Add this device*: a code from the other device, or the recovery code. *Look at This Device's Library* opens it read-only until the next launch. |
 | New, and iCloud has a synced library | *Add this device* instead of onboarding. The app asks iCloud for a few seconds first (`LibraryLocator.containsSyncedLibrary`). |
 | Without iCloud Drive | Nothing. The library works on this device. The app looks again whenever it becomes active. A device that synced before says *Sync is paused*. |
-| Removed on another device | The library stays and can be edited. A banner says that it doesn't sync, and the screen offers to join again with those edits. |
+| Removed on another device | The library stays and can be edited. A banner says that it doesn't sync, and the screen offers to join again with those edits. It keeps looking, and syncs again by itself if the removal is undone. |
 | Neither another device nor the recovery code left | *Start Again* sets up another vault with the library on this device, or with a new one. |
 
 - Edits are refused while a device should join and hasn't, because joining replaces its library.
@@ -69,7 +69,7 @@ A device can't sync before the person has saved the recovery code or let it join
 - When sync's folder was copied to another Mac without the Keychain, that Mac can't read it. It deletes the folder and joins as a new device. The library's files aren't in there.
 - When two devices set up at the same time, both say so, and one joins the other.
 - When a library was started on this device while iCloud Drive was off, and iCloud Drive has another one, the screen offers to use that one instead.
-- A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read stays on its device until it's fixed.
+- A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs.
 
 ## Moving a library out of iCloud Drive
 
@@ -92,6 +92,7 @@ A library kept only on the device is set up in place.
 - **Recovering** with the recovery code removes the other devices, and replaces the library the same way. It uploads the whole library again under the new device's name first, and can be canceled until then. When two devices removed each other, the person picks the list of devices to go on with.
 - **A removed device that's back.** When its removal crossed another change to the devices, or it added a device itself, nobody can tell whether it may stay. Each device that notices sends nothing and asks: a banner on Today, and *Yes, Keep It* or *No, Remove It* on the Sync screen. When two devices removed each other, a third one asks about both.
 - **A recovery code changed on two devices at once** leaves two lists of devices. After the missing ones are added again, *Keep This List* settles it.
+- **Changes that don't arrive.** When something another device wrote, also a removed one, hasn't arrived after three days, the Sync screen names that device.
 - **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch.
 
 ## Not built

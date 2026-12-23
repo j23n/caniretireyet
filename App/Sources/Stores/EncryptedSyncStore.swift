@@ -169,9 +169,10 @@ final class EncryptedSyncStore {
         }
         isLookingForLibrary = false
         switch state {
-        case .unavailable, .removed: break
+        case .unavailable: break
         case .off: waitForSetup()
         case .catchingUp: startCatchingUp()
+        case .removed: startLoop()
         case .on:
             // The app may have stopped right after this device was set up.
             if preferences.libraryLocation != .local { await openLibraryOnThisDevice() }
@@ -226,7 +227,7 @@ final class EncryptedSyncStore {
     func becameActive() {
         if engine == nil, library.phase != .starting {
             Task { await start() }
-        } else if state == .on {
+        } else {
             Task { await syncNow() }
         }
     }
@@ -236,12 +237,16 @@ final class EncryptedSyncStore {
     /// Sends and fetches everything new, then reloads the files other
     /// devices changed.
     func syncNow() async {
-        guard let engine, state == .on, !isSyncing else { return }
+        // A removal can be undone, when devices removed each other.
+        guard let engine, state == .on || state == .removed && joiningCode == nil, !isSyncing else { return }
         isSyncing = true
         defer { isSyncing = false }
         await library.waitForPendingWrites()
         do {
             lastReport = try await engine.sync()
+            lastError = nil
+        } catch SyncError.removed {
+            // The screen and the banner say so.
             lastError = nil
         } catch {
             lastError = Self.describe(error)
@@ -422,10 +427,10 @@ final class EncryptedSyncStore {
     /// Goes on with what runs in the background in this state.
     private func resumeLoop() {
         switch state {
-        case .on: startLoop()
+        case .on, .removed: startLoop()
         case .catchingUp: startCatchingUp()
         case .off: waitForSetup()
-        case .unavailable, .removed: break
+        case .unavailable: break
         }
     }
 
@@ -660,7 +665,7 @@ final class EncryptedSyncStore {
                 return "This device is still getting what your other devices wrote. Wait a moment and try again."
             case .thisDevice:
                 return "A device can't remove itself. Remove it on another of your devices."
-            case .deleted, .tooLarge, .contentLost, .notUploadedYet, .notDownloaded:
+            case .deleted, .tooLarge, .unsound, .contentLost, .notUploadedYet, .notDownloaded:
                 return "One of the library's files couldn't be synced."
             }
         case let error as ObjectStoreError:
