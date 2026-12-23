@@ -158,6 +158,7 @@ struct TestProfileBanner: ViewModifier {
         } else {
             VStack(spacing: 0) {
                 content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 strip
             }
         }
