@@ -35,7 +35,7 @@ Stores (@Observable, @MainActor)
 | `Features/<Feature>/` | One folder per feature, starting with its screen | feature engineers |
 | `Preview/` | The made-up library, a made-up plan engine, preview helpers | app core |
 | `Shared/` (next to `Sources/`) | Files compiled into both the app and the widgets: `AppGroup` (the App Group's identifier and the widgets' snapshot in its container), hiding amounts: `AmountSentence` and `AmountRedaction` (see [Hiding amounts](#hiding-amounts)), and `DuskBackground` (`Dusk.swift`), the app icon's sky behind the last Monday on the widgets and Today | app core |
-| `Tests/` (next to `Sources/`) | The app's unit tests (`CanIRetireYetTests`, Swift Testing): what the package's tests can't reach, run inside the app on the Mac with `make test-app` | app core |
+| `Tests/` (next to `Sources/`) | The app's unit tests (`CanIRetireYetTests`, Swift Testing): what the package's tests can't reach, run on the Mac with `make test-app`, inside the app with a made-up library (the scheme's test arguments), never the real one | app core |
 | `Widgets/` (next to `Sources/`) | The widget extension (see [Widgets](#widgets)) | app core |
 | `Resources/` (next to `Sources/`) | `Assets.xcassets` (colour sets, light and dark, and the icon) and `PrivacyInfo.xcprivacy` (the privacy manifest: no tracking, nothing collected, and the reasons for the required-reason APIs: `UserDefaults`, CA92.1; the library files' modification dates, C617.1). A new required-reason API needs its entry there | app core |
 

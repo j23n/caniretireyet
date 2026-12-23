@@ -38,6 +38,7 @@ help:
 	@echo "make test         the package's tests (macOS and Linux)"
 	@echo "make build        the app and its widgets for the iOS Simulator and the Mac, unsigned"
 	@echo "make test-app     the app's unit tests (App/Tests) on the Mac"
+	@echo "make open-mac-app whether the Mac app that make test-app builds opens (a Mac only)"
 	@echo "make oracle       the numbers worked out again from the docs, compared with retire's (tools/oracle)"
 	@echo "make screenshots  each screen on the Mac and iPhone and iPad simulators, as pictures in .build/screenshots"
 	@echo "make try-sync     sync between the Mac app and two simulators, without iCloud (then -pause, -resume, -clean)"
