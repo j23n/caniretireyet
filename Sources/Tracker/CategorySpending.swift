@@ -33,12 +33,16 @@ public struct CategorySpending: Hashable, Sendable {
         /// The date of the value the line counts in, which is the month
         /// it's shown in, as money in and out is.
         public var countedOn: CalendarDate
+        /// The category it counts in; `nil` for one not sorted.
+        public var category: CategoryID?
 
-        /// `countedOn` is the line's own date unless it's given.
-        public init(line: BankLine, spent: Decimal, countedOn: CalendarDate? = nil) {
+        /// `countedOn` is the line's own date unless it's given, and
+        /// `category` its own (``Model/BankLine/spendingCategory``).
+        public init(line: BankLine, spent: Decimal, countedOn: CalendarDate? = nil, category: CategoryID? = nil) {
             self.line = line
             self.spent = spent
             self.countedOn = countedOn ?? line.date
+            self.category = category ?? line.spendingCategory
         }
     }
 
@@ -71,7 +75,7 @@ public struct CategorySpending: Hashable, Sendable {
     private static func entries(_ lines: [Line], by key: (CategoryID) -> CategoryID) -> [Entry] {
         var byKey: [CategoryID: Entry] = [:]
         for counted in lines {
-            guard let category = counted.line.spendingCategory.map(key) else { continue }
+            guard let category = counted.category.map(key) else { continue }
             byKey[category, default: Entry(category: category, amount: 0, lines: 0)].amount += counted.spent
             byKey[category]?.lines += 1
         }
@@ -103,7 +107,7 @@ public struct CategorySpending: Hashable, Sendable {
     /// newest first.
     public func lines(in category: CategoryID) -> [Line] {
         lines.filter { counted in
-            guard let own = counted.line.spendingCategory else { return false }
+            guard let own = counted.category else { return false }
             return own == category || group(of: own) == category
         }.reversed()
     }
@@ -111,8 +115,7 @@ public struct CategorySpending: Hashable, Sendable {
     /// The spending lines without a category, newest first: what can still
     /// be sorted.
     public var unsortedLines: [Line] {
-        lines.filter { $0.line.statementClass == .spending && !$0.line.isRemoved && $0.line.category == nil }
-            .reversed()
+        lines.filter { $0.category == nil && !$0.line.isRemoved }.reversed()
     }
 
     /// Whether no line has a category.

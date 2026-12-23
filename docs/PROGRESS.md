@@ -158,7 +158,7 @@ The years measured against it are then measured as above among the baselines lef
 }
 ```
 
-`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed.
+`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
 
 ## Data this needs from day one
 
@@ -218,6 +218,20 @@ What came in over a period, and where it went: tax, what was spent in each group
 - **Not sorted is the rest** (`CashFlow.notSorted`): what was spent less what the categories add up to. Card payments, cash, values typed without lines and lines without a category are in it. Spent stays worked out from the balances, so a category never changes the savings rate. When the lines sorted add up to more than was spent, usually because some income or a transfer wasn't recorded, spending isn't split (`CashFlow.splitsSpending`).
 - **What was saved splits by account group** (`CashFlow.savedByGroup`, from `SavingsRate.savedByAccount`), when more than one group saved and none took money out (`CashFlow.splitsSaved`). The groups count the one-offs too, so with a one-off the chart doesn't split what was saved.
 - **It can't be drawn** when nothing came in, or the tax, what was spent or what the pay saved is below zero (`CashFlow.canBeDrawn`).
+
+## The budget month
+
+A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off-budget)): what came in, what went out by group of categories, and what was kept (Tracker's `BudgetMonth`, `Valuator.budgetMonth(_:in:)`; `retire budget`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
+
+- **Came in** is income and interest. **One-offs**, such as an inheritance, are apart, in neither came in nor kept.
+- **Spent** is the spending lines, less what came back, in the base currency at each line's date. Money moved to a loan, a mortgage or a card is spent too: it's what the month's money went to. A payment to a mortgage counts in *Rent or mortgage* unless its line names another category.
+- **Tax** is the tax paid, less refunds, and what moved to a tax pot off budget. **Went out** is spent and tax.
+- **Kept** is came in less went out, whether it's still in the accounts on budget or moved off (`BudgetMonth.moves`). A move between two accounts on budget is nothing. Money taken from savings lowers the moves, and isn't came in.
+- **A balance checks the lines.** When an account's lines since its value before lead to its balance, they say everything. Otherwise what the value recorded beyond them counts too: totals typed without lines, or for more days than the lines cover. What's left after that is **unexplained**: money that left without a line is spent, money that arrived without one came in. Typed totals leave out what moved between your accounts, so there what's left is a move to an account no line names.
+- **Which month a value speaks for:** each month whose 16th is in the days since the value before (`BudgetMonth.months(after:through:)`). So a check-in on 2 December closes November, and one that skipped a month splits its totals between both. Days without a 16th belong to the month most of them are in.
+- **Not sorted** (`BudgetMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
+- **Unrecorded:** an account whose balance changed without lines or typed totals is named (`BudgetMonth.unrecorded`), since nothing says whether the money was spent or moved.
+- **A closed month keeps its budget.** The main plan's headline of the check-in that closed it holds the month's `budget`: what each group got, and the accounts that were on budget (`MonthBudget`, `Library.closedBudget(for:)`). Changing the plan or switching an account later doesn't change it, and neither does working the answer out again (`Library.record(_:for:)`).
 
 ## What changes in the files
 
