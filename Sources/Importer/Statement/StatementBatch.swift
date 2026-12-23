@@ -306,6 +306,9 @@ public struct StatementBatch: Sendable {
             for inIndex in incomingByAmount[-out.line.amount] ?? [] {
                 let incoming = open[inIndex]
                 if let named = out.line.otherAccount, named != incoming.account { continue }
+                // Something bought from the bank isn't the card's payment.
+                if library.accounts[incoming.account]?.kind == .creditCard, out.line.category != nil,
+                   out.line.otherAccount == nil { continue }
                 guard incoming.account != out.account,
                       library.accounts[incoming.account]?.currency == library.accounts[out.account]?.currency
                 else { continue }

@@ -171,6 +171,10 @@ struct CardStatementTests {
         #expect(lines[2].source == .paired("conto"))
         #expect(lines[2].statementClass == .transfer)
         #expect(lines[2].otherAccount == "conto")
+        // Something bought for the same amount isn't the payment.
+        library.upsert(BankLine(account: "conto", date: "2026-01-14", id: "bill", amount: -200, text: "Esselunga",
+                                statementClass: .spending, category: "supermarket"))
+        #expect(try Self.preview(csv, in: library).statementLines[2].needsAnswer)
         // A refund isn't a payment, though the bank paid the same amount that day.
         #expect(lines[4].statementClass == .spending)
         #expect(lines[4].otherAccount == nil)

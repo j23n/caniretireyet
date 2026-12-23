@@ -464,8 +464,8 @@ extension PreviewBuilder {
 
     /// The bank lines kept in the library that pay the card, by line of its
     /// statement (indices into `read`): money out of an account in the same
-    /// currency, of the same amount, within ``transferDays``, that names no
-    /// other account. Each matches one line, the nearest pairs first. A
+    /// currency, of the same amount, within ``transferDays``, that names the
+    /// card, or neither an account nor a category. Each matches one line, the nearest pairs first. A
     /// refund isn't a payment: money in whose text says so, or from a shop
     /// the file paid.
     private func matchPayments(_ read: [ReadLine], lines: [Int], of card: Account) -> [Int: AccountID] {
@@ -479,7 +479,8 @@ extension PreviewBuilder {
         var outgoing: [BankLine] = []
         for line in banks.flatMap({ library.lines(for: $0) }) where !line.isRemoved && line.amount < 0 {
             guard line.statementClass == .spending || line.statementClass == .transfer else { continue }
-            if let other = line.otherAccount, other != card.id { continue }
+            // A line with a category bought something, unless it names the card.
+            guard line.otherAccount.map({ $0 == card.id }) ?? (line.category == nil) else { continue }
             outgoing.append(line)
         }
         let byAmount: [Decimal: [Int]] = Dictionary(grouping: outgoing.indices) { -outgoing[$0].amount }
