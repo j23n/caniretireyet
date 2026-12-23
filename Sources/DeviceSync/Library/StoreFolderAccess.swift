@@ -1,4 +1,3 @@
-import Dispatch
 import Foundation
 import Storage
 import SyncKit
@@ -15,6 +14,15 @@ public struct StoreFolderAccess: FolderAccess {
 
     /// How many seconds iCloud Drive has to download a file.
     static let downloadLimit: TimeInterval = 60
+
+    /// Where reads wait for downloads: a few at once, so they never hold all
+    /// the threads that the app shares.
+    private static let reads: OperationQueue = {
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 8
+        queue.qualityOfService = .utility
+        return queue
+    }()
 
     /// - Parameter container: a folder that the store's folder is in, and that
     ///   is there whenever the store can be reached: the app's iCloud
@@ -42,10 +50,11 @@ public struct StoreFolderAccess: FolderAccess {
     /// `true` when nobody can tell, so that reading the file says why.
     public func fileExists(at url: URL) -> Bool { files.fileExists(at: url) || (try? reach()) == nil }
 
-    /// Waits for a download on a thread of its own, so nothing else waits.
+    /// Waits for a download apart from Swift's own threads, so nothing else
+    /// waits.
     public func readData(at url: URL) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
-            DispatchQueue.global(qos: .utility).async { [files] in
+            Self.reads.addOperation { [files] in
                 continuation.resume(with: Result { try files.readData(at: url, within: Self.downloadLimit) })
             }
         }
@@ -63,6 +72,7 @@ public struct StoreFolderAccess: FolderAccess {
     }
 
     public func removeFile(at url: URL, in folder: URL) throws {
+        try reach()
         if files.fileExists(at: url) { try files.removeItem(at: url) }
         // `rmdir` leaves a folder that isn't empty.
         var parent = url.deletingLastPathComponent()

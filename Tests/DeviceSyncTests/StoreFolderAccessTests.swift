@@ -29,6 +29,7 @@ import TestSupport
         #expect(await isUnavailable { _ = try await store.get("keys/a") })
         #expect(await isUnavailable { _ = try await store.isStored("keys/a") })
         #expect(await isUnavailable { try await store.create("keys/a", Data()) })
+        #expect(await isUnavailable { try await store.delete("keys/a") })
         #expect(!FileManager.default.fileExists(atPath: container.path))
     }
 

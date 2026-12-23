@@ -125,6 +125,10 @@ enum Coordination {
     private struct Canceller: @unchecked Sendable {
         let coordinator: NSFileCoordinator
     }
+
+    /// A queue of its own, so that a limit ends a read also when reads that
+    /// wait for downloads hold every thread of the shared ones.
+    private static let timers = DispatchQueue(label: "com.j23n.caniretireyet.read-limits", qos: .utility)
     #endif
 
     /// Runs `body` with the URL to read from, inside a coordinated read.
@@ -138,7 +142,7 @@ enum Coordination {
         if let limit {
             let canceller = Canceller(coordinator: coordinator)
             let item = DispatchWorkItem { canceller.coordinator.cancel() }
-            DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + limit, execute: item)
+            timers.asyncAfter(deadline: .now() + limit, execute: item)
             timer = item
         }
         defer { timer?.cancel() }
