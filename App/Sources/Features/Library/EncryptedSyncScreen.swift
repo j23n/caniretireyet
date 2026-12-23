@@ -458,6 +458,12 @@ struct EncryptedSyncScreen: View {
                 Text("Changes in files that can't be read or sent wait until they're fixed.")
                     .foregroundStyle(Palette.warning)
             }
+            if !report.tooLargeFiles.isEmpty {
+                Text("Your devices together made too many changes to \(report.tooLargeFiles.formatted(.list(type: .and))), so some may be "
+                    + "missing here or on another device. Compare them on each of your devices. Nothing was deleted.")
+                    .foregroundStyle(Palette.warning)
+                    .privacySensitiveInFeedback()
+            }
             if report.sync.isLeftOut {
                 Text("Another change to your devices got in the way when this one was added. Open the app on the device that added it. "
                     + "If you no longer have that one, add this device again from another one.")
