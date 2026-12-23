@@ -104,6 +104,8 @@ let package = Package(
             name: "retire",
             dependencies: ["RetireCLI"]
         ),
+        // A trial of an answer to the week, not part of the product.
+        .executableTarget(name: "monday-trial", dependencies: ["Model", "Storage", "Planner"]),
         .testTarget(
             name: "RetireCLITests",
             dependencies: ["RetireCLI", "TestSupport", "Model", "Storage", "Prices", "Planner", "Tracker"],

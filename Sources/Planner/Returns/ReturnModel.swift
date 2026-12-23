@@ -235,7 +235,8 @@ struct MarketScenarios: Sendable {
     /// The deterministic run's events: those with a probability of at least 50%.
     let expectedEvents: UInt64
 
-    init(model: ReturnModel, fractions: [Double], runs: Int, seed: UInt64, eventProbabilities: [Double]) {
+    init(model: ReturnModel, fractions: [Double], runs: Int, seed: UInt64, eventProbabilities: [Double],
+         skippingYears: Int = 0) {
         self.runs = runs
         years = fractions.count
         classes = model.classes.count
@@ -246,6 +247,7 @@ struct MarketScenarios: Sendable {
         var z = [Double](repeating: 0, count: drawCount)
         for run in 0..<runs {
             var sampler = NormalSampler(Xoshiro256StarStar(seed: seed, stream: RandomStream.markets, index: run))
+            for _ in 0..<(skippingYears * drawCount) { _ = sampler.next() }
             for year in 0..<years {
                 for k in 0..<drawCount { z[k] = sampler.next() }
                 let base = (run * years + year) * classes

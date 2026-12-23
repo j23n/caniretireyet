@@ -46,9 +46,21 @@ struct AgeSchedule: Sendable {
     /// Per year: the indices into ``PlanModel/events`` of the year's events.
     let events: [[Int]]
 
+    /// The schedule of stopping on the birthday at `age`.
     init(model: PlanModel, age: Int) {
+        self.init(model: model, age: age, retiring: model.retirementDate(forAge: age))
+    }
+
+    /// The schedule of stopping on `retiring`, any day. Its age is the one
+    /// reached during that calendar year, as the target mix's `retirement`
+    /// step starts in the year work stops.
+    init(model: PlanModel, retiring: CalendarDate) {
+        let day = max(model.startDate, retiring)
+        self.init(model: model, age: day.year - model.birthYear, retiring: day)
+    }
+
+    private init(model: PlanModel, age: Int, retiring: CalendarDate) {
         retirementAge = age
-        let retiring = model.retirementDate(forAge: age)
         retirementDate = retiring
         let classes = model.portfolio.classes
         let fallbackMix = model.portfolio.accessibleShares

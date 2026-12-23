@@ -9,9 +9,10 @@ struct Engine: Sendable {
     private(set) var schedules: [Int: AgeSchedule] = [:]
 
     /// The scenarios and the schedules of `ages` (and `maxAge`).
-    static func make(model: PlanModel, ages: [Int], maxAge: Int) async throws -> Engine {
+    static func make(model: PlanModel, ages: [Int], maxAge: Int, drawsByCalendarYear: Bool = false) async throws -> Engine {
         let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction), runs: model.runs,
-                                        seed: model.seed, eventProbabilities: model.uncertainEventProbabilities)
+                                        seed: model.seed, eventProbabilities: model.uncertainEventProbabilities,
+                                        skippingYears: drawsByCalendarYear ? model.frames[0].year - model.birthYear : 0)
         var engine = Engine(model: model, scenarios: scenarios)
         try await engine.prepare(ages: Array(Set(ages + [maxAge])).sorted())
         return engine
