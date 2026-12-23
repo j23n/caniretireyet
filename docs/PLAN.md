@@ -74,6 +74,19 @@ All data lives in a folder of plain JSON files on each device. The devices keep 
   - the headline answer recorded at every check-in;
   - baselines (saved projections), with your actual line drawn over them.
 
+### Budgets
+
+A goal, not built yet. A budget is what a group of spending, such as groceries, gets each month. It connects the two halves of the app: the tracker shows what the group cost, and the planner works out what that means for the date.
+
+- **One set of numbers.** The budget of a group is the amount the main plan spends on it. Changing the budget changes the date, so there's no second number to keep in step.
+- **Groups and categories.** The app's eight categories become groups, *Children & family* joins them, and each group holds a few categories of its own. A budget belongs to a group.
+- **On and off budget.** Money in and out of an on-budget account counts toward the month. An off-budget account counts only toward net worth and the date. Money moved from on to off budget counts as kept.
+- **A closed month keeps the budget it had,** also when the budget changes later.
+- **Going over is information.** The app shows the amount and what it does to the date.
+- **Trying comes first.** A change to a budget or a plan shows its effect before it's kept.
+
+The screens are in [UI.md](UI.md#the-new-design).
+
 ### Later
 
 These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/IVAFE helper, historical return sequences, and partner planning. Transaction-based cost basis is done: accounts can record trades ([TRADES.md](TRADES.md)). So are the widgets ([UI.md](UI.md#widgets)).
@@ -81,7 +94,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 ### Non-goals
 
 - Connecting to banks or brokers (PSD2 and similar). Monthly check-ins from files you download are a deliberate design choice, not a gap.
-- Budgets: spending limits, alerts and envelopes. Spending is sorted into categories to show where it went, never to set a limit on it.
+- Envelopes and spending limits: a budget says what the plan counts on, and the app never stops or scolds anyone for going over it ([Budgets](#budgets)).
 - Investment advice or tax filing.
 - Android, Windows or web versions.
 
