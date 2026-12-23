@@ -12,7 +12,7 @@ struct CategoriesScreen: View {
     @State private var error: String?
 
     var body: some View {
-        let categories = library.settings.allCategories
+        let categories = library.settings.allGroups
         Form {
             Section {
                 ForEach(categories.filter { !$0.isHidden }) { category in

@@ -9,9 +9,10 @@ public struct CategoryID: SlugID {
 
 /// A category that spending lines are sorted into, to show where the money
 /// went (docs/PROGRESS.md, "Where your money went"): its name, its emoji and
-/// its color. The app has a set of its own (``builtIn``); `library.json`
-/// adds your own and can rename, recolor or hide one of the app's
-/// (``LibrarySettings/categories``).
+/// its color. A category is a group, such as Groceries, or belongs to one
+/// (``parent``), as Bakery does to Groceries. The app has a set of its own
+/// (``builtIn``); `library.json` adds your own and can rename, recolor or
+/// hide one of the app's (``LibrarySettings/categories``).
 public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, KnownKeysProviding {
     public var id: CategoryID
     /// What it's called: "Groceries".
@@ -24,14 +25,18 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
     /// Hides one of the app's categories from the lists to choose from.
     /// Lines that have it keep it. Stored only when true.
     public var hidden: Bool?
+    /// The group it belongs to; `nil` for a group. Read it with
+    /// ``LibrarySettings/group(of:)``, which knows whether the group exists.
+    public var parent: CategoryID?
 
     public init(id: CategoryID, name: String, emoji: String? = nil, color: CategoryColor? = nil,
-                hidden: Bool? = nil) {
+                hidden: Bool? = nil, parent: CategoryID? = nil) {
         self.id = id
         self.name = name
         self.emoji = emoji
         self.color = color
         self.hidden = hidden
+        self.parent = parent
     }
 
     /// Whether it's hidden from the lists to choose from (``hidden``).
@@ -47,22 +52,56 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
     /// ID, so a category keeps its color on every device.
     public var effectiveColor: CategoryColor {
         if let color, color.isKnown { return color }
-        let colors = CategoryColor.knownValues.filter { $0 != .grey }
+        let colors = CategoryColor.pickedFromID
         let hash = FNV1a.hash(Data(id.rawValue.utf8))
         return colors[Int(hash % UInt64(colors.count))]
     }
 
-    /// The app's own categories, in the order they're listed.
+    /// The app's own groups, in the order they're listed, each followed by
+    /// its categories. A group's color is its categories' too.
     public static let builtIn: [SpendingCategory] = [
-        SpendingCategory(id: "home", name: "Home", emoji: "🏠", color: .blue),
-        SpendingCategory(id: "groceries", name: "Groceries", emoji: "🛒", color: .green),
-        SpendingCategory(id: "eating-out", name: "Eating out", emoji: "🍝", color: .orange),
-        SpendingCategory(id: "transport", name: "Transport", emoji: "🚆", color: .violet),
-        SpendingCategory(id: "travel", name: "Travel", emoji: "✈️", color: .teal),
-        SpendingCategory(id: "shopping", name: "Shopping", emoji: "🛍️", color: .pink),
-        SpendingCategory(id: "bills", name: "Bills", emoji: "🧾", color: .yellow),
-        SpendingCategory(id: "health", name: "Health", emoji: "🩺", color: .red),
-    ]
+        group("home", "Home", "🏠", .blue, [
+            ("rent", "Rent or mortgage", "🔑"), ("home-repairs", "Repairs", "🔧"), ("furniture", "Furniture", "🛋️"),
+        ]),
+        group("groceries", "Groceries", "🛒", .green, [
+            ("supermarket", "Supermarket", "🏪"), ("market", "Market", "🥕"), ("bakery", "Bakery", "🥖"),
+            ("household", "Household", "🧽"),
+        ]),
+        group("eating-out", "Eating out", "🍝", .orange, [
+            ("restaurants", "Restaurants", "🍽️"), ("lunches", "Lunches", "🥪"), ("coffee", "Coffee", "☕️"),
+        ]),
+        group("transport", "Transport", "🚆", .violet, [
+            ("fuel", "Fuel", "⛽️"), ("public-transport", "Public transport", "🚌"),
+            ("car-repairs", "Car repairs", "🛠️"), ("parking", "Parking", "🅿️"),
+            ("car-insurance", "Car insurance", "🚗"),
+        ]),
+        group("travel", "Travel", "✈️", .teal, [
+            ("places-to-stay", "Places to stay", "🛏️"), ("flights", "Flights", "🛫"), ("trains", "Trains", "🚄"),
+        ]),
+        group("shopping", "Shopping", "🛍️", .magenta, [
+            ("clothes", "Clothes", "👕"), ("gifts", "Gifts", "🎁"), ("books", "Books", "📚"),
+            ("electronics", "Electronics", "🔌"),
+        ]),
+        group("bills", "Bills", "🧾", .yellow, [
+            ("energy", "Power and heating", "💡"), ("insurance", "Insurance", "☂️"),
+            ("phone", "Phone and internet", "📱"), ("streaming", "Streaming", "📺"),
+        ]),
+        group("health", "Health", "🩺", .red, [
+            ("drugstore", "Drugstore", "💊"), ("doctors", "Doctors", "👩‍⚕️"), ("sports", "Sports", "🏃"),
+        ]),
+        group("children", "Children & family", "🧸", .pink, [
+            ("childcare", "Childcare", "👶"), ("activities", "Activities", "🎨"),
+            ("kids-clothes", "Kids’ clothes", "🧦"), ("toys", "Toys", "🧩"),
+        ]),
+    ].flatMap { $0 }
+
+    private static func group(_ id: CategoryID, _ name: String, _ emoji: String, _ color: CategoryColor,
+                              _ categories: [(id: CategoryID, name: String, emoji: String)]) -> [SpendingCategory] {
+        [SpendingCategory(id: id, name: name, emoji: emoji, color: color)]
+            + categories.map {
+                SpendingCategory(id: $0.id, name: $0.name, emoji: $0.emoji, color: color, parent: id)
+            }
+    }
 
     /// A category a line names that the library doesn't list, such as one
     /// removed from `library.json`: named after its ID, with a label's emoji.
@@ -73,7 +112,7 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, name, emoji, color, hidden
+        case id, name, emoji, color, hidden, parent
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -85,6 +124,7 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
         emoji = try c.decodeIfPresent(String.self, forKey: .emoji)
         color = try c.decodeIfPresent(CategoryColor.self, forKey: .color)
         hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden)
+        parent = try c.decodeIfPresent(CategoryID.self, forKey: .parent)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -94,6 +134,7 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
         try c.encodeIfPresent(emoji, forKey: .emoji)
         try c.encodeIfPresent(color, forKey: .color)
         if isHidden { try c.encode(true, forKey: .hidden) }
+        try c.encodeIfPresent(parent, forKey: .parent)
     }
 }
 
@@ -111,19 +152,24 @@ public struct CategoryColor: OpenEnum {
     public static let pink: CategoryColor = "pink"
     public static let yellow: CategoryColor = "yellow"
     public static let red: CategoryColor = "red"
+    public static let magenta: CategoryColor = "magenta"
     /// Neutral: also what a category the library doesn't list is drawn in.
     public static let grey: CategoryColor = "grey"
 
     public static let knownValues: [CategoryColor] = [
-        .blue, .green, .orange, .violet, .teal, .pink, .yellow, .red, .grey,
+        .blue, .green, .orange, .violet, .teal, .pink, .yellow, .red, .magenta, .grey,
     ]
+
+    /// The colors a category without one gets from its ID. Fixed: another
+    /// color in this list would recolor people's categories.
+    static let pickedFromID: [CategoryColor] = [.blue, .green, .orange, .violet, .teal, .pink, .yellow, .red]
 }
 
 extension LibrarySettings {
-    /// The categories to sort spending into, in the order they're listed:
-    /// the app's own (``SpendingCategory/builtIn``), each replaced by an
-    /// entry of ``categories`` with its ID, then the library's own, in the
-    /// order `library.json` lists them. Hidden ones are in it too.
+    /// The groups and categories to sort spending into: the app's own
+    /// (``SpendingCategory/builtIn``), each replaced by an entry of
+    /// ``categories`` with its ID, then the library's own, in the order
+    /// `library.json` lists them. Hidden ones are in it too.
     public var allCategories: [SpendingCategory] {
         let own = categories ?? []
         let byID = Dictionary(own.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -141,9 +187,54 @@ extension LibrarySettings {
         return all
     }
 
-    /// The categories to choose from: ``allCategories`` without the hidden ones.
+    /// The categories to choose from: ``allCategories`` without the hidden
+    /// ones and those of a hidden group.
     public var visibleCategories: [SpendingCategory] {
-        allCategories.filter { !$0.isHidden }
+        let groups = categoryGroups
+        let hidden = Set(allCategories.filter(\.isHidden).map(\.id))
+        return allCategories.filter { !hidden.contains($0.id) && !hidden.contains(groups[$0.id] ?? $0.id) }
+    }
+
+    /// Whether `id` isn't offered or suggested: it's hidden, or its group is.
+    /// A category the library doesn't list isn't hidden.
+    public func isHidden(_ id: CategoryID) -> Bool {
+        category(id).isHidden || category(group(of: id)).isHidden
+    }
+
+    /// The group of each of ``allCategories``, by ID: its ``SpendingCategory/parent``
+    /// when that names a group, else itself. There's one level only, so a
+    /// parent that isn't listed, is the category itself or has a parent of
+    /// its own doesn't count, and the category is a group.
+    public var categoryGroups: [CategoryID: CategoryID] {
+        let all = allCategories
+        let groups = Set(all.filter { $0.parent == nil }.map(\.id))
+        return Dictionary(uniqueKeysWithValues: all.map { category in
+            (category.id, category.parent.flatMap { groups.contains($0) ? $0 : nil } ?? category.id)
+        })
+    }
+
+    /// The group `id` belongs to: itself for a group, and for a category
+    /// the library doesn't list.
+    public func group(of id: CategoryID) -> CategoryID {
+        categoryGroups[id] ?? id
+    }
+
+    /// The groups among ``allCategories``, in its order, hidden ones too.
+    public var allGroups: [SpendingCategory] {
+        let groups = categoryGroups
+        return allCategories.filter { groups[$0.id] == $0.id }
+    }
+
+    /// The groups to choose from: ``allGroups`` without the hidden ones.
+    public var visibleGroups: [SpendingCategory] {
+        allGroups.filter { !$0.isHidden }
+    }
+
+    /// The categories of `group`, in ``allCategories``' order, without the
+    /// group itself; hidden ones too.
+    public func categories(in group: CategoryID) -> [SpendingCategory] {
+        let groups = categoryGroups
+        return allCategories.filter { $0.id != group && groups[$0.id] == group }
     }
 
     /// The category with `id`: one of ``allCategories``, else

@@ -15,7 +15,7 @@ struct StatementCategoryTests {
 
     @Test func theUsualNamesOfShopsSuggestACategory() throws {
         let preview = try StatementLinesTests.preview(against: StatementLinesTests.library())
-        #expect(Self.categories(preview) == ["home", "groceries", "groceries", nil])
+        #expect(Self.categories(preview) == ["rent", "supermarket", "supermarket", nil])
         #expect(preview.lines.map(\.isConfirmed) == [false, false, false, true])
     }
 
@@ -25,7 +25,7 @@ struct StatementCategoryTests {
         session.profile.constants.account = "conto"
         session.profile.rules = [StatementRule(match: "Esselunga", statementClass: .spending, category: "eating-out")]
         let preview = session.preview(against: StatementLinesTests.library(), today: StatementLinesTests.today)
-        #expect(Self.categories(preview).prefix(3) == ["home", "eating-out", "eating-out"])
+        #expect(Self.categories(preview).prefix(3) == ["rent", "eating-out", "eating-out"])
     }
 
     @Test func aConfirmedLineKeepsItsCategoryWhenTheFileIsImportedAgain() throws {
@@ -44,7 +44,7 @@ struct StatementCategoryTests {
         var library = StatementLinesTests.library()
         library.settings.categories = [SpendingCategory(id: "home", name: "Home", hidden: true)]
         let preview = try StatementLinesTests.preview(against: library)
-        #expect(Self.categories(preview) == [nil, "groceries", "groceries", nil])
+        #expect(Self.categories(preview) == [nil, "supermarket", "supermarket", nil])
     }
 
     /// Hiding a category stops a rule that was remembered with it too.
@@ -55,14 +55,32 @@ struct StatementCategoryTests {
         session.proposeMapping(layout: .statement)
         session.profile.constants.account = "conto"
         session.profile.rules = [StatementRule(match: "Esselunga", statementClass: .spending, category: "travel")]
-        #expect(Self.categories(session.preview(against: library)) == ["home", "groceries", "groceries", nil])
+        #expect(Self.categories(session.preview(against: library)) == ["rent", "supermarket", "supermarket", nil])
     }
 
     /// A longer phrase wins over a word in it, then the first in the text.
     @Test func theMostTellingWordsWin() {
         let settings = LibrarySettings()
-        #expect(CategoryWords.suggestion(for: "CANONE LOCAZIONE GENNAIO", settings: settings) == "home")
-        #expect(CategoryWords.suggestion(for: "ESSO STAZIONE BAR", settings: settings) == "transport")
+        #expect(CategoryWords.suggestion(for: "CANONE LOCAZIONE GENNAIO", settings: settings) == "rent")
+        #expect(CategoryWords.suggestion(for: "ESSO STAZIONE BAR", settings: settings) == "fuel")
+    }
+
+    /// A hidden category gives way to its group, a hidden group to nothing.
+    @Test func aHiddenCategorysGroupIsSuggested() {
+        var settings = LibrarySettings(categories: [
+            SpendingCategory(id: "fuel", name: "Fuel", hidden: true, parent: "transport"),
+        ])
+        #expect(CategoryWords.suggestion(for: "ESSO STAZIONE", settings: settings) == "transport")
+        settings.updateCategory(SpendingCategory(id: "transport", name: "Transport", hidden: true))
+        #expect(CategoryWords.suggestion(for: "ESSO STAZIONE", settings: settings) == nil)
+    }
+
+    /// Every category with words is one of the app's, in the group they name.
+    @Test func everyWordBelongsToTheAppsCategories() {
+        let groups = LibrarySettings().categoryGroups
+        for entry in CategoryWords.words {
+            #expect(groups[entry.category] == entry.group, "\(entry.category)")
+        }
     }
 
     @Test func onlySpendingHasACategory() {

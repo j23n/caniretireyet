@@ -59,9 +59,9 @@ struct KnownKeysTests {
     private static var samples: [(any Encodable, Set<String>)] { [
         (LibrarySettings(person: Person(name: "Me", birthDate: "1988-04-12"), taxResidence: .it, mainPlan: "base",
                          inflationIndex: .hicpEA,
-                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true)]),
+                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home")]),
          LibrarySettings.knownKeys),
-        (SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true), SpendingCategory.knownKeys),
+        (SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home"), SpendingCategory.knownKeys),
         (Person(name: "Me", birthDate: "1988-04-12"), Person.knownKeys),
         (Account(id: "a", name: "A", kind: .cash, currency: .eur, opened: "2020-01-01", closed: "2025-01-01",
                  institution: "Bank", country: .it, valuation: .balance, assetClasses: .single(.cash),

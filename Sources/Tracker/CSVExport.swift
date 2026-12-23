@@ -34,7 +34,7 @@ public enum CSVExport {
             valuations(months),
             positions(months),
             trades(months),
-            lines(months),
+            lines(months, groups: library.settings.categoryGroups),
             prices(months),
             fx(months),
             inflation(months),
@@ -146,15 +146,15 @@ public enum CSVExport {
                                     "amount", "fees", "tax", "cost", "ratio", "settlement", "note", "source"], rows)
     }
 
-    /// `lines.csv`: every bank statement line, as kept, removed ones too.
-    static func lines(_ months: [MonthFile]) -> File {
+    /// `lines.csv`: every bank statement line, as kept, removed ones too, with its category's group.
+    static func lines(_ months: [MonthFile], groups: [CategoryID: CategoryID]) -> File {
         let rows = months.flatMap(\.lines).sortedByKey().map { line in
             [line.date.description, line.account.rawValue, line.id.rawValue, line.amount.fileString, line.text,
-             line.statementClass.rawValue, line.otherAccount?.rawValue ?? "", line.category?.rawValue ?? "", line.note ?? "",
-             yesNo(line.isRemoved), yesNo(line.isConfirmed), line.source?.rawValue ?? ""]
+             line.statementClass.rawValue, line.otherAccount?.rawValue ?? "", line.category?.rawValue ?? "",
+             line.category.map { (groups[$0] ?? $0).rawValue } ?? "", line.note ?? "", yesNo(line.isRemoved), yesNo(line.isConfirmed), line.source?.rawValue ?? ""]
         }
         return table("lines.csv", ["date", "account", "id", "amount", "text", "class", "other_account", "category",
-                                   "note", "removed", "confirmed", "source"], rows)
+                                   "group", "note", "removed", "confirmed", "source"], rows)
     }
 
     /// `prices.csv`: every recorded price, per the instrument's unit.

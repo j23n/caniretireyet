@@ -35,12 +35,13 @@ struct CategoryTint {
         case .pink: "Pink"
         case .yellow: "Yellow"
         case .red: "Red"
+        case .magenta: "Magenta"
         default: "Grey"
         }
     }
 
     /// The colors Settings offers for a category, in order.
-    static let choices: [CategoryColor] = [.blue, .green, .orange, .violet, .teal, .pink, .yellow, .red, .grey]
+    static let choices: [CategoryColor] = [.blue, .green, .orange, .violet, .teal, .pink, .yellow, .red, .magenta, .grey]
 
     /// "Blue", the name Settings shows for `color`.
     static func name(_ color: CategoryColor) -> String {
@@ -107,7 +108,7 @@ extension SpendingCategory {
 
 #Preview("Category badges") {
     VStack(alignment: .leading, spacing: Metrics.s) {
-        ForEach(SpendingCategory.builtIn) { category in
+        ForEach(LibrarySettings().allGroups) { category in
             HStack {
                 CategoryBadge(category: category)
                 CategoryBadge(category: category, isSuggestion: true)

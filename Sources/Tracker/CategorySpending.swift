@@ -1,16 +1,16 @@
 import Foundation
 import Model
 
-/// What was spent in each spending category over a period, from the
-/// statement lines sorted into one (PROGRESS.md, "Where your money went"),
-/// in the base currency. The lines counted are those the money in and out
+/// What was spent in each group of spending categories over a period, and in
+/// each group's categories, from the statement lines sorted into them
+/// (PROGRESS.md, "Where your money went"), in the base currency. The lines counted are those the money in and out
 /// of a period counts (``Valuator/moneyInOut(from:through:accounts:)``):
 /// each value's lines, after the account's value before it through its
 /// own date. Only spending lines with a category count
 /// (``Model/BankLine/spendingCategory``), money in lowering their
 /// category's spending, as a refund does.
 public struct CategorySpending: Hashable, Sendable {
-    /// One category's spending.
+    /// One group's or category's spending.
     public struct Entry: Hashable, Sendable {
         public var category: CategoryID
         /// What was spent, less what came back, in the base currency.
@@ -42,24 +42,50 @@ public struct CategorySpending: Hashable, Sendable {
         }
     }
 
-    /// The categories with lines, the most spent first, then by ID.
+    /// The groups with lines, their categories' lines with them, the most
+    /// spent first, then by ID.
     public var entries: [Entry]
+    /// Each line's own category, as ``entries`` lists the groups: what
+    /// ``categories(in:)`` splits a group into.
+    public var categories: [Entry]
     /// Every line counted, sorted by key.
     public var lines: [Line]
     /// The accounts with a value that couldn't be converted to the base
     /// currency (an FX rate is missing), whose lines are left out. Sorted.
     public var unconverted: [AccountID]
+    /// The group of each category (``Model/LibrarySettings/categoryGroups``).
+    private let groups: [CategoryID: CategoryID]
 
-    public init(lines: [Line], unconverted: [AccountID] = []) {
+    /// `groups` says which group each category belongs to; one it doesn't
+    /// have is a group.
+    public init(lines: [Line], unconverted: [AccountID] = [], groups: [CategoryID: CategoryID] = [:]) {
+        self.groups = groups
         self.lines = lines.sorted { $0.line.key < $1.line.key }
         self.unconverted = unconverted
-        var byCategory: [CategoryID: Entry] = [:]
+        categories = Self.entries(lines) { $0 }
+        entries = Self.entries(lines) { groups[$0] ?? $0 }
+    }
+
+    /// The lines with a category added up by what `key` makes of it, the
+    /// most spent first, then by ID.
+    private static func entries(_ lines: [Line], by key: (CategoryID) -> CategoryID) -> [Entry] {
+        var byKey: [CategoryID: Entry] = [:]
         for counted in lines {
-            guard let category = counted.line.spendingCategory else { continue }
-            byCategory[category, default: Entry(category: category, amount: 0, lines: 0)].amount += counted.spent
-            byCategory[category]?.lines += 1
+            guard let category = counted.line.spendingCategory.map(key) else { continue }
+            byKey[category, default: Entry(category: category, amount: 0, lines: 0)].amount += counted.spent
+            byKey[category]?.lines += 1
         }
-        entries = byCategory.values.sorted { ($1.amount, $0.category) < ($0.amount, $1.category) }
+        return byKey.values.sorted { ($1.amount, $0.category) < ($0.amount, $1.category) }
+    }
+
+    /// The group `category` belongs to: itself for a group.
+    public func group(of category: CategoryID) -> CategoryID { groups[category] ?? category }
+
+    /// What `group`'s spending splits into: its categories with lines, and
+    /// the group itself for the lines that name only the group. They add up
+    /// to the group's entry.
+    public func categories(in group: CategoryID) -> [Entry] {
+        categories.filter { self.group(of: $0.category) == group }
     }
 
     /// What the lines sorted into a category add up to.
@@ -67,14 +93,19 @@ public struct CategorySpending: Hashable, Sendable {
         entries.reduce(Decimal(0)) { $0 + $1.amount }
     }
 
-    /// What was spent in `category`; zero without lines.
+    /// What was spent in `category`, a group with its categories; zero
+    /// without lines.
     public func amount(of category: CategoryID) -> Decimal {
-        entries.first { $0.category == category }?.amount ?? 0
+        (group(of: category) == category ? entries : categories).first { $0.category == category }?.amount ?? 0
     }
 
-    /// The lines sorted into `category`, newest first.
+    /// The lines sorted into `category`, a group with its categories,
+    /// newest first.
     public func lines(in category: CategoryID) -> [Line] {
-        lines.filter { $0.line.spendingCategory == category }.reversed()
+        lines.filter { counted in
+            guard let own = counted.line.spendingCategory else { return false }
+            return own == category || group(of: own) == category
+        }.reversed()
     }
 
     /// The spending lines without a category, newest first: what can still
@@ -101,7 +132,7 @@ extension Valuator {
         return CategorySpending(lines: counted.lines.map {
             CategorySpending.Line(line: $0.line, spent: -$0.amount, countedOn: $0.countedOn)
         },
-                                unconverted: counted.unconverted)
+                                unconverted: counted.unconverted, groups: library.settings.categoryGroups)
     }
 
     /// The lines `isIncluded` accepts, for their account's kind, that the

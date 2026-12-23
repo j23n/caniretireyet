@@ -187,10 +187,11 @@ struct MonthLineEdit: Hashable, Sendable {
         phrase = line.suggestedPhrase
     }
 
-    /// The categories the editor offers, as `settings` lists them, without
-    /// the hidden ones but with `kept`, the line's own, wherever it's from.
+    /// The groups of categories the editor offers, as `settings` lists them,
+    /// without the hidden ones but with `kept`, the line's own, wherever it's
+    /// from.
     static func categories(_ settings: LibrarySettings, keeping kept: CategoryID?) -> [SpendingCategory] {
-        var categories = settings.visibleCategories
+        var categories = settings.visibleGroups
         if let kept, !categories.contains(where: { $0.id == kept }) {
             categories.append(settings.category(kept))
         }

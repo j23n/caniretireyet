@@ -287,7 +287,9 @@ After *Month by month*, when the year has money in and out recorded: where what 
 
 ### Spending categories
 
-A spending line's **category** ([IMPORT.md](IMPORT.md#categories)) shows as a badge: its emoji and name on its pastel color, with its own ink, as a tile's tint is (`CategoryTint`, `CategoryBadge`). A suggestion's badge is dashed with a question mark until the line is checked. A name longer than 16 characters is cut with "…" on badges and in *Spending by category*. The app's eight categories each have a color; one of your own gets one picked from its ID until you choose one.
+Categories belong to groups ([IMPORT.md](IMPORT.md#categories)), and these screens show the groups: *Spending by category*, a line's badge, the badges its editor offers and Settings › Categories. When a line has a category inside a group, its editor offers that one too, chosen.
+
+A badge shows a group's emoji and name on its pastel color, with its own ink, as a tile's tint is (`CategoryTint`, `CategoryBadge`). A suggestion's badge is dashed with a question mark until the line is checked. A name longer than 16 characters is cut with "…" on badges and in *Spending by category*. The app's nine groups each have a color; one of your own gets one picked from its ID until you choose one.
 
 ### Money in and out, year by year
 

@@ -50,6 +50,14 @@ struct LibraryProblemsTests {
         #expect(problems.first?.path == september)
     }
 
+    @Test func aCategoryInSomethingThatIsntAGroupIsAWarning() throws {
+        var library = try Fixtures.exampleLibrary()
+        library.settings.categories = [SpendingCategory(id: "vet", name: "Vet", parent: "dog"),
+                                       SpendingCategory(id: "deli", name: "Deli", parent: "groceries")]
+        #expect(library.problems().map(\.message)
+            == ["The category \"vet\" belongs to \"dog\", which isn't a group; it counts as a group itself."])
+    }
+
     @Test func referencesAndTradesAreCheckedInTheFileOfTheRecord() throws {
         var library = try Fixtures.exampleLibrary()
         library.instruments["btc"] = nil

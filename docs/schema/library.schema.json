@@ -37,7 +37,7 @@
       "pattern": "^[a-z0-9-]+$"
     },
     "categories": {
-      "description": "Spending categories of your own, and the app's own as you changed them (PROGRESS.md, Where your money went). The app has home, groceries, eating-out, transport, travel, shopping, bills and health; an entry with one of their IDs replaces it, so it can be renamed, recolored or hidden. Entries with other IDs are your own, listed after the app's in this order. A bank line's or a rule's category is one of these IDs. Left out when empty.",
+      "description": "Spending categories of your own, and the app's own as you changed them (PROGRESS.md, Where your money went). The app has nine groups (home, groceries, eating-out, transport, travel, shopping, bills, health and children), each with categories of its own (IMPORT.md, Categories); an entry with one of their IDs replaces it, so it can be renamed, recolored or hidden. Entries with other IDs are your own, listed after the app's in this order. A bank line's or a rule's category is one of these IDs. Left out when empty.",
       "type": "array",
       "items": {
         "type": "object",
@@ -49,9 +49,10 @@
           "color": {
             "description": "The color of its badges and bars. Left out, one is picked from the ID.",
             "$comment": "Open enum: a color this version doesn't know is picked from the ID.",
-            "enum": ["blue", "green", "orange", "violet", "teal", "pink", "yellow", "red", "grey"]
+            "enum": ["blue", "green", "orange", "violet", "teal", "pink", "yellow", "red", "magenta", "grey"]
           },
-          "hidden": { "description": "Hidden from the lists to choose from; lines that have it keep it. Written only when true.", "const": true }
+          "hidden": { "description": "Hidden from the lists to choose from; lines that have it keep it. Written only when true.", "const": true },
+          "parent": { "description": "The group it belongs to. Left out for a group. One that names no group, or a category that has a parent itself, doesn't count (warning): the category is then a group.", "$ref": "common.schema.json#/$defs/slug" }
         }
       }
     }
@@ -68,6 +69,7 @@
       "baseCurrency": "EUR",
       "categories": [
         { "color": "pink", "emoji": "🐶", "id": "dog", "name": "Dog" },
+        { "emoji": "🩺", "id": "vet", "name": "Vet", "parent": "dog" },
         { "hidden": true, "id": "travel", "name": "Travel" }
       ],
       "schemaVersion": 5
