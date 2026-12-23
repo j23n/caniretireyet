@@ -29,7 +29,7 @@ SCREENSHOTS ?= $(CURDIR)/.build/screenshots
 SCREENSHOT_SCRIPT := .github/scripts/screenshots.py
 SCREEN_TESTS := CanIRetireYetScreenTests
 
-.PHONY: help bootstrap test build-package automerge-linux oracle screenshots ci-linux ci-macos ci-macos-app clean
+.PHONY: help bootstrap test build-package automerge-linux oracle screenshots ci-linux ci-macos ci-macos-app open-mac-app clean
 
 help:
 	@echo "make bootstrap    XcodeGen and the Xcode project"
@@ -92,15 +92,23 @@ screenshots: project
 
 ci-linux: build-package test oracle
 
-# The Mac's run on main and by hand: the app for the iOS Simulator and the Mac, its unit tests, and
-# CloudSync's tests, the only package tests with Apple-only code. Linux builds and tests the whole
-# package on every push, and building the app builds every package module it links.
-ci-macos: build test-app
+# The Mac's run on main and by hand: the app for the iOS Simulator and the Mac, its unit tests, whether
+# the Mac app opens, and CloudSync's tests, the only package tests with Apple-only code. Linux builds and
+# tests the whole package on every push, and building the app builds every package module it links.
+ci-macos: build test-app open-mac-app
 	$(SWIFT) test --filter CloudSyncTests
 
 # A pull request's Mac run (ci.yml): the app for the Mac and its unit tests. The iOS Simulator's
 # build, whose iPhone-only code is a few hundred lines, waits for main, or a ci:ios label.
-ci-macos-app: build-mac test-app
+ci-macos-app: build-mac test-app open-mac-app
+
+# Opens the Mac app that test-app built, with a made-up library, and checks that it's still running
+# after 10 seconds. The tests start it through Xcode, which finds frameworks that the app alone doesn't.
+open-mac-app: test-app
+	@'$(DERIVED_DATA)/Build/Products/Debug/Last Monday.app/Contents/MacOS/Last Monday' -screenLibrary example -screenNoRun & \
+	app=$$!; sleep 10; \
+	if kill -0 $$app 2>/dev/null; then kill $$app; echo "The Mac app opens."; \
+	else echo "The Mac app stopped within 10 seconds of opening."; exit 1; fi
 
 clean:
 	rm -rf $(XCODEPROJ) .build/DerivedData $(RESULTS) $(SCREENSHOTS)
