@@ -66,6 +66,12 @@ extension AccountKind {
         self != .taxPot
     }
 
+    /// Whether an account of this kind is on budget when its `includeIn`
+    /// doesn't say: the accounts everyday spending is paid from.
+    public var isOnBudgetByDefault: Bool {
+        self == .cash || self == .creditCard
+    }
+
     /// Whether valuations of this kind record money in and out (`moneyIn`,
     /// `moneyOut`) at every value after the account's first: cash and
     /// savings accounts, and tax pots, whose money out is tax paid and

@@ -56,9 +56,9 @@
       "$ref": "common.schema.json#/$defs/decimal"
     },
     "includeIn": {
-      "description": "What the account counts in. Both default to true, and to false for a taxPot, whose money is owed; a primary home would normally set plan to false.",
+      "description": "What the account counts in. netWorth and plan default to true, and to false for a taxPot, whose money is owed; a primary home would normally set plan to false. budget says whether its money in and out counts toward the month (ACCOUNTS.md, On and off budget); it defaults to true for cash and creditCard, and to false for every other kind.",
       "type": "object",
-      "properties": { "netWorth": { "type": "boolean" }, "plan": { "type": "boolean" } }
+      "properties": { "netWorth": { "type": "boolean" }, "plan": { "type": "boolean" }, "budget": { "type": "boolean" } }
     },
     "successor": {
       "description": "The account that replaced this one, e.g. when you switched banks, so charts stay continuous.",

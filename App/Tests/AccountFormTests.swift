@@ -115,6 +115,18 @@ struct AccountFormTests {
         }
     }
 
+    /// The form doesn't ask whether an account is on budget, and keeps what
+    /// its file says.
+    @Test func whetherAnAccountIsOnBudgetIsKept() {
+        let savings = Account(id: "savings", name: "Savings", kind: .savings, currency: .eur, opened: "2026-01-01",
+                              includeIn: IncludeIn(budget: true))
+        var form = AccountForm(editing: savings, locale: locale)
+        form.chosenPlanInclusion = false
+        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(plan: false, budget: true))
+        form.chosenPlanInclusion = true
+        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(budget: true))
+    }
+
     /// A tax pot counts in neither net worth nor plans unless chosen by
     /// hand, and the file writes only what differs from the kind.
     @Test func aTaxPotIsLeftOutOfNetWorthAndPlans() {

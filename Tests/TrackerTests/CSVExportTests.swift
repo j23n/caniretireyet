@@ -93,7 +93,10 @@ import TestSupport
         #expect(accounts[0][10] == "withdrawal_tax_rate")
         #expect(pension[10] == "0.15")
         #expect(accounts.first { $0[0] == "directa" }?[10] == "")
-        #expect(pension[13] == "bonds=0.4; equity=0.6")
+        #expect(accounts[0][13] == "on_budget")
+        #expect(pension[13] == "no")
+        #expect(accounts.first { $0[0] == "conto-fineco" }?[13] == "yes")
+        #expect(pension[14] == "bonds=0.4; equity=0.6")
     }
 
     /// A car's depreciation, which its values between typed ones are

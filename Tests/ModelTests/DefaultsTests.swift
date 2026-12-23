@@ -17,6 +17,21 @@ struct AccountDefaultsTests {
         #expect(bank.isClosed)
     }
 
+    /// Current accounts and credit cards are on budget unless the file says
+    /// otherwise, and nothing else is.
+    @Test func everydayAccountsAreOnBudget() {
+        for kind in AccountKind.knownValues {
+            var account = account(kind)
+            let expected = kind == .cash || kind == .creditCard
+            #expect(account.isOnBudget == expected, "\(kind)")
+            account.includeIn = IncludeIn(netWorth: false, plan: false)
+            #expect(account.isOnBudget == expected, "\(kind)")
+            account.includeIn = IncludeIn(budget: !expected)
+            #expect(account.isOnBudget == !expected, "\(kind)")
+            #expect(account.includedInNetWorth == kind.isIncludedByDefault)
+        }
+    }
+
     /// Values come from imports unless the file says `typed`, and every
     /// balance account takes it but current accounts, credit cards and tax
     /// pots.
