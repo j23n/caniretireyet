@@ -10,13 +10,16 @@ import Model
 /// History and headline files follow the rules here: keys of the old
 /// file's top-level object that aren't in ``knownKeys`` are copied into the
 /// new one, and so are those of records in lists (``records``), which are
-/// matched by their key (account + date, …) rather than their position.
+/// matched by their key (account + date, …) rather than their position, and
+/// those of the objects inside them (``objects``).
 /// Records in the old file that the model can't read at all are kept as
 /// they are (the loader skips them with an issue), so a rewrite never
 /// destroys data that failed to load.
 struct KeyPreservation: Sendable {
     var knownKeys: Set<String>
     var records: [String: RecordList] = [:]
+    /// The rules of the objects inside, by key: a headline's `budget`.
+    var objects: [String: KeyPreservation] = [:]
 
     /// A list of keyed records inside an object.
     struct RecordList: Sendable {
@@ -39,6 +42,10 @@ struct KeyPreservation: Sendable {
             let newRecords = result[key]?.arrayValue ?? []
             let merged = list.preserving(oldRecords, in: newRecords)
             if !merged.isEmpty || result[key] != nil { result[key] = .array(merged) }
+        }
+        for (key, rule) in objects {
+            guard let old = previous[key], let new = result[key] else { continue }
+            result[key] = rule.preserving(old, in: new)
         }
         return .object(result)
     }
@@ -218,8 +225,9 @@ struct RecordKey: Hashable, Sendable {
 // MARK: - Rules for history and headline files
 
 extension KeyPreservation {
-    init<T: KnownKeysProviding>(_ type: T.Type, records: [String: RecordList] = [:]) {
-        self.init(knownKeys: T.knownKeys, records: records)
+    init<T: KnownKeysProviding>(_ type: T.Type, records: [String: RecordList] = [:],
+                                objects: [String: KeyPreservation] = [:]) {
+        self.init(knownKeys: T.knownKeys, records: records, objects: objects)
     }
 
     /// The rule for a history or headline file: its record lists
@@ -241,12 +249,13 @@ extension KeyPreservation {
 extension RecordListing {
     /// How a rewrite keeps what the model doesn't know in the list's
     /// records, and the old records it can't read. A valuation's positions
-    /// are matched by instrument.
+    /// are matched by instrument, and a headline's budget has keys of its own.
     var preservation: KeyPreservation.RecordList {
         let positions = KeyPreservation.RecordList(keyFields: ["instrument"], rule: .init(Position.self), isReadable: nil)
         return KeyPreservation.RecordList(
             keyFields: keyFields,
-            rule: KeyPreservation(Record.self, records: Record.self == Valuation.self ? ["positions": positions] : [:]),
+            rule: KeyPreservation(Record.self, records: Record.self == Valuation.self ? ["positions": positions] : [:],
+                                  objects: Record.self == Headline.self ? ["budget": .init(MonthBudget.self)] : [:]),
             isReadable: { LenientDecoding.decodes(Record.self, from: $0) })
     }
 }

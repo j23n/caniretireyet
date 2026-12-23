@@ -59,10 +59,9 @@ struct LibraryProblemsTests {
 
         library.settings.categories = [SpendingCategory(id: "pets", name: "Pets", parent: "pets")]
         #expect(library.problems().count == 1)
-        // The group's four categories have none any more.
         library.settings.categories = [SpendingCategory(id: "groceries", name: "Groceries", parent: "home")]
-        #expect(library.problems().count == 4)
-        #expect(library.problems().allSatisfy { $0.message.contains("belongs to \"groceries\"") })
+        #expect(library.problems().map(\.message)
+            == ["The group \"groceries\" belongs to \"home\", so its categories count as groups themselves."])
     }
 
     @Test func referencesAndTradesAreCheckedInTheFileOfTheRecord() throws {

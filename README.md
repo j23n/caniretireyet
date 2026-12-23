@@ -51,6 +51,7 @@ swift run retire trades list directa --library <folder>          # also summary:
 swift run retire instruments --library <folder>
 swift run retire instruments find vwce --library <folder>    # Yahoo Finance listings; --set <symbol> saves one
 swift run retire spending --library <folder>                    # money in and out of cash accounts, savings rate
+swift run retire budget --library <folder> --month 2026-11      # one month of the accounts on budget
 swift run retire prices --library <folder> --fill-history --dry-run  # past prices; without --dry-run writes
 swift run retire plan --library <folder> --years                 # the answer, and the median run by year
 swift run retire plan show --library <folder>                    # the plan's inputs

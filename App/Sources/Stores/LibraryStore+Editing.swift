@@ -290,13 +290,7 @@ extension LibraryStore {
 
     /// Records the headline answer at a check-in, replacing one recorded on the same date.
     func record(_ headline: Headline, for plan: PlanID) throws {
-        try update { library in
-            var file = library.projections[plan]?.headlines[headline.date.year] ?? HeadlineFile()
-            file.headlines.removeAll { $0.date == headline.date }
-            file.headlines.append(headline)
-            file.headlines = file.headlines.sortedByKey()
-            library.projections[plan, default: PlanProjections()].headlines[headline.date.year] = file
-        }
+        try update { $0.record(headline, for: plan) }
     }
 
     // MARK: Settings and imports
