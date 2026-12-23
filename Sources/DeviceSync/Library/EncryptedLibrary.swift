@@ -117,12 +117,13 @@ public actor EncryptedLibrary {
     }
 
     /// Settles conflicts on every device, and writes the library's files that
-    /// change with it. The next ``sync()`` sends it.
+    /// change with it. The next ``sync()`` sends it. Throws
+    /// `SyncError.notReady` while this device doesn't have the library yet.
     @discardableResult
     public func settle(_ answers: [SyncAnswer]) async throws -> LibrarySyncReport {
         try await exclusively {
             var report = LibrarySyncReport()
-            guard await engine.phase == .on, !state.mustReplaceLibrary else { return report }
+            guard await engine.phase == .on, !state.mustReplaceLibrary else { throw SyncError.notReady }
             // What the person changed since is newer than the conflicts.
             try await readEdits(&report)
             for answer in answers {

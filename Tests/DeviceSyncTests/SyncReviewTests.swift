@@ -1,6 +1,7 @@
 import Foundation
 import Model
 import Storage
+import SyncKit
 import Testing
 import TestSupport
 @testable import DeviceSync
@@ -76,6 +77,15 @@ import TestSupport
         #expect(report.changedPaths.isEmpty)
         try await vault.settle(mac, phone)
         for device in [mac, phone] { #expect(await device.sync.conflicts().isEmpty) }
+    }
+
+    @Test func aDeviceWithoutTheLibrarySettlesNothing() async throws {
+        let vault = try TestVault()
+        _ = try await vault.first()
+        let phone = try vault.device("iPhone")
+        let answer = SyncAnswer(SyncConflict(path: "history/2026/2026-10.json", location: ["valuations", "2026-10-31|directa", "cash"],
+                                             versions: [.init(value: "1", device: nil), .init(value: "2", device: nil)]), .value("1"))
+        await #expect(throws: SyncError.notReady) { try await phone.sync.settle([answer]) }
     }
 
     @Test func aCheckInDoneTwiceIsOneQuestion() async throws {
