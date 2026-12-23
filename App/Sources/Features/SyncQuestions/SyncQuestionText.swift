@@ -211,9 +211,12 @@ struct SyncQuestionText {
             let closing = library.valuations(for: month.account).first { $0.date == month.through }.flatMap { $0.balance ?? $0.cash }
             let start: AmountSentence = "Imported on \(month.devices.count == 2 ? "both" : "\(month.devices.count)") devices. The lines are together"
             return closing.map { start + ", and add up to \(amount: amount($0, of: month.account))." } ?? start + "."
-        case .kept(let conflict, _):
+        case .kept(let conflict, let subject):
             let device = conflict.versions.first?.device.map { "your \($0)" } ?? "one device"
-            return AmountSentence("Deleted on \(device), but changed on another. It stays.")
+            let other = conflict.versions.dropFirst().first?.device.map { "your \($0)" } ?? "another"
+            // An account's values are deleted one by one, and only the changed ones stay.
+            let isAccount = if case .account = subject { conflict.location.isEmpty } else { false }
+            return AmountSentence("Deleted on \(device), but changed on \(other). It stays\(isAccount ? ", without the values deleted with it" : "").")
         case .changed(let conflict, let subject):
             guard let field = change.field, let other = conflict.versions.dropFirst().first else { return "" }
             let place = other.device.map { " on your \($0)" } ?? " on another device"

@@ -194,7 +194,8 @@ public struct SettledChange: Sendable, Hashable, Identifiable {
 
     init(_ conflict: SyncConflict, _ subject: Subject) {
         kind = conflict.wasDeleted ? .kept(conflict, subject) : .changed(conflict, subject)
-        at = conflict.latest
+        // Later edits don't list it for longer.
+        at = conflict.wasDeleted ? conflict.versions.first?.writtenAt : conflict.latest
     }
 
     init(import month: Import, at date: Date?) {

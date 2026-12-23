@@ -703,12 +703,14 @@ public struct SyncConflict: Sendable, Hashable, Codable {
     public var path: String
     /// Where in the file: keys, a record's key inside a record list, and in
     /// any other list an object's `id`, or its position when it has none.
+    /// Empty for the whole file.
     public var location: [String]
     /// The values, the one every device shows first.
     public var versions: [Version]
     /// Whether another device deleted this record while it was edited here or
     /// elsewhere. It stays, with the edit; its version says when it was
-    /// deleted.
+    /// deleted. A whole file has no values, and a second version that says
+    /// when it was edited. Delete the file to settle it.
     public var wasDeleted: Bool
 
     public init(path: String, location: [String], versions: [Version], wasDeleted: Bool = false) {
