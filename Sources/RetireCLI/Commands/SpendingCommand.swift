@@ -24,7 +24,7 @@ struct SpendingCommand: RetireSubcommand {
             TFR. A one-off, such as an inheritance, is saved but neither came in nor spent, so the rate \
             is what the pay saved, saved less the one-offs, over what came in. Spent is what came in \
             less what the pay saved. When statement lines are sorted into spending categories, also \
-            what was spent in each category; what the categories don't explain, such as card bills, \
+            what was spent in each group of categories, and in each category of a group; what they don't explain, such as card bills, \
             cash and accounts without lines, is not sorted.
             """)
 
@@ -81,6 +81,13 @@ struct SpendingCommand: RetireSubcommand {
             categoryNames[id] ?? SpendingCategory.unlisted(id).name
         }
 
+        /// What a group's spending splits into; nothing when no line names
+        /// one of its categories.
+        private func parts(of group: CategoryID, in spending: CategorySpending) -> [CategorySpending.Entry] {
+            let parts = spending.categories(in: group)
+            return parts.contains { $0.category != group } ? parts : []
+        }
+
         func lines() -> [String] {
             let whose = account.map { " of \($0)" } ?? ""
             var lines = ["Money in and out\(whose), \(Format.range(summary.from, summary.through)), "
@@ -130,6 +137,10 @@ struct SpendingCommand: RetireSubcommand {
                     for entry in flow.categories.entries {
                         categories.add([name(entry.category), Format.amount(entry.amount),
                                         Wording.count(entry.lines, "line")])
+                        for part in parts(of: entry.category, in: flow.categories) {
+                            let name = part.category == entry.category ? "No category" : name(part.category)
+                            categories.add(["  " + name, Format.amount(part.amount), Wording.count(part.lines, "line")])
+                        }
                     }
                     categories.add(["Not sorted", Format.signed(flow.notSorted), ""])
                     lines += categories.lines()
@@ -159,11 +170,18 @@ struct SpendingCommand: RetireSubcommand {
                  spent: savings.map { Format.json($0.spent) },
                  spentPerYear: savings.map { Format.json($0.spentPerYear) },
                  oneOffs: savings.map { Format.json($0.oneOffs) },
-                 categories: flow?.categories.entries.map { entry in
-                     JSON.Category(id: entry.category.rawValue, name: name(entry.category),
-                                   amount: Format.json(entry.amount), lines: entry.lines)
+                 categories: flow.map { flow in
+                     flow.categories.entries.map { entry in
+                         let parts = parts(of: entry.category, in: flow.categories).map { category($0) }
+                         return category(entry, parts: parts.isEmpty ? nil : parts)
+                     }
                  },
                  notSorted: flow.map { Format.json($0.notSorted) })
+        }
+
+        private func category(_ entry: CategorySpending.Entry, parts: [JSON.Category]? = nil) -> JSON.Category {
+            JSON.Category(id: entry.category.rawValue, name: name(entry.category), amount: Format.json(entry.amount),
+                          lines: entry.lines, categories: parts)
         }
 
         struct JSON: Encodable {
@@ -205,7 +223,7 @@ struct SpendingCommand: RetireSubcommand {
             /// Money from outside that was neither income nor spending: in
             /// saved, not in came in or spent.
             var oneOffs: String?
-            /// What was spent in each category, the most first; absent for
+            /// What was spent in each group of categories, the most first; absent for
             /// one account or when no money in and out was counted.
             var categories: [Category]?
             /// What was spent that no category explains: spent less the
@@ -217,6 +235,10 @@ struct SpendingCommand: RetireSubcommand {
                 var name: String
                 var amount: String
                 var lines: Int
+                /// What a group splits into, the most first: its categories,
+                /// and the group's own ID for the lines that name only the
+                /// group. Absent when no line names one of its categories.
+                var categories: [Category]?
             }
         }
     }

@@ -14,7 +14,7 @@ struct CashFlowTests {
         let savings = try #require(valuator.savingsRate(overYearEndingOn: "2026-09-30"))
         let spending = valuator.categorySpending(in: library, of: savings)
         #expect(spending.entries.map(\.category) == [
-            "childcare", "shopping", "transport", "groceries", "bills", "health", "eating-out",
+            "children", "shopping", "transport", "groceries", "bills", "health", "eating-out",
         ])
         // The Esselunga line listed twice was removed: only the other two count.
         #expect(spending.amount(of: "groceries") == d("179.6"))
@@ -24,6 +24,32 @@ struct CashFlowTests {
         #expect(spending.lines(in: "groceries").map(\.line.date) == ["2026-09-19", "2026-09-05"])
         #expect(spending.unsortedLines.isEmpty)
         #expect(spending.unconverted.isEmpty)
+        // Childcare is in Children & family.
+        #expect(spending.categories(in: "children").map(\.category) == ["childcare"])
+        #expect(spending.amount(of: "childcare") == spending.amount(of: "children"))
+    }
+
+    /// A group counts its categories' lines and the lines that name only
+    /// the group, and splits into both.
+    @Test func aGroupAddsUpItsCategories() {
+        func line(_ id: BankLineID, _ category: CategoryID, _ spent: Decimal) -> CategorySpending.Line {
+            .init(line: BankLine(account: "conto", date: "2026-01-05", id: id, amount: -spent,
+                                 statementClass: .spending, category: category), spent: spent)
+        }
+        let spending = CategorySpending(
+            lines: [line("a", "bakery", 5), line("b", "supermarket", 40), line("c", "groceries", 10),
+                    line("d", "rent", 50), line("e", "supermarket", -2)],
+            groups: LibrarySettings().categoryGroups)
+        #expect(spending.entries == [.init(category: "groceries", amount: 53, lines: 4),
+                                     .init(category: "home", amount: 50, lines: 1)])
+        #expect(spending.categories(in: "groceries") == [.init(category: "supermarket", amount: 38, lines: 2),
+                                                         .init(category: "groceries", amount: 10, lines: 1),
+                                                         .init(category: "bakery", amount: 5, lines: 1)])
+        #expect(spending.amount(of: "groceries") == 53)
+        #expect(spending.amount(of: "supermarket") == 38)
+        #expect(spending.lines(in: "groceries").count == 4)
+        #expect(spending.lines(in: "bakery").map(\.line.id) == ["a"])
+        #expect(spending.sorted == 103)
     }
 
     @Test func linesOutsideTheValuesCountedArentCounted() throws {

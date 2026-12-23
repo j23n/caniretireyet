@@ -233,7 +233,7 @@ extension PreviewBuilder {
     private func category(of line: ReadLine, available: Set<CategoryID>) -> CategoryID? {
         if let decided = line.decided, decided.statementClass == .spending { return decided.category }
         if let rule = line.rule, rule.statementClass == .spending, let category = rule.category,
-           !library.settings.category(category).isHidden {
+           !library.settings.isHidden(category) {
             return category
         }
         return CategoryWords.suggestion(for: line.senderWords, available: available)

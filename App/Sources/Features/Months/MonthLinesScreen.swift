@@ -407,7 +407,7 @@ private struct MonthLineRow: View {
                         .privacySensitiveInFeedback()
                     MonthLineChip(line: line, otherName: otherName)
                     if let category = line.spendingCategory {
-                        CategoryBadge(category: library.settings.category(category),
+                        CategoryBadge(category: library.settings.category(library.settings.group(of: category)),
                                       isSuggestion: !line.isConfirmed)
                     }
                     if layout.isWide, let note = line.note {

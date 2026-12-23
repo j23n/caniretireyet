@@ -15,7 +15,7 @@ import Model
 public struct CashFlow: Hashable, Sendable {
     /// What came in, as ``SavingsRate`` counts it.
     public var pay: WhatMoved.Pay
-    /// What was spent in each category (``CategorySpending``).
+    /// What was spent in each group of categories (``CategorySpending``).
     public var categories: CategorySpending
     /// An income line: what it brought in, in the base currency.
     public struct IncomeLine: Hashable, Sendable {

@@ -76,6 +76,12 @@ private struct LibraryChecks {
         if let plan = library.settings.mainPlan, library.plans[plan] == nil {
             warn(.settings, "The main plan \"\(plan)\" doesn't exist.")
         }
+        for category in library.settings.categories ?? [] {
+            if let parent = category.parent, library.settings.group(of: category.id) != parent {
+                warn(.settings, "The category \"\(category.id)\" belongs to \"\(parent)\", which isn't a group; "
+                    + "it counts as a group itself.")
+            }
+        }
     }
 
     /// Money in and out, one-offs and tax that summaries leave out, by the
