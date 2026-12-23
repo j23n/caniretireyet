@@ -76,12 +76,20 @@ private struct LibraryChecks {
         if let plan = library.settings.mainPlan, library.plans[plan] == nil {
             warn(.settings, "The main plan \"\(plan)\" doesn't exist.")
         }
-        for category in library.settings.categories ?? [] {
+        let categories = library.settings.categories ?? []
+        // Groups with a parent, which get one warning for all their categories.
+        let nested = Set(categories.filter { category in
+            category.parent != nil && category.parent != category.id
+                && library.settings.group(of: category.id) == category.parent
+                && library.settings.allCategories.contains { $0.parent == category.id }
+        }.map(\.id))
+        for category in categories {
             guard let parent = category.parent else { continue }
             if parent == category.id || library.settings.group(of: category.id) != parent {
+                if nested.contains(parent) { continue }
                 warn(.settings, "The category \"\(category.id)\" belongs to \"\(parent)\", which isn't a group; "
                     + "it counts as a group itself.")
-            } else if library.settings.allCategories.contains(where: { $0.parent == category.id }) {
+            } else if nested.contains(category.id) {
                 warn(.settings, "The group \"\(category.id)\" belongs to \"\(parent)\", so its categories count as "
                     + "groups themselves.")
             }
