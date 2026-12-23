@@ -43,6 +43,10 @@ public struct ValueConflict: Sendable, Hashable, Identifiable {
         }
         return library
     }
+
+    /// Whether the conflict's first value is the one in `library`, so that
+    /// nobody has changed it since.
+    public func counts(in library: Library) -> Bool { applying(conflict.shown, to: library) == library }
 }
 
 /// A field of an account's value that a person types, by its key in the file.

@@ -188,7 +188,7 @@ struct TestProfileBanner: ViewModifier {
 }
 
 extension View {
-    /// ``TestProfileBanner``: a strip over the window while a test profile is open.
+    /// ``TestProfileBanner``: a strip on the window while a test profile is open.
     func testProfileBanner() -> some View {
         modifier(TestProfileBanner())
     }

@@ -647,6 +647,12 @@ struct LibraryDocument {
         for object in place { try markDeleted(object, rule) }
     }
 
+    /// The value at a conflict's location. `nil` when it's gone.
+    func value(at location: [String]) -> JSONValue? {
+        guard let key = location.last, let (place, rule) = find(location.dropLast()) else { return nil }
+        return render(place, key, rule)
+    }
+
     /// The object at a conflict's location.
     private func find(_ location: ArraySlice<String>) -> (Place, RecordRule)? {
         guard let file else { return nil }
