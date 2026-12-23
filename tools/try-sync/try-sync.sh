@@ -24,6 +24,7 @@ simulators() { cat "$trial/simulators" 2>/dev/null || true; }
 bundle_id() { cat "$trial/bundle-id"; }
 # Only the copy this script opened, never an installed Last Monday.
 close_mac() { pkill -f "$mac_app/Contents/MacOS/" || true; }
+mac_runs() { pgrep -f "$mac_app/Contents/MacOS/" > /dev/null; }
 
 make_trial() {
   local library="${LIBRARY:-$example}"
@@ -54,7 +55,11 @@ start() {
   open -n "$mac_app" --args -testProfile "$name" -syncFolder "$container"
   if [ -z "$(ls -A "$container/Sync/keys" 2>/dev/null)" ]; then
     echo "On the Mac: save the recovery code. The iPhone and the iPad open once that's done."
-    until [ -n "$(ls -A "$container/Sync/keys" 2>/dev/null)" ]; do sleep 2; done
+    sleep 10
+    until [ -n "$(ls -A "$container/Sync/keys" 2>/dev/null)" ]; do
+      mac_runs || fail "Last Monday isn't open on the Mac. If you didn't close it, it crashed: see Console, Crash Reports. Run make try-sync to open it again."
+      sleep 2
+    done
   fi
   open -a Simulator
   for simulator in $(simulators); do
