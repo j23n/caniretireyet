@@ -73,6 +73,33 @@ import Tracker
         #expect(await mac.sync.conflicts.filter { $0.valuation?.field == "balance" }.isEmpty)
     }
 
+    /// Only what changed is counted again: money in and out typed by hand
+    /// stays when another account's lines come in, and on a device that joins.
+    @Test func amountsTypedByHandStay() async throws {
+        let vault = try TestVault()
+        let mac = try await vault.first()
+        let opening = try opening(mac)
+        try importOctober(on: mac, [("2026-10-05", "shop", -40)], balance: opening - 40)
+        let folder = LibraryFolder(root: mac.library.url, files: LocalFileAccess())
+        let before = try folder.load().library
+        var library = before
+        var typed = try value(on: mac)
+        (typed.moneyIn, typed.moneyOut) = (100, 140)
+        library.upsert(typed)
+        try folder.save(library, previous: before)
+        try await mac.sync.sync()
+
+        let phone = try vault.device("iPhone")
+        try await vault.pair(phone, via: mac)
+        try await vault.settle(mac, phone)
+        try phone.edit("history/2026/2026-09.json") { $0["note"] = "Checked" }
+        try await vault.settle(phone, mac)
+        for device in [mac, phone] {
+            #expect(try value(on: device).moneyIn == 100)
+            #expect(try value(on: device).moneyOut == 140)
+        }
+    }
+
     /// Nothing is written over and over once it's counted.
     @Test func countingStops() async throws {
         let vault = try TestVault()

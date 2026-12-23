@@ -11,7 +11,7 @@ There is one way to sync, it's always on, and there's no switch. Where the seale
 - **Items of a list** are changed in place (`ListAlignment`), so edits to their fields on two devices merge. Objects with the same `id` are the same item. Without an `id`, an object is the same item when it has the same `name`, or when at least half of its fields are equal. So a job whose pay changes on two devices stays one job.
 - **Deleting an object** in a file marks it instead of taking it out: `sync:deleted` in it holds a hash of what it was. If another device edited it at the same time, the contents no longer match the hash, and it stays, with the edit. A list left out of its file has `sync:absent:<key>` beside it, and is back once another device adds something to it.
 - **A value written again** beside another copy of its object, to settle a conflict, has `sync:chosen:<key>` beside it, because the history doesn't show writing the same value again.
-- **Numbers** are Automerge `F64`. Money and dates are strings already, as in the files.
+- **Numbers** are Automerge `Int` when they're whole, and otherwise strings such as `sync:number:0.04`, so none goes through binary floating point. Money and dates are strings already, as in the files. A string that starts with `sync:` itself has `sync:text:` before it.
 - **Genesis changes** make the record maps of month files (`file/2`) and headline files (`file/3`); other files only get the map `file` (`file/1`). The tests pin each one's hash. Never change one.
 - **Deleting a file** deletes its entity. An edit made on another device that didn't know brings it back.
 - **Not synced:** `README.md`, `backups/`, files the app doesn't know, and the app's caches.
@@ -30,7 +30,7 @@ The library stays a folder of plain JSON files on each device, the local library
 An import keeps every line of the file, and the balance and the money in and out follow from the lines. So when two devices import the same month:
 
 - **The lines come together.** A line that's in both files is one record, because its ID is made from the line. The rest are added.
-- **The amounts are worked out again** right after the files are written and before the app shows them (`EncryptedLibrary.countMergedLines`), for accounts whose lines or balances changed. A month whose lines add up gets its money in, money out, tax, interest and one-offs from them, as an import writes them.
+- **The amounts are worked out again** right after the files are written and before the app shows them (`EncryptedLibrary.countMergedLines`), for accounts that were on this device and whose lines or balances changed with what came in. A month whose lines add up gets its money in, money out, tax, interest and one-offs from them, as an import writes them.
 - **Of two balances, the one the lines add up to counts:** those since the balance before, or else those up to the next one. When that decides nothing, the later one counts, like any other value.
 - **Every device does this on its own.** The result depends only on the lines and balances, and two devices that write the same value have no conflict. A device counts the same lines and balances only once, so two versions of the app that count differently can't go on correcting each other.
 

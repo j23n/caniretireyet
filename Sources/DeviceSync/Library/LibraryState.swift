@@ -30,6 +30,9 @@ struct LibraryState: Codable, Sendable {
     /// What each account's months were last counted from
     /// (``EncryptedLibrary/countMergedLines(_:)``).
     var counted: [String: String] = [:]
+    /// What each account's months could be counted from before the files that
+    /// came in were written, until those are counted.
+    var uncounted: [String: String]?
     /// Since when devices have written more than arrived here
     /// (``LibrarySyncReport/missingFrom``).
     var behindSince: [String: Date] = [:]
