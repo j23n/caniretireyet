@@ -184,7 +184,7 @@ Two kinds of data are needed for the comparisons above.
 
 ## Money in and out
 
-A rough view of what you earn and spend, for cash and savings accounts only: no budgets ([PLAN.md](PLAN.md#non-goals)). Spending categories only split what was spent ([Where your money went](#where-your-money-went)).
+A rough view of what you earn and spend, for cash and savings accounts only. Spending categories split what was spent ([Where your money went](#where-your-money-went)); they don't change these numbers, and nor will budgets ([PLAN.md](PLAN.md#budgets)).
 
 - **Which accounts.** Every account of kind `cash` or `savings` records money in and out at each value after its first ([ACCOUNTS.md](ACCOUNTS.md)). Other kinds never record them. A prepaid card, or any other cash account you spend from, is a `cash` account: money moved to it is a transfer, so what you spend from it counts only in its own money out.
 - **What they mean.** Each valuation can carry `moneyIn`, the money that arrived from outside your tracked accounts since the account's previous valuation (salary, a pension, gifts), and `moneyOut`, the money that left them (spending, bills, rent). A refund lowers money out rather than adding to money in. Both are in the account's currency and never negative. Money moved between two tracked accounts (to the broker, to the savings account) is in neither, so money out is roughly what you spent. Credit card, loan and mortgage payments are the exception: they're money out of the account they leave even when you track the debt, a card's since it pays for what you bought with it, a loan's or a mortgage's like rent ([ACCOUNTS.md](ACCOUNTS.md#loans-and-mortgages)). Absent means not recorded for that period.

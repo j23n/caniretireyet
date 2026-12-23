@@ -47,7 +47,7 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
 
 - **Required** on every cash and savings account, at every value after its first.
 - **Credit cards, loans and mortgages don't record them.** They're debts: paying one off is money out of the cash or savings account the payment leaves.
-- **No budgeting.** Spending lines can be sorted into categories to show where the money went, never to set a limit ([PLAN.md](PLAN.md#non-goals), [PROGRESS.md](PROGRESS.md#where-your-money-went)).
+- **Spending lines** can be sorted into categories, which show where the money went ([PROGRESS.md](PROGRESS.md#where-your-money-went)). Budgets for groups of them are a goal ([PLAN.md](PLAN.md#budgets)).
 
 ### Saved
 

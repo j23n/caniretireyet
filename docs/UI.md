@@ -1141,6 +1141,44 @@ The glance: how am I doing, without opening the app. On the home screen of the i
 - **Tone:** as in the app. The date comes with how sure it is, or with how it moved; an earliest age that moved sooner is green, one that moved later is said plainly, in grey.
 - The widget gallery shows made-up numbers, never yours.
 
+## The new design
+
+A new set of screens is being built beside the ones above. It appears only with *Try the new design* in Settings, a setting of the device that's off by default. Both designs read the same library. Until the new one is the default, the rest of this document describes the app as it is.
+
+**Places.** A floating bar holds three, with a round "+" beside it.
+
+- **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
+- **Budget:** this month, the year and the transactions.
+- **Accounts:** what you have, on budget and off budget.
+- **"+":** something paid in cash, files to bring in, something ahead, and finishing a month that has ended.
+
+**The answer is a date,** a Monday: "You can stop on 21 March 2044. In 17 years, at 55".
+
+**Mondays are counted in four places only,** where something moves the date: the bar that shows a trial's effect ("30 Mondays sooner · Undo · Keep"), adding something ahead, the Plan screen's one suggestion, and one line at the end of a month. Everything else shows a date, an amount, or months and years.
+
+**A change is a trial first.** A bar on every screen shows what a changed budget or plan does to the date, with *Undo* and *Keep*. Nothing is saved until *Keep*.
+
+**Going over a budget is information.** The screen shows the amount and its effect on the date. It doesn't block or scold.
+
+**Look.** Calm screens for everyday work, and blocks for overviews. A block is a tile in a treemap: its area is the amount and its color is the group.
+
+| Color | Light |
+| --- | --- |
+| Page, card | `#f3f3f7`, white |
+| Text, secondary text | `#16171b`, `#5c5e68` |
+| Accent, and links on the page | `#0c6f78` |
+| Links on a card | `#0c7c86` |
+| Quiet button: fill, text | `#e2f2f3`, `#0a5d65` |
+| Over budget | `#a33b00` |
+
+- Cards have corners of 26 pt on the phone and 22 pt on the Mac. Screen titles are bold, 32 to 38 pt on the phone.
+- Every color gets a dark pair when the design's colors are built. Text has a contrast of at least 4.5:1, and touch targets are at least 44 pt.
+- iPad uses the Mac's layout at a regular width and the phone's at a compact one.
+- At the largest text sizes a list takes the treemap's place. Each block has a VoiceOver label: "Groceries, 565 € of 520 €, over by 45 €".
+- While amounts are hidden, the blocks are all the same size, because their areas give amounts away.
+
+**Only what the app knows.** It shows how far the date moved, and the largest of markets, saved and plan changed. It doesn't guess at reasons, such as why shares rose or whether a subscription is used.
+
 ## How it's built
 
 - **State.** `@Observable` stores, created once and injected through the environment:
