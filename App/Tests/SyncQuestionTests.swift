@@ -142,6 +142,28 @@ struct SyncQuestionStoreTests {
         #expect(sync.question(for: key)?.value.versions.map(\.value) == ["1", "2"])
     }
 
+    /// The question comes back after Undo, until its value changes.
+    @Test func anUndoneQuestionGoesOnceItsValueChanges() throws {
+        let sync = try store(PreviewLibrary.library)
+        let key = ValuationKey(account: "fondo-pensione", date: "2026-09-30")
+        var value = try #require(sync.library.library.valuations(for: key.account).first { $0.date == key.date })
+        let balance = try #require(value.balance)
+        func conflict(_ other: String) -> SyncConflict {
+            SyncConflict(path: "history/2026/2026-09.json", location: ["valuations", "2026-09-30|fondo-pensione", "balance"],
+                         versions: [.init(value: .string("\(balance)"), device: "MacBook"), .init(value: .string(other), device: "iPhone")])
+        }
+        sync.reopened = [ValueConflict(conflict: conflict("1"), subject: .value(key, .balance))]
+        #expect(sync.question(for: key)?.value.conflict == conflict("1"))
+        // Two devices changed it again: only that is asked.
+        sync.showConflicts([conflict("2")])
+        #expect(sync.review.questions.count == 1)
+        #expect(sync.question(for: key)?.value.conflict == conflict("2"))
+        sync.showConflicts([])
+        value.balance = balance + 1
+        try sync.library.update { $0.upsert(value) }
+        #expect(sync.review.questions.isEmpty)
+    }
+
     @Test func aPaymentCountsOnceUntilItsUndone() async throws {
         let before = SyncQuestionTextTests.libraryWithARepeatedPayment
         let sync = try store(before)

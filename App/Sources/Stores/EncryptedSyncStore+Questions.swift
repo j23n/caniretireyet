@@ -22,9 +22,12 @@ extension EncryptedSyncStore {
     /// The questions for the person, and what's settled already. Asked again
     /// for the same library and conflicts, it isn't worked out again.
     var review: SyncReview {
-        let conflicts = conflicts + reopened
-        return reviews.value(for: ReviewKey(revision: library.revision, conflicts: conflicts)) {
-            library.phase == .ready ? SyncReview(conflicts: conflicts, library: library.library) : SyncReview()
+        reviews.value(for: ReviewKey(revision: library.revision, conflicts: conflicts, reopened: reopened)) {
+            guard library.phase == .ready else { return SyncReview() }
+            // One that was undone isn't asked any more once the value changed,
+            // or once two devices changed it again.
+            let again = reopened.filter { value in !conflicts.contains { $0.id == value.id } && value.counts(in: library.library) }
+            return SyncReview(conflicts: conflicts + again.map(\.conflict), library: library.library)
         }
     }
 
@@ -94,7 +97,7 @@ extension EncryptedSyncStore {
                 return
             }
             // The other devices see it as settled. Here it's asked again.
-            reopened += values.map(\.conflict)
+            reopened += values
         }
         lastChoice = nil
     }
@@ -104,11 +107,11 @@ extension EncryptedSyncStore {
     /// meanwhile, on this device or another.
     func settle(_ answers: [SyncAnswer]) async throws {
         func forget(_ answers: [SyncAnswer]) {
-            reopened.removeAll { conflict in answers.contains { $0.path == conflict.path && $0.location == conflict.location } }
+            reopened.removeAll { value in answers.contains { $0.path == value.conflict.path && $0.location == value.conflict.location } }
         }
         let asked = answers.map { answer in
             // One that was undone is settled already, with the value that counted before.
-            guard let again = reopened.first(where: { $0.path == answer.path && $0.location == answer.location }),
+            guard let again = reopened.map(\.conflict).first(where: { $0.path == answer.path && $0.location == answer.location }),
                   !conflicts.contains(where: { $0.path == answer.path && $0.location == answer.location })
             else { return answer }
             return SyncAnswer(again, answer.choice, replacing: again.shown)
@@ -126,4 +129,5 @@ extension EncryptedSyncStore {
 struct ReviewKey: Equatable {
     var revision: Int
     var conflicts: [SyncConflict]
+    var reopened: [ValueConflict]
 }

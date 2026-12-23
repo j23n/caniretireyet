@@ -46,7 +46,7 @@ final class EncryptedSyncStore {
     /// Values two devices wrote at once (``review``).
     private(set) var conflicts: [SyncConflict] = []
     /// Conflicts the person settled and then undid, so they're asked again.
-    var reopened: [SyncConflict] = []
+    var reopened: [ValueConflict] = []
     /// The last question answered since the app opened, until it's undone or
     /// put away.
     var lastChoice: SyncChoice?
