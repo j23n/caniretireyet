@@ -137,11 +137,12 @@ enum TestProfileError: LocalizedError, Equatable {
     }
 }
 
-/// The strip over the window while a test profile is open, so it's never
-/// taken for the real library, with *Leave* to go back to it. It sits above
-/// the content, so navigation bars and their toolbars, or the Mac's sidebar,
-/// start below it. On the Mac nothing is around the content without a
-/// profile, so the real library's window has its usual layout.
+/// The strip on the window while a test profile is open, so it's never
+/// taken for the real library, with *Leave* to go back to it. On iPhone and
+/// iPad it's above the content, so navigation bars and their toolbars start
+/// below it. On the Mac it's under the content: anything above the sidebar
+/// and the page counts the window's toolbar twice, which hides the page's
+/// top. Without a profile, nothing is around the Mac's content.
 struct TestProfileBanner: ViewModifier {
     @Environment(AppSession.self) private var session: AppSession?
 
@@ -156,8 +157,8 @@ struct TestProfileBanner: ViewModifier {
             content
         } else {
             VStack(spacing: 0) {
-                strip
                 content
+                strip
             }
         }
         #endif
