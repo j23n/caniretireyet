@@ -76,12 +76,14 @@ private struct LibraryChecks {
         if let plan = library.settings.mainPlan, library.plans[plan] == nil {
             warn(.settings, "The main plan \"\(plan)\" doesn't exist.")
         }
-        // The app's own categories too: one of its groups given a parent leaves its categories without a group.
-        for category in library.settings.allCategories {
-            if let parent = category.parent,
-               parent == category.id || library.settings.group(of: category.id) != parent {
+        for category in library.settings.categories ?? [] {
+            guard let parent = category.parent else { continue }
+            if parent == category.id || library.settings.group(of: category.id) != parent {
                 warn(.settings, "The category \"\(category.id)\" belongs to \"\(parent)\", which isn't a group; "
                     + "it counts as a group itself.")
+            } else if library.settings.allCategories.contains(where: { $0.parent == category.id }) {
+                warn(.settings, "The group \"\(category.id)\" belongs to \"\(parent)\", so its categories count as "
+                    + "groups themselves.")
             }
         }
     }

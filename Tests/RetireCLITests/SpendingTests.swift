@@ -58,6 +58,21 @@ struct SpendingCommandTests {
         #expect(json["notSorted"] as? String == "7014.3")
     }
 
+    /// A group splits into its categories, and the lines that name only the
+    /// group are its *Other*.
+    @Test func aGroupSplitsIntoItsCategories() async throws {
+        let library = try TemporaryFolder.exampleLibrary()
+        let september = try library.text("history/2026/2026-09.json")
+        let first = try #require(september.range(of: #""category": "groceries""#))
+        try library.write("history/2026/2026-09.json",
+                          september.replacingCharacters(in: first, with: #""category": "bakery""#))
+        let run = await retire(["spending", "--year", "2026", "--library", library.path])
+        #expect(run.status == 0, "\(run.all)")
+        let rows = run.output.split(separator: "\n").map { $0.split(separator: " ").first.map(String.init) ?? "" }
+        let group = try #require(rows.firstIndex(of: "Groceries"))
+        #expect(Set(rows[(group + 1)...(group + 2)]) == ["Bakery", "Other"], "\(run.output)")
+    }
+
     /// An inheritance of 20,000 into the current account in September is
     /// saved, but neither came in nor spent: the rate is what the pay saved
     /// over what came in, as without it.
