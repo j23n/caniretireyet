@@ -90,11 +90,13 @@ struct SyncQuestionText {
         }
     }
 
-    /// Why there are several, with the balance before to compare with.
+    /// What it's about and why there are several, with the balance before to
+    /// compare with.
     func explanation(_ question: ValueConflict) -> AmountSentence {
         switch question.subject {
         case .value(let key, let field):
-            let typed: AmountSentence = "You typed it on two devices before they could sync."
+            let typed = AmountSentence("This is for \(accountName(key.account)) on \(day(key.date)). "
+                + "You typed it on two devices before they could sync.")
             guard field.isBalance, let before = previous(key) else { return typed }
             return typed + " \(before)."
         case .plan: return "You changed this on two devices before they could sync. Your date depends on it."

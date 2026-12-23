@@ -44,7 +44,8 @@ struct SyncQuestionTextTests {
         #expect(text.others(value).text == "also €18,775.12 on your iPhone")
         // The amounts are kept apart from the words, so the eye hides them.
         let explanation = text.explanation(value)
-        #expect(explanation.text == "You typed it on two devices before they could sync. On 30 June it was €17,990.35.")
+        #expect(explanation.text == "This is for Fondo pensione on 30 September. "
+            + "You typed it on two devices before they could sync. On 30 June it was €17,990.35.")
         #expect(explanation.hasAmounts)
         #expect(text.chosen(question) == "Chosen. Your other devices follow.")
     }
