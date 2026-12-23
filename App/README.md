@@ -332,6 +332,16 @@ Debug and TestFlight builds can open a test profile instead of the real library,
 - **Switching** (`AppSession`, `Sources/App/AppSession.swift`): the app holds an `AppSession`, which holds the `AppModel`. Switching waits for the model's saves, closes its library (`LibraryStore.close()`), and opens a new model; the window's content is built again for it (`generation`). *Start Over…* and *Delete* also delete the profile's settings and its plans' kept results.
 - **Which builds:** Debug builds always; Release builds ask `AppTransaction` and show it only in TestFlight's sandbox, never in the App Store's. A Release build that opens in a profile asks at launch and goes back to the real library when it isn't TestFlight's (`AppSession.leaveProfileIfUnavailable()`), as when the App Store's build replaces a TestFlight one. While a profile is open, a strip over the window names it, with *Leave*.
 
+## Trying sync on one Mac
+
+`make try-sync` opens the Mac app, an iPhone simulator and an iPad simulator, which sync with each other without iCloud, an Apple Account or a developer team. It's a Debug build, and each opens in a test profile of its own (above), so none sees the real library.
+
+- **How it works** (`SyncTrial`): the launch argument `-syncFolder <path>`, beside `-testProfile`, puts a folder in place of the app's iCloud container. In it, `Documents/` holds the plain library as an earlier version left it, and `Sync/` the sealed objects. The device's keys are files in the profile, because a build that isn't signed has no Keychain. The rest is the app as it ships. iCloud itself isn't tried: its delays, downloads and account.
+- **The library** is a copy of the example library, or of the folder in `LIBRARY=<folder>`. The script only reads that folder.
+- **The order:** the Mac opens first and asks to save the recovery code, which moves the library into sync. Then the iPhone and the iPad open and ask for a code: on the Mac, *Settings › Sync & backups › Sync › Add a Device* shows one, for one device each.
+- **Changes on two devices at once:** `make try-sync-pause` takes all three offline, and `make try-sync-resume` brings them back.
+- **Afterwards,** `make try-sync-clean` closes the three and deletes the trial: `.build/try-sync` and the profiles. `make try-sync` before that opens the same trial again.
+
 ## Not done yet
 
 - **Not built:** separate windows for plan comparison and import on the Mac (add `WindowGroup(id:)` scenes and `openWindow`), Face ID lock (M3), and reacting to the iCloud account changing while the app runs.

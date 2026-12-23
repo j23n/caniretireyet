@@ -33,7 +33,8 @@ final class AppModel {
 
     init(preferences: AppPreferences, library: LibraryStore, prices: PriceStore, planEngine: any PlanEngine,
          plus: PlusStore, planResults: PlanResultsArchive? = nil, widgetSnapshotURL: URL? = nil,
-         schedulesNotes: Bool = false, syncsDevices: Bool = false) {
+         schedulesNotes: Bool = false, syncsDevices: Bool = false,
+         syncTrial: SyncTrial? = nil, locator: LibraryLocator = LibraryLocator()) {
         self.preferences = preferences
         navigation = AppNavigation()
         self.library = library
@@ -44,7 +45,8 @@ final class AppModel {
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()
         self.plus = plus
-        encryptedSync = EncryptedSyncStore(library: library, preferences: preferences, isEnabled: syncsDevices)
+        encryptedSync = EncryptedSyncStore(library: library, preferences: preferences, locator: locator, trial: syncTrial,
+                                           isEnabled: syncsDevices || syncTrial != nil)
         #if FEEDBACK
         feedback = .caniretireyet(navigation: navigation)
         #endif
@@ -69,17 +71,23 @@ final class AppModel {
     /// library is in the profile's folder on this device, never in iCloud
     /// Drive, this device's settings are the profile's, and it neither
     /// writes the widgets' snapshot nor schedules notes, which stay the
-    /// real library's. Plus is the Apple Account's, as in the real app.
+    /// real library's. Plus is the Apple Account's, as in the real app. A
+    /// Debug build may sync the profile through a folder (``SyncTrial``).
     static func live(in profile: TestProfile, root: URL) -> AppModel {
         let preferences = AppPreferences(defaults: profile.defaults)
-        let locator = LibraryLocator(localFolder: profile.libraryFolder(in: root), usesICloud: false)
+        #if DEBUG
+        let trial = SyncTrial(profile, root: root)
+        #else
+        let trial: SyncTrial? = nil
+        #endif
+        let locator = LibraryLocator(localFolder: profile.libraryFolder(in: root), usesICloud: false, container: trial?.container)
         return AppModel(
             preferences: preferences,
             library: LibraryStore(locator: locator, preferences: preferences),
             prices: PriceStore(service: .standard()),
             planEngine: PlannerPlanEngine(),
             plus: .live,
-            planResults: PlanResultsArchive.standard())
+            planResults: PlanResultsArchive.standard(), syncTrial: trial, locator: locator)
     }
 
     /// Previews, the screen tests and ``ScreenLaunch``: `library` in memory (by default

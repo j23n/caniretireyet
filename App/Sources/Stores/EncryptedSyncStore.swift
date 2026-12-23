@@ -95,6 +95,7 @@ final class EncryptedSyncStore {
     @ObservationIgnored let reviews = Memo<ReviewKey, SyncReview>()
     @ObservationIgnored private let preferences: AppPreferences
     @ObservationIgnored private let locator: LibraryLocator
+    @ObservationIgnored private let trial: SyncTrial?
     @ObservationIgnored private let isEnabled: Bool
     @ObservationIgnored private var engine: EncryptedLibrary?
     @ObservationIgnored private var plain: PlainLibrary?
@@ -113,10 +114,13 @@ final class EncryptedSyncStore {
 
     /// `isEnabled` is false for previews, screen tests and test profiles:
     /// the store then never touches iCloud or the Keychain.
-    init(library: LibraryStore, preferences: AppPreferences, locator: LibraryLocator = LibraryLocator(), isEnabled: Bool) {
+    /// A `trial` syncs through a folder instead, for a test profile.
+    init(library: LibraryStore, preferences: AppPreferences, locator: LibraryLocator = LibraryLocator(), trial: SyncTrial? = nil,
+         isEnabled: Bool) {
         self.library = library
         self.preferences = preferences
         self.locator = locator
+        self.trial = trial
         self.isEnabled = isEnabled
     }
 
@@ -195,9 +199,10 @@ final class EncryptedSyncStore {
                 folder: documents.deletingLastPathComponent().appendingPathComponent(LibraryLocator.syncFolderName, isDirectory: true),
                 files: StoreFolderAccess(access))
             let plain = PlainLibrary(url: documents, files: access)
+            let secrets: any SecretStore = trial?.secrets ?? KeychainSecrets()
             engine = try EncryptedLibrary(
-                library: try locator.localLibraryURL(), stateFolder: try Self.stateFolder(), store: store, secrets: KeychainSecrets(),
-                deviceName: Self.deviceName, deviceKind: Self.deviceKind, plain: plain)
+                library: try locator.localLibraryURL(), stateFolder: try stateFolder(), store: trial?.pausable(store) ?? store,
+                secrets: secrets, deviceName: Self.deviceName, deviceKind: Self.deviceKind, plain: plain, usesEnclave: trial == nil)
             self.plain = plain
         } catch {
             lastError = Self.describe(error)
@@ -218,13 +223,14 @@ final class EncryptedSyncStore {
     }
 
     /// Whether this device was set up before, whatever iCloud says now.
-    private static var hasSynced: Bool {
+    private var hasSynced: Bool {
         guard let folder = try? stateFolder() else { return false }
         return FileManager.default.fileExists(atPath: folder.appendingPathComponent("library.plist").path)
     }
 
-    private static func stateFolder() throws -> URL {
-        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    private func stateFolder() throws -> URL {
+        if let trial { return trial.stateFolder }
+        return try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             .appendingPathComponent(Bundle.main.bundleIdentifier ?? "CanIRetireYet", isDirectory: true)
             .appendingPathComponent("Sync", isDirectory: true)
     }
@@ -308,7 +314,7 @@ final class EncryptedSyncStore {
     /// library this device opens moved.
     private func refresh() async {
         guard let engine else {
-            library.setSyncNotice(isEnabled && preferences.libraryLocation == .local && Self.hasSynced ? .paused : nil)
+            library.setSyncNotice(isEnabled && preferences.libraryLocation == .local && hasSynced ? .paused : nil)
             return
         }
         switch await engine.phase {
