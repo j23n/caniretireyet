@@ -282,7 +282,8 @@ struct AheadMilestoneTile: View {
 
 /// This year so far as a small tile (UI.md, "Today"): "📅 Net worth
 /// change in 2026", how net worth changed since the end of last year, then
-/// what you saved and what markets did. In per cent while amounts are
+/// what you saved and what markets did, and the rest of the change when
+/// there's any, so the parts add up to it. In per cent while amounts are
 /// hidden.
 struct TodayYearTile: View {
     let report: ChangeReport
@@ -317,6 +318,12 @@ struct TodayYearTile: View {
                     Text("Markets")
                     AmountText(split.market, signed: true)
                 }
+                ForEach(Self.rest(of: split), id: \.name) { part in
+                    HStack(spacing: Metrics.xs) {
+                        Text(verbatim: part.name)
+                        AmountText(part.amount, signed: true)
+                    }
+                }
             }
             .font(.app(.footnote))
             .opacity(0.8)
@@ -324,6 +331,14 @@ struct TodayYearTile: View {
             .padding(.top, Metrics.xs)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    /// What's neither saved nor markets, without what shows as zero: what
+    /// the records don't explain (``ValueChange/other``), and the value that
+    /// belongings lost.
+    static func rest(of split: ValueChange) -> [(name: String, amount: Decimal)] {
+        [("Other", split.other), ("Lost value", split.lost)]
+            .filter { DeltaFormat.direction(of: $0.1, precision: .whole) != 0 }
     }
 }
 
