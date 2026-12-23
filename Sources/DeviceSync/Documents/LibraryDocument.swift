@@ -478,6 +478,9 @@ struct LibraryDocument {
     private struct Origin {
         var hash: ChangeHash
         var time: Date
+        var actor: ActorId
+        /// The ID of the device that made it.
+        var writer: String? { SyncEngine.writer(of: actor) }
         /// Orders changes made in the same second, the same on every device.
         var name: String { hash.debugDescription }
 
@@ -495,7 +498,7 @@ struct LibraryDocument {
     private func origin(of candidate: Candidate, _ key: String) -> Origin? {
         if history.changes == nil {
             history.changes = document.getHistory().compactMap { document.change(hash: $0) }
-                .map { (Origin(hash: $0.hash, time: $0.timestamp), Set($0.deps)) }
+                .map { (Origin(hash: $0.hash, time: $0.timestamp, actor: $0.actorId), Set($0.deps)) }
                 .sorted { $0.origin.isLater(than: $1.origin) }
         }
         func values(_ key: String, _ heads: Set<ChangeHash>) -> Set<Value> {
@@ -563,7 +566,8 @@ struct LibraryDocument {
         for candidate in ranked(all, key, rule) {
             let value = render(candidate.value)
             guard !versions.contains(where: { $0.value == value }) else { continue }
-            versions.append(.init(value: value, writtenAt: origin(of: candidate, key)?.time))
+            let origin = origin(of: candidate, key)
+            versions.append(.init(value: value, writtenAt: origin?.time, writer: origin?.writer))
         }
         if versions.count > 1 { found.append(SyncConflict(path: path, location: location, versions: versions)) }
     }
@@ -573,9 +577,10 @@ struct LibraryDocument {
         // Deleted on another device, but there: it was edited meanwhile.
         let marks = place.flatMap { candidates([$0], Self.deletedKey) }
         if !marks.isEmpty {
-            let deletedAt = marks.compactMap { origin(of: $0, Self.deletedKey)?.time }.max()
-            found.append(SyncConflict(path: path, location: location, versions: [.init(value: .object(renderMap(place, rule)), writtenAt: deletedAt)],
-                                      wasDeleted: true))
+            let deleted = marks.compactMap { origin(of: $0, Self.deletedKey) }.max { $1.isLater(than: $0) }
+            found.append(SyncConflict(
+                path: path, location: location,
+                versions: [.init(value: .object(renderMap(place, rule)), writtenAt: deleted?.time, writer: deleted?.writer)], wasDeleted: true))
         }
         collectConflicts(place, at: location, rule, into: &found)
     }
@@ -635,6 +640,13 @@ struct LibraryDocument {
         }
     }
 
+    /// Deletes an object that stayed although another device deleted it.
+    func settleDeleted(_ location: [String]) throws {
+        _ = json()
+        guard let (place, rule) = find(location[...]) else { return }
+        for object in place { try markDeleted(object, rule) }
+    }
+
     /// The object at a conflict's location.
     private func find(_ location: ArraySlice<String>) -> (Place, RecordRule)? {
         guard let file else { return nil }
@@ -662,16 +674,22 @@ struct LibraryDocument {
 }
 
 /// Values two devices wrote at once, of which every device shows the same
-/// one. The Sync screen lists them, so nothing changes unseen.
+/// one. ``SyncReview`` says which ones the app asks about.
 public struct SyncConflict: Sendable, Hashable, Codable {
     public struct Version: Sendable, Hashable, Codable {
         public var value: JSONValue
         /// When it was written, by the clock of the device that wrote it.
         public var writtenAt: Date?
+        /// The ID in sync of the device that wrote it.
+        public var writer: String?
+        /// That device's name (``EncryptedLibrary/conflicts()``).
+        public var device: String?
 
-        public init(value: JSONValue, writtenAt: Date? = nil) {
+        public init(value: JSONValue, writtenAt: Date? = nil, writer: String? = nil, device: String? = nil) {
             self.value = value
             self.writtenAt = writtenAt
+            self.writer = writer
+            self.device = device
         }
     }
 

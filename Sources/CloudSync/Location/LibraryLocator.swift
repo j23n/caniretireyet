@@ -14,10 +14,14 @@ public struct LibraryLocator: Sendable {
     /// device, as if iCloud Drive were off: a test profile never sees the
     /// library in the app's iCloud container.
     public var usesICloud: Bool
+    /// A folder used in place of the app's iCloud container, to try sync
+    /// without iCloud. `nil` for the real one.
+    public var container: URL?
 
-    public init(localFolder: URL? = nil, usesICloud: Bool = true) {
+    public init(localFolder: URL? = nil, usesICloud: Bool = true, container: URL? = nil) {
         self.localFolder = localFolder
         self.usesICloud = usesICloud
+        self.container = container
     }
 
     /// The folder name of the library inside the iCloud container.
@@ -31,10 +35,11 @@ public struct LibraryLocator: Sendable {
     /// Whether the user is signed in to iCloud with iCloud Drive on (and
     /// ``usesICloud``). A quick check that doesn't touch the container.
     public var isICloudAvailable: Bool {
+        if container != nil { return true }
         #if canImport(Darwin)
-        usesICloud && FileManager.default.ubiquityIdentityToken != nil
+        return usesICloud && FileManager.default.ubiquityIdentityToken != nil
         #else
-        false
+        return false
         #endif
     }
 
@@ -43,6 +48,7 @@ public struct LibraryLocator: Sendable {
     /// available. Runs off the calling thread, as Apple requires. The folder
     /// may not exist yet.
     public func iCloudLibraryURL() async -> URL? {
+        if let container { return container.appendingPathComponent(Self.iCloudFolderName, isDirectory: true) }
         #if canImport(Darwin)
         guard isICloudAvailable else {
             LibraryLog.notice(usesICloud

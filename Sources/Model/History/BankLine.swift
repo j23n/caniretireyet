@@ -47,12 +47,15 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// Which import added it. `nil` for one typed in, and for lines imported
     /// before this was kept.
     public var importMark: ImportMark?
+    /// Whether you said that it's a payment of its own, and not another line
+    /// that's in twice. Stored only when true.
+    public var separate: Bool?
 
     public init(
         account: AccountID, date: CalendarDate, id: BankLineID, amount: Decimal, text: String = "",
         statementClass: StatementClass, otherAccount: AccountID? = nil, category: CategoryID? = nil,
         note: String? = nil, removed: Bool? = nil, confirmed: Bool? = nil, source: DataSource? = nil,
-        importMark: ImportMark? = nil
+        importMark: ImportMark? = nil, separate: Bool? = nil
     ) {
         self.account = account
         self.date = date
@@ -67,6 +70,7 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         self.confirmed = confirmed
         self.source = source
         self.importMark = importMark
+        self.separate = separate
     }
 
     public var key: BankLineKey { BankLineKey(account: account, date: date, id: id) }
@@ -76,6 +80,9 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
 
     /// Whether you confirmed what the line is (``confirmed``).
     public var isConfirmed: Bool { confirmed ?? false }
+
+    /// Whether you said it's a payment of its own (``separate``).
+    public var isSeparate: Bool { separate ?? false }
 
     /// The category the line's spending counts in: ``category`` while the
     /// line is spending and not removed; `nil` otherwise, and for spending
@@ -91,6 +98,7 @@ extension BankLine: Codable {
         case statementClass = "class"
         case otherAccount, category, note, removed, confirmed, source
         case importMark = "import"
+        case separate
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -110,6 +118,7 @@ extension BankLine: Codable {
         confirmed = try c.decodeIfPresent(Bool.self, forKey: .confirmed)
         source = try c.decodeIfPresent(DataSource.self, forKey: .source)
         importMark = try c.decodeIfPresent(ImportMark.self, forKey: .importMark)
+        separate = try c.decodeIfPresent(Bool.self, forKey: .separate)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -127,6 +136,7 @@ extension BankLine: Codable {
         if isConfirmed { try c.encode(true, forKey: .confirmed) }
         try c.encodeIfPresent(source, forKey: .source)
         try c.encodeIfPresent(importMark, forKey: .importMark)
+        if isSeparate { try c.encode(true, forKey: .separate) }
     }
 }
 

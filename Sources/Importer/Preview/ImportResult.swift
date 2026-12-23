@@ -240,6 +240,7 @@ extension ImportPreview {
                 write.note = existing.note
                 write.source = existing.source
                 write.importMark = existing.importMark
+                write.separate = existing.separate
                 if write.otherAccount == nil, write.statementClass == existing.statementClass {
                     write.otherAccount = existing.otherAccount
                 }

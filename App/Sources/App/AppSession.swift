@@ -28,7 +28,8 @@ final class AppSession {
     /// `-screenLibrary`, a made-up library (``ScreenLaunch``); else the test
     /// profile in use, or the real app. In a Debug build,
     /// `-testProfile <name>` switches to that profile first, making it if
-    /// it's new.
+    /// it's new, and `-syncFolder <path>` has it sync through that folder
+    /// (``SyncTrial``).
     static func atLaunch() -> AppSession {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -41,6 +42,9 @@ final class AppSession {
         if let index = arguments.firstIndex(of: "-testProfile"), arguments.indices.contains(index + 1),
            let profile = TestProfile(name: arguments[index + 1]), (try? profiles.create(profile)) != nil {
             profiles.activate(profile)
+            if let index = arguments.firstIndex(of: "-syncFolder"), arguments.indices.contains(index + 1) {
+                SyncTrial.remember(URL(fileURLWithPath: arguments[index + 1], isDirectory: true), for: profile)
+            }
         }
         #endif
         return AppSession(model: makeModel(for: profiles), profiles: profiles)

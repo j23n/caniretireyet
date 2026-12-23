@@ -29,7 +29,8 @@ SCREENSHOTS ?= $(CURDIR)/.build/screenshots
 SCREENSHOT_SCRIPT := .github/scripts/screenshots.py
 SCREEN_TESTS := CanIRetireYetScreenTests
 
-.PHONY: help bootstrap test build-package automerge-linux oracle screenshots ci-linux ci-macos ci-macos-app open-mac-app clean
+.PHONY: help bootstrap test build-package automerge-linux oracle screenshots try-sync try-sync-pause try-sync-resume \
+	try-sync-clean ci-linux ci-macos ci-macos-app open-mac-app clean
 
 help:
 	@echo "make bootstrap    XcodeGen and the Xcode project"
@@ -37,8 +38,10 @@ help:
 	@echo "make test         the package's tests (macOS and Linux)"
 	@echo "make build        the app and its widgets for the iOS Simulator and the Mac, unsigned"
 	@echo "make test-app     the app's unit tests (App/Tests) on the Mac"
+	@echo "make open-mac-app whether the Mac app that make test-app builds opens (a Mac only)"
 	@echo "make oracle       the numbers worked out again from the docs, compared with retire's (tools/oracle)"
 	@echo "make screenshots  each screen on the Mac and iPhone and iPad simulators, as pictures in .build/screenshots"
+	@echo "make try-sync     sync between the Mac app and two simulators, without iCloud (then -pause, -resume, -clean)"
 	@echo "make ci-linux | ci-macos | ci-macos-app   what CI runs"
 
 bootstrap: tools project
@@ -89,6 +92,16 @@ screenshots: project
 	$(PYTHON) $(SCREENSHOT_SCRIPT) print $(SCREENSHOTS) || status=1; \
 	$(PYTHON) $(SCREENSHOT_SCRIPT) failures $(RESULTS) || status=1; \
 	exit $$status
+
+# Sync between the Mac app, an iPhone and an iPad simulator, through a folder instead of iCloud and with
+# the example library, or a copy of LIBRARY=<folder> (App/README.md, "Trying sync on one Mac"). The Mac's app is
+# signed to run locally, without the entitlements that need a provisioning profile.
+try-sync: project build-ios
+	$(XCODE) -destination '$(MAC_DESTINATION)' build $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS= ENABLE_HARDENED_RUNTIME=NO
+	@PRODUCTS='$(DERIVED_DATA)/Build/Products' LIBRARY='$(LIBRARY)' tools/try-sync/try-sync.sh start
+
+try-sync-pause try-sync-resume try-sync-clean: try-sync-%:
+	@PRODUCTS='$(DERIVED_DATA)/Build/Products' tools/try-sync/try-sync.sh $*
 
 ci-linux: build-package test oracle
 

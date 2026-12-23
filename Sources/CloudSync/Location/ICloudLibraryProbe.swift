@@ -56,7 +56,7 @@ extension LibraryLocator {
         let onDisk = await Task.detached(priority: .userInitiated) {
             (try? CoordinatedFileAccess().listFiles(in: store))?.contains { $0.hasPrefix(Self.syncKeysPrefix) } ?? false
         }.value
-        if onDisk { return true }
+        if onDisk || container != nil { return onDisk }
         #if canImport(Darwin)
         let found = await ICloudLibraryProbe(looksFor: .syncedLibrary, in: store).exists(timeout: timeout)
         LibraryLog.notice("iCloud: encrypted sync \(found ? "is" : "isn't") set up in this account")
