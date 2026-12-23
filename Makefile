@@ -103,7 +103,8 @@ ci-macos: build test-app open-mac-app
 ci-macos-app: build-mac test-app open-mac-app
 
 # Opens the Mac app that test-app built and checks that it's still running after 10 seconds. It has a
-# made-up library in memory: it never looks for the real one, iCloud, the Keychain or the App Store. The tests start it through Xcode, which finds frameworks that the app alone doesn't.
+# made-up library in memory: it never looks for the real one, iCloud, the Keychain or the App Store.
+# The tests start it through Xcode, which finds frameworks that the app alone doesn't.
 open-mac-app: test-app
 	@'$(DERIVED_DATA)/Build/Products/Debug/Last Monday.app/Contents/MacOS/Last Monday' -screenLibrary example -screenNoRun & \
 	app=$$!; sleep 10; \
