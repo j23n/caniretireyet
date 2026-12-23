@@ -6,7 +6,7 @@ import Model
 /// and by the payments from the bank in every other month, never by both.
 struct CardLines {
     /// The months in which a card's lines are its spending.
-    private(set) var covered: [AccountID: ClosedRange<YearMonth>] = [:]
+    private(set) var covered: [AccountID: Set<YearMonth>] = [:]
     /// The bank lines that pay a card, and which one.
     private(set) var payments: [BankLineKey: AccountID] = [:]
     /// The payments cards received that are part of a bank account's typed
@@ -23,11 +23,13 @@ struct CardLines {
     /// - Parameter accounts: the accounts counted, by ID, cards among them.
     init(accounts: [Account], in library: Library) {
         let cards = accounts.filter { $0.kind == .creditCard }
+        guard !cards.isEmpty else { return }
         let banks = accounts.filter { $0.kind != .creditCard }
         for card in cards { covered[card.id] = Self.coveredMonths(of: card.id, in: library) }
         let currencies = Dictionary(accounts.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
 
-        // A payment a bank line names, then those of the same amount, the nearest in date first.
+        // A payment a bank line names, then those of the same amount, the nearest in date first. A line with a
+        // category bought something, so it's a payment only when it says so.
         var outgoing: [BankLine] = []
         for bank in banks {
             for line in library.lines(for: bank.id) where !line.isRemoved && line.amount < 0
@@ -35,6 +37,8 @@ struct CardLines {
                 if let other = line.otherAccount {
                     guard cards.contains(where: { $0.id == other }) else { continue }
                     payments[line.key] = other
+                } else if line.category != nil {
+                    continue
                 }
                 outgoing.append(line)
             }
@@ -87,26 +91,29 @@ struct CardLines {
         covered[card]?.contains(month) ?? false
     }
 
+    /// Whether paying `card` in `month` is nothing: its lines are the
+    /// spending, or they were the month before, whose bill this is. So the
+    /// month after the last statement doesn't count its purchases again.
+    func settles(_ card: AccountID, in month: YearMonth) -> Bool {
+        counts(card, in: month) || counts(card, in: month.previous)
+    }
+
     /// The months a card's lines cover in full: from the month after the
     /// first line's, or that month when the lines lead from a balance before
-    /// it, through the last line's, and on while the balance stays as it is.
-    private static func coveredMonths(of card: AccountID, in library: Library) -> ClosedRange<YearMonth>? {
+    /// it, each month with a line. Paying the bill is a line too, so a month
+    /// without any is one whose statement is missing, or an unused card's.
+    private static func coveredMonths(of card: AccountID, in library: Library) -> Set<YearMonth> {
         let lines = library.lines(for: card).filter { !$0.isRemoved }
-        guard let first = lines.first?.date, let last = lines.last?.date else { return nil }
+        guard let first = lines.first?.date else { return [] }
         let values = library.valuations(for: card)
-        var start = first.yearMonth.next, end = last.yearMonth
-        for (previous, value) in zip(values, values.dropFirst()) {
-            guard let opening = previous.amountForLines, let closing = value.amountForLines else { continue }
-            let total = lines.filter { $0.date > previous.date && $0.date <= value.date }
-                .reduce(Decimal(0)) { $0 + $1.amount }
-            guard closing - opening == total else {
-                if previous.date >= last { break }
-                continue
-            }
-            if previous.date < first.startOfMonth && value.date >= first { start = first.yearMonth }
-            if previous.date >= last { end = max(end, value.date.yearMonth) }
+        let startsInFull = zip(values, values.dropFirst()).contains { previous, value in
+            guard previous.date < first.startOfMonth, value.date >= first,
+                  let opening = previous.amountForLines, let closing = value.amountForLines else { return false }
+            return closing - opening == lines.filter { $0.date <= value.date }.reduce(Decimal(0)) { $0 + $1.amount }
         }
-        return start <= end ? start...end : nil
+        var months = Set(lines.map(\.date.yearMonth))
+        if !startsInFull { months.remove(first.yearMonth) }
+        return months
     }
 }
 

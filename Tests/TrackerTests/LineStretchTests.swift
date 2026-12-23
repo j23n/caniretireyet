@@ -36,6 +36,20 @@ struct LineStretchTests {
         return library
     }
 
+    /// What a card owes says nothing about money in and out.
+    @Test func aCardsLinesLeaveItsValuesAsTheyAre() {
+        var library = Self.library()
+        library.accounts["carta"] = Account(id: "carta", name: "Carta", kind: .creditCard, currency: .eur,
+                                            opened: "2020-01-01")
+        library.upsert(Valuation(account: "carta", date: "2025-12-31", balance: 0))
+        library.upsert(Valuation(account: "carta", date: "2026-01-31", balance: -25))
+        library.upsert(BankLine(account: "carta", date: "2026-01-08", id: "shop", amount: -25,
+                                statementClass: .spending))
+        let before = library.valuations(for: "carta")
+        library.countLines(of: "carta")
+        #expect(library.valuations(for: "carta") == before)
+    }
+
     @Test func aStretchWithALineTwiceDoesntAddUp() throws {
         let stretches = Self.library().lineStretches(of: "conto")
         #expect(stretches.map(\.through) == ["2026-01-31", nil])
