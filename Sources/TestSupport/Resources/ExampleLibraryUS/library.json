@@ -1,0 +1,7 @@
+{
+  "baseCurrency": "USD",
+  "mainPlan": "base",
+  "person": { "birthDate": "1988-04-12", "name": "Alex Example" },
+  "schemaVersion": 5,
+  "taxResidence": "US"
+}

@@ -123,4 +123,20 @@ struct CashFlowTests {
         #expect(flow.canBeDrawn)
         #expect(!flow.splitsSpending)
     }
+
+    /// The US example library, for the app's US screenshots, records a
+    /// year of the checking account's statements, sorted into categories:
+    /// its cash flow can be drawn, and its spending splits.
+    @Test func theUSExampleLibrarysYearSplitsIntoCategories() throws {
+        let library = try Fixtures.usExampleLibrary()
+        let valuator = Valuator(library: library)
+        let savings = try #require(valuator.savingsRate(overYearEndingOn: "2026-09-30"))
+        let flow = valuator.cashFlow(in: library, of: savings)
+        #expect(flow.canBeDrawn)
+        #expect(flow.splitsSpending)
+        #expect(flow.pay.tax == 2400)
+        #expect(flow.categories.entries.first?.category == "home")
+        #expect(flow.categories.entries.count == 8)
+        #expect(flow.notSorted > 0)
+    }
 }

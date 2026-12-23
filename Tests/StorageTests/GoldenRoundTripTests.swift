@@ -31,6 +31,24 @@ struct GoldenRoundTripTests {
         }
     }
 
+    /// The US example library loads without issues and is written as the
+    /// app writes it: saving it gives its files back byte for byte.
+    @Test func theUSExampleLibraryRoundTrips() throws {
+        let result = try LibraryFolder(root: Fixtures.usExampleLibraryURL).load()
+        #expect(result.report.issues.isEmpty, "\(result.report.issues)")
+        #expect(result.report.filesRead == Fixtures.usJSONFiles.count)
+        #expect(result.library == (try Fixtures.usExampleLibrary()))
+
+        let output = try TemporaryFolder()
+        _ = try output.library.save(result.library, previous: Library())
+        #expect(try output.allFiles() == Fixtures.usJSONFiles)
+        for path in Fixtures.usJSONFiles {
+            let expected = String(decoding: try Data(contentsOf: Fixtures.usExampleLibraryURL
+                .appendingPathComponent(path)), as: UTF8.self)
+            #expect(try output.text(path) == expected, "ExampleLibraryUS/\(path) differs")
+        }
+    }
+
     /// Each reference ledger is a library as the app writes it: it loads
     /// without issues, as the tests read it, and saving it gives its files
     /// back byte for byte.

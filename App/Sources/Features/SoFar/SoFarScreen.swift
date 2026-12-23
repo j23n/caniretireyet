@@ -87,6 +87,8 @@ struct SoFarView: View {
 
     /// The year's card, which a year in *Year by year* scrolls back to.
     private static let yearCard = "year"
+    /// *Where your money went* and the spending by category.
+    private static let spending = "spending"
 
     var body: some View {
         let progress = session.progress
@@ -104,15 +106,16 @@ struct SoFarView: View {
                 .frame(maxWidth: isWide ? Metrics.wideReadableWidth : Metrics.readableWidth, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            .onChange(of: navigation.soFarOpening, initial: true) { _, opening in
+                guard let opening else { return }
+                selectedYear = opening.year
+                navigation.soFarOpening = nil
+                if opening.showsSpending { proxy.scrollTo(Self.spending, anchor: .top) }
+            }
         }
         .background(Palette.page)
         .sheet(isPresented: $showsAllMilestones) {
             allMilestones
-        }
-        .onChange(of: navigation.soFarOpening, initial: true) { _, opening in
-            guard let opening else { return }
-            selectedYear = opening.year
-            navigation.soFarOpening = nil
         }
     }
 
@@ -148,8 +151,11 @@ struct SoFarView: View {
                 PlanYearLine(card: card, text: milestoneText)
             }
             if let rate = card.year.pay {
-                SoFarSpending(year: card.year, rate: rate, currency: card.currency)
-                    .id(card.year.year)
+                VStack(alignment: .leading, spacing: Metrics.m) {
+                    SoFarSpending(year: card.year, rate: rate, currency: card.currency)
+                        .id(card.year.year)
+                }
+                .id(Self.spending)
             }
         } else {
             Card {

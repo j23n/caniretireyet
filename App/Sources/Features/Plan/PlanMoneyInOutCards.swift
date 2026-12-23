@@ -14,12 +14,12 @@ extension PlanLastTwelveMonths.Tile.Kind {
         }
     }
 
-    /// 🐷 💰 💶 🛒.
-    var emoji: String {
+    /// 🐷 💰 💶 🛒, the banknotes `currency`'s.
+    func emoji(in currency: CurrencyCode) -> String {
         switch self {
         case .savingsRate: "🐷"
         case .saved: "💰"
-        case .cameIn: "💶"
+        case .cameIn: AmountFormat.banknotes(currency)
         case .spent: "🛒"
         }
     }
@@ -40,7 +40,7 @@ struct TwelveMonthsTile: View {
 
     var body: some View {
         ColorTile(tint: tile.kind.tint) {
-            TileLabel(tile.title, emoji: tile.kind.emoji)
+            TileLabel(tile.title, emoji: tile.kind.emoji(in: currency))
             Spacer(minLength: Metrics.s)
             figure
             if tile.kind == .savingsRate {

@@ -87,7 +87,8 @@ let package = Package(
         .target(
             name: "TestSupport",
             dependencies: ["Model"],
-            resources: [.copy("Resources/ExampleLibrary"), .copy("Resources/ReferenceLedgers")]
+            resources: [.copy("Resources/ExampleLibrary"), .copy("Resources/ExampleLibraryUS"),
+                        .copy("Resources/ReferenceLedgers")]
         ),
         // The `retire` command-line tool: its commands live in `RetireCLI`,
         // a library so they can be tested, and the executable only starts it.

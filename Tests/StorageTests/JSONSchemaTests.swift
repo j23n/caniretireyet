@@ -47,6 +47,17 @@ import TestSupport
         }
     }
 
+    @Test func theUSExampleLibraryMatchesTheSchemas() throws {
+        let files = Fixtures.usJSONFiles
+        #expect(files.contains("library.json"))
+        for path in files {
+            let schema = try #require(Self.schema(forPath: path), "No schema for \(path)")
+            let json = try CanonicalJSON.parse(Data(contentsOf: Fixtures.usExampleLibraryURL.appendingPathComponent(path)))
+            let problems = validator.validate(json, against: schema)
+            #expect(problems.isEmpty, "ExampleLibraryUS/\(path): \(problems.joined(separator: "\n"))")
+        }
+    }
+
     @Test(arguments: ReferenceLedger.allCases)
     func theReferenceLedgersMatchTheSchemas(_ ledger: ReferenceLedger) throws {
         let files = ledger.allJSONFiles

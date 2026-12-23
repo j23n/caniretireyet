@@ -1,0 +1,13 @@
+{
+  "availableFromAge": 60,
+  "country": "US",
+  "currency": "USD",
+  "id": "roth-ira",
+  "institution": "Example Brokerage",
+  "kind": "brokerage",
+  "name": "Roth IRA",
+  "notes": "Made-up example: contributions come out tax-free, and so does growth after 59½.",
+  "opened": "2021-01-04",
+  "valuation": "trades",
+  "withdrawalTaxRate": "0"
+}

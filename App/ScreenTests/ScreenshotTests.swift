@@ -89,6 +89,17 @@ struct ScreenshotTests {
         try await keep("check-in", .example, .checkIn)
     }
 
+    /// A US person's app, in dollars (``PreviewLibrary/us``), for the
+    /// website and the App Store: Today, So far, where the year's money
+    /// went, Ahead, and the accounts.
+    @Test(arguments: [ScreenLaunch.Screen.today, .soFar, .spending, .ahead, .accounts])
+    func usScreens(_ screen: ScreenLaunch.Screen) async throws {
+        let names: [ScreenLaunch.Screen: String] = [.today: "today", .soFar: "so-far", .ahead: "ahead",
+                                                    .accounts: "accounts"]
+        try await keep("us-" + (names[screen] ?? screen.rawValue), .us, screen,
+                       settle: screen == .spending ? .seconds(4) : .seconds(2))
+    }
+
     /// First launch, with no library: each step of the tour, with made-up
     /// answers, as ``ScreenLaunch`` opens it. It's ready once onboarding has
     /// taken the step. From the answer on, the library is the one *See My
@@ -123,11 +134,12 @@ struct ScreenshotTests {
     }
 
     private func keep(_ name: String, _ sample: ScreenLaunch.Sample, _ screen: ScreenLaunch.Screen,
-                      calculates: Bool = true, hidesAmounts: Bool = false) async throws {
+                      calculates: Bool = true, hidesAmounts: Bool = false,
+                      settle: Duration = .seconds(2)) async throws {
         let launch = ScreenLaunch(sample, screen: screen, calculates: calculates, hidesAmounts: hidesAmounts)
         let main = try #require(launch.library.settings.mainPlan)
         let model = launch.model()
-        try await ScreenCapture.keep(root(model), named: name) {
+        try await ScreenCapture.keep(root(model), named: name, settle: settle) {
             !calculates || model.plans.results(of: main) != nil || model.plans.errors[main] != nil
         }
         #expect(model.plans.errors[main] == nil, "The main plan didn't calculate.")

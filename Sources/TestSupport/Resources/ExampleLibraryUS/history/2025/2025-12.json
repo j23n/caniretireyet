@@ -1,0 +1,376 @@
+{
+  "fx": [],
+  "indices": [
+    { "date": "2025-12-31", "index": "cpi-us", "source": "bls", "value": "324.9" }
+  ],
+  "lines": [
+    {
+      "account": "checking",
+      "amount": "-2300",
+      "category": "home",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2025-12-01",
+      "id": "w43a4az6",
+      "source": "import",
+      "text": "MAPLE COURT APTS RENT"
+    },
+    {
+      "account": "checking",
+      "amount": "-78.71",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2025-12-03",
+      "id": "7xxuvpfh",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-1000",
+      "class": "transfer",
+      "confirmed": true,
+      "date": "2025-12-03",
+      "id": "yqgu6tku",
+      "otherAccount": "brokerage",
+      "source": "import",
+      "text": "TRANSFER TO BROKERAGE"
+    },
+    {
+      "account": "checking",
+      "amount": "-640",
+      "category": "travel",
+      "class": "spending",
+      "date": "2025-12-04",
+      "id": "yi4dcidv",
+      "source": "import",
+      "text": "UNITED AIRLINES"
+    },
+    {
+      "account": "checking",
+      "amount": "-8.18",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2025-12-05",
+      "id": "4jlxqvv5",
+      "source": "import",
+      "text": "STARBUCKS"
+    },
+    {
+      "account": "checking",
+      "amount": "-400",
+      "class": "transfer",
+      "confirmed": true,
+      "date": "2025-12-05",
+      "id": "ngs5wbp4",
+      "otherAccount": "savings",
+      "source": "import",
+      "text": "TRANSFER TO SAVINGS"
+    },
+    {
+      "account": "checking",
+      "amount": "-80",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2025-12-06",
+      "id": "kre6wnm3",
+      "source": "import",
+      "text": "COMCAST XFINITY"
+    },
+    {
+      "account": "checking",
+      "amount": "-16.11",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2025-12-07",
+      "id": "bvt2c53t",
+      "source": "import",
+      "text": "CHIPOTLE"
+    },
+    {
+      "account": "checking",
+      "amount": "-53.84",
+      "category": "transport",
+      "class": "spending",
+      "date": "2025-12-08",
+      "id": "gaz5swzf",
+      "source": "import",
+      "text": "SHELL OIL"
+    },
+    {
+      "account": "checking",
+      "amount": "-95",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2025-12-09",
+      "id": "h4baig4l",
+      "source": "import",
+      "text": "VERIZON WIRELESS"
+    },
+    {
+      "account": "checking",
+      "amount": "-77.89",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2025-12-10",
+      "id": "qukptwag",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-40",
+      "category": "transport",
+      "class": "spending",
+      "date": "2025-12-11",
+      "id": "jin36oix",
+      "source": "import",
+      "text": "CLIPPER CARD"
+    },
+    {
+      "account": "checking",
+      "amount": "-14",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2025-12-12",
+      "id": "ifjn7cwc",
+      "source": "import",
+      "text": "LEMONADE INSURANCE"
+    },
+    {
+      "account": "checking",
+      "amount": "-260",
+      "category": "shopping",
+      "class": "spending",
+      "date": "2025-12-12",
+      "id": "nklettvb",
+      "source": "import",
+      "text": "AMAZON MKTPL"
+    },
+    {
+      "account": "checking",
+      "amount": "-97.22",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2025-12-13",
+      "id": "3jc6hd2t",
+      "source": "import",
+      "text": "SAFEWAY"
+    },
+    {
+      "account": "checking",
+      "amount": "-8.3",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2025-12-14",
+      "id": "7sivbpwc",
+      "source": "import",
+      "text": "STARBUCKS"
+    },
+    {
+      "account": "checking",
+      "amount": "3050",
+      "class": "income",
+      "confirmed": true,
+      "date": "2025-12-15",
+      "id": "2p5vsdgq",
+      "source": "import",
+      "text": "ACME CORP PAYROLL"
+    },
+    {
+      "account": "checking",
+      "amount": "-23.68",
+      "category": "health",
+      "class": "spending",
+      "date": "2025-12-15",
+      "id": "axqnz6r5",
+      "source": "import",
+      "text": "CVS PHARMACY"
+    },
+    {
+      "account": "checking",
+      "amount": "-65.87",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2025-12-16",
+      "id": "xmhrgs4r",
+      "source": "import",
+      "text": "THAI TIME KITCHEN"
+    },
+    {
+      "account": "checking",
+      "amount": "-70.77",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2025-12-17",
+      "id": "r6yvy2yu",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-162.77",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2025-12-18",
+      "id": "fiqtsbfi",
+      "source": "import",
+      "text": "PG&E WEB ONLINE"
+    },
+    {
+      "account": "checking",
+      "amount": "6500",
+      "class": "income",
+      "confirmed": true,
+      "date": "2025-12-19",
+      "id": "mkm4uuw4",
+      "source": "import",
+      "text": "ACME CORP BONUS"
+    },
+    {
+      "account": "checking",
+      "amount": "-107.87",
+      "category": "shopping",
+      "class": "spending",
+      "date": "2025-12-19",
+      "id": "yg3kceu2",
+      "source": "import",
+      "text": "AMAZON MKTPL"
+    },
+    {
+      "account": "checking",
+      "amount": "800",
+      "class": "income",
+      "confirmed": true,
+      "date": "2025-12-20",
+      "id": "4v55bhms",
+      "source": "import",
+      "text": "STRIPE TRANSFER DESIGN WORK"
+    },
+    {
+      "account": "checking",
+      "amount": "-410",
+      "category": "travel",
+      "class": "spending",
+      "date": "2025-12-20",
+      "id": "r3eycuyf",
+      "source": "import",
+      "text": "MARRIOTT HOTELS"
+    },
+    {
+      "account": "checking",
+      "amount": "-8.27",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2025-12-21",
+      "id": "do4i7t4n",
+      "source": "import",
+      "text": "STARBUCKS"
+    },
+    {
+      "account": "checking",
+      "amount": "-59.29",
+      "category": "transport",
+      "class": "spending",
+      "date": "2025-12-22",
+      "id": "pws7zv2s",
+      "source": "import",
+      "text": "SHELL OIL"
+    },
+    {
+      "account": "checking",
+      "amount": "-47.68",
+      "category": "shopping",
+      "class": "spending",
+      "date": "2025-12-23",
+      "id": "cwq5ul3x",
+      "source": "import",
+      "text": "TARGET"
+    },
+    {
+      "account": "checking",
+      "amount": "-80.44",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2025-12-24",
+      "id": "tsdwn5ls",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-44.04",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2025-12-25",
+      "id": "7v2sfveo",
+      "source": "import",
+      "text": "DOORDASH"
+    },
+    {
+      "account": "checking",
+      "amount": "-53.65",
+      "class": "spending",
+      "date": "2025-12-26",
+      "id": "7ayullbj",
+      "source": "import",
+      "text": "VENMO PAYMENT"
+    },
+    {
+      "account": "checking",
+      "amount": "-178.72",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2025-12-27",
+      "id": "sjmxh3kx",
+      "source": "import",
+      "text": "COSTCO WHSE"
+    },
+    {
+      "account": "checking",
+      "amount": "-100",
+      "class": "spending",
+      "date": "2025-12-28",
+      "id": "edbgs4ul",
+      "source": "import",
+      "text": "ATM WITHDRAWAL"
+    },
+    {
+      "account": "checking",
+      "amount": "3050",
+      "class": "income",
+      "confirmed": true,
+      "date": "2025-12-31",
+      "id": "mm4yqgn2",
+      "source": "import",
+      "text": "ACME CORP PAYROLL"
+    }
+  ],
+  "month": "2025-12",
+  "prices": [
+    { "currency": "USD", "date": "2025-12-31", "instrument": "vti", "price": "340.85", "source": "yahoo" }
+  ],
+  "trades": [
+    { "account": "brokerage", "amount": "1000", "date": "2025-12-03", "id": "77tb4lww", "type": "deposit" },
+    {
+      "account": "brokerage",
+      "date": "2025-12-10",
+      "id": "6oda32rm",
+      "instrument": "vti",
+      "price": "340.74",
+      "quantity": "3",
+      "type": "buy"
+    }
+  ],
+  "valuations": [
+    { "account": "401k", "balance": "125351.85", "date": "2025-12-31", "note": "from the quarterly statement", "saved": "3900" },
+    { "account": "brokerage", "cash": "155.52", "date": "2025-12-31" },
+    { "account": "checking", "balance": "13471.86", "date": "2025-12-31", "moneyIn": "13400", "moneyOut": "5182.3" },
+    { "account": "roth-ira", "cash": "95.1", "date": "2025-12-31" },
+    { "account": "savings", "balance": "25463.29", "date": "2025-12-31", "interest": "82.44", "moneyIn": "0", "moneyOut": "0" }
+  ]
+}
