@@ -61,9 +61,6 @@ final class OnboardingModel {
     /// The country you live in; the device's region to start with.
     private(set) var country: CountryCode?
     var currency: CurrencyCode
-    /// Whether the library is kept in iCloud Drive, which is on whenever
-    /// it's available.
-    var keepsInICloud = true
 
     // MARK: Money, pension and retirement
 
@@ -248,8 +245,7 @@ final class OnboardingModel {
         navigation.finishesOnboarding = true
         if library.phase != .ready {
             do {
-                try await library.createLibrary(in: keepsInICloud && library.isICloudAvailable ? .iCloud : .local,
-                                                settings: settings)
+                try await library.createLibrary(settings: settings)
             } catch {
                 navigation.finishesOnboarding = false
                 self.error = LibraryStore.describe(error)

@@ -108,6 +108,20 @@ public struct CoordinatedFileAccess: FileAccessing {
         }
     }
 
+    public func isUploaded(at url: URL) throws -> Bool {
+        #if canImport(Darwin)
+        // What isn't downloaded is only in iCloud.
+        guard FileManager.default.fileExists(atPath: url.path) else { return fileExists(at: url) }
+        // The URL may have kept an earlier answer.
+        var url = url
+        url.removeAllCachedResourceValues()
+        let values = try url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemIsUploadedKey])
+        return values.isUbiquitousItem != true || values.ubiquitousItemIsUploaded == true
+        #else
+        return true
+        #endif
+    }
+
     /// Where iCloud keeps the placeholder of a file that isn't downloaded.
     static func placeholderURL(for url: URL) -> URL {
         url.deletingLastPathComponent().appendingPathComponent(ICloudPlaceholder.placeholderName(for: url.lastPathComponent))

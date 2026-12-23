@@ -239,6 +239,7 @@ extension ImportPreview {
                 if existing.isRemoved || (existing.isConfirmed && !line.isConfirmed) { continue }
                 write.note = existing.note
                 write.source = existing.source
+                write.importMark = existing.importMark
                 if write.otherAccount == nil, write.statementClass == existing.statementClass {
                     write.otherAccount = existing.otherAccount
                 }
@@ -292,6 +293,12 @@ extension ImportPreview {
 }
 
 extension ImportResult {
+    /// Marks the lines and trades it added to `previous` as coming from one
+    /// import on `device`.
+    public mutating func mark(on day: CalendarDate, device: String?, since previous: Library) {
+        library.markImported(ImportMark(on: day, device: device), since: previous)
+    }
+
     /// Adds what `next`, applied after this result, changed: its library
     /// becomes this one's.
     public mutating func merge(_ next: ImportResult) {

@@ -106,6 +106,7 @@ final class ImportController {
                 var applied = (result: ImportPreview.apply(previews, to: library),
                                remembered: [StatementBatch.RememberedProfile]())
                 if let batch { applied = batch.apply(previews, to: library, remembering: remembers) }
+                applied.result.mark(on: .today(), device: EncryptedSyncStore.deviceName, since: library)
                 result = applied.result
                 profiles = applied.remembered
                 library = applied.result.library

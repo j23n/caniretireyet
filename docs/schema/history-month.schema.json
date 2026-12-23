@@ -31,7 +31,7 @@
       "indices": [{ "date": "2026-09-30", "index": "hicp-it", "source": "eurostat", "value": "128.41" }],
       "lines": [
         { "account": "conto-fineco", "amount": "-200.6", "class": "transfer", "confirmed": true, "date": "2026-09-03", "id": "m2c7qk4a", "otherAccount": "directa", "source": "import", "text": "Bonifico a Directa SIM" },
-        { "account": "conto-fineco", "amount": "-58.4", "class": "spending", "date": "2026-09-05", "id": "t6hw3bq2", "source": "import", "text": "Esselunga Milano" },
+        { "account": "conto-fineco", "amount": "-58.4", "class": "spending", "date": "2026-09-05", "id": "t6hw3bq2", "import": "2026-09-30 k3f9q2ab MacBook", "source": "import", "text": "Esselunga Milano" },
         { "account": "conto-fineco", "amount": "-58.4", "class": "spending", "date": "2026-09-05", "id": "zx5rnd7e", "note": "charged twice", "removed": true, "source": "import", "text": "Esselunga Milano" }
       ],
       "month": "2026-09",
@@ -192,7 +192,8 @@
           "enum": ["account", "external"]
         },
         "note": { "type": "string" },
-        "source": { "$ref": "common.schema.json#/$defs/dataSource" }
+        "source": { "$ref": "common.schema.json#/$defs/dataSource" },
+        "import": { "$ref": "common.schema.json#/$defs/importMark" }
       }
     },
     "bankLine": {
@@ -227,7 +228,8 @@
         "note": { "type": "string" },
         "removed": { "description": "Removed, such as a duplicate: it counts in nothing. Written only when true.", "const": true },
         "confirmed": { "description": "What it is was confirmed; without it, it's the import's suggestion. Written only when true.", "const": true },
-        "source": { "description": "import, or manual for a line typed in.", "$ref": "common.schema.json#/$defs/dataSource" }
+        "source": { "description": "import, or manual for a line typed in.", "$ref": "common.schema.json#/$defs/dataSource" },
+        "import": { "$ref": "common.schema.json#/$defs/importMark" }
       }
     },
     "price": {

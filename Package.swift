@@ -1,4 +1,5 @@
 // swift-tools-version: 6.2
+import Foundation
 import PackageDescription
 
 /// Library modules, in dependency order. Each one is exported as a product so
@@ -15,7 +16,27 @@ let libraries: [(name: String, dependencies: [Target.Dependency])] = [
     // What the widgets show: built from the library with Tracker's net
     // worth, change and breakdown, read by the widget extension.
     ("Glance", ["Model", "Tracker"]),
+    // End-to-end encrypted sync between devices (docs/SYNC.md): the library's
+    // files as Automerge documents that SyncKit (j23n/synckit) syncs. The only
+    // library module with third-party dependencies (CLAUDE.md). Tracker counts
+    // a month again whose lines came from two devices.
+    ("DeviceSync", [
+        "Model", "Storage", "Tracker",
+        .product(name: "SyncKit", package: "synckit"),
+        .product(name: "Crypto", package: "swift-crypto"),
+        .product(name: "Automerge", package: "automerge-swift"),
+    ]),
 ]
+
+/// Automerge ships its Rust core prebuilt for Apple platforms only. On Linux,
+/// tools/automerge-linux/setup.sh builds the same library into .deps/.
+#if os(Linux)
+let automergeLinker: [LinkerSetting] = [
+    .unsafeFlags(["-L\(Context.packageDirectory)/.deps", "-luniffi_automerge"]),
+]
+#else
+let automergeLinker: [LinkerSetting] = []
+#endif
 
 /// Test targets that ship resources, e.g. sample files.
 let testResources: [String: [Resource]] = [
@@ -29,6 +50,8 @@ let testDependencies: [String: [Target.Dependency]] = [
     "ImporterTests": ["Tracker"],
     // Checks that a reload keeps the problems (`Library.problems()`) of the files it didn't read.
     "CloudSyncTests": ["Tracker"],
+    // Syncs made-up libraries between devices, checked with Storage's loader.
+    "DeviceSyncTests": ["Storage"],
 ]
 
 let package = Package(
@@ -39,9 +62,18 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
+        // Pinned to a revision: its storage format counts from the first
+        // version of this app that ships it.
+        .package(url: "https://github.com/j23n/synckit.git", revision: "eba40ff4ce0a9fbcf4eea444a7c03597b2821625"),
+        .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
+        .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
     ],
     targets: libraries.map { library in
-        .target(name: library.name, dependencies: library.dependencies)
+        .target(
+            name: library.name,
+            dependencies: library.dependencies,
+            linkerSettings: library.name == "DeviceSync" ? automergeLinker : []
+        )
     } + libraries.map { library in
         .testTarget(
             name: "\(library.name)Tests",
