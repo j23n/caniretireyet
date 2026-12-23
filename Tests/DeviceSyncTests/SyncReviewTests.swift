@@ -294,6 +294,8 @@ import TestSupport
             library.accounts["fondo-pensione"] = nil
             for value in library.valuations(for: "fondo-pensione") { library.removeValuation(value.key) }
         }
+        try await mac.sync.sync()
+        vault.clock.advance(20 * 24 * 60 * 60)
         try change(phone) { $0.accounts["fondo-pensione"]?.name = "Renamed" }
         try await vault.settle(mac, phone)
         for device in [mac, phone] {
@@ -303,7 +305,8 @@ import TestSupport
             let change = try #require(try await review(on: device, vault.clock).settled.first)
             guard case .kept(_, .account("fondo-pensione")) = change.kind else { Issue.record("\(change)"); return }
         }
-        vault.clock.advance(31 * 24 * 60 * 60)
+        // For 30 days from the deletion.
+        vault.clock.advance(11 * 24 * 60 * 60)
         #expect(try await review(on: mac, vault.clock) == SyncReview())
     }
 

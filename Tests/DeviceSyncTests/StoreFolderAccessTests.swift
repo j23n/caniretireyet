@@ -75,6 +75,47 @@ import TestSupport
         let files = SlowFiles()
         #expect(try await StoreFolderAccess(files, container: folder.url).readData(at: folder.url("a")) == Data("60".utf8))
     }
+
+    /// A read whose sync has ended gives its place to the next.
+    @Test func aCancelledReadNeverStarts() async throws {
+        let folder = try TemporaryFolder(), files = HeldFiles()
+        let access = StoreFolderAccess(files, container: folder.url)
+        let running = (0..<StoreFolderAccess.readsAtOnce).map { number in Task { try await access.readData(at: folder.url("\(number)")) } }
+        while files.started.count < running.count { try await Task.sleep(for: .milliseconds(5)) }
+        let waiting = Task { try await access.readData(at: folder.url("waiting")) }
+        waiting.cancel()
+        files.release()
+        for read in running { _ = try await read.value }
+        await #expect(throws: CancellationError.self) { try await waiting.value }
+        #expect(!files.started.contains("waiting"))
+    }
+}
+
+/// Reads that wait until they're released.
+private final class HeldFiles: FileAccessing, @unchecked Sendable {
+    private let local = LocalFileAccess()
+    private let condition = NSCondition()
+    private var names: Set<String> = []
+    private var isReleased = false
+
+    var started: Set<String> { condition.withLock { names } }
+    func release() { condition.withLock { isReleased = true; condition.broadcast() } }
+
+    func readData(at url: URL, within limit: TimeInterval) throws -> Data {
+        condition.withLock {
+            names.insert(url.lastPathComponent)
+            while !isReleased { condition.wait() }
+        }
+        return Data()
+    }
+
+    func listFiles(in directory: URL) throws -> [String] { try local.listFiles(in: directory) }
+    func fileExists(at url: URL) -> Bool { local.fileExists(at: url) }
+    func readData(at url: URL) throws -> Data { try local.readData(at: url) }
+    func writeData(_ data: Data, to url: URL) throws { try local.writeData(data, to: url) }
+    func removeItem(at url: URL) throws { try local.removeItem(at: url) }
+    func modificationDate(of url: URL) throws -> Date { try local.modificationDate(of: url) }
+    func createDirectory(at url: URL) throws { try local.createDirectory(at: url) }
 }
 
 /// Reads its limit in place of a file.
