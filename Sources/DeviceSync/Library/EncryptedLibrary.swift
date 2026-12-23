@@ -505,6 +505,10 @@ public struct LibrarySyncReport: Sendable, Equatable {
     /// The names of devices, also of removed ones, that wrote something which
     /// hasn't arrived here for days.
     public var missingFrom: Set<String> = []
+    /// Library files that several devices together made too big to sync, so
+    /// that each device may lack something another one added. Nothing is
+    /// taken out of the file on any of them.
+    public var tooLargeFiles: [String] { sync.tooLarge.filter { $0.kind == LibraryDocument.kind }.map(\.name).sorted() }
     /// What SyncKit says about the sync itself.
     public var sync = SyncReport()
 

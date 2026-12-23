@@ -82,6 +82,7 @@ A device can't sync before the person has saved the recovery code or let it join
 - When two devices set up at the same time, both say so, and one joins the other.
 - When a library was started on this device while iCloud Drive was off, and iCloud Drive has another one, the screen offers to use that one instead.
 - A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs.
+- **Size.** SyncKit takes about a million entries in the history of a file's document, where each record, each value and each change of a value counts. A month with 3,000 bank lines has about 30,000, and saving a file adds only what changed. When several devices together go past twice the limit, each may leave something out: `LibrarySyncReport.tooLargeFiles`, which the Sync screen names. That file can't sync in this vault any more.
 
 ## Moving a library out of iCloud Drive
 

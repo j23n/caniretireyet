@@ -352,6 +352,13 @@ private let account = "accounts/directa.json"
         #expect(try mac.json(account)["name"] == "Second")
     }
 
+    @Test func filesThatDevicesMadeTooBigAreNamed() {
+        var report = LibrarySyncReport()
+        #expect(report.tooLargeFiles.isEmpty)
+        report.sync.tooLarge = Set(["library.json", "history/2026/2026-10.json"].compactMap(LibraryDocument.entity))
+        #expect(report.tooLargeFiles == ["history/2026/2026-10.json", "library.json"])
+    }
+
     @Test func recoveringAsksWhichDevicesToGoOnWithWhenTwoRemovedEachOther() async throws {
         let vault = try TestVault()
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone"), code = RecoveryCode()
