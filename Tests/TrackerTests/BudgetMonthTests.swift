@@ -182,6 +182,20 @@ struct BudgetMonthTests {
         #expect(withSavings.cameIn == 9)
     }
 
+    /// An account whose totals were typed says only what moved in and out of
+    /// it together: 200 came from the current account's line, and the rest
+    /// went off budget.
+    @Test(arguments: [Decimal(100), 200, 500])
+    func anAccountWithTypedTotalsMovesMoneyOn(off amount: Decimal) {
+        let library = Self.library([
+            Valuation(account: "comune", date: "2026-10-31", balance: 1000),
+            Valuation(account: "comune", date: "2026-11-30", balance: 1200 - amount, moneyIn: 0, moneyOut: 0),
+        ], lines: [Self.line("2026-11-11", "on", -200, .transfer, to: "comune")])
+        let month = Self.month("2026-11", library)
+        #expect(month.moves == [.init(account: nil, amount: amount)])
+        #expect(month.kept == 0)
+    }
+
     /// A loan paid out is neither came in nor spent, and what a card sends
     /// back lowers what was spent.
     @Test func moneyFromADebtIsntSpending() {

@@ -144,7 +144,7 @@ extension Valuator {
         if line.statementClass == .transfer {
             let amount = quote.convert(-line.amount)
             if let other = line.otherAccount, sums.counted.contains(other) {
-                sums.within += amount
+                sums.within[other, default: 0] += amount
                 return
             }
             switch line.otherAccount.flatMap({ accounts[$0] })?.kind {
@@ -203,7 +203,7 @@ extension Valuator {
                                  oneOff: part(beyond.oneOff), tax: part(beyond.tax)), of: account.kind, at: quote)
             if inside.isEmpty {
                 // Typed totals leave out what moved between your accounts, so the rest is that.
-                sums.moves[nil, default: 0] -= quote.convert(part(unexplained))
+                sums.unnamed[account.id, default: 0] -= quote.convert(part(unexplained))
             } else {
                 sums.unexplained += quote.convert(part(unexplained))
             }
@@ -221,18 +221,22 @@ private struct BudgetSums {
     var oneOffs: Decimal = 0
     var unexplained: Decimal = 0
     var moves: [AccountID?: Decimal] = [:]
-    /// What lines moved to other accounts counted, less what came from
-    /// them: zero when both sides have lines.
-    var within: Decimal = 0
+    /// What lines moved to each account counted, less what came from it.
+    var within: [AccountID: Decimal] = [:]
+    /// What moved from each account whose totals were typed, less what came
+    /// to it: no line names the other side.
+    var unnamed: [AccountID: Decimal] = [:]
     var lines: [CategorySpending.Line] = []
     var unconverted: Set<AccountID> = []
     var unrecorded: Set<AccountID> = []
 
-    /// Takes what lines moved between accounts counted out of the moves that
-    /// name no account: the other side's, whose totals were typed.
+    /// Adds what moved from the accounts whose totals were typed to the
+    /// moves that name no account, less what other accounts' lines say
+    /// moved between accounts counted.
     mutating func settleWithin() {
-        guard let unnamed = moves[nil], (unnamed < 0) != (within < 0) else { return }
-        moves[nil] = abs(within) >= abs(unnamed) ? 0 : unnamed + within
+        for (account, amount) in unnamed {
+            moves[nil, default: 0] += amount + within[account, default: 0]
+        }
     }
 
     /// Adds money in and out of an account of `kind`. What leaves a tax pot
