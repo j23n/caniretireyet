@@ -344,7 +344,7 @@ Lines are keyed by account, date and **ID**. An imported line's ID is made from 
 - a **confirmed** line keeps what it is, money moved to its other account included, unless the import chooses again;
 - a line that is still a suggestion takes the import's new one; its note stays. A purchase or a sale that isn't answered again, such as one below the size the import asks about, becomes what the import suggests, usually spending, and no longer names the account; answering it again, or confirming it on its month's lines, keeps it moved.
 
-**Which import** added a line or a trade is kept with it (`import`, `ImportMark`): the day, an ID of the import, and the device's name. Importing the line again keeps the first import's. It's how the app can tell that two lines came from imports on two devices ([SYNC.md](SYNC.md#imported-on-two-devices)).
+**Which import** added a line or a trade is kept with it (`import`, `ImportMark`): the day, an ID of the import, and the device's name. Importing the line again keeps the first import's. It's kept to tell apart what imports on two devices added ([SYNC.md](SYNC.md#imported-on-two-devices)).
 
 **Between two values** (Tracker's `Library.lineStretches(of:)`, `LineStretch`) an account's lines are checked against its balances: the value before, plus every line that counts, has to be the value after. The difference is a line missing, one listed twice, or a balance typed wrong. Each stretch starts from the value before it, so a value corrected later carries into the next stretch. A stretch's **spent** is its money out less the tax in it, and what it **moved** is its transfers. Lines after the account's last value wait for the next one.
 
