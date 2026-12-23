@@ -940,7 +940,7 @@ Each opens a sheet, and *Decide Later* closes it without an answer. A sheet that
 - **You checked in on two devices.** The accounts that differ, a column for each device; *Use All* (on iPhone *All From MacBook*) or one by one. On the Mac the difference is a column too.
 - **Is this the same payment?** The two lines, their dates and imports, and that the month adds up with one of them. *Same Payment, Count It Once* or *Two Payments, See All Lines*, which isn't asked again unless it's undone.
 
-After an answer a banner says what counts, with *Undo*, until it's dismissed or the app closes. An answer or an *Undo* that comes after another device answered, or after the value changed, changes nothing, and the banner says so, without *Undo*.
+After an answer a banner says what counts, with *Undo*, until it's dismissed or the app closes. An answer or an *Undo* that comes after another device answered, or after the value changed, changes nothing, and the banner says so, without *Undo*. A sheet that stays open says it too: when the value changed, or when a check-in still has two accounts or more to choose for.
 
 ### The Sync screen
 
