@@ -101,7 +101,7 @@ screenshots-us: project
 	    '$(DERIVED_DATA)/Build/Products/$(CONFIG)-iphonesimulator/Last Monday.app' "$$out" || status=1; \
 	done; \
 	(cd "$$out" && zip -q "../us-screenshots-$$run.zip" *.png) || status=1; \
-	echo "$$(ls "$$out" | wc -l | tr -d ' ') of 12 pictures: $(US_SCREENSHOTS)/us-screenshots-$$run.zip"; \
+	echo "$$(ls "$$out" | wc -l | tr -d ' ') of 15 pictures: $(US_SCREENSHOTS)/us-screenshots-$$run.zip"; \
 	exit $$status
 
 ci-linux: build-package test oracle
