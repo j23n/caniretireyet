@@ -944,7 +944,7 @@ After an answer a banner says what counts, with *Undo*, until it's dismissed or 
 
 ### The Sync screen
 
-*Settings*, *Sync & backups*, *Sync*: whether the library is up to date and where it's stored, **For you to choose** (the questions above), **Settled for you**, the devices with *Add a Device…*, the recovery code, and the library that was in iCloud Drive ([SYNC.md](SYNC.md#setting-up)). A settled row says what happened and offers a way out: *See Lines* for a month imported on two devices, *Use Other* for the value that didn't count, *See Both* for a note, *Remove* for what was deleted on one device and changed on another. They're listed for 30 days. The footer says "None of these change your net worth or your plan" when that's so.
+*Settings*, *Sync & backups*, *Sync*: whether the library is up to date and where it's stored, **For you to choose** (the questions above), **Settled for you**, the devices with *Add a Device…*, the recovery code, and the library that was in iCloud Drive ([SYNC.md](SYNC.md#setting-up)). A settled row says what happened and offers a way out: *See Lines* for a month imported on two devices, *Use Other* for the value that didn't count, *See Both* for a note, *Remove* for what was deleted on one device and changed on another ("Deleted on your MacBook, but changed on your iPhone. It stays."; an account stays "without the values deleted with it"). For an account, a plan or an instrument, *Remove* asks first, and deletes it as its own screen does. They're listed for 30 days. The footer says "None of these change your net worth or your plan" when that's so.
 
 ## Plus
 

@@ -120,6 +120,8 @@ struct SyncSettledRow: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
     @State private var errorMessage: String?
+    /// Whether it asks before it deletes an account, a plan or an instrument.
+    @State private var confirmsRemoval = false
 
     var body: some View {
         let text = SyncQuestionText(library: library.library, locale: locale)
@@ -149,9 +151,16 @@ struct SyncSettledRow: View {
         switch change.kind {
         case .imported(let month):
             Button("See Lines") { navigation.showMonth(MonthRoute(account: month.account, through: month.through)) }
-        case .kept(let conflict, _):
-            Button("Remove", role: .destructive) { settle(conflict, .delete) }
-                .disabled(!library.canEdit)
+        case .kept(let conflict, let subject):
+            Button("Remove", role: .destructive) {
+                if conflict.location.isEmpty { confirmsRemoval = true } else { settle(conflict, .delete) }
+            }
+            .disabled(!library.canEdit)
+            .confirmationDialog("Remove it on all your devices?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+                Button("Remove", role: .destructive) { remove(subject) }
+            } message: {
+                if case .account = subject { Text("This removes the account and the values it still has.") }
+            }
         case .changed(let conflict, _):
             if change.field == "note" {
                 Button("See Both") { seeBoth(conflict) }
@@ -159,6 +168,21 @@ struct SyncSettledRow: View {
                 Button("Use Other") { settle(conflict, .value(other.value)) }
                     .disabled(!library.canEdit)
             }
+        }
+    }
+
+    /// Deletes a whole file, as its own screen does.
+    private func remove(_ subject: SettledChange.Subject) {
+        Task {
+            do {
+                errorMessage = nil
+                switch subject {
+                case .account(let id): try await library.deleteAccount(id)
+                case .instrument(let id): try library.deleteInstrument(id)
+                case .plan(let id): try library.deletePlan(id)
+                case .category, .line, .settings, .trade, .value: break
+                }
+            } catch { errorMessage = LibraryStore.describe(error) }
         }
     }
 

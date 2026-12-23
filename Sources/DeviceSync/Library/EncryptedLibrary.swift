@@ -479,8 +479,25 @@ public actor EncryptedLibrary {
     }
 
     private func conflicts(in id: EntityID) async throws -> [SyncConflict]? {
-        let found = try await engine.read(id) { LibraryDocument(path: id.name, document: $0).conflicts() } ?? []
+        var found = try await engine.read(id) { LibraryDocument(path: id.name, document: $0).conflicts() } ?? []
+        if let revival = try await revival(of: id) { found.insert(revival, at: 0) }
         return found.isEmpty ? nil : found
+    }
+
+    /// An account, a plan or an instrument that was deleted on one device and
+    /// changed on another, so its file came back or stayed.
+    private func revival(of id: EntityID) async throws -> SyncConflict? {
+        switch LibraryFile(path: id.name) {
+        case .account?, .plan?, .instrument?: break
+        // The app deletes and makes the others itself.
+        default: return nil
+        }
+        // A device that deleted a file and changed it later wanted it back.
+        guard let revival = try await engine.revival(of: id), revival.deletedOn != revival.editedOn else { return nil }
+        return SyncConflict(path: id.name, location: [], versions: [
+            .init(value: .null, writtenAt: revival.deletedAt, writer: revival.deletedOn),
+            .init(value: .null, writtenAt: revival.editedAt, writer: revival.editedOn),
+        ], wasDeleted: true)
     }
 
     /// Gets the library's files ready to be replaced by what's in sync, after

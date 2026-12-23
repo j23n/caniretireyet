@@ -105,6 +105,18 @@ struct SyncQuestionTextTests {
         let kept = try settled(deleted)
         #expect(text.title(kept) == "\(name), 30 September")
         #expect(text.detail(kept).text == "Deleted on your MacBook, but changed on another. It stays.")
+        func revived(_ path: String) -> SyncConflict {
+            SyncConflict(path: path, location: [], versions: [.init(value: .null, writtenAt: Self.saturday, device: "MacBook"),
+                                                              .init(value: .null, writtenAt: Self.saturday + 60, device: "iPhone")], wasDeleted: true)
+        }
+        let account = try settled(revived("accounts/fondo-pensione.json"))
+        #expect(text.title(account) == name)
+        #expect(text.detail(account).text
+            == "Deleted on your MacBook, but changed on your iPhone. It stays, without the values deleted with it.")
+        let id = try #require(PreviewLibrary.library.plans.keys.min())
+        let plan = try settled(revived("plans/\(id).json"))
+        #expect(text.title(plan) == PreviewLibrary.library.plans[id]?.name)
+        #expect(text.detail(plan).text == "Deleted on your MacBook, but changed on your iPhone. It stays.")
     }
 
     /// A made-up August with a dinner that the second file books a day later.

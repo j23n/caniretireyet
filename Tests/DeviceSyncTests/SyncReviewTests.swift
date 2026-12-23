@@ -260,6 +260,68 @@ import TestSupport
         }
     }
 
+    /// Whole files: SyncKit brings one back that another device changed.
+    @Test(arguments: [false, true]) func aPlanDeletedOnOneDeviceAndChangedOnAnotherIsListed(changesLast: Bool) async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        let id = try #require(try library(of: mac).plans.keys.min())
+        for device in changesLast ? [mac, phone] : [phone, mac] {
+            vault.clock.advance(60)
+            try change(device) { if device === mac { $0.plans[id] = nil } else { $0.plans[id]?.name = "Renamed" } }
+        }
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] {
+            #expect(try library(of: device).plans[id]?.name == "Renamed")
+            let listed = try await review(on: device, vault.clock)
+            #expect(listed.questions.isEmpty)
+            let change = try #require(listed.settled.first)
+            guard case .kept(let conflict, .plan(id)) = change.kind, listed.settled.count == 1 else { Issue.record("\(listed)"); return }
+            #expect(conflict.versions.map(\.device) == ["Mac", "iPhone"])
+        }
+        // Changing it on the Mac accepts it, and deleting it settles it too.
+        try change(mac) { if changesLast { $0.plans[id]?.name = "Kept" } else { $0.plans[id] = nil } }
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] {
+            #expect(try library(of: device).plans[id]?.name == (changesLast ? "Kept" : nil))
+            #expect(try await review(on: device, vault.clock) == SyncReview())
+        }
+    }
+
+    @Test func anAccountThatComesBackLacksItsValues() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(mac) { library in
+            library.accounts["fondo-pensione"] = nil
+            for value in library.valuations(for: "fondo-pensione") { library.removeValuation(value.key) }
+        }
+        try change(phone) { $0.accounts["fondo-pensione"]?.name = "Renamed" }
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] {
+            let library = try library(of: device)
+            #expect(library.accounts["fondo-pensione"]?.name == "Renamed")
+            #expect(library.valuations(for: "fondo-pensione").isEmpty)
+            let change = try #require(try await review(on: device, vault.clock).settled.first)
+            guard case .kept(_, .account("fondo-pensione")) = change.kind else { Issue.record("\(change)"); return }
+        }
+        vault.clock.advance(31 * 24 * 60 * 60)
+        #expect(try await review(on: mac, vault.clock) == SyncReview())
+    }
+
+    @Test func aPlanDeletedAndMadeAgainOnOneDeviceIsntListed() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        let plan = try #require(try library(of: mac).plans.values.min { $0.id < $1.id })
+        try change(mac) { $0.plans[plan.id] = nil }
+        try await vault.settle(mac, phone)
+        #expect(try library(of: phone).plans[plan.id] == nil)
+        try change(mac) { $0.plans[plan.id] = plan }
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] {
+            #expect(try library(of: device).plans[plan.id] == plan)
+            #expect(try await review(on: device, vault.clock) == SyncReview())
+        }
+    }
+
     @Test func aMonthImportedOnTwoDevicesThatAddsUpIsListed() throws {
         var library = Library(accounts: [Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01")])
         library.upsert(Valuation(account: "conto", date: "2026-09-30", balance: 100))
