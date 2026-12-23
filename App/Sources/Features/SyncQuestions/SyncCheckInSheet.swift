@@ -7,6 +7,7 @@ import Tracker
 /// a device's all at once or one by one.
 struct SyncCheckInSheet: View {
     let checkIn: CheckInConflict
+    @Binding var errorMessage: String?
 
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(LibraryStore.self) private var library
@@ -15,7 +16,6 @@ struct SyncCheckInSheet: View {
     /// The version chosen for each value that isn't the one that counts already.
     @State private var picks: [ValueConflict.ID: Int] = [:]
     @State private var isSaving = false
-    @State private var errorMessage: String?
 
     var body: some View {
         let text = SyncQuestionText(library: library.library, locale: locale)

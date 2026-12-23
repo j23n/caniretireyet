@@ -140,14 +140,14 @@ struct SyncSettledRow: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Metrics.s)
-            action
+            action(text.title(change))
                 .buttonStyle(.borderless)
                 .lineLimit(1)
                 .fixedSize()
         }
     }
 
-    @ViewBuilder private var action: some View {
+    @ViewBuilder private func action(_ title: String) -> some View {
         switch change.kind {
         case .imported(let month):
             Button("See Lines") { navigation.showMonth(MonthRoute(account: month.account, through: month.through)) }
@@ -156,10 +156,10 @@ struct SyncSettledRow: View {
                 if conflict.location.isEmpty { confirmsRemoval = true } else { settle(conflict, .delete) }
             }
             .disabled(!library.canEdit)
-            .confirmationDialog("Remove it on all your devices?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
+            .confirmationDialog("Remove “\(title)” on all your devices?", isPresented: $confirmsRemoval, titleVisibility: .visible) {
                 Button("Remove", role: .destructive) { remove(subject) }
             } message: {
-                if case .account = subject { Text("This removes the account and the values it still has.") }
+                if case .account = subject { Text("This removes the account and what it still has.") }
             }
         case .changed(let conflict, _):
             if change.field == "note" {

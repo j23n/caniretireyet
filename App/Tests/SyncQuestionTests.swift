@@ -112,7 +112,7 @@ struct SyncQuestionTextTests {
         let account = try settled(revived("accounts/fondo-pensione.json"))
         #expect(text.title(account) == name)
         #expect(text.detail(account).text
-            == "Deleted on your MacBook, but changed on your iPhone. It stays, without the values deleted with it.")
+            == "Deleted on your MacBook, but changed on your iPhone. It stays, without what was deleted with it.")
         let id = try #require(PreviewLibrary.library.plans.keys.min())
         let plan = try settled(revived("plans/\(id).json"))
         #expect(text.title(plan) == PreviewLibrary.library.plans[id]?.name)

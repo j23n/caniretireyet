@@ -14,12 +14,13 @@ public struct StoreFolderAccess: FolderAccess {
 
     /// How many seconds iCloud Drive has to download a file.
     static let downloadLimit: TimeInterval = 60
+    static let readsAtOnce = 8
 
     /// Where reads wait for downloads: a few at once, so they never hold all
     /// the threads that the app shares.
     private static let reads: OperationQueue = {
         let queue = OperationQueue()
-        queue.maxConcurrentOperationCount = 8
+        queue.maxConcurrentOperationCount = readsAtOnce
         queue.qualityOfService = .utility
         return queue
     }()

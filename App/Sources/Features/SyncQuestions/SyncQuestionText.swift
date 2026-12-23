@@ -214,9 +214,10 @@ struct SyncQuestionText {
         case .kept(let conflict, let subject):
             let device = conflict.versions.first?.device.map { "your \($0)" } ?? "one device"
             let other = conflict.versions.dropFirst().first?.device.map { "your \($0)" } ?? "another"
-            // An account's values are deleted one by one, and only the changed ones stay.
+            // An account's values, trades and lines are deleted one by one, and
+            // only the changed ones stay.
             let isAccount = if case .account = subject { conflict.location.isEmpty } else { false }
-            return AmountSentence("Deleted on \(device), but changed on \(other). It stays\(isAccount ? ", without the values deleted with it" : "").")
+            return AmountSentence("Deleted on \(device), but changed on \(other). It stays\(isAccount ? ", without what was deleted with it" : "").")
         case .changed(let conflict, let subject):
             guard let field = change.field, let other = conflict.versions.dropFirst().first else { return "" }
             let place = other.device.map { " on your \($0)" } ?? " on another device"
