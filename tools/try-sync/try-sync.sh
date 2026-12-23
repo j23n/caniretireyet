@@ -75,13 +75,19 @@ start() {
 
 clean() {
   [ -f "$trial/name" ] || { rm -rf "$trial"; echo "No trial to delete."; return; }
-  local name bundle simulator data
+  local name bundle domain simulator data
   name="$(cat "$trial/name")"
   bundle="$(bundle_id)"
   [ -n "$name" ] && [ -n "$bundle" ] || fail "The trial's name is missing in $trial."
   close_mac
   rm -rf "$HOME/Library/Application Support/$bundle/Profiles/$name"
   defaults delete "$bundle.profile.$name" 2>/dev/null || true
+  # What's left of it is an empty file.
+  rm -f "$HOME/Library/Preferences/$bundle.profile.$name.plist"
+  # The app remembers the profile it was in. By path too, because the ID alone can mean a sandboxed app's settings.
+  for domain in "$bundle" "$HOME/Library/Preferences/$bundle"; do
+    [ "$(defaults read "$domain" testProfiles.active 2>/dev/null)" != "$name" ] || defaults delete "$domain" testProfiles.active
+  done
   for simulator in $(simulators); do
     xcrun simctl bootstatus "$simulator" -b > /dev/null
     xcrun simctl terminate "$simulator" "$bundle" 2>/dev/null || true
