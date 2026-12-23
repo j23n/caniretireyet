@@ -47,6 +47,26 @@ import TestSupport
         #expect(await mac.sync.phase == .on)
     }
 
+    /// iCloud Drive lists the store's files only after a sync.
+    @Test func filesThatAreListedLateChangeNothing() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        let store = vault.store.folder, before = try vault.store.bytes(), library = try mac.contents()
+        for path in before.keys { try FileManager.default.removeItem(at: store.url(path)) }
+        try await mac.sync.sync()
+        let putBack = try vault.store.bytes()
+        // The list of devices as it was, and the library under a new name:
+        // nothing that iCloud Drive has another version of.
+        #expect(!putBack.isEmpty)
+        for (path, data) in putBack { #expect(before[path] == data || (before[path] == nil && path.hasPrefix("snap/")), "\(path)") }
+        for (path, data) in before { try store.write(path, data) }
+        try await vault.settle(mac, phone)
+        #expect(try mac.contents() == library)
+        #expect(try phone.contents() == library)
+        #expect(await mac.sync.phase == .on)
+        #expect(await phone.sync.phase == .on)
+    }
+
     /// Reading may wait for a download, so it has a limit and doesn't hold up
     /// the threads that everything else runs on.
     @Test func readingHasALimit() async throws {

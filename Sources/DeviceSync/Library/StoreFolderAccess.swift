@@ -51,12 +51,20 @@ public struct StoreFolderAccess: FolderAccess {
     public func fileExists(at url: URL) -> Bool { files.fileExists(at: url) || (try? reach()) == nil }
 
     /// Waits for a download apart from Swift's own threads, so nothing else
-    /// waits.
+    /// waits. A read whose sync has ended gives its place to the next.
     public func readData(at url: URL) async throws -> Data {
-        try await withCheckedThrowingContinuation { continuation in
-            Self.reads.addOperation { [files] in
-                continuation.resume(with: Result { try files.readData(at: url, within: Self.downloadLimit) })
+        let isCancelled = Flag()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                Self.reads.addOperation { [files] in
+                    continuation.resume(with: Result {
+                        if isCancelled.isSet { throw CancellationError() }
+                        return try files.readData(at: url, within: Self.downloadLimit)
+                    })
+                }
             }
+        } onCancel: {
+            isCancelled.set()
         }
     }
 
@@ -78,4 +86,12 @@ public struct StoreFolderAccess: FolderAccess {
         var parent = url.deletingLastPathComponent()
         while parent.path.hasPrefix(folder.path + "/"), rmdir(parent.path) == 0 { parent.deleteLastPathComponent() }
     }
+}
+
+/// Something that happened, told from one thread to another.
+private final class Flag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = false
+    var isSet: Bool { lock.withLock { value } }
+    func set() { lock.withLock { value = true } }
 }
