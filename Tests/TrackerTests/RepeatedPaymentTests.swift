@@ -71,4 +71,12 @@ struct RepeatedPaymentTests {
         confirmed.confirmed = true
         #expect(Self.library([confirmed]).repeatedPayments().first?.kept.id == "dinner-2")
     }
+
+    @Test func aNoteStaysUnlessItsEmpty() {
+        var noted = Self.line(15, "dinner-2", "-42.9", Self.phone)
+        noted.note = "With Ada"
+        #expect(Self.library([noted]).repeatedPayments().first?.kept.id == "dinner-2")
+        noted.note = ""
+        #expect(Self.library([noted]).repeatedPayments().first?.kept.id == "dinner")
+    }
 }

@@ -71,9 +71,9 @@ extension LineStretch {
             }
         }
         guard let (first, second) = best?.lines else { return nil }
-        // What the person confirmed or wrote stays, then what came in first.
+        // What the person confirmed or wrote stays, then what came in on an earlier day, then the first line.
         func rank(_ line: BankLine) -> (Int, Int, CalendarDate) {
-            (line.isConfirmed ? 0 : 1, line.note == nil ? 1 : 0, line.importMark?.day ?? "0001-01-01")
+            (line.isConfirmed ? 0 : 1, line.note?.isEmpty ?? true ? 1 : 0, line.importMark?.day ?? "0001-01-01")
         }
         let keepsSecond = rank(second) < rank(first)
         return RepeatedPayment(stretch: self, kept: keepsSecond ? second : first, repeated: keepsSecond ? first : second)
