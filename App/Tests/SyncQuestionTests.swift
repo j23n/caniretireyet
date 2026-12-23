@@ -176,25 +176,6 @@ struct SyncQuestionStoreTests {
         #expect(sync.review.questions.isEmpty)
     }
 
-    /// A check-in's sheet stays open for the accounts that are left.
-    @Test func aRefusedAnswerIsSaidWhereItsValuesAreStillAsked() throws {
-        func question(_ accounts: String...) throws -> SyncQuestion {
-            let conflicts = accounts.map {
-                SyncConflict(path: "history/2026/2026-09.json", location: ["valuations", "2026-09-30|\($0)", "balance"],
-                             versions: [.init(value: "1"), .init(value: "2")])
-            }
-            return try #require(SyncReview(conflicts: conflicts, library: PreviewLibrary.library).questions.first)
-        }
-        let sync = try store(PreviewLibrary.library)
-        let checkIn = try question("conto-deposito", "fondo-pensione"), left = try question("fondo-pensione")
-        sync.lastChoice = SyncChoice(question: checkIn)
-        #expect(sync.refusal(for: left) == nil)
-        sync.lastChoice = SyncChoice(question: checkIn, isOvertaken: true)
-        #expect(sync.refusal(for: left) == SyncQuestionText.answeredAlready)
-        sync.lastChoice = SyncChoice(question: try question("conto-deposito"), isOvertaken: true)
-        #expect(sync.refusal(for: left) == nil)
-    }
-
     @Test func aPaymentCountsOnceUntilItsUndone() async throws {
         let before = SyncQuestionTextTests.libraryWithARepeatedPayment
         let sync = try store(before)

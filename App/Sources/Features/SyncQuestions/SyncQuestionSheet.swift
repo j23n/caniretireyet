@@ -20,18 +20,21 @@ struct SyncQuestionSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The question as it was last asked, which stays while the sheet closes.
     @State private var latest: SyncQuestion?
+    /// Why the last answer didn't count. It's kept here because a check-in
+    /// that another device answered in part goes on with the values left.
+    @State private var errorMessage: String?
 
     var body: some View {
         let asked = sync.review.questions.first { $0.id == question.id }
         let shown = asked ?? latest ?? question
         Group {
             switch shown {
-            case .value(let value): SyncValueSheet(question: value)
-            case .checkIn(let checkIn): SyncCheckInSheet(checkIn: checkIn)
+            case .value(let value): SyncValueSheet(question: value, errorMessage: $errorMessage)
+            case .checkIn(let checkIn): SyncCheckInSheet(checkIn: checkIn, errorMessage: $errorMessage)
             case .payment(let payment): SyncPaymentSheet(payment: payment)
             }
         }
-        // Other values start with nothing chosen.
+        // Other values start with nothing chosen, but the message stays.
         .id(shown)
         .onChange(of: asked, initial: true) { before, now in
             if let now { latest = now } else if before != nil { dismiss() }
@@ -155,6 +158,7 @@ struct SyncNetWorthRow: View {
 /// *Which balance is right?*: the values two devices typed, or another one.
 struct SyncValueSheet: View {
     let question: ValueConflict
+    @Binding var errorMessage: String?
 
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(LibraryStore.self) private var library
@@ -172,12 +176,10 @@ struct SyncValueSheet: View {
     /// Each option's last Monday at work, once it's worked out.
     @State private var dates: [Int: String] = [:]
     @State private var isSaving = false
-    @State private var errorMessage: String?
 
     var body: some View {
         let text = SyncQuestionText(library: library.library, locale: locale)
-        SyncSheetLayout(title: text.question(question), explanation: text.explanation(question),
-                        errorMessage: errorMessage ?? sync.refusal(for: .value(question))) {
+        SyncSheetLayout(title: text.question(question), explanation: text.explanation(question), errorMessage: errorMessage) {
             VStack(spacing: Metrics.m) {
                 ForEach(Array(question.versions.enumerated()), id: \.offset) { index, version in
                     option(index, version, text)

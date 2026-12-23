@@ -15,33 +15,10 @@ struct SyncChoice: Equatable, Sendable {
     /// Whether another answer or change came first, so this one doesn't
     /// count and there's nothing to undo.
     var isOvertaken = false
-
-    /// Whether this answer was refused, and `other` still asks about a value
-    /// that it was for: a sheet that stays open says so.
-    func wasRefused(for other: SyncQuestion) -> Bool {
-        isOvertaken && !Set(question.values.map(\.id)).isDisjoint(with: other.values.map(\.id))
-    }
-}
-
-extension SyncQuestion {
-    /// The values it asks about; none for a payment.
-    var values: [ValueConflict] {
-        switch self {
-        case .value(let value): [value]
-        case .checkIn(let checkIn): checkIn.values
-        case .payment: []
-        }
-    }
 }
 
 /// What two devices changed at once (docs/SYNC.md, "What the app asks").
 extension EncryptedSyncStore {
-    /// What a sheet that asks `question` says about the last answer, when that
-    /// was refused.
-    func refusal(for question: SyncQuestion) -> String? {
-        lastChoice?.wasRefused(for: question) == true ? SyncQuestionText.answeredAlready : nil
-    }
-
     /// The questions for the person, and what's settled already. Asked again
     /// for the same library and conflicts, it isn't worked out again.
     var review: SyncReview {
@@ -58,7 +35,12 @@ extension EncryptedSyncStore {
     /// for the balance.
     func question(for key: ValuationKey) -> (question: SyncQuestion, value: ValueConflict)? {
         for question in review.questions {
-            let mine = question.values.filter { if case .value(key, _) = $0.subject { true } else { false } }
+            let values: [ValueConflict] = switch question {
+            case .value(let value): [value]
+            case .checkIn(let checkIn): checkIn.values
+            case .payment: []
+            }
+            let mine = values.filter { if case .value(key, _) = $0.subject { true } else { false } }
             let balance = mine.first { if case .value(_, let field) = $0.subject { field.isBalance } else { false } }
             if let value = balance ?? mine.first { return (question, value) }
         }
