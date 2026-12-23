@@ -336,7 +336,7 @@ struct TodayYearTile: View {
     /// What's neither saved nor markets, without what shows as zero: what
     /// the records don't explain (``ValueChange/other``), and the value that
     /// belongings lost.
-    static func rest(of split: ValueChange) -> [(name: String, amount: Decimal)] {
+    nonisolated static func rest(of split: ValueChange) -> [(name: String, amount: Decimal)] {
         [("Other", split.other), ("Lost value", split.lost)]
             .filter { DeltaFormat.direction(of: $0.1, precision: .whole) != 0 }
     }
