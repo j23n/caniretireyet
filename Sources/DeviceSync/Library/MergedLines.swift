@@ -32,24 +32,28 @@ extension EncryptedLibrary {
     /// on their own from the same lines.
     func countMergedLines(_ report: inout LibrarySyncReport) throws {
         guard let bases = state.uncounted else { return }
-        state.uncounted = nil
+        // Forgotten only once it's all written, so what fails is counted again.
+        var counted = state.counted
+        func finish() throws {
+            (state.counted, state.uncounted) = (counted, nil)
+            try save()
+        }
         let folder = LibraryFolder(root: library, files: files)
         let loaded = try folder.load()
         // One that a newer version of the app wrote is that version's to count.
-        guard loaded.report.readOnlyReason == nil else { return try save() }
+        guard loaded.report.readOnlyReason == nil else { return try finish() }
         let before = loaded.library, others = otherBalances()
         var library = before
         for account in Set(library.months.values.flatMap { $0.lines.map(\.account) }).sorted() {
             // Only once for the same lines and balances: another version of the
             // app may count them otherwise, and two would never stop.
             let basis = Self.basis(of: account, in: library, others[account] ?? [:])
-            guard let known = bases[account.rawValue], known != basis, state.counted[account.rawValue] != basis else { continue }
-            state.counted[account.rawValue] = basis
+            guard let known = bases[account.rawValue], known != basis, counted[account.rawValue] != basis else { continue }
+            counted[account.rawValue] = basis
             library.countMergedLines(of: account, otherBalances: others[account] ?? [:])
         }
-        try save()
-        guard library != before else { return }
-        report.changedPaths.formUnion(try folder.save(library, previous: before).written)
+        if library != before { report.changedPaths.formUnion(try folder.save(library, previous: before).written) }
+        try finish()
     }
 
     /// The balances that conflicts hide.

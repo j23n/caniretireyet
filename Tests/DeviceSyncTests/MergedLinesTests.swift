@@ -92,7 +92,13 @@ import Tracker
         let phone = try vault.device("iPhone")
         try await vault.pair(phone, via: mac)
         try await vault.settle(mac, phone)
-        try phone.edit("history/2026/2026-09.json") { $0["note"] = "Checked" }
+        // Another account's line comes in to the Mac.
+        let phoneFolder = LibraryFolder(root: phone.library.url, files: LocalFileAccess())
+        let phoneBefore = try phoneFolder.load().library
+        var changed = phoneBefore
+        changed.upsert(BankLine(account: "conto-deposito", date: "2026-10-09", id: "fee", amount: -2, text: "Fee",
+                                statementClass: .spending, source: .import))
+        try phoneFolder.save(changed, previous: phoneBefore)
         try await vault.settle(phone, mac)
         for device in [mac, phone] {
             #expect(try value(on: device).moneyIn == 100)
