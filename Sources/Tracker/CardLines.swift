@@ -1,0 +1,161 @@
+import Foundation
+import Model
+
+/// How the credit cards on budget count in a budget month (PROGRESS.md,
+/// "Credit cards"): by their own lines in the months those cover in full,
+/// and by the payments from the bank in every other month, never by both.
+struct CardLines {
+    /// The months in which a card's lines are its spending.
+    private(set) var covered: [AccountID: ClosedRange<YearMonth>] = [:]
+    /// The bank lines that pay a card, and which one.
+    private(set) var payments: [BankLineKey: AccountID] = [:]
+    /// The payments cards received that are part of a bank account's typed
+    /// totals, by the value that holds them, in the account's currency.
+    private(set) var inTotals: [ValuationKey: Decimal] = [:]
+    /// The cards' lines of payments received that a bank line or a typed
+    /// total has too.
+    private(set) var received: Set<BankLineKey> = []
+
+    /// How many days apart the two sides of a payment can be booked, and
+    /// how many when the card's line says which account paid it.
+    private static let days = 4, namedDays = 10
+
+    /// - Parameter accounts: the accounts counted, by ID, cards among them.
+    init(accounts: [Account], in library: Library) {
+        let cards = accounts.filter { $0.kind == .creditCard }
+        let banks = accounts.filter { $0.kind != .creditCard }
+        for card in cards { covered[card.id] = Self.coveredMonths(of: card.id, in: library) }
+        let currencies = Dictionary(accounts.map { ($0.id, $0.currency) }, uniquingKeysWith: { first, _ in first })
+
+        // A payment a bank line names, then those of the same amount, the nearest in date first.
+        var outgoing: [BankLine] = []
+        for bank in banks {
+            for line in library.lines(for: bank.id) where !line.isRemoved && line.amount < 0
+                && (line.statementClass == .spending || line.statementClass == .transfer) {
+                if let other = line.otherAccount {
+                    guard cards.contains(where: { $0.id == other }) else { continue }
+                    payments[line.key] = other
+                }
+                outgoing.append(line)
+            }
+        }
+        let byAmount = Dictionary(grouping: outgoing) { -$0.amount }
+        let incoming = cards.flatMap { library.lines(for: $0.id) }
+            .filter { !$0.isRemoved && $0.amount > 0 && $0.statementClass == .transfer }
+        var pairs: [(isNamed: Bool, days: Int, out: BankLine, into: BankLine)] = []
+        for into in incoming {
+            for out in byAmount[into.amount] ?? [] where currencies[out.account] == currencies[into.account] {
+                if let paid = payments[out.key], paid != into.account { continue }
+                if let from = into.otherAccount, from != out.account { continue }
+                let isNamed = into.otherAccount != nil || payments[out.key] != nil
+                let days = abs(out.date.days(to: into.date))
+                if days <= (isNamed ? Self.namedDays : Self.days) { pairs.append((isNamed, days, out, into)) }
+            }
+        }
+        var used: Set<BankLineKey> = []
+        for pair in pairs.sorted(by: { ($0.isNamed ? 0 : 1, $0.days, $0.out.key, $0.into.key)
+            < ($1.isNamed ? 0 : 1, $1.days, $1.out.key, $1.into.key) })
+        where !used.contains(pair.out.key) && !received.contains(pair.into.key) {
+            used.insert(pair.out.key)
+            received.insert(pair.into.key)
+            payments[pair.out.key] = pair.into.account
+        }
+
+        // The rest may be part of a total typed for the bank account, which counts them as spent.
+        var left: [ValuationKey: Decimal] = [:]
+        let stretches = banks.flatMap { bank in
+            library.valueStretches(of: bank).filter { $0.beyond.moneyOut > 0 }
+        }
+        for stretch in stretches { left[stretch.value.key] = stretch.beyond.moneyOut }
+        for into in incoming.sorted(by: { $0.key < $1.key })
+        where !received.contains(into.key) && counts(into.account, in: into.date.yearMonth) {
+            let holding = stretches.first { stretch in
+                let bank = stretch.value.account
+                return stretch.previous.date < into.date && into.date <= stretch.value.date
+                    && currencies[bank] == currencies[into.account] && into.otherAccount.map { $0 == bank } ?? true
+                    && left[stretch.value.key, default: 0] >= into.amount
+            }
+            guard let key = holding?.value.key else { continue }
+            left[key, default: 0] -= into.amount
+            inTotals[key, default: 0] += into.amount
+            received.insert(into.key)
+        }
+    }
+
+    /// Whether `card`'s lines are its spending in `month`.
+    func counts(_ card: AccountID, in month: YearMonth) -> Bool {
+        covered[card]?.contains(month) ?? false
+    }
+
+    /// The months a card's lines cover in full: from the month after the
+    /// first line's, or that month when the lines lead from a balance before
+    /// it, through the last line's, and on while the balance stays as it is.
+    private static func coveredMonths(of card: AccountID, in library: Library) -> ClosedRange<YearMonth>? {
+        let lines = library.lines(for: card).filter { !$0.isRemoved }
+        guard let first = lines.first?.date, let last = lines.last?.date else { return nil }
+        let values = library.valuations(for: card)
+        var start = first.yearMonth.next, end = last.yearMonth
+        for (previous, value) in zip(values, values.dropFirst()) {
+            guard let opening = previous.amountForLines, let closing = value.amountForLines else { continue }
+            let total = lines.filter { $0.date > previous.date && $0.date <= value.date }
+                .reduce(Decimal(0)) { $0 + $1.amount }
+            guard closing - opening == total else {
+                if previous.date >= last { break }
+                continue
+            }
+            if previous.date < first.startOfMonth && value.date >= first { start = first.yearMonth }
+            if previous.date >= last { end = max(end, value.date.yearMonth) }
+        }
+        return start <= end ? start...end : nil
+    }
+}
+
+/// What an account's value says beyond the lines since the value before
+/// it: nothing when they lead to its balance.
+struct ValueStretch {
+    var previous: Valuation
+    var value: Valuation
+    /// Whether it has lines.
+    var hasLines: Bool
+    /// The money in and out the value records beyond the lines', its
+    /// interest in money in. Zero when it records none.
+    var beyond: LineAmounts
+    /// What the balance changed by that neither explains.
+    var unexplained: Decimal
+    /// Whether the balance changed without lines or recorded money in and
+    /// out, on an account that records them.
+    var isUnrecorded: Bool
+}
+
+extension Library {
+    /// Each value of `account` after its first whose lines don't lead to its
+    /// balance, oldest first (``ValueStretch``).
+    func valueStretches(of account: Account) -> [ValueStretch] {
+        let lines = lines(for: account.id).filter { !$0.isRemoved }
+        let values = valuations(for: account.id)
+        return zip(values, values.dropFirst()).compactMap { previous, value in
+            let inside = lines.filter { $0.date > previous.date && $0.date <= value.date }
+            let total = inside.reduce(Decimal(0)) { $0 + $1.amount }
+            let change = previous.amountForLines.flatMap { before in value.amountForLines.map { $0 - before } }
+            // Lines that lead to the balance say everything.
+            if !inside.isEmpty && change == total { return nil }
+            var stretch = ValueStretch(previous: previous, value: value, hasLines: !inside.isEmpty,
+                                       beyond: LineAmounts(), unexplained: change.map { $0 - total } ?? 0,
+                                       isUnrecorded: false)
+            if let counted = value.moneyInOut(on: account.kind).counted {
+                let own = inside.reduce(LineAmounts()) { $0 + $1.amounts(recordsInterest: false) }
+                let interest = account.kind.recordsInterest ? value.interest ?? 0 : 0
+                let beyond = LineAmounts(moneyIn: counted.moneyIn + interest - own.moneyIn,
+                                         moneyOut: counted.moneyOut - own.moneyOut,
+                                         oneOff: counted.oneOff - own.oneOff,
+                                         tax: account.kind == .taxPot ? 0 : counted.tax - own.tax)
+                stretch.beyond = beyond
+                if change != nil { stretch.unexplained -= beyond.moneyIn - beyond.moneyOut + beyond.oneOff }
+            } else if inside.isEmpty && account.kind.recordsMoneyInOut {
+                guard stretch.unexplained != 0 else { return nil }
+                stretch.isUnrecorded = true
+            }
+            return stretch
+        }
+    }
+}
