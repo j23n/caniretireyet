@@ -934,13 +934,13 @@ Two devices can change the same thing before they sync. What needs no answer is 
 - **An account's page** shows the other value beside the one that counts, "also 18.775,12 € on your MacBook", with *Choose*.
 - **A month's lines** that don't add up and may have a payment in twice offer to check it.
 
-Each opens a sheet, and *Decide Later* closes it without an answer:
+Each opens a sheet, and *Decide Later* closes it without an answer. A sheet that's open closes when another device's answer arrives:
 
-- **Which balance is right?** The values with their device and time, the one that counts marked "Counts until you choose", *Type Another Amount…*, the balance before to compare with, and *Net worth with this*. For a plan's amount or age, each option says the last Monday at work it leads to.
+- **Which balance is right?** The account and the date, the values with their device and time, the one that counts marked "Counts until you choose", *Type Another Amount…*, the balance before to compare with, and *Net worth with this*. For a plan's amount or age, each option says the last Monday at work it leads to.
 - **You checked in on two devices.** The accounts that differ, a column for each device; *Use All* (on iPhone *All From MacBook*) or one by one. On the Mac the difference is a column too.
 - **Is this the same payment?** The two lines, their dates and imports, and that the month adds up with one of them. *Same Payment, Count It Once* or *Two Payments, See All Lines*, which isn't asked again unless it's undone.
 
-After an answer a banner says what counts, with *Undo*, until it's dismissed or the app closes.
+After an answer a banner says what counts, with *Undo*, until it's dismissed or the app closes. An answer or an *Undo* that comes after another device answered, or after the value changed, changes nothing and says so.
 
 ### The Sync screen
 

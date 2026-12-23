@@ -118,7 +118,9 @@ public actor EncryptedLibrary {
 
     /// Settles conflicts on every device, and writes the library's files that
     /// change with it. The next ``sync()`` sends it. Throws
-    /// `SyncError.notReady` while this device doesn't have the library yet.
+    /// `SyncError.notReady` while this device doesn't have the library yet,
+    /// and ``EncryptedLibraryError/answeredAlready``, with nothing settled,
+    /// when one of the conflicts isn't as the person saw it any more.
     @discardableResult
     public func settle(_ answers: [SyncAnswer]) async throws -> LibrarySyncReport {
         try await exclusively {
@@ -126,6 +128,11 @@ public actor EncryptedLibrary {
             guard await engine.phase == .on, !state.mustReplaceLibrary else { throw SyncError.notReady }
             // What the person changed since is newer than the conflicts.
             try await readEdits(&report)
+            for answer in answers {
+                guard let id = LibraryDocument.entity(answer.path) else { continue }
+                let counts = try await engine.read(id) { answer.counts(in: LibraryDocument(path: answer.path, document: $0)) }
+                guard counts == true else { throw EncryptedLibraryError.answeredAlready }
+            }
             for answer in answers {
                 guard let id = LibraryDocument.entity(answer.path) else { continue }
                 state.unwritten.insert(answer.path)
@@ -520,4 +527,7 @@ public enum EncryptedLibraryError: Error, Equatable, Sendable {
     case noLibrary
     /// Files that must be fixed first.
     case unreadableFiles([String])
+    /// Another device settled a conflict, or its value changed, before the
+    /// answer to it.
+    case answeredAlready
 }

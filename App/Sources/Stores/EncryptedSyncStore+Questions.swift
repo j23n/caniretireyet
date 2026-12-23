@@ -6,6 +6,8 @@ import Tracker
 /// A question the person just answered, which they can undo.
 struct SyncChoice: Equatable, Sendable {
     var question: SyncQuestion
+    /// The answers it got, one for each value it asked about.
+    var answers: [SyncAnswer] = []
     /// The account's value as it was, for a payment that now counts once.
     var value: Valuation?
     /// Whether the two lines are two payments, which both count.
@@ -43,7 +45,7 @@ extension EncryptedSyncStore {
     /// chosen, on every device.
     func choose(_ question: SyncQuestion, _ answers: [SyncAnswer]) async throws {
         try await settle(answers)
-        lastChoice = SyncChoice(question: question)
+        lastChoice = SyncChoice(question: question, answers: answers)
     }
 
     /// The two lines are one payment, so one of them stops counting.
@@ -59,7 +61,8 @@ extension EncryptedSyncStore {
         lastChoice = SyncChoice(question: .payment(payment), countsBoth: true)
     }
 
-    /// Puts what counted before back, and asks again.
+    /// Puts what counted before back, and asks again. Changes nothing and
+    /// throws when the value changed since the answer.
     func undo(_ choice: SyncChoice) async throws {
         let values: [ValueConflict]
         switch choice.question {
@@ -74,7 +77,11 @@ extension EncryptedSyncStore {
             values = []
         }
         if !values.isEmpty {
-            try await settle(values.map { SyncAnswer($0.conflict, .value($0.conflict.shown)) })
+            try await writeAnswers(values.compactMap { value in
+                let given = choice.answers.first { $0.path == value.conflict.path && $0.location == value.conflict.location }
+                guard case .value(let current)? = given?.choice else { return nil }
+                return SyncAnswer(value.conflict, .value(value.conflict.shown), replacing: current)
+            })
             // The other devices see it as settled. Here it's asked again.
             reopened += values.map(\.conflict)
         }
@@ -82,9 +89,24 @@ extension EncryptedSyncStore {
     }
 
     /// Settles conflicts on every device, and loads the files that change.
+    /// Changes nothing and throws when one of them was settled or changed
+    /// meanwhile, on this device or another.
     func settle(_ answers: [SyncAnswer]) async throws {
-        try await writeAnswers(answers)
-        reopened.removeAll { conflict in answers.contains { $0.path == conflict.path && $0.location == conflict.location } }
+        func isAnswered(_ conflict: SyncConflict) -> Bool {
+            answers.contains { $0.path == conflict.path && $0.location == conflict.location }
+        }
+        let asked = answers.map { answer in
+            // One that was undone is settled already, with the value that counted before.
+            guard let again = reopened.first(where: { $0.path == answer.path && $0.location == answer.location }),
+                  !conflicts.contains(where: { $0.path == answer.path && $0.location == answer.location })
+            else { return answer }
+            return SyncAnswer(again, answer.choice, replacing: again.shown)
+        }
+        do { try await writeAnswers(asked) } catch EncryptedLibraryError.answeredAlready {
+            reopened.removeAll(where: isAnswered)
+            throw EncryptedLibraryError.answeredAlready
+        }
+        reopened.removeAll(where: isAnswered)
     }
 }
 

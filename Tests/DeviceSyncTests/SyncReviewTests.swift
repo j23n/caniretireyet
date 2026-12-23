@@ -79,6 +79,56 @@ import TestSupport
         for device in [mac, phone] { #expect(await device.sync.conflicts().isEmpty) }
     }
 
+    /// The Mac still shows the question that the iPhone answered.
+    @Test func aLateAnswerDoesNotReplaceTheOneFromAnotherDevice() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        for (device, amounts) in [(phone, (18_775, 101)), (mac, (17_875, 100))] as [(TestDevice, (Decimal, Decimal))] {
+            try change(device) {
+                $0.upsert(balance("fondo-pensione", amounts.0))
+                $0.upsert(balance("conto-deposito", amounts.1))
+            }
+            vault.clock.advance(60)
+        }
+        try await vault.settle(mac, phone)
+        let seen = await mac.sync.conflicts()
+        #expect(seen.count == 2)
+
+        let pension = try #require(await phone.sync.conflicts().first { $0.location.contains("2026-10-31|fondo-pensione") })
+        try await phone.sync.settle([SyncAnswer(pension, .value("18775"))])
+        try await vault.settle(phone, mac)
+        // One of the two is answered already, so neither counts.
+        await #expect(throws: EncryptedLibraryError.answeredAlready) {
+            try await mac.sync.settle(seen.map { SyncAnswer($0, .value($0.versions[0].value)) })
+        }
+        #expect(await mac.sync.conflicts().map(\.location) == seen.filter { $0.location != pension.location }.map(\.location))
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] {
+            #expect(try library(of: device).valuations(for: "fondo-pensione").last?.balance == 18_775)
+        }
+    }
+
+    @Test func anAnswerIsReplacedOnlyWhileItStillCounts() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(phone) { $0.upsert(balance("fondo-pensione", 18_775)) }
+        vault.clock.advance(60)
+        try change(mac) { $0.upsert(balance("fondo-pensione", 17_875)) }
+        try await vault.settle(mac, phone)
+        let conflict = try #require(await mac.sync.conflicts().first)
+        try await mac.sync.settle([SyncAnswer(conflict, .value("18000"))])
+        // Undone, and answered again.
+        try await mac.sync.settle([SyncAnswer(conflict, .value(conflict.shown), replacing: "18000")])
+        try await mac.sync.settle([SyncAnswer(conflict, .value("18775"), replacing: conflict.shown)])
+        try await vault.settle(mac, phone)
+        try change(phone) { $0.upsert(balance("fondo-pensione", 19_000)) }
+        try await vault.settle(phone, mac)
+        await #expect(throws: EncryptedLibraryError.answeredAlready) {
+            try await mac.sync.settle([SyncAnswer(conflict, .value(conflict.shown), replacing: "18775")])
+        }
+        #expect(try library(of: mac).valuations(for: "fondo-pensione").last?.balance == 19_000)
+    }
+
     @Test func aDeviceWithoutTheLibrarySettlesNothing() async throws {
         let vault = try TestVault()
         _ = try await vault.first()
