@@ -43,6 +43,17 @@ struct TodayWordsTests {
         #expect(rest(50, -1_200) == ["Other 50", "Lost value -1200"])
     }
 
+    /// The bar names the month of the check-in it opens.
+    @Test func aCheckInAfterMissedMonthsIsForToday() {
+        let status = CheckInSchedule.status(today: "2026-12-23", lastCheckIn: "2026-09-30")
+        #expect(status.nextCheckIn == CheckInDates.suggested(today: "2026-12-23", lastCheckIn: "2026-09-30"))
+        #expect(status.isDue)
+        #expect(status.summary(locale: english) == "December check-in · ready to start")
+        #expect(status.tileWords(locale: english).caption == "ready to start")
+        let early = CheckInSchedule.status(today: "2026-11-02", lastCheckIn: "2026-09-30")
+        #expect(early.summary(locale: english) == "October check-in · ready to start")
+    }
+
     @Test func theCheckInTileSaysWhenItsDue() {
         let status = CheckInStatus(lastCheckIn: "2026-09-30", nextCheckIn: "2026-10-31", daysUntilDue: 7,
                                    isDue: false)

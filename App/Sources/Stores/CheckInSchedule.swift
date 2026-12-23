@@ -8,9 +8,12 @@ import Tracker
 struct CheckInStatus: Hashable, Sendable {
     /// The date of the latest check-in, if any.
     var lastCheckIn: CalendarDate?
-    /// The month end the next check-in is for; today before the first one.
+    /// The day the next check-in is for: a month's end, today before the
+    /// first one, and once the month's end has passed, the day a check-in
+    /// begun now starts on (`CheckInGlance.day(on:)`).
     var nextCheckIn: CalendarDate
-    /// Days from today to ``nextCheckIn``; negative when it has passed.
+    /// Days from today to the month's end the next check-in was due on;
+    /// negative when that has passed.
     var daysUntilDue: Int
     /// Whether it's time to check in: the next check-in is within a few days,
     /// or has passed, or there hasn't been one.
@@ -68,7 +71,7 @@ enum CheckInSchedule {
         -> CheckInStatus {
         let schedule = CheckInGlance(last: lastCheckIn, today: today)
         return CheckInStatus(
-            lastCheckIn: lastCheckIn, nextCheckIn: schedule.next, daysUntilDue: schedule.daysUntilDue(on: today),
+            lastCheckIn: lastCheckIn, nextCheckIn: schedule.day(on: today), daysUntilDue: schedule.daysUntilDue(on: today),
             isDue: schedule.isDue(on: today), openDate: open)
     }
 }
