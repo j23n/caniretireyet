@@ -180,6 +180,15 @@ struct SyncQuestionText {
 
     // MARK: After choosing
 
+    /// When an answer came too late.
+    static let answeredAlready = "This was answered or changed meanwhile, so nothing changed just now."
+
+    /// What the banner says after an answer or an undo.
+    func outcome(_ choice: SyncChoice) -> String {
+        if choice.isOvertaken { return Self.answeredAlready }
+        return choice.countsBoth ? "Two payments, both count." : chosen(choice.question)
+    }
+
     func chosen(_ question: SyncQuestion) -> String {
         guard case .payment(let payment) = question else { return "Chosen. Your other devices follow." }
         let month = payment.stretch.through.map { AmountFormat.monthName($0, locale: locale) } ?? "The month"

@@ -18,20 +18,23 @@ struct SyncQuestionSheet: View {
 
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(\.dismiss) private var dismiss
+    /// The question as it was last asked, which stays while the sheet closes.
+    @State private var latest: SyncQuestion?
 
     var body: some View {
         let asked = sync.review.questions.first { $0.id == question.id }
+        let shown = asked ?? latest ?? question
         Group {
-            switch asked ?? question {
+            switch shown {
             case .value(let value): SyncValueSheet(question: value)
             case .checkIn(let checkIn): SyncCheckInSheet(checkIn: checkIn)
             case .payment(let payment): SyncPaymentSheet(payment: payment)
             }
         }
         // Other values start with nothing chosen.
-        .id(asked ?? question)
-        .onChange(of: asked == nil) { _, isAnswered in
-            if isAnswered { dismiss() }
+        .id(shown)
+        .onChange(of: asked, initial: true) { before, now in
+            if let now { latest = now } else if before != nil { dismiss() }
         }
         #if os(iOS)
         .presentationDragIndicator(.visible)

@@ -98,9 +98,10 @@ import TestSupport
         try await phone.sync.settle([SyncAnswer(pension, .value("18775"))])
         try await vault.settle(phone, mac)
         // One of the two is answered already, so neither counts.
-        await #expect(throws: EncryptedLibraryError.answeredAlready) {
-            try await mac.sync.settle(seen.map { SyncAnswer($0, .value($0.versions[0].value)) })
-        }
+        let answers = seen.map { SyncAnswer($0, .value($0.versions[0].value)) }
+        let late = answers.filter { $0.location == pension.location }
+        #expect(late.count == 1)
+        await #expect(throws: EncryptedLibraryError.answeredAlready(late)) { try await mac.sync.settle(answers) }
         #expect(await mac.sync.conflicts().map(\.location) == seen.filter { $0.location != pension.location }.map(\.location))
         try await vault.settle(mac, phone)
         for device in [mac, phone] {
@@ -123,9 +124,8 @@ import TestSupport
         try await vault.settle(mac, phone)
         try change(phone) { $0.upsert(balance("fondo-pensione", 19_000)) }
         try await vault.settle(phone, mac)
-        await #expect(throws: EncryptedLibraryError.answeredAlready) {
-            try await mac.sync.settle([SyncAnswer(conflict, .value(conflict.shown), replacing: "18775")])
-        }
+        let undo = SyncAnswer(conflict, .value(conflict.shown), replacing: "18775")
+        await #expect(throws: EncryptedLibraryError.answeredAlready([undo])) { try await mac.sync.settle([undo]) }
         #expect(try library(of: mac).valuations(for: "fondo-pensione").last?.balance == 19_000)
     }
 

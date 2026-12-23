@@ -47,7 +47,8 @@ struct SyncQuestionTextTests {
         #expect(explanation.text == "This is for Fondo pensione on 30 September. "
             + "You typed it on two devices before they could sync. On 30 June it was €17,990.35.")
         #expect(explanation.hasAmounts)
-        #expect(text.chosen(question) == "Chosen. Your other devices follow.")
+        #expect(text.outcome(SyncChoice(question: question)) == "Chosen. Your other devices follow.")
+        #expect(text.outcome(SyncChoice(question: question, isOvertaken: true)) == SyncQuestionText.answeredAlready)
     }
 
     @Test func aCheckInDoneTwice() throws {

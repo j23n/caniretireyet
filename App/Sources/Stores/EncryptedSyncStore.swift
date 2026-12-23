@@ -670,7 +670,7 @@ final class EncryptedSyncStore {
             case .unreadableFiles(let paths):
                 return "Some library files can't be read, so nothing changed: \(paths.joined(separator: ", ")). Fix them, then try again."
             case .answeredAlready:
-                return "This was answered or changed meanwhile, so nothing was changed now."
+                return SyncQuestionText.answeredAlready
             }
         case let error as SyncError:
             switch error {
