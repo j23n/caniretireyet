@@ -176,7 +176,8 @@ struct SyncValueSheet: View {
 
     var body: some View {
         let text = SyncQuestionText(library: library.library, locale: locale)
-        SyncSheetLayout(title: text.question(question), explanation: text.explanation(question), errorMessage: errorMessage) {
+        SyncSheetLayout(title: text.question(question), explanation: text.explanation(question),
+                        errorMessage: errorMessage ?? sync.refusal(for: .value(question))) {
             VStack(spacing: Metrics.m) {
                 ForEach(Array(question.versions.enumerated()), id: \.offset) { index, version in
                     option(index, version, text)

@@ -19,7 +19,8 @@ struct SyncCheckInSheet: View {
 
     var body: some View {
         let text = SyncQuestionText(library: library.library, locale: locale)
-        SyncSheetLayout(title: "You checked in on two devices", explanation: AmountSentence(text.explanation(checkIn)), errorMessage: errorMessage) {
+        SyncSheetLayout(title: "You checked in on two devices", explanation: AmountSentence(text.explanation(checkIn)),
+                        errorMessage: errorMessage ?? sync.refusal(for: .checkIn(checkIn))) {
             #if os(macOS)
             table(text)
             #else
