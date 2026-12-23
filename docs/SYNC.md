@@ -55,7 +55,7 @@ An import keeps every line of the file, and the balance and the money in and out
 | Device keys | The Keychain, after first unlock, this device only |
 | The store | `Sync/` in the app's iCloud container, beside `Documents/`, so it isn't shown in Files |
 
-The store is a folder of files written with coordinated file access (`StoreFolderAccess`).
+The store is a folder of files written with coordinated file access (`StoreFolderAccess`). A store that has lost everything gets it back from any device, so a folder that can't be read must not look empty: while the iCloud container is gone, such as after signing out of iCloud, or a folder in it can't be listed, sync stops with an error and tries again later. A file that iCloud Drive hasn't downloaded after a minute ends that sync too. The download goes on.
 
 ## When it syncs
 

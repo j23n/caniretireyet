@@ -198,9 +198,10 @@ final class EncryptedSyncStore {
         guard let documents = await locator.iCloudLibraryURL() else { return }
         do {
             let access = CoordinatedFileAccess()
+            let container = documents.deletingLastPathComponent()
             let store = FolderObjectStore(
-                folder: documents.deletingLastPathComponent().appendingPathComponent(LibraryLocator.syncFolderName, isDirectory: true),
-                files: StoreFolderAccess(access))
+                folder: container.appendingPathComponent(LibraryLocator.syncFolderName, isDirectory: true),
+                files: StoreFolderAccess(access, container: container))
             let plain = PlainLibrary(url: documents, files: access)
             let secrets: any SecretStore = trial?.secrets ?? KeychainSecrets()
             engine = try EncryptedLibrary(

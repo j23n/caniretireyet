@@ -10,6 +10,7 @@ public protocol FileAccessing: Sendable {
     /// The regular files under `directory`, recursively, as paths relative to
     /// it (`"2026/2026-09.json"`), sorted. Hidden files and folders (names
     /// starting with `.`) are skipped. Empty when the directory doesn't exist.
+    /// Throws when it, or a folder in it, can't be read.
     func listFiles(in directory: URL) throws -> [String]
 
     /// Whether a file or folder exists at `url`.
@@ -17,6 +18,12 @@ public protocol FileAccessing: Sendable {
 
     /// The contents of the file at `url`.
     func readData(at url: URL) throws -> Data
+
+    /// The contents of the file at `url`, or an error when it can't be read
+    /// within `limit` seconds, because iCloud Drive must download it first.
+    /// The default implementation has no limit, since any other folder has
+    /// nothing to wait for.
+    func readData(at url: URL, within limit: TimeInterval) throws -> Data
 
     /// Replaces the file at `url` atomically, creating missing parent folders.
     func writeData(_ data: Data, to url: URL) throws
@@ -51,6 +58,8 @@ public protocol FileAccessing: Sendable {
 extension FileAccessing {
     public func isUploaded(at url: URL) throws -> Bool { true }
 
+    public func readData(at url: URL, within limit: TimeInterval) throws -> Data { try readData(at: url) }
+
     public func replaceData(at url: URL, ifContentsAre expected: Data?, with data: Data?) throws -> Bool {
         let current = fileExists(at: url) ? try readData(at: url) : nil
         guard current == expected else { return false }
@@ -68,24 +77,7 @@ public struct LocalFileAccess: FileAccessing {
     public init() {}
 
     public func listFiles(in directory: URL) throws -> [String] {
-        let fileManager = FileManager.default
-        let root = directory.path
-        var isDirectory: ObjCBool = false
-        guard fileManager.fileExists(atPath: root, isDirectory: &isDirectory), isDirectory.boolValue else { return [] }
-        guard let enumerator = fileManager.enumerator(atPath: root) else { return [] }
-        var files: [String] = []
-        while let relativePath = enumerator.nextObject() as? String {
-            let name = (relativePath as NSString).lastPathComponent
-            var entryIsDirectory: ObjCBool = false
-            let exists = fileManager.fileExists(
-                atPath: (root as NSString).appendingPathComponent(relativePath), isDirectory: &entryIsDirectory)
-            if name.hasPrefix(".") {
-                if entryIsDirectory.boolValue { enumerator.skipDescendants() }
-                continue
-            }
-            if exists, !entryIsDirectory.boolValue { files.append(relativePath) }
-        }
-        return files.sorted()
+        try FolderListing.files(in: directory)
     }
 
     public func fileExists(at url: URL) -> Bool {

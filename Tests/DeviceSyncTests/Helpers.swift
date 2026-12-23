@@ -35,7 +35,7 @@ final class TestStore: ObjectStore, @unchecked Sendable {
 
     init() throws {
         folder = try TemporaryFolder()
-        base = FolderObjectStore(folder: folder.url, files: StoreFolderAccess(LocalFileAccess()))
+        base = FolderObjectStore(folder: folder.url, files: StoreFolderAccess(LocalFileAccess(), container: folder.url))
     }
 
     var isOffline: Bool {
