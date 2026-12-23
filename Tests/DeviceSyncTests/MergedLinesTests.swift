@@ -70,7 +70,7 @@ import Tracker
             #expect(try value(on: device).balance == opening + 2960)
             #expect(try value(on: device).moneyIn == 3000)
         }
-        #expect(await mac.sync.conflicts.filter { $0.valuation?.field == "balance" }.isEmpty)
+        #expect(await mac.sync.conflicts().filter { $0.valuation?.field == "balance" }.isEmpty)
     }
 
     /// Only what changed is counted again: money in and out typed by hand

@@ -33,7 +33,8 @@ US_SCREENSHOTS ?= $(CURDIR)/.build/us-screenshots
 # Numbers and dates as in the US, whatever the Mac's own region is.
 SCREENSHOT_REGION := -testLanguage en -testRegion US
 
-.PHONY: help bootstrap test build-package automerge-linux oracle screenshots screenshots-us ci-linux ci-macos ci-macos-app clean
+.PHONY: help bootstrap test build-package automerge-linux oracle screenshots screenshots-us try-sync try-sync-pause try-sync-resume \
+	try-sync-clean ci-linux ci-macos ci-macos-app open-mac-app clean
 
 help:
 	@echo "make bootstrap    XcodeGen and the Xcode project"
@@ -41,9 +42,11 @@ help:
 	@echo "make test         the package's tests (macOS and Linux)"
 	@echo "make build        the app and its widgets for the iOS Simulator and the Mac, unsigned"
 	@echo "make test-app     the app's unit tests (App/Tests) on the Mac"
+	@echo "make open-mac-app whether the Mac app that make test-app builds opens (a Mac only)"
 	@echo "make oracle       the numbers worked out again from the docs, compared with retire's (tools/oracle)"
 	@echo "make screenshots  each screen on the Mac and iPhone and iPad simulators, as pictures in .build/screenshots"
 	@echo "make screenshots-us  the US screens for the website and the App Store, zipped in .build/us-screenshots"
+	@echo "make try-sync     sync between the Mac app and two simulators, without iCloud (then -pause, -resume, -clean)"
 	@echo "make ci-linux | ci-macos | ci-macos-app   what CI runs"
 
 bootstrap: tools project
@@ -116,17 +119,36 @@ screenshots-us: project
 	echo "$$(ls "$$out" | wc -l | tr -d ' ') of 15 pictures: $(US_SCREENSHOTS)/us-screenshots-$$run.zip"; \
 	exit $$status
 
+# Sync between the Mac app, an iPhone and an iPad simulator, through a folder instead of iCloud and with
+# the example library, or a copy of LIBRARY=<folder> (App/README.md, "Trying sync on one Mac"). The Mac's app is
+# signed to run locally, without the entitlements that need a provisioning profile.
+try-sync: project build-ios
+	$(XCODE) -destination '$(MAC_DESTINATION)' build $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS= ENABLE_HARDENED_RUNTIME=NO
+	@PRODUCTS='$(DERIVED_DATA)/Build/Products' LIBRARY='$(LIBRARY)' tools/try-sync/try-sync.sh start
+
+try-sync-pause try-sync-resume try-sync-clean: try-sync-%:
+	@PRODUCTS='$(DERIVED_DATA)/Build/Products' tools/try-sync/try-sync.sh $*
+
 ci-linux: build-package test oracle
 
-# The Mac's run on main and by hand: the app for the iOS Simulator and the Mac, its unit tests, and
-# CloudSync's tests, the only package tests with Apple-only code. Linux builds and tests the whole
-# package on every push, and building the app builds every package module it links.
-ci-macos: build test-app
+# The Mac's run on main and by hand: the app for the iOS Simulator and the Mac, its unit tests, whether
+# the Mac app opens, and CloudSync's tests, the only package tests with Apple-only code. Linux builds and
+# tests the whole package on every push, and building the app builds every package module it links.
+ci-macos: build test-app open-mac-app
 	$(SWIFT) test --filter CloudSyncTests
 
 # A pull request's Mac run (ci.yml): the app for the Mac and its unit tests. The iOS Simulator's
 # build, whose iPhone-only code is a few hundred lines, waits for main, or a ci:ios label.
-ci-macos-app: build-mac test-app
+ci-macos-app: build-mac test-app open-mac-app
+
+# Opens the Mac app that test-app built and checks that it's still running after 10 seconds. It has a
+# made-up library in memory: it never looks for the real one, iCloud, the Keychain or the App Store.
+# The tests start it through Xcode, which finds frameworks that the app alone doesn't.
+open-mac-app: test-app
+	@'$(DERIVED_DATA)/Build/Products/Debug/Last Monday.app/Contents/MacOS/Last Monday' -screenLibrary example -screenNoRun & \
+	app=$$!; sleep 10; \
+	if kill -0 $$app 2>/dev/null; then kill $$app; echo "The Mac app opens."; \
+	else echo "The Mac app stopped within 10 seconds of opening."; exit 1; fi
 
 clean:
 	rm -rf $(XCODEPROJ) .build/DerivedData $(RESULTS) $(SCREENSHOTS)

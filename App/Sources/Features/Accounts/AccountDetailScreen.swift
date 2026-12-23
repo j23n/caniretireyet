@@ -1,3 +1,4 @@
+import DeviceSync
 import Model
 import SwiftUI
 import Tracker
@@ -20,6 +21,7 @@ struct AccountDetailScreen: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppPreferences.self) private var preferences
+    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
 
@@ -29,6 +31,8 @@ struct AccountDetailScreen: View {
     /// Why the last change failed, shown in an alert.
     @State private var error: String?
     @State private var fillsPastPrices = false
+    /// The question about what two devices changed that's open.
+    @State private var question: SyncQuestion?
     @State private var tradeFilter = TradeListFilter()
     /// The part of a trades account the segmented control shows on
     /// iPhone; `nil` for the first.
@@ -62,6 +66,7 @@ struct AccountDetailScreen: View {
                     AccountActionSheet(action: action)
                 }
                 .pastPricesSheet(isPresented: $fillsPastPrices)
+                .syncQuestionSheet($question)
                 .confirmationDialog(deletionTitle(of: account), isPresented: confirmsDeletion,
                                     titleVisibility: .visible, presenting: pendingDeletion) { deletion in
                     Button(deletion.buttonTitle, role: .destructive) { delete(deletion) }
@@ -110,6 +115,11 @@ struct AccountDetailScreen: View {
                     .textCase(nil)
                     .lineLimit(1)
                     .privacySensitiveInFeedback()
+            }
+            if sync.lastChoice != nil {
+                SyncChoiceBanner(account: accountID)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                    .listRowBackground(Color.clear)
             }
             if AccountMonthTiles.shows(data) {
                 Section {
@@ -264,7 +274,13 @@ struct AccountDetailScreen: View {
     /// tapped; an imported one is read-only.
     @ViewBuilder
     private func valuationRow(_ row: AccountValuationRow, _ data: AccountDetailData) -> some View {
-        if data.isEditable(row) {
+        if let asked = sync.question(for: row.id) {
+            Button {
+                question = asked.question
+            } label: {
+                AccountValuationListRow(row: row, currency: data.currency, conflict: asked.value)
+            }
+        } else if data.isEditable(row) {
             Button {
                 action = AccountAction(.editValue(row.id), accountID)
             } label: {
@@ -302,6 +318,7 @@ struct AccountDetailScreen: View {
                                         height: 240)
                     chartNotes(data)
                 }
+                SyncChoiceBanner(account: accountID)
                 if let since = data.emptySince {
                     emptyAccountBanner(since)
                 }
@@ -381,6 +398,8 @@ struct AccountDetailScreen: View {
                         showsMoneyInOut: data.valuationsShowMoneyInOut,
                         showsInterest: data.valuationsShowInterest,
                         editable: library.canEdit ? Set(data.valuations.filter(data.isEditable).map(\.id)) : [],
+                        conflict: { sync.question(for: $0)?.value },
+                        choose: { question = sync.question(for: $0)?.question },
                         edit: { action = AccountAction(.editValue($0), accountID) },
                         delete: { pendingDeletion = .valuation($0) })
                 }
@@ -867,12 +886,28 @@ private struct AccountValuationValue: View {
     }
 }
 
+/// "also 18.775,12 € on your MacBook", beside a value two devices typed.
+private struct SyncOtherValue: View {
+    let conflict: ValueConflict
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        AmountSentenceText(SyncQuestionText(library: library.library, locale: locale).others(conflict))
+            .font(.app(.caption))
+            .foregroundStyle(Palette.warning)
+    }
+}
+
 /// One valuation in the iPhone list: date and note, value, and what was saved,
 /// or for a cash or savings value that records them, money in and out,
 /// interest and what moved between your own accounts.
 private struct AccountValuationListRow: View {
     let row: AccountValuationRow
     let currency: CurrencyCode
+    /// Another value a device typed for the same day.
+    var conflict: ValueConflict?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
@@ -887,12 +922,17 @@ private struct AccountValuationListRow: View {
                         .lineLimit(2)
                         .privacySensitiveInFeedback()
                 }
+                if let conflict { SyncOtherValue(conflict: conflict) }
             }
             Spacer(minLength: Metrics.s)
             VStack(alignment: .trailing, spacing: 2) {
                 AccountValuationValue(row: row, currency: currency)
                     .foregroundStyle(Palette.ink)
-                if row.recordsMoneyInOut {
+                if conflict != nil {
+                    Text("Choose")
+                        .font(.app(.subheadline).weight(.semibold))
+                        .foregroundStyle(Palette.accent)
+                } else if row.recordsMoneyInOut {
                     moneyInOut
                 } else {
                     savedText
@@ -1090,6 +1130,10 @@ private struct AccountValuationsTable: View {
     let showsInterest: Bool
     /// The values *Edit Value* can change: typed ones.
     let editable: Set<ValuationKey>
+    /// Another value a device typed for the same day.
+    let conflict: (ValuationKey) -> ValueConflict?
+    /// Asks which one is right.
+    let choose: (ValuationKey) -> Void
     let edit: (ValuationKey) -> Void
     let delete: (ValuationKey) -> Void
 
@@ -1137,10 +1181,20 @@ private struct AccountValuationsTable: View {
                 AccountValuationAmountCell(amount: row.moved, currency: currency, signed: true)
                     .pageTableColumn(Columns.amount)
             }
-            Text(row.valuation.note ?? "")
-                .foregroundStyle(Palette.secondaryInk)
-                .privacySensitiveInFeedback()
-                .pageTableColumn(Columns.note)
+            Group {
+                if let conflict = conflict(row.id) {
+                    HStack(spacing: Metrics.s) {
+                        SyncOtherValue(conflict: conflict)
+                        Button("Choose…") { choose(row.id) }
+                            .buttonStyle(.link)
+                    }
+                } else {
+                    Text(row.valuation.note ?? "")
+                        .foregroundStyle(Palette.secondaryInk)
+                        .privacySensitiveInFeedback()
+                }
+            }
+            .pageTableColumn(Columns.note)
         } menu: { row in
             if editable.contains(row.id) {
                 Button("Edit Value…") { edit(row.id) }

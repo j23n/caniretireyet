@@ -81,6 +81,11 @@ struct MonthsScreen: View {
         .navigationDestination(item: $opened) { route in
             MonthLinesScreen(route: route)
         }
+        .onChange(of: navigation.monthRoute, initial: true) { _, route in
+            guard let route else { return }
+            opened = route
+            navigation.monthRoute = nil
+        }
         .sheet(item: $importing) { route in
             MonthImportSheet(route: route) { opened = route }
         }

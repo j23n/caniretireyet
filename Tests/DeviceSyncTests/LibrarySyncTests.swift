@@ -148,15 +148,15 @@ private let account = "accounts/directa.json"
         try phone.edit(account) { $0["name"] = "From the iPhone" }
         try await vault.settle(mac, phone)
         #expect(try mac.json(account) == phone.json(account))
-        let conflict = try #require(await phone.sync.conflicts.first)
+        let conflict = try #require(await phone.sync.conflicts().first)
         #expect(conflict.path == account)
         #expect(conflict.location == ["name"])
-        #expect(await mac.sync.conflicts == phone.sync.conflicts)
+        #expect(await mac.sync.conflicts() == phone.sync.conflicts())
         // Writing the value settles it on both.
         try mac.edit(account) { $0["name"] = "Settled" }
         try await vault.settle(mac, phone)
-        #expect(await mac.sync.conflicts.isEmpty)
-        #expect(await phone.sync.conflicts.isEmpty)
+        #expect(await mac.sync.conflicts().isEmpty)
+        #expect(await phone.sync.conflicts().isEmpty)
     }
 
     /// Random offline sessions on three devices end with the same library.
@@ -350,6 +350,13 @@ private let account = "accounts/directa.json"
         vault.store.hidden = []
         #expect(try await mac.sync.sync().missingFrom.isEmpty)
         #expect(try mac.json(account)["name"] == "Second")
+    }
+
+    @Test func filesThatDevicesMadeTooBigAreNamed() {
+        var report = LibrarySyncReport()
+        #expect(report.tooLargeFiles.isEmpty)
+        report.sync.tooLarge = Set(["library.json", "history/2026/2026-10.json"].compactMap(LibraryDocument.entity))
+        #expect(report.tooLargeFiles == ["history/2026/2026-10.json", "library.json"])
     }
 
     @Test func recoveringAsksWhichDevicesToGoOnWithWhenTwoRemovedEachOther() async throws {

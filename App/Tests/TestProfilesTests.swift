@@ -5,6 +5,12 @@ import Testing
 /// Test profiles' names, folders and settings (App/README.md, "Test profiles").
 @MainActor
 struct TestProfilesTests {
+    /// The app that these tests run inside has a made-up library
+    /// (project.yml's test scheme), never the library of the person whose Mac it is.
+    @Test func theTestsNeverOpenTheRealLibrary() {
+        #expect(ScreenLaunch(arguments: ProcessInfo.processInfo.arguments) != nil)
+    }
+
     @Test func namesAreFolderNames() {
         #expect(TestProfile(name: "onboarding")?.name == "onboarding")
         #expect(TestProfile(name: "day-2")?.name == "day-2")

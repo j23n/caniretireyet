@@ -1,3 +1,4 @@
+import DeviceSync
 import Glance
 import Model
 import Prices
@@ -372,10 +373,12 @@ struct TodayAttentionCard: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(CheckInStore.self) private var checkIn
+    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(AppPreferences.self) private var preferences
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
+    @State private var question: SyncQuestion?
     @State private var fillsPastPrices = false
     @State private var showsAll = false
 
@@ -385,7 +388,7 @@ struct TodayAttentionCard: View {
     var body: some View {
         let items = self.items
         let showsBanners = LibraryStatusBanners.showsAny(for: library)
-        if !items.isEmpty || showsBanners {
+        if !items.isEmpty || showsBanners || sync.lastChoice != nil {
             let shown = showsAll ? items : Array(items.prefix(Self.shownAtFirst))
             VStack(alignment: .leading, spacing: 0) {
                 if layout.isWide {
@@ -395,6 +398,10 @@ struct TodayAttentionCard: View {
                 }
                 if showsBanners {
                     LibraryStatusBanners()
+                        .padding(.vertical, Metrics.m)
+                }
+                if sync.lastChoice != nil {
+                    SyncChoiceBanner()
                         .padding(.vertical, Metrics.m)
                 }
                 ForEach(shown) { item in
@@ -433,11 +440,15 @@ struct TodayAttentionCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Needs attention")
             .pastPricesSheet(isPresented: $fillsPastPrices)
+            .syncQuestionSheet($question)
         }
     }
 
     private var items: [TodayAttentionItem] {
-        var items = TodayAttention.items(
+        let text = SyncQuestionText(library: library.library, locale: locale)
+        // First, since the numbers on Today depend on the answers.
+        var items = sync.review.questions.map { TodayAttentionItem($0, text) }
+        items += TodayAttention.items(
             library: library.library, valuator: library.valuator, on: today,
             stalenessThreshold: preferences.stalenessThreshold, locale: locale)
         if checkIn.hasDraft, let failures = checkIn.priceList?.failures, !failures.isEmpty {
@@ -500,6 +511,13 @@ struct TodayAttentionCard: View {
                 TodayAttentionRow(item: item)
             }
             .buttonStyle(.plain)
+        case .sync(let question):
+            Button {
+                self.question = question
+            } label: {
+                TodayAttentionRow(item: item)
+            }
+            .buttonStyle(.plain)
         }
     }
 }
@@ -542,12 +560,18 @@ private struct TodayAttentionRow: View {
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .privacySensitiveInFeedback()
-            Text(item.detail)
-                .font(.app(.footnote))
-                .foregroundStyle(detail)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .privacySensitiveInFeedback()
+            Group {
+                if let amounts = item.amounts {
+                    AmountSentenceText(amounts)
+                } else {
+                    Text(item.detail)
+                        .privacySensitiveInFeedback()
+                }
+            }
+            .font(.app(.footnote))
+            .foregroundStyle(detail)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 

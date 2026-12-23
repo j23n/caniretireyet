@@ -29,11 +29,26 @@ struct LibraryLocationTests {
         #expect(try await locator.location(.local) == LibraryLocation(kind: .local, url: folder.url))
     }
 
+    /// A folder in place of the iCloud container: the library and sync's
+    /// store are looked for there.
+    @Test func aFolderStandsInForTheContainer() async throws {
+        let folder = try TemporaryFolder()
+        let locator = LibraryLocator(usesICloud: false, container: folder.url)
+        #expect(locator.isICloudAvailable)
+        #expect(await locator.iCloudLibraryURL()?.path == folder.url("Documents").path)
+        #expect(await !locator.containsSyncedLibrary())
+        try folder.write("Sync/keys/1", "a keyring")
+        #expect(await locator.containsSyncedLibrary())
+    }
+
     @MainActor
     @Test func pollingReportsChangedFiles() async throws {
         let folder = try TemporaryFolder.exampleLibrary()
+        let sync = LibrarySync(location: LibraryLocation(kind: .local, url: folder.url), versions: NoFileVersions())
+        let (_, snapshot) = try await sync.loadWithSnapshot()
         let watcher = PollingLibraryWatcher(root: folder.url, interval: .milliseconds(50))
-        let changes = watcher.start(since: nil)
+        // Without a snapshot, a first look after the change would miss it.
+        let changes = watcher.start(since: snapshot)
         defer { watcher.stop() }
 
         try await Task.sleep(for: .milliseconds(120))

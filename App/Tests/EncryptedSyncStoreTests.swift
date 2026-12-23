@@ -1,3 +1,4 @@
+import CloudSync
 import DeviceSync
 import Foundation
 import Testing
@@ -24,6 +25,38 @@ struct EncryptedSyncStoreTests {
         #expect(throws: LibraryStoreError.joinNeeded) { try library.update { _ in } }
         library.setSyncNotice(nil)
         #expect(library.canEdit)
+    }
+
+    /// Trying sync on one Mac (``SyncTrial``): the plain library in the
+    /// folder moves, and its files stay as they were.
+    @Test func aTrialSyncsThroughAFolder() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("trial-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let suite = "trial-\(UUID().uuidString)"
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let container = root.appendingPathComponent("iCloud", isDirectory: true)
+        let documents = container.appendingPathComponent("Documents", isDirectory: true)
+        try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
+        let example = try #require(Bundle.main.url(forResource: "ExampleLibrary", withExtension: nil))
+        try FileManager.default.copyItem(at: example, to: documents)
+        let settings = try Data(contentsOf: documents.appendingPathComponent("library.json"))
+
+        let trial = SyncTrial(container: container, profileFolder: root.appendingPathComponent("Mac", isDirectory: true))
+        let locator = LibraryLocator(localFolder: root.appendingPathComponent("Mac/Library", isDirectory: true), usesICloud: false,
+                                     container: container)
+        let preferences = AppPreferences(defaults: try #require(UserDefaults(suiteName: suite)))
+        let library = LibraryStore(locator: locator, preferences: preferences)
+        let store = EncryptedSyncStore(library: library, preferences: preferences, locator: locator, trial: trial, isEnabled: true)
+        await library.start()
+        await store.start()
+        #expect(store.setup == .saveRecoveryCode)
+        #expect(store.lastError == nil)
+        try await store.setUp(savedCode: RecoveryCode())
+        #expect(store.state == .on)
+        #expect(library.location?.kind == .local)
+        #expect(await locator.containsSyncedLibrary())
+        #expect(try Data(contentsOf: documents.appendingPathComponent("library.json")) == settings)
+        library.close()
     }
 
     @Test func syncErrorsAreWordedForPeople() {

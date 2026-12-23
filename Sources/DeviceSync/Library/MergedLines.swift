@@ -16,7 +16,7 @@ extension EncryptedLibrary {
         guard state.uncounted == nil, state.unwritten.contains(where: { LibraryFile(path: $0)?.holdsLines == true }) else { return }
         var bases: [String: String] = [:]
         if files.fileExists(at: library) {
-            let before = try LibraryFolder(root: library, files: files).load().library, others = otherBalances()
+            let before = try LibraryFolder(root: library, files: files).load().library, others = state.conflicts.values.joined().otherBalances
             let accounts = before.months.values.flatMap { $0.lines.map(\.account) + $0.valuations.map(\.account) }
             for account in Set(accounts) {
                 bases[account.rawValue] = Self.basis(of: account, in: before, others[account] ?? [:])
@@ -42,7 +42,7 @@ extension EncryptedLibrary {
         let loaded = try folder.load()
         // One that a newer version of the app wrote is that version's to count.
         guard loaded.report.readOnlyReason == nil else { return try finish() }
-        let before = loaded.library, others = otherBalances()
+        let before = loaded.library, others = state.conflicts.values.joined().otherBalances
         var library = before
         for account in Set(library.months.values.flatMap { $0.lines.map(\.account) }).sorted() {
             // Only once for the same lines and balances: another version of the
@@ -54,17 +54,6 @@ extension EncryptedLibrary {
         }
         if library != before { report.changedPaths.formUnion(try folder.save(library, previous: before).written) }
         try finish()
-    }
-
-    /// The balances that conflicts hide.
-    private func otherBalances() -> [AccountID: [CalendarDate: [Decimal]]] {
-        var result: [AccountID: [CalendarDate: [Decimal]]] = [:]
-        for conflict in state.conflicts.values.joined() {
-            guard let (key, field) = conflict.valuation, ["balance", "cash"].contains(field) else { continue }
-            let amounts = conflict.hidden.compactMap { $0.stringValue.flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) } }
-            result[key.account, default: [:]][key.date, default: []] += amounts
-        }
-        return result
     }
 
     /// A hash of what an account's months are counted from.

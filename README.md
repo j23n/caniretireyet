@@ -29,7 +29,7 @@ You need a Mac with Xcode 26 and an Apple Developer account (for iCloud).
    ```
 
    Git ignores the file and every generated project reads it (`App/Config/Project.xcconfig`), so Xcode doesn't ask for your team after each `xcodegen`, and a pull never touches it. Each build's build number is the number of commits (`make build-number`; j23n/apple-ci's README, "Build numbers"). In Xcode's *Signing & Capabilities*, check that *iCloud → iCloud Documents* lists the container `iCloud.<bundle id>`; the first build with automatic signing registers it.
-3. **Run it** on the Mac, your iPhone and your iPad: one app covers all three (in Xcode, pick the device as the run destination). Sign in to the same iCloud account with iCloud Drive on. The first launch creates the library and asks you to save a recovery code. On your other devices, type the code that *Settings → Sync & backups → Devices & recovery code → Add a Device* shows on the first.
+3. **Run it** on the Mac, your iPhone and your iPad: one app covers all three (in Xcode, pick the device as the run destination). Sign in to the same iCloud account with iCloud Drive on. The first launch creates the library and asks you to save a recovery code. On your other devices, type the code that *Settings → Sync & backups → Sync → Add a Device* shows on the first.
 4. **Check the price sources once.** The providers are tested against recorded responses; this checks the live services from your network:
 
    ```sh

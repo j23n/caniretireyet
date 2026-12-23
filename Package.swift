@@ -64,7 +64,7 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
         // Pinned to a revision: its storage format counts from the first
         // version of this app that ships it.
-        .package(url: "https://github.com/j23n/synckit.git", revision: "eba40ff4ce0a9fbcf4eea444a7c03597b2821625"),
+        .package(url: "https://github.com/j23n/synckit.git", revision: "20d597cf0906ffd8c9daa720ee045f02c632d1c7"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
         .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
     ],

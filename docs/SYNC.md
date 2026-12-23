@@ -25,6 +25,18 @@ The library stays a folder of plain JSON files on each device, the local library
 - **A library without `library.json`** counts as missing, not as deleted: it deletes nothing on other devices.
 - **Conflicts.** When two devices change the same value at once, the later one counts on every device, by the clock of the device that wrote it (`LibraryDocument.ranked`). What a line is and its category are the exception: what the person confirmed counts before a suggestion. A record edited on one device and deleted on another stays, and counts as a conflict too. A conflict is settled once someone writes another value or chooses one, also the one that already counts; saving something else in the file settles nothing.
 
+## What the app asks
+
+`SyncReview` sorts what two devices changed at once. It asks about the numbers a person types most: balances, a month's totals, and a plan's amounts and ages. Everything else is settled or worked out. The app shows a value all the same, the one that counts until the person chooses.
+
+| Asked, on Today and the Sync screen | Settled, and listed on the Sync screen for 30 days |
+| --- | --- |
+| Two typed balances, or two typed totals for a month. Two or more accounts with different balances on one date are one question: the check-in was done twice. | A month imported on two devices whose lines add up. A balance that the lines confirm isn't asked about. |
+| Two amounts or ages in a plan. | Names, notes, colors, trades, what an account holds (its positions), and the plan's and accounts' other settings, a plan's years and phases included: the later one counts. A line's kind and category: the confirmed one counts. |
+| A payment that may be in twice ([IMPORT.md](IMPORT.md#lines)). | A record deleted on one device and changed on another: it stays. |
+
+Fetched prices and rates, and what the app writes itself, are neither asked about nor listed. `EncryptedLibrary.settle(_:)` settles a conflict on every device. The devices' names come from SyncKit, which puts the device's ID in every change.
+
 ## Imported on two devices
 
 An import keeps every line of the file, and the balance and the money in and out follow from the lines. So when two devices import the same month:
@@ -70,6 +82,7 @@ A device can't sync before the person has saved the recovery code or let it join
 - When two devices set up at the same time, both say so, and one joins the other.
 - When a library was started on this device while iCloud Drive was off, and iCloud Drive has another one, the screen offers to use that one instead.
 - A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs.
+- **Size.** SyncKit takes about a million entries in the history of a file's document, where each record, each value and each change of a value counts. A month with 3,000 bank lines has about 30,000, and saving a file adds only what changed. When several devices together go past twice the limit, each may leave something out: `LibrarySyncReport.tooLargeFiles`, which the Sync screen names. That file can't sync in this vault any more.
 
 ## Moving a library out of iCloud Drive
 
