@@ -325,7 +325,7 @@ struct EncryptedSyncScreen: View {
         if sync.lastReport?.sync.isKeyringDisputed == true {
             Section {
                 Text("Your devices disagree about which of them are in sync, because two of them were changed at the same time. "
-                    + "Check the list below. If two devices removed each other, your recovery code settles it.")
+                    + "Check the list below. Unless you changed the recovery code on two devices, enter it here to settle this.")
                     .foregroundStyle(Palette.warning)
                 Button("Keep This List") { run { try await sync.keepThisList() } }
             } footer: {

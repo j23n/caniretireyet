@@ -1,5 +1,5 @@
 {
-  "originHash" : "b041a6a4f4b4684e5110ef1fb781d316bc4a630709d0c04bbbb330a189fee845",
+  "originHash" : "7ed16de1b5f74b74aa6461e4074d6b2e1893b15ad89afa1be96576cbce6dde63",
   "pins" : [
     {
       "identity" : "sqlcipher.swift",
@@ -42,7 +42,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/j23n/synckit.git",
       "state" : {
-        "revision" : "0297c143cf17f8c1e7419313a14384f82202ffef"
+        "revision" : "eba40ff4ce0a9fbcf4eea444a7c03597b2821625"
       }
     }
   ],
