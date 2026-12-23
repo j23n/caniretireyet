@@ -72,7 +72,7 @@ struct CardLines {
         }
         for stretch in stretches { left[stretch.value.key] = stretch.beyond.moneyOut }
         for into in incoming.sorted(by: { $0.key < $1.key })
-        where !received.contains(into.key) && counts(into.account, in: into.date.yearMonth) {
+        where !received.contains(into.key) && settles(into.account, in: into.date.yearMonth) {
             let holding = stretches.first { stretch in
                 let bank = stretch.value.account
                 return stretch.previous.date < into.date && into.date <= stretch.value.date
@@ -91,11 +91,12 @@ struct CardLines {
         covered[card]?.contains(month) ?? false
     }
 
-    /// Whether paying `card` in `month` is nothing: its lines are the
-    /// spending, or they were the month before, whose bill this is. So the
-    /// month after the last statement doesn't count its purchases again.
+    /// Whether paying `card` in `month` is nothing. The payment is the bill
+    /// for the month before, so it's nothing when that month's lines were
+    /// the spending. In the first month with lines it's nothing too, so that
+    /// month doesn't show two months' purchases.
     func settles(_ card: AccountID, in month: YearMonth) -> Bool {
-        counts(card, in: month) || counts(card, in: month.previous)
+        counts(card, in: month.previous) || (counts(card, in: month) && covered[card]?.min() == month)
     }
 
     /// The months a card's lines cover in full: from the month after the

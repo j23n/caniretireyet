@@ -97,6 +97,22 @@ struct CardMonthTests {
         #expect(Self.month("2026-11", library).cardsByPayment.isEmpty)
     }
 
+    /// With one statement missing, the next month's payment is the bill for
+    /// it: what was bought counts once, a month late.
+    @Test func oneStatementMissingCountsAMonthLate() {
+        let library = Self.library([], Self.summer + [
+            Self.line("bank", "2026-09-09", "pay-august", -5, .spending, to: "card"),
+            Self.line("card", "2026-10-03", "october", -20, .spending, "coffee"),
+            Self.line("card", "2026-10-09", "paid-september", 80, .transfer),
+            Self.line("bank", "2026-10-09", "pay-september", -80, .spending, to: "card"),
+            Self.line("bank", "2026-11-09", "pay-october", -20, .spending, to: "card"),
+        ])
+        let months: [YearMonth] = ["2026-08", "2026-09", "2026-10", "2026-11"]
+        #expect(months.map { Self.month($0, library).spent } == [5, 0, 100, 0])
+        #expect(months.allSatisfy { Self.month($0, library).moves.isEmpty })
+        #expect(Self.month("2026-10", library).notSorted == 80)
+    }
+
     /// Something bought from the bank for as much as the card was paid from
     /// elsewhere isn't the card's payment.
     @Test func aPurchaseOfTheSameAmountIsntThePayment() {

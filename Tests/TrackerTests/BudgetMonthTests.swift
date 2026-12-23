@@ -250,7 +250,6 @@ struct BudgetMonthTests {
         #expect(Self.month("2026-12", library).accounts == ["carta", "comune"])
     }
 
-    /// The example library's September, whose lines add up to its balance.
     @Test func anAccountClosedBeforeTheMonthIsntListed() {
         var library = Self.library([], lines: Self.november)
         library.accounts["comune"]?.closed = "2026-10-15"
@@ -258,6 +257,7 @@ struct BudgetMonthTests {
         #expect(Self.month("2026-10", library).accounts == ["carta", "comune", "conto"])
     }
 
+    /// The example library's September, whose lines add up to its balance.
     @Test func theExampleLibrarysSeptember() throws {
         let month = Self.month("2026-09", try Fixtures.exampleLibrary())
         #expect(month.accounts == ["conto-fineco"])
