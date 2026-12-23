@@ -80,6 +80,13 @@ extension AccountKind {
         self == .cash || self == .savings || self == .taxPot
     }
 
+    /// Whether an account of this kind keeps the lines of its statements
+    /// (``BankLine``): the ones that record money in and out, and credit
+    /// cards, whose values stay what's owed alone.
+    public var keepsBankLines: Bool {
+        recordsMoneyInOut || self == .creditCard
+    }
+
     /// Whether valuations of this kind can record the interest earned
     /// (`interest`): savings accounts.
     public var recordsInterest: Bool {

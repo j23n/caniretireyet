@@ -2,7 +2,7 @@
 
 Imports any spreadsheet or export by mapping its columns to what the library stores. It handles whatever date and number formats the file uses, and a mapping can be saved and reused, so the next file of the same shape imports in one step.
 
-It also imports a broker's transactions as trades (see [Broker transactions](#broker-transactions)), and a bank's statement as a cash or savings account's values with money in and out (see [Bank statements](#bank-statements)).
+It also imports a broker's transactions as trades (see [Broker transactions](#broker-transactions)), and a bank's statement as a cash or savings account's values with money in and out, or a credit card's lines and what it owes (see [Bank statements](#bank-statements)).
 
 ## Steps
 
@@ -43,7 +43,7 @@ It also imports a broker's transactions as trades (see [Broker transactions](#br
   Data operazione;Tipo operazione;ISIN;Quantità;Prezzo;Importo euro;Commissioni
   12/01/2026;Acquisto;IE00BK5BQT80;15;102,30;-1.539,50;5,00
   ```
-- **Statement:** one row per line of a bank statement of one cash or savings account. Each line is income, spending, a one-off, tax, a transfer between your accounts, interest, or left out. See [Bank statements](#bank-statements).
+- **Statement:** one row per line of a bank statement of one cash or savings account or credit card. Each line is income, spending, a one-off, tax, a transfer between your accounts, interest, or left out. See [Bank statements](#bank-statements).
 
   ```
   Data operazione;Data valuta;Entrate;Uscite;Descrizione
@@ -324,11 +324,11 @@ The importer is tested with made-up exports in the shapes of real ones (`Tests/I
 
 ## Bank statements
 
-A bank's statement export for one cash or savings account is read in the **statement layout**: each row is a line of the statement, and each line is classified as money in, money out or neither. The lines become the account's values, with the balance and money in and out ([PROGRESS.md](PROGRESS.md#money-in-and-out)). The import keeps the lines too ([Lines](#lines)), so a past month can be checked and corrected later.
+A bank's statement export for one cash or savings account, or one [credit card](#credit-cards), is read in the **statement layout**: each row is a line of the statement, and each line is classified as money in, money out or neither. The lines become the account's values, with the balance and money in and out ([PROGRESS.md](PROGRESS.md#money-in-and-out)). The import keeps the lines too ([Lines](#lines)), so a past month can be checked and corrected later.
 
 ### Lines
 
-A cash, savings or tax-pot account's statement lines can be kept in the monthly history files (`lines`, Model's `BankLine`, [the schema](schema/history-month.schema.json)), so each one can be checked and changed later. A line keeps:
+The lines of the statement of a cash or savings account, a tax pot or a credit card can be kept in the monthly history files (`lines`, Model's `BankLine`, [the schema](schema/history-month.schema.json)), so each one can be checked and changed later. A line keeps:
 
 - its **account**, its **date** (the day the bank booked it) and its **amount**: money in positive, money out negative, in the account's currency. Each line keeps its own date, whatever check-ins the account has: check-ins are when balances are compared, not the shape of the data;
 - the bank's **text**, its description and counterparty as the file writes them;
@@ -377,7 +377,7 @@ Without a profile, a file is read as a statement when it isn't a broker's transa
 | `counterparty` | Who paid or was paid. It's read with the description. |
 | `balance` | The account's balance after the line. Optional. |
 
-The account is the profile's `constants.account` (`--account` on the command line): one file is one account, a cash or savings account of the library that doesn't record trades. A row without an amount is skipped. A row with a cell that can't be read is left out, with the cell's error.
+The account is the profile's `constants.account` (`--account` on the command line): one file is one account, a cash or savings account of the library that doesn't record trades, a tax pot or a credit card. A row without an amount is skipped. A row with a cell that can't be read is left out, with the cell's error.
 
 ### Classes
 
@@ -399,7 +399,7 @@ Each line gets the class of the first of these that says one:
 2. **A rule** in the profile's `rules`: a phrase the line's text has as whole words, ignoring case, accents and punctuation. The longest phrase wins. A rule with an `account` makes its lines money moved to or from that account. `--class "Giroconto=transfer"` adds a rule (`--move "<words>=<account>"` one with an account), and saving the profile keeps the rules, so a correction made once holds for the next statement.
 3. **A trade of another account** that moves the same amount within 4 days: a transfer. It's a deposit (a deposit of 500 is −500 on the statement), a withdrawal, or a buy, sale, fee or tax [paid from outside its account](TRADES.md#paid-from-outside-the-account). Each trade matches one line and each line one trade, the pairs nearest in date first.
 4. **A line of another account's statement** imported with it ([Several statements at once](#several-statements-at-once)) that moves the same amount the other way within 4 days: a transfer.
-5. **Another account's name** in the text, or its institution when it isn't this account's bank: a transfer. Money out to a credit card, a loan or a mortgage is spending, since paying a debt is (money in from one, such as a loan paid out, is a transfer). Names of four letters or fewer, and names made only of words any account could have (`Conto corrente`, `Savings`), don't count.
+5. **Another account's name** in the text, or its institution when it isn't this account's bank: a transfer. Money out to a credit card, a loan or a mortgage is spending, since paying a debt is, and the line names the debt in `otherAccount` (money in from one, such as a loan paid out, is a transfer). Names of four letters or fewer, and names made only of words any account could have (`Conto corrente`, `Savings`), don't count.
 6. **The usual words:** `Giroconto`, `Girofondi`, `Umbuchung`, `Übertrag` or `Internal transfer` for a transfer, and `Finanzamt`, `Agenzia delle Entrate`, `F24`, `Einkommensteuer`, `HMRC`, `Income tax` or `Self assessment` for tax. For money in only, `Stipendio`, `Emolumenti`, `Pensione`, `Gehalt`, `Lohn`, `Rente`, `Salary`, `Payroll` or `Pension` for income, `Interessi`, `Zinsen` or `Interest` for interest, and `Rimborso`, `Storno`, `Erstattung`, `Refund` or `Reversal` for spending paid back.
 7. **Paid before** (money in only): the file paid its sender at least as much in the 90 days before. Spending paid back.
 8. **The sign:** spending, which money in lowers.
@@ -457,13 +457,24 @@ An answer that doesn't fit is left out, and the preview says so (`ImportIssue.Ki
 - **Values already in the library** are compared like any record ([Preview, conflicts and undo](#preview-conflicts-and-undo)): money in and out they lack are filled in. When the value's balance agrees with the file's, the money in and out (and interest, the one-off and tax) counted from the lines replace the library's, since the lines say what they were: a check-in's money out left as suggested, with a transfer in it, or an earlier import of the file before a line's class was changed. When the balance differs, the value is a conflict and follows the conflict policy. Importing the same file again with the same classes changes nothing. When the file's new values come before a later value with money in and out, the preview notes it: that value's money in and out still cover the months the file now has, so they count twice until it's corrected.
 - **The value after the file's** in the library, when it has no money in and out, gets them from its lines: when the file's last value is new or keeps its balance, none of the file's lines come after it, and the library's lines since then add up to the later value's balance, the later value gets their sums, as after a line is changed ([Lines](#lines)), as values filled in. So a month imported after the month that follows it, such as statements imported from December back, gives the later month's value what one batch gives it. An amount the later value has already that differs, such as typed interest, is a conflict.
 
+### Credit cards
+
+A credit card's statement is read like a bank's, with these differences:
+
+- **Signs.** In the library a purchase is below zero, paying the card is above it, and what's owed is a negative balance. Many cards' files write a purchase as a positive amount. Most lines of a card are purchases, so when more lines read right with every sign turned around, they're turned. A line that says the card was paid (`Payment received`, `Autopay`) or that money came back (`Refund`, `Storno`) votes the other way. Money in and out in two columns say it already. The balance column follows from the lines, else a positive balance is a debt. `liabilitySign` `asWritten` (`--liability-sign as-written`) keeps the file's signs.
+- **Money into the card** is a payment, which is a `transfer`, or a refund, which is spending and lowers it. It's a payment when a line of the bank account pairs with it, or its text says so; a refund when its text says so, or the file paid the shop as much in the 90 days before. Anything else counts as a refund and needs an answer. It's never income, however regular, and nothing passes through a card.
+- **The bank account's line** of the payment stays `spending`, as paying any debt is, and names the card in `otherAccount`. So what came in and went out of the bank account, and the savings rate, are what they were without the card's statement. Only a budget month counts the card's purchases instead ([PROGRESS.md](PROGRESS.md#credit-cards)).
+- **Pairing.** The two lines are found in files imported together, or the bank's line is already in the library: the same amount in the same currency within 4 days, the nearest first, each once. Only a line that isn't a refund pairs, so a purchase is never taken for money that came in elsewhere.
+- **Values** are what the card owes, at the same days as any statement's, without money in and out. A file without a balance column, on a card without a value the day before it, gives the card its lines alone, and the preview says so (`ImportIssue.Kind.cardWithoutBalance`).
+- **Money moved** to or from an account by an answer names the account and changes none of its values: the bank account has its own statement.
+
 ### Several statements at once
 
 Several files can be imported together (`StatementBatch`), such as every account's statements for a year. Each file is one account's statement, read as above, and:
 
 - **Its reading** is the first saved statement profile, by name, that reads all its columns, else a proposed mapping. Before it has an account, a file says what it covers: its lines, the days, and whether its balance column adds up (`ImportSession.statementSummary(today:)`).
-- **Its account** is the first of these that names exactly one of the library's open cash and savings accounts that don't record trades: the profile's account; the account the file follows on from, when it has a balance column and its balance before its first line (a first-day line's balance less its amount, or less the day's) is the account's value on the day before the file; the account whose name or institution, without the words any account could have (`Conto Fineco` is `Fineco`), the file's name or its title rows (the rows above the header) have, each word anywhere in them. A profile's account that is closed, or records trades now, doesn't count. A file without one waits for a choice (`StatementBatch.setAccount(_:forFile:)`).
-- **Transfers between the files** are paired: a line out of one account and a line in of another in the same currency, the same amount within 4 days, the nearest in date first, each line once. Both become transfers (`StatementBatch.File.pairs`, `StatementLine.Source.paired`). Only lines classified by their sign, a sender or the usual words are paired; a chosen class, a rule, a trade, an answer or a named account comes first. A line answered as a move, a purchase or a sale is never paired, even while the answer can't be taken yet.
+- **Its account** is the first of these that names exactly one of the library's open cash and savings accounts that don't record trades, tax pots and credit cards: the profile's account; the account the file follows on from, when it has a balance column and its balance before its first line (a first-day line's balance less its amount, or less the day's) is the account's value on the day before the file; the account whose name or institution, without the words any account could have (`Conto Fineco` is `Fineco`), the file's name or its title rows (the rows above the header) have, each word anywhere in them. A bank's card can have the bank's name too, so a file that says card (`Carta`, `Kreditkarte`, `Visa`) names a credit card first, and any other an account. A profile's account that is closed, or records trades now, doesn't count. A file without one waits for a choice (`StatementBatch.setAccount(_:forFile:)`).
+- **Transfers between the files** are paired: a line out of one account and a line in of another in the same currency, the same amount within 4 days, the nearest in date first, each line once. Both become transfers (`StatementBatch.File.pairs`, `StatementLine.Source.paired`). Only lines classified by their sign, a sender or the usual words are paired; a chosen class, a rule, a trade, an answer or a named account comes first. A line answered as a move, a purchase or a sale is never paired, even while the answer can't be taken yet. On a credit card's statement only the payments it received are paired ([Credit cards](#credit-cards)).
 - **The order:** files are previewed and applied by account, then by their first line's day, each against the library with the files before it applied (`StatementBatch.previews(against:)`), so February's file follows on from January's value even when neither was in the library before. An account whose files sell an account the library doesn't have yet comes after the others, so the purchase that starts it is applied first.
 - **A sale across files:** a line in can be answered as the sale of what a purchase in another file starts, on or after the purchase's day and in the same currency. The sale's file is applied after the purchase's (see the order below), so its preview finds the new account in the library and records the sale like any other.
 - **Check-ins before the first:** which month ends before the library's first check-in get a value (`StatementBatch.setCheckIns(_:library:today:)`, `retire import statements --before-first-check-in months|quarters|none`) is set for every file, and for files added later ([Values](#values)).

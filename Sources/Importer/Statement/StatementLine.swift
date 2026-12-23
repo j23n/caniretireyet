@@ -16,7 +16,9 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
         case trade(TradeKey)
         /// A line of another account's statement imported with this one
         /// (``StatementBatch``) moves the same amount the other way within
-        /// a few days: a transfer.
+        /// a few days: a transfer, or for money out to a credit card its
+        /// payment, which is spending. On a card's statement, also a line
+        /// of the account that the library keeps.
         case paired(AccountID)
         /// The description names another account of the library (or its
         /// institution): a transfer, or a payment of a debt (spending).
@@ -112,9 +114,9 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
     public var id: Int { row }
 
     /// The other account the line moves money to or from, when it's a
-    /// transfer and it's known.
+    /// transfer and it's known, or the debt that spending pays.
     public var otherAccount: AccountID? {
-        guard statementClass == .transfer else { return nil }
+        guard statementClass == .transfer || (statementClass == .spending && amount < 0) else { return nil }
         if let assetAccount { return assetAccount }
         switch source {
         case .trade(let key): return key.account
@@ -179,6 +181,35 @@ public enum StatementWords {
     /// Interest earned: interest when the line is money in.
     static let interest = ["interessi", "interessi creditori", "interessi attivi", "competenze creditorie", "zinsen",
                            "habenzinsen", "zinsgutschrift", "interest", "interest paid", "credit interest"]
+
+    /// Paying a credit card's bill, on the card's own statement, where no
+    /// purchase says it: these decide how a file signs its lines.
+    static let cardPaid = ["payment received", "payment thank you", "thank you", "autopay", "automatic payment",
+                           "online payment", "direct debit payment", "payment by direct debit", "zahlung erhalten",
+                           "zahlungseingang", "einzahlung", "lastschrifteinzug", "rechnungsausgleich", "ausgleich",
+                           "pagamento ricevuto", "pagamento estratto conto", "addebito in conto", "addebito sul conto",
+                           "saldo estratto conto", "versamento"]
+    /// The same for money into the card alone, since purchases can say
+    /// these too (`Card payment Tesco`).
+    static let cardPayment = ["payment", "zahlung", "lastschrift", "pagamento", "bonifico", "uberweisung"]
+    /// Money back on a card, beside ``paidBack``.
+    static let cardBack = ["cashback", "cash back", "retoure", "reso"]
+
+    /// Whether a card's line says the card was paid, whatever its sign.
+    static func saysCardPaid(_ words: [String]) -> Bool { TextTools.contains(words, anyOf: cardPaid) }
+
+    /// Whether a card's line says it's money back.
+    static func saysPaidBack(_ words: [String]) -> Bool { TextTools.contains(words, anyOf: paidBack + cardBack) }
+
+    /// The class a credit card's line suggests, if any: paying the card is
+    /// a transfer, and money back is spending, which it lowers. Nothing
+    /// into a card is pay or interest.
+    static func cardSuggestion(for words: [String], amount: Decimal) -> StatementClass? {
+        guard amount > 0 else { return suggestion(for: words, amount: amount) }
+        if saysCardPaid(words) { return .transfer }
+        if saysPaidBack(words) { return .spending }
+        return TextTools.contains(words, anyOf: cardPayment + transfer) ? .transfer : nil
+    }
 
     /// The class a line's text suggests, if any.
     public static func suggestion(for text: String, amount: Decimal) -> StatementClass? {

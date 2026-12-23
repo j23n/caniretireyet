@@ -1,7 +1,7 @@
 import Foundation
 
-/// One line of a cash, savings or tax-pot account's statement, kept so you
-/// can check and change it later (docs/IMPORT.md, "Lines"): a payment, a
+/// One line of the statement of a cash account, a savings account, a tax pot
+/// or a credit card, kept so you can check and change it later (docs/IMPORT.md, "Lines"): a payment, a
 /// salary, money moved to another of your accounts. Lines are records in
 /// the monthly history files, next to valuations and trades, keyed by
 /// account + date + ``id``; each keeps its own date, whatever check-ins
@@ -19,7 +19,8 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// made from the line (``BankLineID/stable(account:date:amount:text:ordinal:)``),
     /// so importing the file again finds it and keeps your changes.
     public var id: BankLineID
-    /// Money in positive, money out negative, in the account's currency.
+    /// Money in positive, money out negative, in the account's currency. On
+    /// a credit card a purchase is negative and paying the card positive.
     public var amount: Decimal
     /// The bank's text for the line: its description and counterparty, as
     /// the file writes them. Empty for a line typed by hand without one.
@@ -28,7 +29,8 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// moved between your accounts, or not counted (``StatementClass/ignore``).
     public var statementClass: StatementClass
     /// For money moved between your accounts (``StatementClass/transfer``):
-    /// the other account, when it's known.
+    /// the other account, when it's known. For spending that pays a debt:
+    /// the credit card, loan or mortgage paid.
     public var otherAccount: AccountID?
     /// For spending (``StatementClass/spending``): the category it's sorted
     /// into (``SpendingCategory``), suggested by the import until the line

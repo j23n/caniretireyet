@@ -9,7 +9,8 @@ extension ImportField {
 }
 
 /// The statement layout (docs/IMPORT.md, "Bank statements"): a row per line
-/// of one cash or savings account's statement, each line classified as
+/// of one cash account's, savings account's or credit card's statement, each
+/// classified as
 /// income, spending, a transfer, interest or left out.
 extension ImportSession {
     // MARK: - Rules

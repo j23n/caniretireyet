@@ -415,7 +415,9 @@ struct ImportReport: CommandReport {
     }
 
     func previewLines() -> [String] {
-        guard !preview.records.isEmpty else { return ["  Nothing to import."] }
+        guard !preview.records.isEmpty else {
+            return [preview.lines.isEmpty ? "  Nothing to import." : "  Only the statement's lines, no values."]
+        }
         var lines: [String] = []
         if let first = preview.firstDate, let last = preview.lastDate {
             lines.append("  Dates \(first) to \(last)")

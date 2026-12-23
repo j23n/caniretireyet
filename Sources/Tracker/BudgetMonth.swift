@@ -117,7 +117,7 @@ extension Valuator {
     public func budgetMonth(_ month: YearMonth, in library: Library) -> BudgetMonth {
         let closed = library.closedBudget(for: month).map { Set($0.accounts) }
         let counted = accounts.values
-            .filter { $0.kind.recordsMoneyInOut || $0.kind == .creditCard }
+            .filter(\.kind.keepsBankLines)
             .filter { $0.valuationMode == .balance && closed?.contains($0.id) ?? $0.isOnBudget }
             .sorted { $0.id < $1.id }
         let cards = CardLines(accounts: counted, in: library)

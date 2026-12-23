@@ -83,6 +83,9 @@ enum Keywords {
                                       "wallet", "pension", "pensione", "fondo", "mutuo", "mortgage", "loan", "prestito",
                                       "main", "principale", "my", "mio", "joint", "cointestato", "girokonto", "konto",
                                       "sparkonto", "tagesgeld", "kreditkarte"]
+    /// Words that say a statement is a credit card's.
+    static let cardWords = ["carta", "carte", "card", "cards", "karte", "kreditkarte", "kreditkartenabrechnung", "visa",
+                            "mastercard", "amex", "creditcard"]
     /// Who paid or was paid. A bare `Name` is one only in a file already
     /// read as a statement, since a long file's `Name` names accounts.
     static let counterparty = ["beneficiario", "ordinante", "controparte", "payee", "payer", "counterparty",

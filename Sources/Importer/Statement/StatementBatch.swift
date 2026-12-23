@@ -137,9 +137,9 @@ public struct StatementBatch: Sendable {
     // MARK: - Accounts
 
     /// The accounts a statement can be of: the library's open cash and
-    /// savings accounts that don't record trades.
+    /// savings accounts that don't record trades, tax pots and credit cards.
     public static func statementAccounts(in library: Library) -> [Account] {
-        library.accounts.values.filter { $0.kind.recordsMoneyInOut && !$0.recordsTrades && !$0.isClosed }
+        library.accounts.values.filter { $0.kind.keepsBankLines && !$0.recordsTrades && !$0.isClosed }
             .sorted { $0.id < $1.id }
     }
 
@@ -247,18 +247,30 @@ public struct StatementBatch: Sendable {
     /// The one account whose name or institution `text` has, each word
     /// anywhere in it, leaving out the words any account could have
     /// (`Conto`, `Savings`). What's left of four letters or fewer says too
-    /// little.
+    /// little. A bank's credit card has the bank's name too: a text that
+    /// says card names a card first, and any other an account.
     private static func named(in text: String, from candidates: [Account]) -> AccountID? {
         let words = Set(TextTools.words(text))
+        let cards = candidates.filter { $0.kind == .creditCard }
+        let others = candidates.filter { $0.kind != .creditCard }
+        let saysCard = !words.isDisjoint(with: Keywords.cardWords)
+        for group in saysCard ? [cards, others] : [others, cards] {
+            let matches = named(by: words, from: group)
+            if !matches.isEmpty { return matches.count == 1 ? matches.first : nil }
+        }
+        return nil
+    }
+
+    /// The accounts of `candidates` whose name or institution `words` have.
+    private static func named(by words: Set<String>, from candidates: [Account]) -> [AccountID] {
         let generic = Set(Keywords.genericAccountWords)
-        let matches = candidates.filter { account in
+        return candidates.filter { account in
             [account.name, account.institution].compactMap { $0 }.map(TextTools.words).contains { name in
                 // "Conto Fineco Mario" is named by "fineco-conto-mario.csv".
                 let own = name.filter { !generic.contains($0) }
                 return own.joined().count > 4 && own.allSatisfy(words.contains)
             }
-        }
-        return matches.count == 1 ? matches.first?.id : nil
+        }.map(\.id)
     }
 
     // MARK: - Transfers between the files
@@ -269,6 +281,7 @@ public struct StatementBatch: Sendable {
     /// the nearest in date first, each line once: both are transfers
     /// (``File/pairs``). Only lines that nothing surer
     /// than the usual words classified, and that have no answer, are paired.
+    /// On a card's statement, only the payments it received are.
     mutating func pairTransfers(in library: Library, today: CalendarDate) {
         for index in files.indices {
             files[index].pairs = [:]
@@ -281,7 +294,7 @@ public struct StatementBatch: Sendable {
             firstDates[files[index].id] = .some(preview.firstDate)
             // A line answered as a move, a purchase or a sale is never a transfer to pair.
             for line in preview.statementLines
-            where line.amount != 0 && Self.canPair(line.source) && files[index].session.statementAssets[line.row] == nil {
+            where Self.canPair(line, of: library.accounts[account], in: library) && files[index].session.statementAssets[line.row] == nil {
                 open.append((index, account, line))
             }
         }
@@ -292,6 +305,7 @@ public struct StatementBatch: Sendable {
         for (outIndex, out) in open.enumerated() where out.line.amount < 0 {
             for inIndex in incomingByAmount[-out.line.amount] ?? [] {
                 let incoming = open[inIndex]
+                if let named = out.line.otherAccount, named != incoming.account { continue }
                 guard incoming.account != out.account,
                       library.accounts[incoming.account]?.currency == library.accounts[out.account]?.currency
                 else { continue }
@@ -309,12 +323,20 @@ public struct StatementBatch: Sendable {
         }
     }
 
-    /// Whether a line classified for this reason can be paired: by its
-    /// sign, a sender, or the usual words.
-    private static func canPair(_ source: StatementLine.Source) -> Bool {
-        switch source {
-        case .sign, .words, .paidBefore, .recurring: true
-        default: false
+    /// Whether a line of `account`'s statement can be paired: classified by
+    /// its sign, a sender, or the usual words, or money out that names the
+    /// credit card it pays. A card's own line only when it's money in that
+    /// isn't a refund, so a purchase never pairs with money that came in
+    /// elsewhere.
+    private static func canPair(_ line: StatementLine, of account: Account?, in library: Library) -> Bool {
+        guard line.amount != 0 else { return false }
+        if account?.kind == .creditCard {
+            return line.amount > 0 && (line.source == .sign || (line.source == .words && line.statementClass == .transfer))
+        }
+        switch line.source {
+        case .sign, .words, .paidBefore, .recurring: return true
+        case .account(let other): return line.amount < 0 && library.accounts[other]?.kind == .creditCard
+        default: return false
         }
     }
 

@@ -11,9 +11,10 @@ public struct ImportLayout: OpenEnum {
     /// field of the trade (`columns[].field`), and the file's type words are
     /// mapped to trade types by the profile's `tradeTypes`.
     public static let trades: ImportLayout = "trades"
-    /// One row per line of a bank statement of one cash or savings account.
-    /// Each line is classified (``StatementClass``), and the lines become the
-    /// account's values with money in and out (docs/IMPORT.md, "Bank statements").
+    /// One row per line of a bank statement of one cash or savings account
+    /// or credit card. Each line is classified (``StatementClass``), and the
+    /// lines become the account's values, with money in and out unless it's
+    /// a card (docs/IMPORT.md, "Bank statements").
     public static let statement: ImportLayout = "statement"
 
     public static let knownValues: [ImportLayout] = [.wide, .long, .trades, .statement]
