@@ -57,7 +57,7 @@ Whether an account's money in and out counts toward the month's budget (`Account
 - **On budget:** what comes in and what's spent counts toward the month.
 - **Off budget:** the account counts only toward what you have and the date.
 - **Moved from on to off budget** counts as kept. A move between two on-budget accounts is neither spent nor kept.
-- **Paying a debt is spending:** money moved to a loan, a mortgage or a card counts as spent.
+- **Paying a debt is spending:** money moved to a loan, a mortgage or a card counts as spent. That holds for a card on budget too, since its values don't say what it was used for.
 - **A closed month keeps its accounts:** switching one leaves the months already closed as they were.
 
 [PROGRESS.md](PROGRESS.md#the-budget-month) says how a month is counted.

@@ -127,6 +127,7 @@ extension Valuator {
             }
             addValues(of: account, lines: lines, month: month, to: &sums)
         }
+        sums.settleWithin()
         let moves = sums.moves.filter { $0.value != 0 }.map { BudgetMonth.Move(account: $0.key, amount: $0.value) }
             .sorted { ($1.amount, $0.account?.rawValue ?? "") < ($0.amount, $1.account?.rawValue ?? "") }
         return BudgetMonth(
@@ -141,12 +142,16 @@ extension Valuator {
     /// Adds one line of the month.
     private func add(_ line: BankLine, of account: Account, at quote: FXQuote, to sums: inout BudgetSums) {
         if line.statementClass == .transfer {
-            guard line.otherAccount.map({ !sums.counted.contains($0) }) ?? true else { return }
             let amount = quote.convert(-line.amount)
+            if let other = line.otherAccount, sums.counted.contains(other) {
+                sums.within += amount
+                return
+            }
             switch line.otherAccount.flatMap({ accounts[$0] })?.kind {
             case .taxPot?: sums.tax += amount
-            case let kind? where kind.isLiability:
-                // Paying a debt off is what the month's money went to.
+            case let kind? where kind.isLiability && (amount > 0 || kind == .creditCard):
+                // Paying a debt off is what the month's money went to. Money a loan brings in isn't came in,
+                // so it's a move, like money taken from savings; what a card sends back was spent before.
                 sums.spent += amount
                 sums.lines.append(.init(line: line, spent: amount,
                                         category: line.category ?? (kind == .mortgage ? "rent" : nil)))
@@ -216,17 +221,30 @@ private struct BudgetSums {
     var oneOffs: Decimal = 0
     var unexplained: Decimal = 0
     var moves: [AccountID?: Decimal] = [:]
+    /// What lines moved to other accounts counted, less what came from
+    /// them: zero when both sides have lines.
+    var within: Decimal = 0
     var lines: [CategorySpending.Line] = []
     var unconverted: Set<AccountID> = []
     var unrecorded: Set<AccountID> = []
 
+    /// Takes what lines moved between accounts counted out of the moves that
+    /// name no account: the other side's, whose totals were typed.
+    mutating func settleWithin() {
+        guard let unnamed = moves[nil], (unnamed < 0) != (within < 0) else { return }
+        moves[nil] = abs(within) >= abs(unnamed) ? 0 : unnamed + within
+    }
+
     /// Adds money in and out of an account of `kind`. What leaves a tax pot
-    /// is tax.
+    /// is tax, and money that comes into it from outside is tax paid back.
     mutating func add(_ amounts: LineAmounts, of kind: AccountKind, at quote: FXQuote) {
-        let taxPaid = kind == .taxPot ? amounts.moneyOut : amounts.tax
-        cameIn += quote.convert(amounts.moneyIn)
-        spent += quote.convert(amounts.moneyOut - taxPaid)
-        tax += quote.convert(taxPaid)
+        if kind == .taxPot {
+            tax += quote.convert(amounts.moneyOut - amounts.moneyIn)
+        } else {
+            cameIn += quote.convert(amounts.moneyIn)
+            spent += quote.convert(amounts.moneyOut - amounts.tax)
+            tax += quote.convert(amounts.tax)
+        }
         oneOffs += quote.convert(amounts.oneOff)
     }
 }

@@ -190,6 +190,25 @@ struct UnknownKeysTests {
         #expect(saved[1]["date"] == "2026-01-31")
     }
 
+    /// A key inside a headline's budget survives the next headline, too.
+    @Test func headlinesKeepUnknownKeysOfTheirBudget() throws {
+        let folder = try TemporaryFolder.exampleLibrary()
+        try folder.write("projections/base/headlines/2026.json", Data(#"""
+            {"headlines": [{"date": "2026-11-30", "engine": "9", "planHash": "x", "budget": {
+              "month": "2026-11", "accounts": ["conto-fineco"], "amounts": {"groceries": "520"},
+              "spent": {"groceries": "565"}
+            }}]}
+            """#.utf8))
+        let previous = try folder.library.load().library
+        var library = previous
+        library.record(Headline(date: "2026-12-31", engine: "0.1.0", planHash: "x"), for: "base")
+        try folder.library.save(library, previous: previous)
+        let saved = try #require(folder.json("projections/base/headlines/2026.json")["headlines"]?.arrayValue)
+        #expect(saved.count == 2)
+        #expect(saved[0]["budget"]?["spent"] == ["groceries": "565"])
+        #expect(saved[0]["budget"]?["amounts"] == ["groceries": "520"])
+    }
+
     // MARK: At any depth
 
     /// `plans/base.json` with a probe note at every level: the top, nested

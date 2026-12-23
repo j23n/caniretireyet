@@ -34,7 +34,7 @@ extension MonthBudget: Codable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         month = try c.decode(YearMonth.self, forKey: .month)
-        accounts = try c.decodeArray([AccountID].self, forKey: .accounts)
+        accounts = try c.decodeArray([AccountID].self, forKey: .accounts).sorted()
         let groups = try c.nestedContainer(keyedBy: AnyCodingKey.self, forKey: .amounts)
         amounts = [:]
         for key in groups.allKeys {

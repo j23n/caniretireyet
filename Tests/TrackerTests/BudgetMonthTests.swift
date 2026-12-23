@@ -182,6 +182,37 @@ struct BudgetMonthTests {
         #expect(withSavings.cameIn == 9)
     }
 
+    /// A loan paid out is neither came in nor spent, and what a card sends
+    /// back lowers what was spent.
+    @Test func moneyFromADebtIsntSpending() {
+        var library = Self.library([], lines: [
+            Self.line("2026-11-03", "loan", 10_000, .transfer, to: "prestito"),
+            Self.line("2026-11-10", "card", -90, .transfer, to: "carta"),
+            Self.line("2026-11-12", "back", 15, .transfer, to: "carta"),
+        ])
+        library.accounts["prestito"] = Account(id: "prestito", name: "Prestito", kind: .loan, currency: .eur,
+                                               opened: "2026-11-03")
+        let month = Self.month("2026-11", library)
+        #expect(month.cameIn == 0)
+        #expect(month.spent == 75)
+        #expect(month.kept == -75)
+        #expect(month.moves == [.init(account: "prestito", amount: -10_000)])
+    }
+
+    /// A tax pot switched on budget: money moved into it is nothing, the
+    /// bill paid from it is tax, and a refund into it lowers the tax.
+    @Test func aTaxPotOnBudgetPaysTax() {
+        var library = Self.library([
+            Valuation(account: "tasse", date: "2026-10-31", balance: 1000),
+            Valuation(account: "tasse", date: "2026-11-30", balance: 430, moneyIn: 30, moneyOut: 800),
+        ], lines: [Self.line("2026-11-12", "pot", -200, .transfer, to: "tasse")])
+        library.accounts["tasse"]?.includeIn = IncludeIn(budget: true)
+        let month = Self.month("2026-11", library)
+        #expect(month.tax == 770)
+        #expect(month.cameIn == 0 && month.spent == 0)
+        #expect(month.moves.isEmpty)
+    }
+
     /// Each line at its own day's rate; without one, the account is named.
     @Test func otherCurrenciesAreConverted() {
         var library = Self.library([], lines: [Self.line("2026-11-03", "shop", -110, .spending, "supermarket")])

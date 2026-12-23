@@ -15,6 +15,8 @@ struct MonthBudgetTests {
         ])
         #expect(try JSONDecoder().decode(Headline.self, from: JSONEncoder().encode(headline)) == headline)
         #expect(Self.november.total == 820)
+        let byHand = #"{"month": "2026-11", "amounts": {"groceries": 520, "travel": 300}, "accounts": ["joint", "bank"]}"#
+        #expect(try JSONDecoder().decode(MonthBudget.self, from: Data(byHand.utf8)) == Self.november)
     }
 
     /// An answer worked out again for the same check-in keeps the budget.
