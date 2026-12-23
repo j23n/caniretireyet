@@ -57,7 +57,8 @@ struct AccountsAddPositionMenu: View {
     }
 }
 
-/// A list of what must be fixed before saving, under a form.
+/// A list of what must be fixed before saving, under a form, or over the
+/// fields of a sheet that opens at half height.
 struct AccountsProblemsSection: View {
     let problems: [String]
 
@@ -74,7 +75,8 @@ struct AccountsProblemsSection: View {
     }
 }
 
-/// What stopped a save, under a form; nothing without a message.
+/// What stopped a save, beside ``AccountsProblemsSection``; nothing without
+/// a message. Both can be scrolled to by their text.
 struct AccountsErrorSection: View {
     let message: String?
 
@@ -84,6 +86,7 @@ struct AccountsErrorSection: View {
                 Label(message, systemImage: "xmark.octagon")
                     .foregroundStyle(Palette.critical)
                     .privacySensitiveInFeedback()
+                    .id(message)
             }
         }
     }

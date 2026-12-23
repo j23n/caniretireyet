@@ -32,13 +32,15 @@ struct CheckInWords {
 
     /// "October", or "First check-in" before there's been one.
     var title: String {
-        checkIn.last == nil ? "First check-in" : AmountFormat.monthName(checkIn.next, locale: locale)
+        checkIn.last == nil ? "First check-in" : month
     }
+
+    /// The month the next check-in is for (`CheckInGlance.day(on:)`).
+    var month: String { AmountFormat.monthName(checkIn.day(on: today), locale: locale) }
 
     /// "October, due 31 Oct": the month the next check-in is for, and its day.
     var dueDate: String {
-        let month = AmountFormat.monthName(checkIn.next, locale: locale)
-        return "\(month), due \(AmountFormat.shortDate(checkIn.next, locale: locale))"
+        "\(month), due \(AmountFormat.shortDate(checkIn.next, locale: locale))"
     }
 
     /// "Due in 2 days · about 5 min", "Due today · about 5 min", "Ready when you are".
@@ -153,7 +155,7 @@ struct CheckInCircular: View {
                         Text("Due")
                             .font(.system(size: 18, weight: .bold))
                             .widgetAccentable()
-                        Text(verbatim: AmountFormat.monthName(checkIn.next, locale: locale))
+                        Text(verbatim: words.month)
                             .font(.system(size: 9, weight: .semibold))
                     } else {
                         Text(verbatim: "\(words.days)")

@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Tracker
 
 /// What the widgets show: net worth today and how it changed at the latest
 /// check-in, the asset mix, the main plan's answer and when the next
@@ -307,6 +308,14 @@ public struct CheckInGlance: Hashable, Sendable, Codable {
     /// ``next``, or after it, or there hasn't been one.
     public func isDue(on today: CalendarDate) -> Bool {
         last == nil || daysUntilDue(on: today) <= Self.dueWindow
+    }
+
+    /// The day the next check-in is for, seen on `today`: ``next``, or once
+    /// that has passed, the day a check-in begun then starts on
+    /// (`CheckInDates.suggested`). After missed months that's `today`, as one
+    /// check-in covers them all.
+    public func day(on today: CalendarDate) -> CalendarDate {
+        daysUntilDue(on: today) < 0 ? CheckInDates.suggested(today: today, lastCheckIn: last) : next
     }
 
     /// How much of the time from the last check-in to the next has passed
