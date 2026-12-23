@@ -100,13 +100,22 @@ struct SyncOption<Content: View>: View {
 /// The label of a sheet's main button, as wide as the sheet on iPhone.
 struct SyncSheetButtonLabel: View {
     let sentence: AmountSentence
+    /// Whether it names something of the person's that isn't an amount, such as an age in the plan.
+    let isPersonal: Bool
 
-    init(_ sentence: AmountSentence) { self.sentence = sentence }
+    init(_ sentence: AmountSentence, isPersonal: Bool = false) {
+        self.sentence = sentence
+        self.isPersonal = isPersonal
+    }
 
     var body: some View {
         Group {
-            // The app's own words stay readable in a feedback screenshot.
-            if sentence.hasAmounts { AmountSentenceText(sentence) } else { Text(sentence.text) }
+            if sentence.hasAmounts {
+                AmountSentenceText(sentence)
+            } else {
+                // The app's own words stay readable in a feedback screenshot.
+                Text(sentence.text).privacySensitiveInFeedback(isPersonal)
+            }
         }
         #if os(iOS)
         .frame(maxWidth: .infinity)
@@ -166,7 +175,7 @@ struct SyncValueSheet: View {
                 SyncNetWorthRow(title: "Net worth with this", netWorth: netWorth)
             }
         } buttons: {
-            Button(action: save) { SyncSheetButtonLabel(useTitle(text)) }
+            Button(action: save) { SyncSheetButtonLabel(useTitle(text), isPersonal: question.measure == .age) }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
