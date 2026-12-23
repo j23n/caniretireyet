@@ -124,6 +124,9 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/Config/CanIRetireYet.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Config/CanIRetireYet-macOS.entitlements
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
+        # Where the Mac app finds its frameworks (SQLCipher, which SyncKit links). For a target on both
+        # platforms, XcodeGen writes only the iPhone's place.
+        "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "$(inherited) @executable_path/../Frameworks"
         ENABLE_USER_SCRIPT_SANDBOXING: "NO"
       configs:
         # In-app feedback in the builds you run from Xcode, never in an archive.
