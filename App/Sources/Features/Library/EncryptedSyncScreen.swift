@@ -298,7 +298,7 @@ struct EncryptedSyncScreen: View {
                         ? .dateTime.hour().minute() : .dateTime.day().month().hour().minute())
                 }
             }
-            LabeledContent("Stored in", value: "iCloud")
+            LabeledContent("Stored in", value: sync.isTrial ? "A folder on this Mac" : "iCloud")
             Button("Sync Now") { Task { await sync.syncNow() } }
                 .disabled(sync.isSyncing)
             warningRows
@@ -315,7 +315,7 @@ struct EncryptedSyncScreen: View {
         } header: {
             Text("Your library")
         } footer: {
-            Text("Your devices are always in sync. Everything is encrypted, so only they can read it.")
+            Text("Your devices sync by themselves. Everything is encrypted, so only they can read it.")
         }
 
         ForEach(sync.heldFor) { device in

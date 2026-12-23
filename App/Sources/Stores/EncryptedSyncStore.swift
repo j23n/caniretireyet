@@ -109,6 +109,9 @@ final class EncryptedSyncStore {
     /// `nil` until it was asked.
     @ObservationIgnored private var foundVault: Bool?
 
+    /// Whether sync goes through a folder in place of iCloud (``SyncTrial``).
+    var isTrial: Bool { trial != nil }
+
     /// How often sync runs while nothing else asks for it.
     static let interval: TimeInterval = 60
 
