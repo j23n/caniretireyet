@@ -1,0 +1,9 @@
+{
+  "country": "US",
+  "currency": "USD",
+  "id": "savings",
+  "institution": "Example Bank",
+  "kind": "savings",
+  "name": "High-yield savings",
+  "opened": "2022-02-01"
+}

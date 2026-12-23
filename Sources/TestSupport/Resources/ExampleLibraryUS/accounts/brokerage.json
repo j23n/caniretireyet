@@ -1,0 +1,11 @@
+{
+  "country": "US",
+  "currency": "USD",
+  "id": "brokerage",
+  "institution": "Example Brokerage",
+  "kind": "brokerage",
+  "name": "Brokerage",
+  "opened": "2020-09-01",
+  "tags": ["fire"],
+  "valuation": "trades"
+}

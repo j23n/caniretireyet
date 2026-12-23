@@ -14,9 +14,11 @@ struct SoFarPayTile: View {
     /// The plan's own savings rate.
     var planRate: Decimal?
 
+    @Environment(\.baseCurrency) private var baseCurrency
+
     var body: some View {
         ColorTile {
-            TileLabel(title, emoji: "💶")
+            TileLabel(title, emoji: AmountFormat.banknotes(baseCurrency))
                 .privacySensitiveInFeedback()
             Spacer(minLength: Metrics.s)
             HStack(alignment: .center, spacing: Metrics.l) {

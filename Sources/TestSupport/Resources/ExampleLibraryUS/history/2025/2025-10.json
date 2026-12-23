@@ -1,0 +1,40 @@
+{
+  "fx": [],
+  "indices": [
+    { "date": "2025-10-31", "index": "cpi-us", "source": "bls", "value": "324.1" }
+  ],
+  "month": "2025-10",
+  "prices": [
+    { "currency": "USD", "date": "2025-10-31", "instrument": "vti", "price": "330.12", "source": "yahoo" }
+  ],
+  "trades": [
+    {
+      "account": "brokerage",
+      "cost": "61420",
+      "date": "2025-10-31",
+      "id": "openbrkg",
+      "instrument": "vti",
+      "note": "cost basis from the statement",
+      "quantity": "290",
+      "source": "import",
+      "type": "opening"
+    },
+    {
+      "account": "roth-ira",
+      "cost": "30860",
+      "date": "2025-10-31",
+      "id": "openroth",
+      "instrument": "vti",
+      "quantity": "140",
+      "source": "import",
+      "type": "opening"
+    }
+  ],
+  "valuations": [
+    { "account": "401k", "balance": "118000", "date": "2025-10-31", "source": "import" },
+    { "account": "brokerage", "cash": "180.4", "date": "2025-10-31", "source": "import" },
+    { "account": "checking", "balance": "6200", "date": "2025-10-31", "source": "import" },
+    { "account": "roth-ira", "cash": "95.1", "date": "2025-10-31", "source": "import" },
+    { "account": "savings", "balance": "24500", "date": "2025-10-31", "source": "import" }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "assetClasses": { "bonds": "0.1", "equity": "0.9" },
+  "availableFromAge": 60,
+  "country": "US",
+  "currency": "USD",
+  "id": "401k",
+  "institution": "Employer plan",
+  "kind": "pensionFund",
+  "name": "401(k)",
+  "opened": "2018-07-01",
+  "withdrawalTaxRate": "0.22"
+}

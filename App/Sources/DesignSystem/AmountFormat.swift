@@ -115,9 +115,19 @@ enum AmountFormat {
         return typographicMinus(number + suffix)
     }
 
-    /// A compact amount with its currency symbol: `312k €`.
-    static func compactAmount(_ value: Double, currency: CurrencyCode, locale: Locale = .current) -> String {
-        "\(compact(value, locale: locale)) \(symbol(for: currency, locale: locale))"
+    /// ``compact(_:step:locale:)`` with the currency where the locale puts
+    /// it: `312k €` in Italian, `$312k` in US English.
+    static func compactAmount(_ value: Double, step: Double? = nil, currency: CurrencyCode,
+                              locale: Locale = .current) -> String {
+        guard value.isFinite else { return "" }
+        let number = compact(value, step: step, locale: locale)
+        // The locale's own amount, its digits replaced by the compact number.
+        var text = Decimal(1).formatted(
+            .currency(code: currency.rawValue).locale(locale).precision(.fractionLength(0)))
+        guard let digit = text.firstIndex(where: \.isNumber) else { return number }
+        let isNegative = number.hasPrefix(minus)
+        text.replaceSubrange(digit...digit, with: isNegative ? String(number.dropFirst(minus.count)) : number)
+        return isNegative ? minus + text : text
     }
 
     /// The currency's symbol in `locale`: `€`, `$`, `CHF`.
@@ -125,6 +135,17 @@ enum AmountFormat {
         var components = Locale.Components(locale: locale)
         components.currency = Locale.Currency(currency.rawValue)
         return Locale(components: components).currencySymbol ?? currency.rawValue
+    }
+
+    /// The banknotes emoji of what came in: 💵 in dollars, 💶 in euros and
+    /// in currencies without one of their own.
+    static func banknotes(_ currency: CurrencyCode) -> String {
+        switch currency {
+        case "USD", "CAD", "AUD", "NZD": "💵"
+        case "GBP": "💷"
+        case "JPY": "💴"
+        default: "💶"
+        }
     }
 
     // MARK: Dates

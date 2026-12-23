@@ -25,6 +25,20 @@ enum PreviewLibrary {
         return loaded.library
     }()
 
+    /// The tests' US example library (Sources/TestSupport/Resources/
+    /// ExampleLibraryUS, which project.yml bundles too), in dollars: a
+    /// checking account whose statements are sorted into spending
+    /// categories, high-yield savings, a brokerage account and a Roth IRA
+    /// that record trades, and a 401(k), with check-ins from October 2025
+    /// to November 2026. For the screenshots of a US person's app. All names and amounts are made up.
+    static let us: Library = {
+        guard let folder = Bundle.main.url(forResource: "ExampleLibraryUS", withExtension: nil),
+              let loaded = try? LibraryFolder(root: folder).load() else {
+            preconditionFailure("The app's ExampleLibraryUS resource is missing (project.yml)")
+        }
+        return loaded.library
+    }()
+
     /// A library with settings and nothing else, for empty states.
     static let empty = Library(settings: library.settings)
 

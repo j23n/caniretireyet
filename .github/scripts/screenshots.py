@@ -5,6 +5,8 @@
                                              the newest iOS, an "iPhone NN Pro" if there is one
   screenshots.py pick-ipad                   the UDID of an iPad simulator to test on:
                                              the newest iOS, a 13-inch iPad Pro if there is one
+  screenshots.py simulator UDID NAME APP OUT  the US example library's screens as the simulator
+                                             shows them, as OUT/NAME-us-<screen>.png
   screenshots.py print OUT                   each screenshot as a small JPEG in base64,
                                              between "=== screenshot NAME ===" and
                                              "=== end ===", for reading them from the log
@@ -16,10 +18,12 @@
 import base64
 import json
 import pathlib
+import plistlib
 import re
 import subprocess
 import sys
 import tempfile
+import time
 
 
 def pick_simulator(family: str) -> None:
@@ -44,6 +48,50 @@ def pick_simulator(family: str) -> None:
     chosen = max(candidates)
     print(f"{chosen[2]}, iOS {chosen[0][0]}.{chosen[0][1]}", file=sys.stderr)
     print(chosen[3])
+
+
+# ScreenLaunch's names for the screens, and the pictures'.
+US_SCREENS = {"today": "today", "soFar": "so-far", "spending": "spending", "ahead": "ahead", "accounts": "accounts"}
+
+
+def simulator_screens(device: str, name: str, app: pathlib.Path, out: pathlib.Path) -> None:
+    """Opens the app on each screen with ScreenLaunch's arguments, in US English, and keeps the
+    simulator's own screenshot of it."""
+    def simctl(*arguments: str) -> None:
+        subprocess.run(["xcrun", "simctl", *arguments], check=True, stdout=subprocess.DEVNULL)
+
+    bundle = plistlib.loads((app / "Info.plist").read_bytes())["CFBundleIdentifier"]
+    simctl("bootstatus", device, "-b")
+    simctl("install", device, str(app))
+    simctl("status_bar", device, "override", "--time", "9:41", "--dataNetwork", "wifi", "--wifiBars", "3",
+           "--cellularMode", "active", "--cellularBars", "4", "--batteryState", "charged", "--batteryLevel", "100")
+    try:
+        for screen, picture in US_SCREENS.items():
+            simctl("launch", "--terminate-running-process", device, bundle, "-screenLibrary", "us",
+                   "-screen", screen, "-AppleLanguages", "(en)", "-AppleLocale", "en_US")
+            path = out / f"{name}-us-{picture}.png"
+            keep_when_still(lambda: simctl("io", device, "screenshot", str(path)), path)
+            print(path.name, flush=True)
+        simctl("terminate", device, bundle)
+    finally:
+        simctl("status_bar", device, "clear")
+
+
+def keep_when_still(take, path: pathlib.Path, first: float = 30, every: float = 5, longest: float = 150) -> None:
+    """Takes a picture until two in a row are the same: the plan is calculated and nothing moves."""
+    time.sleep(first)
+    before, waited = None, first
+    while True:
+        take()
+        now = path.read_bytes()
+        if now == before:
+            return
+        if waited >= longest:
+            print(f"{path.name}: still changing after {longest:.0f} seconds", file=sys.stderr)
+            return
+        before = now
+        time.sleep(every)
+        waited += every
 
 
 def print_screenshots(out: pathlib.Path) -> None:
@@ -107,6 +155,8 @@ if __name__ == "__main__":
         pick_simulator("iPhone")
     elif command == "pick-ipad":
         pick_simulator("iPad")
+    elif command == "simulator" and len(sys.argv) == 6:
+        simulator_screens(sys.argv[2], sys.argv[3], pathlib.Path(sys.argv[4]), pathlib.Path(sys.argv[5]))
     elif command == "print" and len(sys.argv) == 3:
         print_screenshots(pathlib.Path(sys.argv[2]))
     elif command == "failures" and len(sys.argv) == 3:

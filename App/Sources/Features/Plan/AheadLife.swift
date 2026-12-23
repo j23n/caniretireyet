@@ -412,10 +412,11 @@ struct AheadStopCard: View {
         }
     }
 
-    /// "At 63, 27 March 2051", or the year without a day.
+    /// "At 63, 27 March 2051": the last Monday before the day the age is
+    /// reached, or the year without a day.
     private var when: String {
         if let day = focus?.retirementDate {
-            return "At \(age), \(GlanceText.lastMonday(day, locale: locale))"
+            return "At \(age), \(GlanceText.lastMonday(day.mondayOnOrBefore, locale: locale))"
         }
         return "At \(age), in \(model.retirementYear)"
     }

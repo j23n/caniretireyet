@@ -6,12 +6,13 @@ import SwiftUI
 
 /// A screen of the app with a made-up library, for its screenshots
 /// (App/ScreenTests, `make screenshots`) and for opening a screen by hand:
-/// `-screenLibrary example` (or `longHistory` or `longAccountName`) opens a
+/// `-screenLibrary example` (or `longHistory`, `longAccountName` or `us`) opens a
 /// made-up library in memory, with the real planner, no network and settings
 /// of its own, and `-screen` the screen to start on (`today`; `ahead`;
 /// `whatIf`, What if with the age lever moved; `newEvent`, a new event's
 /// sheet with *With this change*; `targetMix`, the Target mix sheet of the
-/// first plan with changes with age; `soFar`; `accounts`, the accounts list;
+/// first plan with changes with age; `soFar`; `spending`, So far at
+/// *Where your money went*; `accounts`, the accounts list;
 /// `tradesAccount` or `cashAccount`, an account's
 /// details; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
@@ -27,12 +28,15 @@ import SwiftUI
 /// prices and nothing to buy. Debug builds only.
 struct ScreenLaunch {
     /// The made-up libraries: ``PreviewLibrary/library``,
-    /// ``PreviewLibrary/withLongHistory`` and
-    /// ``PreviewLibrary/withLongAccountName``; or none, for first launch.
+    /// ``PreviewLibrary/withLongHistory``,
+    /// ``PreviewLibrary/withLongAccountName`` and ``PreviewLibrary/us``; or
+    /// none, for first launch.
     enum Sample: String, CaseIterable {
         case example
         case longHistory
         case longAccountName
+        /// A US person's library, in dollars.
+        case us
         /// No library yet: first launch, on ``ScreenLaunch/onboardingStep``.
         case empty
         /// The library the tour leaves (``ScreenLaunch/createdLibrary``),
@@ -44,6 +48,7 @@ struct ScreenLaunch {
             case .example: PreviewLibrary.library
             case .longHistory: PreviewLibrary.withLongHistory
             case .longAccountName: PreviewLibrary.withLongAccountName
+            case .us: PreviewLibrary.us
             case .empty: Library()
             case .dayOne: ScreenLaunch.createdLibrary
             }
@@ -56,6 +61,8 @@ struct ScreenLaunch {
         case ahead
         /// So far: the year, the savings rate, money in and out, year by year.
         case soFar
+        /// So far scrolled to *Where your money went*, once the plan is calculated.
+        case spending
         /// What if, its age lever two years sooner: a sheet on iPhone, the
         /// levers on the page on the Mac.
         case whatIf
@@ -190,7 +197,7 @@ struct ScreenLaunch {
             navigation.showToday()
         case .ahead:
             navigation.showPlan(main)
-        case .soFar:
+        case .soFar, .spending:
             navigation.showSoFar()
         case .whatIf:
             navigation.showPlan(main, at: PlanRoute(sheet: .whatIf))
@@ -225,8 +232,15 @@ struct ScreenLaunch {
             // memory is open from the start. What if then moves the age
             // lever two years sooner and runs it, as letting go of it does.
             let movesLever = screen == .whatIf
+            let showsSpending = screen == .spending
             Task {
-                guard let results = await model.plans.run(main), movesLever,
+                let results = await model.plans.run(main)
+                if showsSpending {
+                    // The tiles over it settle first: they grow with the results.
+                    try? await Task.sleep(for: .seconds(1))
+                    navigation.soFarOpening = SoFarOpening(showsSpending: true)
+                }
+                guard let results, movesLever,
                       let age = results.headline.earliestAge else { return }
                 model.plans.setWhatIf(PlanWhatIf(retirementAge: age - 2), for: main)
                 _ = await model.plans.run(main, .whatIf)

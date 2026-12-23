@@ -1,0 +1,336 @@
+{
+  "fx": [],
+  "indices": [
+    { "date": "2026-07-31", "index": "cpi-us", "source": "bls", "value": "329.2" }
+  ],
+  "lines": [
+    {
+      "account": "checking",
+      "amount": "-2300",
+      "category": "home",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2026-07-01",
+      "id": "lwtwjax2",
+      "source": "import",
+      "text": "MAPLE COURT APTS RENT"
+    },
+    {
+      "account": "checking",
+      "amount": "-520",
+      "category": "travel",
+      "class": "spending",
+      "date": "2026-07-02",
+      "id": "bclpp6ws",
+      "source": "import",
+      "text": "ALASKA AIRLINES"
+    },
+    {
+      "account": "checking",
+      "amount": "-1150",
+      "category": "travel",
+      "class": "spending",
+      "date": "2026-07-02",
+      "id": "u2v4tooa",
+      "source": "import",
+      "text": "AIRBNB"
+    },
+    {
+      "account": "checking",
+      "amount": "-1000",
+      "class": "transfer",
+      "confirmed": true,
+      "date": "2026-07-03",
+      "id": "h6ltbrkh",
+      "otherAccount": "brokerage",
+      "source": "import",
+      "text": "TRANSFER TO BROKERAGE"
+    },
+    {
+      "account": "checking",
+      "amount": "-75.58",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2026-07-03",
+      "id": "okb6tgu2",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-400",
+      "class": "transfer",
+      "confirmed": true,
+      "date": "2026-07-05",
+      "id": "mcvad3ft",
+      "otherAccount": "savings",
+      "source": "import",
+      "text": "TRANSFER TO SAVINGS"
+    },
+    {
+      "account": "checking",
+      "amount": "-8.67",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2026-07-05",
+      "id": "pxrinb7s",
+      "source": "import",
+      "text": "STARBUCKS"
+    },
+    {
+      "account": "checking",
+      "amount": "-80",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2026-07-06",
+      "id": "ishl6ay5",
+      "source": "import",
+      "text": "COMCAST XFINITY"
+    },
+    {
+      "account": "checking",
+      "amount": "-16.59",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2026-07-07",
+      "id": "ihfex6w3",
+      "source": "import",
+      "text": "CHIPOTLE"
+    },
+    {
+      "account": "checking",
+      "amount": "-54.28",
+      "category": "transport",
+      "class": "spending",
+      "date": "2026-07-08",
+      "id": "eeueboss",
+      "source": "import",
+      "text": "SHELL OIL"
+    },
+    {
+      "account": "checking",
+      "amount": "-95",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2026-07-09",
+      "id": "u4xjn4q5",
+      "source": "import",
+      "text": "VERIZON WIRELESS"
+    },
+    {
+      "account": "checking",
+      "amount": "-81.79",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2026-07-10",
+      "id": "vnuml6qk",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-40",
+      "category": "transport",
+      "class": "spending",
+      "date": "2026-07-11",
+      "id": "xl55wvez",
+      "source": "import",
+      "text": "CLIPPER CARD"
+    },
+    {
+      "account": "checking",
+      "amount": "-14",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2026-07-12",
+      "id": "jontptvh",
+      "source": "import",
+      "text": "LEMONADE INSURANCE"
+    },
+    {
+      "account": "checking",
+      "amount": "-92",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2026-07-13",
+      "id": "pwq43tzj",
+      "source": "import",
+      "text": "SAFEWAY"
+    },
+    {
+      "account": "checking",
+      "amount": "-7.33",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2026-07-14",
+      "id": "pe7rfzx6",
+      "source": "import",
+      "text": "STARBUCKS"
+    },
+    {
+      "account": "checking",
+      "amount": "-20.56",
+      "category": "health",
+      "class": "spending",
+      "date": "2026-07-15",
+      "id": "3sa5pdiv",
+      "source": "import",
+      "text": "CVS PHARMACY"
+    },
+    {
+      "account": "checking",
+      "amount": "3050",
+      "class": "income",
+      "confirmed": true,
+      "date": "2026-07-15",
+      "id": "guv6ecl5",
+      "source": "import",
+      "text": "ACME CORP PAYROLL"
+    },
+    {
+      "account": "checking",
+      "amount": "-58.22",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2026-07-16",
+      "id": "6c5f6xac",
+      "source": "import",
+      "text": "THAI TIME KITCHEN"
+    },
+    {
+      "account": "checking",
+      "amount": "-84.45",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2026-07-17",
+      "id": "fotg6tth",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-93.38",
+      "category": "bills",
+      "class": "spending",
+      "confirmed": true,
+      "date": "2026-07-18",
+      "id": "rozl2esd",
+      "source": "import",
+      "text": "PG&E WEB ONLINE"
+    },
+    {
+      "account": "checking",
+      "amount": "-56.17",
+      "category": "shopping",
+      "class": "spending",
+      "date": "2026-07-19",
+      "id": "5bxkb4aa",
+      "source": "import",
+      "text": "AMAZON MKTPL"
+    },
+    {
+      "account": "checking",
+      "amount": "-6.12",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2026-07-21",
+      "id": "uqzua466",
+      "source": "import",
+      "text": "STARBUCKS"
+    },
+    {
+      "account": "checking",
+      "amount": "-53.39",
+      "category": "transport",
+      "class": "spending",
+      "date": "2026-07-22",
+      "id": "minfs22b",
+      "source": "import",
+      "text": "SHELL OIL"
+    },
+    {
+      "account": "checking",
+      "amount": "-86.84",
+      "category": "shopping",
+      "class": "spending",
+      "date": "2026-07-23",
+      "id": "ytsawn3a",
+      "source": "import",
+      "text": "TARGET"
+    },
+    {
+      "account": "checking",
+      "amount": "-105.69",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2026-07-24",
+      "id": "devargns",
+      "source": "import",
+      "text": "TRADER JOE'S"
+    },
+    {
+      "account": "checking",
+      "amount": "-45.49",
+      "category": "eating-out",
+      "class": "spending",
+      "date": "2026-07-25",
+      "id": "nxgbtfpw",
+      "source": "import",
+      "text": "DOORDASH"
+    },
+    {
+      "account": "checking",
+      "amount": "-44.09",
+      "class": "spending",
+      "date": "2026-07-26",
+      "id": "k3ewcj64",
+      "source": "import",
+      "text": "VENMO PAYMENT"
+    },
+    {
+      "account": "checking",
+      "amount": "-151.97",
+      "category": "groceries",
+      "class": "spending",
+      "date": "2026-07-27",
+      "id": "ojkzdtp6",
+      "source": "import",
+      "text": "COSTCO WHSE"
+    },
+    {
+      "account": "checking",
+      "amount": "3050",
+      "class": "income",
+      "confirmed": true,
+      "date": "2026-07-31",
+      "id": "xr5lkpeg",
+      "source": "import",
+      "text": "ACME CORP PAYROLL"
+    }
+  ],
+  "month": "2026-07",
+  "prices": [
+    { "currency": "USD", "date": "2026-07-31", "instrument": "vti", "price": "357.4", "source": "yahoo" }
+  ],
+  "trades": [
+    { "account": "brokerage", "amount": "1000", "date": "2026-07-03", "id": "3znt2c3e", "type": "deposit" },
+    {
+      "account": "brokerage",
+      "date": "2026-07-10",
+      "id": "o7dv3zb2",
+      "instrument": "vti",
+      "price": "357.01",
+      "quantity": "3",
+      "type": "buy"
+    }
+  ],
+  "valuations": [
+    { "account": "brokerage", "cash": "202.51", "date": "2026-07-31" },
+    { "account": "checking", "balance": "9743.77", "date": "2026-07-31", "moneyIn": "6100", "moneyOut": "5341.61" },
+    { "account": "roth-ira", "cash": "267.7", "date": "2026-07-31" },
+    { "account": "savings", "balance": "28885.23", "date": "2026-07-31", "interest": "93.69", "moneyIn": "0", "moneyOut": "0" }
+  ]
+}
