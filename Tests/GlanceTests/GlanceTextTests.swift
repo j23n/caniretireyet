@@ -58,6 +58,18 @@ struct CheckInGlanceTests {
         #expect(CheckInGlance(last: nil, today: "2026-10-05").next == "2026-10-05")
     }
 
+    @Test func aLateCheckInIsForTheDayItStartsOn() {
+        #expect(checkIn.day(on: "2026-10-05") == "2026-10-31")
+        #expect(checkIn.day(on: "2026-10-31") == "2026-10-31")
+        // In the next month's first days, still for the month's end.
+        #expect(checkIn.day(on: "2026-11-07") == "2026-10-31")
+        // Later, for that day, and it covers the months missed.
+        #expect(checkIn.day(on: "2026-11-08") == "2026-11-08")
+        #expect(checkIn.day(on: "2026-12-23") == "2026-12-23")
+        #expect(checkIn.day(on: "2027-01-03") == "2026-12-31")
+        #expect(checkIn.isDue(on: "2026-12-23"))
+    }
+
     @Test func theNextCheckInIsAMonthEndAfterTheLast() {
         // At a month's end: the next month's end.
         #expect(CheckInGlance(last: "2026-09-30", today: "2026-10-05").next == "2026-10-31")

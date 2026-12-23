@@ -31,6 +31,8 @@ struct TypedValueSheet: View {
     @State private var initialForm: TypedValueForm?
     @State private var showsProblems = false
     @State private var errorMessage: String?
+    /// How often Save couldn't save: each time, the reason scrolls into view.
+    @State private var refusedSaves = 0
     @State private var isSaving = false
 
     init(accountID: AccountID, editing: ValuationKey? = nil, date: CalendarDate? = nil) {
@@ -68,49 +70,58 @@ struct TypedValueSheet: View {
         let problems = form.wrappedValue.problems(for: account, today: today, locale: locale)
         let latest = TypedValueForm.latestDate(of: account, today: today)
         let previous = library.valuator.previousValuation(for: account.id, before: form.wrappedValue.date)
-        return Form {
-            Section {
-                DatePicker("Date", selection: form.dateValue, in: ...latest.dateValue, displayedComponents: .date)
-                    .personalControl()
-                if form.wrappedValue.replacesValue(in: library.library) {
-                    AccountsFootnote("There's already a value on this date. Saving replaces it.",
-                                     systemImage: "exclamationmark.triangle")
+        return ScrollViewReader { proxy in
+            Form {
+                // First, and scrolled to: under the fields they'd be below the
+                // edge of a half-height sheet.
+                if showsProblems {
+                    AccountsProblemsSection(problems: problems)
                 }
-                if let note = AccountValueNotes.openingMove(date: form.wrappedValue.date, account: account,
-                                                            locale: locale) {
-                    AccountsFootnote(note, systemImage: "calendar.badge.clock")
-                        .privacySensitiveInFeedback()
-                }
-                if editing == nil, let previous, let balance = previous.balance {
-                    LabeledContent("Last value") {
-                        HStack(spacing: Metrics.xs) {
-                            Text(AmountFormat.shortDate(previous.date, locale: locale))
-                                .foregroundStyle(Palette.secondaryInk)
-                                .privacySensitiveInFeedback()
-                            AmountText(balance, currency: account.currency, precision: .cents)
+                AccountsErrorSection(message: errorMessage)
+                Section {
+                    DatePicker("Date", selection: form.dateValue, in: ...latest.dateValue, displayedComponents: .date)
+                        .personalControl()
+                    if form.wrappedValue.replacesValue(in: library.library) {
+                        AccountsFootnote("There's already a value on this date. Saving replaces it.",
+                                         systemImage: "exclamationmark.triangle")
+                    }
+                    if let note = AccountValueNotes.openingMove(date: form.wrappedValue.date, account: account,
+                                                                locale: locale) {
+                        AccountsFootnote(note, systemImage: "calendar.badge.clock")
+                            .privacySensitiveInFeedback()
+                    }
+                    if editing == nil, let previous, let balance = previous.balance {
+                        LabeledContent("Last value") {
+                            HStack(spacing: Metrics.xs) {
+                                Text(AmountFormat.shortDate(previous.date, locale: locale))
+                                    .foregroundStyle(Palette.secondaryInk)
+                                    .privacySensitiveInFeedback()
+                                AmountText(balance, currency: account.currency, precision: .cents)
+                            }
                         }
                     }
+                } header: {
+                    Text(account.name)
+                        .privacySensitiveInFeedback()
                 }
-            } header: {
-                Text(account.name)
-                    .privacySensitiveInFeedback()
+                Section {
+                    FormNumberField(title: account.kind.isLiability ? "Owed" : "Balance", text: form.balance,
+                                    prompt: "0", suffix: AmountFormat.symbol(for: account.currency, locale: locale))
+                } footer: {
+                    Text(verbatim: account.kind.isLiability
+                        ? AmountInput.debtBalanceFooter + " " + Self.balanceNote : Self.balanceNote)
+                }
+                if form.wrappedValue.asksWhatMoved {
+                    whatMovedSection(form, account: account)
+                }
             }
-            Section {
-                FormNumberField(title: account.kind.isLiability ? "Owed" : "Balance", text: form.balance,
-                                prompt: "0", suffix: AmountFormat.symbol(for: account.currency, locale: locale))
-            } footer: {
-                Text(verbatim: account.kind.isLiability
-                    ? AmountInput.debtBalanceFooter + " " + Self.balanceNote : Self.balanceNote)
+            .formStyle(.grouped)
+            .onChange(of: refusedSaves) {
+                guard let first = problems.first ?? errorMessage else { return }
+                // Once the rows are there.
+                Task { withAnimation(.snappy) { proxy.scrollTo(first, anchor: .top) } }
             }
-            if form.wrappedValue.asksWhatMoved {
-                whatMovedSection(form, account: account)
-            }
-            if showsProblems {
-                AccountsProblemsSection(problems: problems)
-            }
-            AccountsErrorSection(message: errorMessage)
         }
-        .formStyle(.grouped)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
@@ -172,6 +183,7 @@ struct TypedValueSheet: View {
               let valuation = form.valuation(locale: locale)
         else {
             showsProblems = true
+            refusedSaves += 1
             return
         }
         isSaving = true
@@ -182,6 +194,7 @@ struct TypedValueSheet: View {
                 dismiss()
             } catch {
                 errorMessage = LibraryStore.describe(error)
+                refusedSaves += 1
             }
             isSaving = false
         }
