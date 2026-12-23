@@ -62,7 +62,9 @@ start() {
     done
   fi
   # Xcode 27 shows simulators in Device Hub, Xcode 26 in Simulator. They run without either.
-  open -a Simulator 2>/dev/null || open "$(xcode-select -p)/../Applications/DeviceHub.app" \
+  # The chosen Xcode's own, when several are installed.
+  local xcode; xcode="$(xcode-select -p)"
+  open "$xcode/Applications/Simulator.app" 2>/dev/null || open "$xcode/../Applications/DeviceHub.app" 2>/dev/null \
     || echo "Open the simulators' window yourself: Simulator, or Device Hub in Xcode 27."
   for simulator in $(simulators); do
     xcrun simctl bootstatus "$simulator" -b > /dev/null
