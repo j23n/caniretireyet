@@ -140,6 +140,19 @@ enum BudgetPage: Hashable, Sendable {
     case soFar
 }
 
+/// What the new design's Accounts shows.
+enum AccountsPart: Hashable, Sendable {
+    case now, overTime
+}
+
+/// A page pushed on the new design's Accounts.
+enum AccountsPage: Hashable, Sendable {
+    /// The accounts of one part of what you have.
+    case part(HavePart)
+    /// Today's instruments and their prices.
+    case prices
+}
+
 /// Which navigation the root view shows.
 enum NavigationLayout: Hashable, Sendable {
     /// A tab bar: iPhone, and iPad in compact width.
@@ -190,6 +203,8 @@ final class AppNavigation {
     var budgetPath = NavigationPath()
     /// The month or the year the new design's Budget shows.
     var budgetPlace = BudgetPlace()
+    /// Whether the new design's Accounts shows now or over time.
+    var accountsPart = AccountsPart.now
     /// The pages pushed on Today's stack (iPhone): the accounts (a
     /// ``TodayPage``) and an account's detail (an `AccountID`).
     var todayPath = NavigationPath()
@@ -468,7 +483,10 @@ final class AppNavigation {
             // From its first page, back to the latest month.
             if budgetPath.isEmpty { budgetPlace = BudgetPlace(showsCategories: budgetPlace.showsCategories) }
             budgetPath = NavigationPath()
-        case .accounts: accountsPath = NavigationPath()
+        case .accounts:
+            // From its first page, back to now.
+            if accountsPath.isEmpty { accountsPart = .now }
+            accountsPath = NavigationPath()
         }
     }
 

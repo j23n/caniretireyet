@@ -116,7 +116,7 @@ private struct CalmTabs: View {
             Tab("Accounts", systemImage: AppSymbol.accounts, value: AppTab.accounts) {
                 place {
                     NavigationStack(path: $navigation.accountsPath) {
-                        AccountsScreen()
+                        AccountsHomeScreen()
                             .calmToolbar()
                             .appDestinations()
                     }
