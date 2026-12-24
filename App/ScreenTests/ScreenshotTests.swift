@@ -124,14 +124,15 @@ struct ScreenshotTests {
     /// adds, a bank's file, and its Accounts, now and over time, with one account, typing a balance,
     /// adding one, an account with trades, a holding and a trade.
     @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .budgetLines, .budgetLine,
-                      .budgetSplit, .budgetSort, .add, .files, .accounts, .accountsOverTime, .cashAccount, .typedBalance,
-                      .addAccount, .tradesAccount, .holding, .addTrade])
+                      .budgetSplit, .budgetSort, .add, .paidInCash, .countCash, .files, .accounts,
+                      .accountsOverTime, .cashAccount, .typedBalance, .addAccount, .tradesAccount, .holding, .addTrade])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
         let names: [ScreenLaunch.Screen: String] = [.budgetCategories: "budget-categories",
                                                     .budgetYear: "budget-year",
                                                     .budgetLines: "budget-lines",
                                                     .budgetLine: "budget-line", .budgetSplit: "budget-split",
                                                     .budgetSort: "budget-sort",
+                                                    .paidInCash: "cash", .countCash: "wallet",
                                                     .accountsOverTime: "accounts-over-time",
                                                     .cashAccount: "account", .typedBalance: "balance",
                                                     .addAccount: "account-kinds",

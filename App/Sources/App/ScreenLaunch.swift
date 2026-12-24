@@ -16,7 +16,8 @@ import SwiftUI
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
 /// `budgetLine`, `budgetSplit`, `budgetSort` and `budgetChange`, its Budget;
-/// `add`, what its "+" adds; `files`, a bank's file it brings in;
+/// `add`, what its "+" adds; `paidInCash` and `countCash`, a wallet's two
+/// pages; `files`, a bank's file it brings in;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
 /// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
