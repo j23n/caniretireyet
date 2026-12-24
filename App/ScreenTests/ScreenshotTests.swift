@@ -119,12 +119,15 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
-    /// The new design's Budget (a month, every category, the year), and
-    /// today's accounts in its frame.
-    @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .accounts])
+    /// The new design's Budget (a month, every category, the year, the
+    /// transactions and one of them), and today's accounts in its frame.
+    @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .budgetLines, .budgetLine,
+                      .accounts])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
         let names: [ScreenLaunch.Screen: String] = [.budgetCategories: "budget-categories",
-                                                    .budgetYear: "budget-year"]
+                                                    .budgetYear: "budget-year",
+                                                    .budgetLines: "budget-lines",
+                                                    .budgetLine: "budget-line"]
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true)
     }
 

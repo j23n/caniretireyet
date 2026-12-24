@@ -225,7 +225,8 @@ extension Valuator {
             recordedIn: sums.cameIn, recordedSpent: sums.spent, tax: sums.tax, oneOffs: sums.oneOffs,
             spending: CategorySpending(lines: sums.lines, unconverted: sums.unconverted.sorted(),
                                        groups: library.settings.categoryGroups),
-            lines: sums.budgetLines.sorted { $1.line.key < $0.line.key }, unexplained: sums.unexplained, moves: moves, unconverted: sums.unconverted.sorted(),
+            lines: sums.budgetLines.sorted { $1.line.key < $0.line.key }, unexplained: sums.unexplained,
+            moves: moves, unconverted: sums.unconverted.sorted(),
             unrecorded: sums.unrecorded.sorted(), cardsByPayment: sums.cardsByPayment,
             cardsWaiting: sums.cardsWaiting)
     }

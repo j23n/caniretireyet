@@ -131,17 +131,24 @@ struct BudgetMonthView: View {
     }
 
     /// A group opens its page, and so does a category. What's kept opens the
-    /// year, and what isn't sorted the months' lines.
+    /// year, and tax and what isn't sorted their transactions.
     private func open(_ block: Block) {
         switch Other(rawValue: block.id) {
         case .kept:
             navigation.budgetPlace.year = month.month.year
             navigation.budgetPlace.part = .year
-        case .tax, .notSorted:
-            navigation.budgetPath.append(TodayPage.months)
+        case .tax: showTransactions(.tax)
+        case .notSorted: showTransactions(.notSorted)
         case nil:
             open(month.spending.group(of: CategoryID(rawValue: block.id)))
         }
+    }
+
+    private func showTransactions(_ filter: BudgetLineFilter) {
+        navigation.budgetPlace.month = month.month
+        navigation.budgetPlace.filter = filter
+        navigation.budgetPlace.search = ""
+        navigation.budgetPlace.part = .transactions
     }
 
     private func open(_ group: CategoryID) {
