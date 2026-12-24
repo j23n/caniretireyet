@@ -182,7 +182,7 @@ struct SettingsHomeScreen: View {
     private func row(_ title: String, _ emoji: String, _ color: CategoryColor?, _ detail: String,
                      isPersonal: Bool = false, @ViewBuilder page: @escaping () -> some View) -> some View {
         NavigationLink {
-            page().toggleStyle(.calmSwitch)
+            page().toggleStyle(.calmFormSwitch)
         } label: {
             CalmRowLabel(title: title, emoji: emoji, tint: color.map { BlockTint($0) } ?? .neutral,
                          detail: AmountSentence(detail))
