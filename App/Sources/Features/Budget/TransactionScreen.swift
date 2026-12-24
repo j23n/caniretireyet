@@ -373,14 +373,11 @@ private struct TransactionEditor: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 }
-                .frame(minHeight: Calm.touchTarget)
             }
             Toggle("Leave it out of my budget", isOn: leavesOut)
-                .frame(minHeight: Calm.touchTarget)
         }
         .font(.app(.body))
-        .toggleStyle(.switch)
-        .tint(Calm.accent)
+        .toggleStyle(.calmSwitch)
         .calmCard()
     }
 

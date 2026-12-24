@@ -260,8 +260,7 @@ struct CategoryEditorPage: View {
                     field("Name", text: $draft.name, prompt: original.name)
                     field("Emoji", text: emoji, prompt: "🏷️")
                     Toggle("Offer it when sorting", isOn: isShown)
-                        .tint(Calm.accent)
-                        .frame(minHeight: Calm.touchTarget)
+                        .toggleStyle(.calmSwitch)
                     if draft.isHidden {
                         Text(verbatim: group == nil ? "Its categories aren’t offered either. What’s in them stays there."
                             : "What’s in it stays there.")

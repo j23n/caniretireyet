@@ -152,9 +152,7 @@ struct AddAccountDetailsScreen: View {
             if draft.asksBank { field("Bank", text: $draft.form.institution, prompt: "Optional") }
             if choice == .loan {
                 Toggle("It’s on my home", isOn: $draft.isMortgage)
-                    .toggleStyle(.switch)
-                    .tint(Calm.accent)
-                    .frame(minHeight: Calm.touchTarget)
+                    .toggleStyle(.calmSwitch)
             }
         }
         .font(.app(.body))

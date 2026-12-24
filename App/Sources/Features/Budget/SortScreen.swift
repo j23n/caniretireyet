@@ -137,8 +137,7 @@ struct SortScreen: View {
                 .fixedSize(horizontal: false, vertical: true)
             }
             .font(.app(.body))
-            .toggleStyle(.switch)
-            .tint(Calm.accent)
+            .toggleStyle(.calmSwitch)
             .calmCard()
         }
         FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {

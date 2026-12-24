@@ -145,9 +145,7 @@ private struct AccountPageContent: View {
                         counts
                     }
                 }
-                .toggleStyle(.switch)
-                .tint(Calm.accent)
-                .frame(minHeight: Calm.touchTarget)
+                .toggleStyle(.calmSwitch)
                 .disabled(!library.canEdit)
             } else {
                 counts
