@@ -315,7 +315,8 @@ private struct BudgetLeftRow: View {
     }
 }
 
-/// On the lock screen: the group with the least left, in per cent.
+/// On the lock screen: the group with the least left, by its name, in per
+/// cent.
 struct BudgetLeftRectangular: View {
     var entry: GlanceEntry
     @Environment(\.locale) private var locale
@@ -325,10 +326,10 @@ struct BudgetLeftRectangular: View {
             if let snapshot = entry.snapshot, let month = snapshot.budget, let group = month.closest(1).first,
                let standing = group.standing {
                 let money = WidgetMoney(currency: snapshot.currency, locale: locale)
-                Text(verbatim: StandingWords(standing: standing, money: money).share)
+                Text(verbatim: "\(group.emoji) \(group.name)")
                     .font(.headline)
                     .widgetAccentable()
-                Text(verbatim: "\(group.emoji) \(group.name)")
+                Text(verbatim: StandingWords(standing: standing, money: money).share)
                 Text(verbatim: month.toGo(on: entry.today) ?? month.monthName(locale: locale))
             } else {
                 Text(verbatim: "Left in the budget")
@@ -344,7 +345,8 @@ struct BudgetLeftRectangular: View {
     }
 }
 
-/// On the lock screen: how much of the whole budget is left, as a ring.
+/// On the lock screen: how much of the whole budget is left, as a ring
+/// around "24% in all". One group can have more left, or less.
 struct BudgetLeftCircular: View {
     var entry: GlanceEntry
     @Environment(\.locale) private var locale
@@ -355,7 +357,11 @@ struct BudgetLeftCircular: View {
                 Gauge(value: left) {
                     Text(verbatim: "Left in the budget")
                 } currentValueLabel: {
-                    Text(verbatim: WidgetMoney(currency: snapshot.currency, locale: locale).percent(left))
+                    VStack(spacing: 0) {
+                        Text(verbatim: WidgetMoney(currency: snapshot.currency, locale: locale).percent(left))
+                        Text(verbatim: "in all")
+                            .font(.system(size: 9, weight: .medium))
+                    }
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
                 .widgetAccentable()
