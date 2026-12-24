@@ -138,7 +138,7 @@ extension PlanSpending {
     }
 
     /// The group's own ID, or the first free one like it: a line with dates may have the group's.
-    private func freeID(for group: CategoryID) -> SpendingLineID {
+    func freeID(for group: CategoryID) -> SpendingLineID {
         let taken = Set(lines.map(\.id.rawValue))
         var id = group.rawValue
         var number = 2

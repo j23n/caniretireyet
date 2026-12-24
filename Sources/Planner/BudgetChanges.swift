@@ -1,0 +1,121 @@
+import Foundation
+import Model
+
+/// Changing a plan's budgets a step at a time (UI.md, "Changing the
+/// budget"). Amounts are a year's.
+extension PlanSpending {
+    /// `amount` a step up or down: 10 a month, or 20 above 600. The step
+    /// nearest to `saved` is `saved` itself, so going back ends where it began.
+    public static func step(_ amount: Decimal, up: Bool, saved: Decimal) -> Decimal {
+        let isLarge = up ? amount >= 7_200 : amount > 7_200
+        let step: Decimal = isLarge ? 240 : 120
+        let next = max(0, up ? amount + step : amount - step)
+        return amount != saved && abs(next - saved) <= step / 2 ? saved : next
+    }
+
+    /// The lines without dates of `group`, which are its budget.
+    private func budgetLines(of group: CategoryID) -> [PlanSpendingLine] {
+        lines.filter { $0.effectiveGroup == group && !$0.isDated }
+    }
+
+    /// The part of `group`'s budget until you stop that's for `category`;
+    /// for `nil`, the part that isn't divided between categories.
+    public func budget(of category: CategoryID?, in group: CategoryID) -> Decimal {
+        budgetLines(of: group).reduce(0) { sum, line in
+            sum + (category.map { line.categories[$0] ?? 0 } ?? line.undivided)
+        }
+    }
+
+    /// Sets `group`'s budget until you stop. Its categories keep their
+    /// proportions: those of `saved`, unless they were changed on their own.
+    /// The budget after you stop goes along while the two are the same.
+    public mutating func setBudget(_ amount: Decimal, of group: CategoryID, from saved: PlanSpending) {
+        let now = self.amount(of: group, .working)
+        let goesAlong = now == self.amount(of: group, .retired)
+        var inProportion = saved
+        inProportion.setAmount(now, of: group, .working)
+        let isDivided = !budgetLines(of: group).allSatisfy(\.categories.isEmpty)
+        let isAsSaved = !isDivided
+            || inProportion.budgetLines(of: group).map(\.categories) == budgetLines(of: group).map(\.categories)
+        setAmount(amount, of: group, .working, from: isAsSaved ? saved : self)
+        if goesAlong { setAmount(amount, of: group, .retired, from: saved) }
+        removeEmptyLines(of: group, notIn: saved)
+    }
+
+    /// Sets the part of `group`'s budget that's for `category`, or for `nil`
+    /// the undivided part, and moves the group's budget by as much. The
+    /// budget after you stop goes along while the two are the same. A group
+    /// without a budget gets one, which goes again when it spends nothing
+    /// and `saved` doesn't have it.
+    public mutating func setBudget(_ amount: Decimal, of category: CategoryID?, in group: CategoryID,
+                                   from saved: PlanSpending) {
+        let amount = max(0, amount)
+        guard !budgetLines(of: group).isEmpty else {
+            guard amount > 0 else { return }
+            setAmount(amount, of: group, .working)
+            setAmount(amount, of: group, .retired)
+            if let category, var line = budgetLines(of: group).first {
+                line.categories = [category: amount]
+                set(line)
+            }
+            return
+        }
+        let goesAlong = self.amount(of: group, .working) == self.amount(of: group, .retired)
+        var left = amount - budget(of: category, in: group)
+        // The line that has the category first; what one line can't give comes from the next.
+        let order = budgetLines(of: group).sorted { a, b in
+            guard let category else { return false }
+            return a.categories[category] != nil && b.categories[category] == nil
+        }
+        for var line in order where left != 0 {
+            let part = category.map { line.categories[$0] ?? 0 } ?? line.undivided
+            let change = max(-part, left)
+            left -= change
+            line.working += change
+            if let category { line.categories[category] = part + change }
+            if goesAlong { line.retired = max(0, line.retired + change) }
+            if let category, part + change == 0,
+               saved.lines.first(where: { $0.id == line.id })?.categories[category] == nil {
+                line.categories[category] = nil
+            }
+            set(line)
+        }
+        removeEmptyLines(of: group, notIn: saved)
+    }
+
+    private mutating func removeEmptyLines(of group: CategoryID, notIn saved: PlanSpending) {
+        for line in budgetLines(of: group) where line.working == 0 && line.retired == 0 {
+            if !saved.lines.contains(where: { $0.id == line.id }) { removeLine(line.id) }
+        }
+    }
+
+    /// Gives `group` a budget of what's usually spent on it, `usual` a month
+    /// with `categories` of it, out of what no line is for. The total goes
+    /// up only by what that can't give. After you stop it's the same share
+    /// of what no line is for then. Does nothing to a group with a budget.
+    public mutating func addBudget(of group: CategoryID, usual: Decimal, categories: [CategoryID: Decimal] = [:]) {
+        guard budgetLines(of: group).isEmpty, usual > 0 else { return }
+        let rest = (working: self.rest(.working), retired: self.rest(.retired))
+        let amount = usual * 12
+        let after = rest.working > 0 ? (amount * rest.retired / rest.working).rounded(scale: 2) : amount
+        var line = PlanSpendingLine(id: freeID(for: group), working: amount, retired: after,
+                                    categories: categories.mapValues { $0 * 12 })
+        if line.effectiveGroup != group { line.group = group }
+        lines.append(line)
+        working += max(0, amount - rest.working)
+        retired += max(0, after - rest.retired)
+    }
+
+    /// Sets what no line is for ("Everything else"), and moves the total by
+    /// as much. After you stop goes along while the two are the same.
+    public mutating func setRest(_ amount: Decimal) {
+        let change = max(0, amount) - rest(.working)
+        if rest(.working) == rest(.retired) { retired = max(0, retired + change) }
+        working = max(0, working + change)
+    }
+}
+
+private extension PlanSpendingLine {
+    /// What its categories leave of ``working``.
+    var undivided: Decimal { max(0, categories.values.reduce(working, -)) }
+}
