@@ -505,8 +505,12 @@ final class AppNavigation {
         guard sheet == .settings else {
             next(self)
             #if os(macOS)
-            NSApp.windows.first { $0 != NSApp.keyWindow && $0.isVisible && $0.canBecomeMain }?
-                .makeKeyAndOrderFront(nil)
+            // Front to back, so the window used last; a minimized one isn't in it.
+            let isAnother: (NSWindow) -> Bool = { $0 !== NSApp.keyWindow && $0.canBecomeMain }
+            let window = NSApp.orderedWindows.first(where: isAnother)
+                ?? NSApp.windows.first { $0.isMiniaturized && isAnother($0) }
+            window?.deminiaturize(nil)
+            window?.makeKeyAndOrderFront(nil)
             #endif
             return
         }
