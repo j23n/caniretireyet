@@ -1251,7 +1251,7 @@ What the "+" opens, a sheet of tiles, each in its color with a few words on what
 - **A balance** and **a trade:** [typing a balance](#typing-a-balance) or [a trade](#adding-a-trade) of the one account they can be for. With several, a list asks which. They're there once an open account has typed balances, or trades.
 - **Something ahead:** [the page](#something-ahead) of the plan, once there is a plan.
 - **An account:** [its sheet](#adding-an-account).
-- **Finish November** below them once November has ended, *Continue November* when it's half done, and else *Check In Now*, which is quieter.
+- **Finish November** below them once November has ended ([the end of a month](#the-end-of-a-month)), *Continue November* when it's half done, and else *Check In Now*, which is quieter.
 
 ### Paid in cash
 
@@ -1289,7 +1289,7 @@ What *Not sorted* on a month opens, and *Sort the 5* above its list: the month's
 - **Always do this for Luca** is on here, unlike on [a transaction's page](#one-transaction): it sorts the month's others with the same words that nobody checked, and the next ones brought in. It's on again for each transaction, but starts off when another with the same words isn't spending, such as money moved to someone you also paid.
 - *Split It*, *Something Else…* for what isn't spending or needs a closer look, which opens its page, and *Later*, which puts it off.
 - **Undo** takes the last one back, with the others it changed and what it remembered, until something else changes them.
-- **At the end:** "All sorted" or "2 left for later", and "October has 4 more" when an earlier month of the last twelve does.
+- **At the end** of a month "November is sorted" and "You kept 1.402 €", with a block for each group, tax and what was kept, and "4.190 € came in and 2.788 € went out, 115 € of it in cash." *See What Changed* goes on to [the end of the month](#the-end-of-a-month) when that's due. With some put off it says "2 left for later". "October has 4 more" when an earlier month of the last twelve does.
 - What no transaction says, such as a typed total, can't be sorted here. A month with only that opens its transactions instead.
 
 ### Splitting a transaction
@@ -1301,6 +1301,37 @@ For a shop that sells more than one thing. The bank's amount stays; only what it
 - **What each is for:** any group or category. It starts with the transaction's own and what the month spent the most on in another group.
 - *Split It* saves it. *Don't Split It* puts all of it in the larger part's category. A file can have a line with more than two parts; the page says that all but the first go to the second part.
 - **In a month's transactions** it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
+
+### The end of a month
+
+The new design's [check-in](#check-in): the same dates, prices and saving, on two pages. It opens from the "+", from a sorted month, and from today's places for a check-in. When none is due, a page says when the next one is, with *Check In Now* and *Change the Last One*.
+
+**What's left** is "November is over" and "3 things left", or "November so far" before its last day. A row for each account says what's known, with one button for what's left to do, or a check mark. Tapping the row opens its page.
+
+| Account | Says | Button |
+| --- | --- | --- |
+| With transactions, none yet | "2.310 € on 31 Oct" | *Add File*: [the bank's files](#files-from-the-bank), in a sheet |
+| With some to sort | "33 transactions, 5 to sort" | *Sort* |
+| With no balance, or one they don't lead to | "33 transactions, off by 35,05 €" | *Look*: [the month's lines](#a-months-lines) |
+| Savings, a home or belongings you type | "18.590 € on 31 Oct" | *Same*, which saves the same value with nothing added |
+| A pension fund, a loan, or no value yet | "40.790 € on 31 Oct" | *Type It* |
+| A wallet | "15 € on 31 Oct" | *Count*. A count after the month's end is enough, since cash can only be counted now |
+| With trades | "2 trades, 120 € in cash" | *Looks Right*, which saves that as the broker's cash; *Look* for a deposit to add, or cash that's off |
+| Prices | "All up to date" | *Look* when some couldn't be fetched |
+
+- Transactions the app sorted itself need no look here; [a month's transactions](#a-months-transactions) show the new ones.
+- An account that loses value has its estimate, and a check mark.
+- Accounts valued from files are named under the rows when no file brought them up to date.
+- *As of 30 Nov 2026* changes the day ([Check-in](#check-in), "Date").
+- **See What Changed** saves the month. It works with things left, which keep the value they had.
+
+**What changed** is the month as one page. The main plan works the day out first, with its progress, and the page can be closed meanwhile.
+
+- **The day**, "21 March 2044", and "8 Mondays sooner than in October". That's the one place at a month's end that counts in Mondays. Under it is "You have 341.150 €, 3.652 € more than in October."
+- **What moved it**, a block each: what you saved, what markets did, loans paid off, what went into your pension, and everything else. They add up to the change. One below zero says so by its name, "Markets took".
+- **How the day moved** each month, as on [How it's going](#how-its-going).
+- **What stood out:** the group furthest over its budget, the one with the most left, and the milestones reached since the last check-in. Within a twentieth of a budget nothing stands out.
+- An earlier month says that the day stays as it is. Without a plan it says what one would add.
 
 ### Changing the budget
 

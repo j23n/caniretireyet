@@ -114,7 +114,7 @@ struct GoingScreen: View {
 
 /// Each month's move of the day: from where it was to where it went, later
 /// up, against the first month's day.
-private struct MovesChart: View {
+struct MovesChart: View {
     let moves: [StopDayHistory.Move]
 
     @Environment(\.locale) private var locale
