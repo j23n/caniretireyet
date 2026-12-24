@@ -248,6 +248,8 @@ private struct AppSheetView: View {
             NavigationStack {
                 if navigation.isNewDesign { AddAccountScreen() } else { NewAccountScreen() }
             }
+        case .add:
+            NavigationStack { AddScreen() }
         case .importFile(let file):
             NavigationStack {
                 Group {

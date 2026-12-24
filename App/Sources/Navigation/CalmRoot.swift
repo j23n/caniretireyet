@@ -160,7 +160,7 @@ private struct CalmBar: View {
                 }
                 .padding(5)
                 .glassEffect(.regular, in: Capsule(style: .continuous))
-                CalmAddMenu {
+                CalmAddButton {
                     Image(systemName: "plus")
                         .font(.app(.title2).weight(.semibold))
                         .foregroundStyle(.white)
@@ -205,32 +205,17 @@ private struct CalmBar: View {
 }
 #endif
 
-/// The "+": files to bring in, something ahead, an account, and the month
-/// to finish. A dot shows while a month waits.
-private struct CalmAddMenu<Content: View>: View {
+/// The "+", which opens ``AddScreen``. A dot shows while a month waits.
+private struct CalmAddButton<Content: View>: View {
     @ViewBuilder var label: Content
 
     @Environment(AppNavigation.self) private var navigation
-    @Environment(LibraryStore.self) private var library
     @Environment(CheckInStore.self) private var checkIn
     @Environment(\.locale) private var locale
 
     var body: some View {
         let status = checkIn.status
-        Menu {
-            Button("Bring In Files…", systemImage: AppSymbol.importData) { navigation.startImport() }
-                .disabled(!library.canEdit)
-            Button("Something Ahead…", systemImage: "calendar.badge.plus") {
-                navigation.showPlanPage(.somethingAhead)
-            }
-            .disabled(!library.canEdit || library.sortedPlans.isEmpty)
-            Button("New Account…", systemImage: "plus.rectangle.on.rectangle") { navigation.newAccount() }
-                .disabled(!library.canEdit)
-            Divider()
-            Button(CalmWords.checkIn(status, locale: locale), systemImage: AppSymbol.checkIn) {
-                navigation.startCheckIn()
-            }
-        } label: {
+        Button { navigation.sheet = .add } label: {
             label
                 .overlay(alignment: .topTrailing) {
                     if status.isActive {
@@ -242,8 +227,6 @@ private struct CalmAddMenu<Content: View>: View {
                     }
                 }
         }
-        .menuStyle(.button)
-        .menuIndicator(.hidden)
         .buttonStyle(.plain)
         .accessibilityLabel("Add")
         .accessibilityValue(status.isActive ? Text(verbatim: status.summary(locale: locale)) : Text(verbatim: ""))
@@ -287,7 +270,7 @@ private struct CalmSidebar: View {
             .navigationSplitViewColumnWidth(min: 220, ideal: 270)
             .calmToolbar()
             .safeAreaInset(edge: .bottom) {
-                CalmAddMenu {
+                CalmAddButton {
                     Label("Add", systemImage: "plus")
                         .font(.app(.callout).weight(.semibold))
                         .foregroundStyle(.white)
