@@ -29,11 +29,11 @@ extension Library {
     /// The payments that may be in twice, by account and date: where an
     /// account's lines between two values don't add up, two of them have the
     /// same amount a few days apart and come from different imports, and the
-    /// lines add up without one of them. At most one in each stretch.
+    /// lines add up without one of them. At most one in each stretch, and
+    /// none in a wallet, whose lines don't have to add up.
     public func repeatedPayments() -> [RepeatedPayment] {
-        Set(months.values.flatMap { $0.lines.map(\.account) }).sorted().flatMap { account in
-            lineStretches(of: account).compactMap(\.repeatedPayment)
-        }
+        Set(months.values.flatMap { $0.lines.map(\.account) }).filter { accounts[$0]?.kind != .wallet }.sorted()
+            .flatMap { lineStretches(of: $0).compactMap(\.repeatedPayment) }
     }
 
     /// Counts a payment once: its second line is removed, and the money in and

@@ -5,7 +5,7 @@ import Tracker
 /// What a new account can be, as the tiles of ``AddAccountScreen`` say it.
 /// The other kinds are in the whole form.
 enum NewAccountChoice: String, CaseIterable, Hashable, Sendable, Identifiable {
-    case everyday, savings, card, funds, pension, home, loan, gold, crypto
+    case everyday, savings, card, wallet, funds, pension, home, loan, gold, crypto
 
     var id: String { rawValue }
 
@@ -14,6 +14,7 @@ enum NewAccountChoice: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .everyday: .cash
         case .savings: .savings
         case .card: .creditCard
+        case .wallet: .wallet
         case .funds: .brokerage
         case .pension: .pensionFund
         case .home: .property
@@ -28,6 +29,7 @@ enum NewAccountChoice: String, CaseIterable, Hashable, Sendable, Identifiable {
         case .everyday: "Everyday"
         case .savings: "Savings"
         case .card: "A card"
+        case .wallet: "Cash"
         case .funds: "Shares and funds"
         case .pension: "Pension fund"
         case .home: "Home"
@@ -62,8 +64,8 @@ struct AddAccountDraft: Hashable, Sendable {
     /// Whether it asks what the account is worth.
     var asksBalance: Bool { form.offersTypedValues && form.values == .typed }
 
-    /// Whether it asks who keeps it, which a home and gold don't have.
-    var asksBank: Bool { form.kind != .property && form.kind != .metals }
+    /// Whether it asks who keeps it, which a home, gold and a wallet don't have.
+    var asksBank: Bool { ![.property, .metals, .wallet].contains(form.kind) }
 
     /// The name it gets without one typed.
     var defaultName: String {
@@ -71,6 +73,7 @@ struct AddAccountDraft: Hashable, Sendable {
         case .cash: "Everyday account"
         case .savings: "Savings"
         case .creditCard: "Card"
+        case .wallet: "Wallet"
         case .brokerage: "Investments"
         case .pensionFund: "Pension fund"
         case .property: "Home"
@@ -86,6 +89,9 @@ struct AddAccountDraft: Hashable, Sendable {
 
     /// Under the balance, or in its place: where its values come from next.
     var note: String {
+        if form.kind == .wallet {
+            return "Money from a cash machine goes into it. Count it again once a month: what’s gone was spent."
+        }
         if asksBalance { return "Type it again whenever it changes, such as once a month." }
         switch form.kind {
         case .cash, .creditCard: return "Its transactions and its balance come from your bank’s files."

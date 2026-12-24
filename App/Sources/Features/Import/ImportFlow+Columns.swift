@@ -339,7 +339,7 @@ extension ImportFlow {
     /// accounts that don't record trades, tax pots and credit cards, open
     /// ones first.
     var statementAccountChoices: [Account] {
-        accountChoices.filter { $0.kind.keepsBankLines && !$0.recordsTrades }
+        accountChoices.filter { $0.kind.hasStatements && !$0.recordsTrades }
     }
 
     /// The library's instruments for pickers, by name.

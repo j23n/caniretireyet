@@ -179,6 +179,13 @@ struct NewDesignNavigationTests {
         #expect(layout == .tabs || navigation.sidebarSelection == .importData)
     }
 
+    @Test func finishingTheMonthClosesTheSheet() {
+        let navigation = navigation(.sidebar)
+        navigation.sheet = .add
+        navigation.finishMonth()
+        #expect(navigation.sheet == nil && navigation.sidebarSelection == .checkIn)
+    }
+
     @Test func addingNamesTheMonth() {
         var status = CheckInStatus(lastCheckIn: "2026-10-31", nextCheckIn: "2026-11-30", daysUntilDue: -1, isDue: true)
         let english = Locale(identifier: "en_US")
@@ -186,6 +193,8 @@ struct NewDesignNavigationTests {
         status.openDate = "2026-11-30"
         #expect(CalmWords.checkIn(status, locale: english) == "Continue November")
         status = CheckInStatus(lastCheckIn: "2026-11-30", nextCheckIn: "2026-12-31", daysUntilDue: 20, isDue: false)
-        #expect(CalmWords.checkIn(status, locale: english) == "Check In Now")
+        #expect(CalmWords.checkIn(status, locale: english) == "Check In Now" && !CalmWords.finishesMonth(status))
+        status = CheckInStatus(lastCheckIn: nil, nextCheckIn: "2026-11-30", daysUntilDue: 0, isDue: true)
+        #expect(CalmWords.checkIn(status, locale: english) == "Check In Now" && !CalmWords.finishesMonth(status))
     }
 }

@@ -161,9 +161,10 @@ public struct AuditChecks: Sendable {
 
     /// ``AuditRule/linesDontAddUp``: each stretch of an account's bank lines
     /// that ends on a value on or before `date` and doesn't lead from the
-    /// balance before to that value's.
+    /// balance before to that value's. A wallet's don't have to: what's
+    /// missing was spent.
     public func lineStretches(through date: CalendarDate? = nil) -> [AuditViolation] {
-        library.accounts.keys.sorted().flatMap { account in
+        library.accounts.values.filter { $0.kind != .wallet }.map(\.id).sorted().flatMap { account in
             library.lineStretches(of: account).compactMap { stretch -> AuditViolation? in
                 guard let through = stretch.through, date.map({ through <= $0 }) ?? true,
                       let difference = stretch.difference, difference != 0

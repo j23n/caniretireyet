@@ -51,6 +51,8 @@ extension EncryptedLibrary {
             guard let known = bases[account.rawValue], known != basis, counted[account.rawValue] != basis else { continue }
             counted[account.rawValue] = basis
             library.countMergedLines(of: account, otherBalances: others[account] ?? [:])
+            // A bank's lines say what came into a wallet.
+            library.countWallets()
         }
         if library != before { report.changedPaths.formUnion(try folder.save(library, previous: before).written) }
         try finish()

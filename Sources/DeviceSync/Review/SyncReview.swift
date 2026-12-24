@@ -54,7 +54,8 @@ public struct SyncReview: Sendable, Equatable {
                 let id = ValuationKey(account: account, date: date)
                 guard library.valuations(for: account).contains(where: { $0.date == date }) else { return .leaveOut }
                 guard !conflict.wasDeleted, conflict.location.count == 3, let typed = ValueField(rawValue: field) else { return list(.value(id)) }
-                if typed.followsFromLines, library.lineStretches(of: account).contains(where: { $0.through == date }) { return .leaveOut }
+                if typed.followsFromLines, library.accounts[account]?.kind == .wallet
+                    || library.lineStretches(of: account).contains(where: { $0.through == date }) { return .leaveOut }
                 if typed.isBalance, let right = library.balanceThatAddsUp(of: account, on: date, otherBalances: others[account] ?? [:]),
                    right == conflict.shown.decimal { return .leaveOut }
                 return .ask(ValueConflict(conflict: conflict, subject: .value(id, typed)))

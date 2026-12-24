@@ -30,7 +30,7 @@ struct AddScreen: View {
                 Button { navigation.finishMonth() } label: {
                     Text(verbatim: CalmWords.checkIn(status, locale: locale)).frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.calm(status.isActive ? .main : .quiet))
+                .buttonStyle(.calm(CalmWords.finishesMonth(status) ? .main : .quiet))
             }
             .padding(Metrics.l)
         }

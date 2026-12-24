@@ -235,11 +235,16 @@ private struct CalmAddButton<Content: View>: View {
 
 /// The frame's words.
 enum CalmWords {
+    /// Whether a month waits to be finished. Before the first check-in none does.
+    static func finishesMonth(_ status: CheckInStatus) -> Bool {
+        status.isOpen || status.isDue && status.lastCheckIn != nil
+    }
+
     /// What the "+" says of the check-in: "Finish November" once it's due,
     /// "Continue November" while it's under way, else "Check In Now".
     static func checkIn(_ status: CheckInStatus, locale: Locale = .current) -> String {
         if let openDate = status.openDate { return "Continue \(AmountFormat.monthName(openDate, locale: locale))" }
-        guard status.isDue, status.lastCheckIn != nil else { return "Check In Now" }
+        guard finishesMonth(status) else { return "Check In Now" }
         return "Finish \(AmountFormat.monthName(status.nextCheckIn, locale: locale))"
     }
 }

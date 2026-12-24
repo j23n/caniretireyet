@@ -35,6 +35,7 @@ struct FilesTests {
         #expect(Set(SortQueue.unsorted(month).map(\.id)) == Set(brought.lines(.toSort).map(\.id)))
         #expect(FilesWords.title(brought) == "14 lines, and 5 need you")
         #expect(FilesWords.bringIn(brought) == "Bring In 14 Lines" && FilesWords.doneTitle(brought) == "14 lines are in")
+        #expect(FilesWords.doneTitle(LinesBroughtIn([], before: Library(), after: Library())) == "The balance is in")
         #expect(words.sort(brought) == "Sort the 5")
         #expect(words.detail(.toSort, brought.lines(.toSort)) == "Luca, Bottega Linden, Asilo nido ottobre and 1 more")
         #expect(words.detail(.moved, brought.lines(.moved)) == "Giroconto a Conto deposito, not spent")

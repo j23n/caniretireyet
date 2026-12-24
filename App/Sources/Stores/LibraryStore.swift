@@ -685,6 +685,8 @@ final class LibraryStore {
         let previous = library
         var next = previous
         try edit(&next)
+        // What was spent from a wallet follows from its lines, the bank's and what was counted.
+        next.countWallets()
         guard next != previous else { return nil }
         setLibrary(next)
         let staged = Staged(next: next, previous: previous, files: sync == nil ? [] : next.files(changedFrom: previous))

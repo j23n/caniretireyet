@@ -1255,7 +1255,7 @@ What *Files from the bank* in the "+" opens, and *Bring In Files* in the sidebar
 
 - **On top** the bank and the file, and "33 lines, and 5 need you".
 - **A mosaic** of the lines by day, each a small tile in its group's color. One to sort has a "?", and one the library has already is empty. A long file shows its latest 66.
-- **What needs an answer first**, only when something does: which account a file is of, a file that can be read in more than one way, the balance before its first line, a value that isn't the one you entered, days two files both cover or none does, rows that can't be read.
+- **What needs an answer**, only when something does: which account a file is of, a file that can be read in more than one way, the balance before its first line, a value that isn't the one you entered, days two files both cover or none does, rows that can't be read. *Bring In* waits for those it can't do without, and takes the import's own suggestion for the others.
 - **What becomes of the lines**, each with a count: to sort (the latest three shops and how many more), sorted already, came in, moved between your accounts, something else (tax, one-offs, what the budget leaves out), and already here, which are left out. They're counted as the month's budget counts them.
 - **A card for each file:** its account, its days, how the account was found and its last line as it's read. *Change* opens its columns, its days and its account, or leaves it out.
 - **Bring In 33 Lines** saves them. The page then says "33 lines are in", with *Undo*, and its main button is *Sort the 5*, which opens [sorting](#sorting) on the latest month. With nothing to sort it's *Done*.
@@ -1360,8 +1360,8 @@ What tapping a holding opens.
 
 *An account* in the "+", as a sheet.
 
-- **What are you adding?** Nine tiles, each with whether it's on budget: everyday, savings, a card, shares and funds, a pension fund, a home, a loan, gold, crypto. *Something Else…* opens the whole form ([Accounts](#accounts)), and *Start from a File…* the import.
-- **Then its name, bank, currency and what it's worth.** Without a name it gets its kind's, such as "Savings". A loan asks whether it's on the home, which makes it a mortgage. Savings, a pension fund, a home and a loan start with a typed value, and shares, gold and crypto with their files; either can be switched.
+- **What are you adding?** Ten tiles, each with whether it's on budget: everyday, savings, a card, cash (a [wallet](ACCOUNTS.md#the-wallet)), shares and funds, a pension fund, a home, a loan, gold, crypto. *Something Else…* opens the whole form ([Accounts](#accounts)), and *Start from a File…* the import.
+- **Then its name, bank, currency and what it's worth.** Without a name it gets its kind's, such as "Savings". A loan asks whether it's on the home, which makes it a mortgage. Savings, a wallet, a pension fund, a home and a loan start with a typed value, and shares, gold and crypto with their files; either can be switched.
 - *Add It* saves the account with its first value and opens its page.
 
 ### What if

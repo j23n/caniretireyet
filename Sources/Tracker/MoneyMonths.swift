@@ -205,6 +205,7 @@ extension Library {
         let before = lines.compactMap { line($0.key) }
         lines.forEach { upsert($0) }
         for account in Set(lines.map(\.account)) { countLines(of: account) }
+        countWallets()
         recordDeposits(changing: before, to: lines)
     }
 
@@ -241,8 +242,8 @@ extension Library {
 extension Account {
     /// Whether it has months (``AccountMonth``), and its values make the
     /// check-ins the check-in list shows: it records money in and out, with
-    /// a balance.
+    /// a balance, and has statements. A wallet can be counted any day.
     var hasMoneyMonths: Bool {
-        kind.recordsMoneyInOut && valuationMode == .balance
+        kind.recordsMoneyInOut && kind.hasStatements && valuationMode == .balance
     }
 }

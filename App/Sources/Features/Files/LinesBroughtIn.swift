@@ -84,9 +84,11 @@ struct FilesWords {
         return "\(count), and \(waiting) \(waiting == 1 ? "needs" : "need") you"
     }
 
-    /// Once they're in: "29 lines are in".
+    /// Once they're in: "29 lines are in", or that a file's balance is,
+    /// when it had nothing else that's new.
     static func doneTitle(_ brought: LinesBroughtIn) -> String {
-        brought.newCount == 1 ? "1 line is in" : "\(brought.newCount) lines are in"
+        guard brought.newCount > 0 else { return "The balance is in" }
+        return brought.newCount == 1 ? "1 line is in" : "\(brought.newCount) lines are in"
     }
 
     /// The main button before they're in.

@@ -253,6 +253,8 @@ extension ImportPreview {
             result.linesWritten += 1
             changedMonths.insert(line.date.yearMonth)
         }
+        // Cash from the machine came into a wallet, so what was spent from it changes.
+        changedMonths.formUnion(library.countWallets().map(\.date.yearMonth))
 
         for proposal in accountChanges where proposal.isAccepted {
             guard var account = library.accounts[proposal.account] else { continue }

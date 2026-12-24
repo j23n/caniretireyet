@@ -23,6 +23,10 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
         /// The description names another account of the library (or its
         /// institution): a transfer, or a payment of a debt (spending).
         case account(AccountID)
+        /// Cash from a machine, or paid in at the bank, by its usual words,
+        /// while the library has a wallet it goes to or comes from: a
+        /// transfer. Without one it's spending, by its sign.
+        case cash(AccountID)
         /// The usual words for pay, refunds, tax, transfers between your
         /// own accounts and interest (``StatementWords``).
         case words
@@ -124,7 +128,7 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
         if let assetAccount { return assetAccount }
         switch source {
         case .trade(let key): return key.account
-        case .paired(let account), .account(let account): return account
+        case .paired(let account), .account(let account), .cash(let account): return account
         default: return statementClass == .spending ? paidDebt : nil
         }
     }
@@ -185,6 +189,20 @@ public enum StatementWords {
     /// Interest earned: interest when the line is money in.
     static let interest = ["interessi", "interessi creditori", "interessi attivi", "competenze creditorie", "zinsen",
                            "habenzinsen", "zinsgutschrift", "interest", "interest paid", "credit interest"]
+
+    /// Cash from a machine or a counter, for money out. `ATM` alone isn't
+    /// here: it's Milan's bus company too.
+    static let cashOut = ["prelievo", "prelievi", "prelevamento", "prelevamento contanti", "cash withdrawal",
+                          "atm withdrawal", "withdrawal atm", "cash machine", "cashpoint", "geldautomat",
+                          "bargeldauszahlung", "bargeldabhebung", "barauszahlung", "barabhebung"]
+    /// Cash paid in at the bank, for money in.
+    static let cashIn = ["versamento contanti", "versamento contante", "cash deposit", "cash paid in",
+                         "bargeldeinzahlung", "bareinzahlung"]
+
+    /// Whether a line says that cash was taken out or paid in.
+    static func saysCash(_ words: [String], amount: Decimal) -> Bool {
+        TextTools.contains(words, anyOf: amount < 0 ? cashOut : cashIn)
+    }
 
     /// Paying a credit card's bill, on the card's own statement, where no
     /// purchase says it: these decide how a file signs its lines.

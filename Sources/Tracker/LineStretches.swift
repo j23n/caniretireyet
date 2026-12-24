@@ -69,7 +69,7 @@ extension Library {
     /// and one after the last value for the lines after it. Empty for an
     /// account without lines.
     public func lineStretches(of account: AccountID) -> [LineStretch] {
-        let lines = lines(for: account)
+        let lines = linesForBalance(of: account)
         guard !lines.isEmpty, let details = accounts[account] else { return [] }
         let recordsInterest = details.kind.recordsInterest
         let values = valuations(for: account)
@@ -100,8 +100,14 @@ extension Library {
     /// value whose stretch doesn't add up, such as one whose money in and
     /// out were typed for a longer period than the lines cover. A value
     /// keeps its source, which says where its balance came from. A credit
-    /// card's values record no money in and out, so they stay as they are.
+    /// card's values record no money in and out, so they stay as they are. A
+    /// wallet's money out is also what no line explains
+    /// (``Model/Library/countWallets()``).
     public mutating func countLines(of account: AccountID) {
+        guard accounts[account]?.kind != .wallet else {
+            countWallet(account)
+            return
+        }
         guard let kind = accounts[account]?.kind, kind.recordsMoneyInOut else { return }
         for stretch in lineStretches(of: account) {
             guard stretch.addsUp, let through = stretch.through,
@@ -138,8 +144,10 @@ extension Library {
     }
 
     /// The balance of `account` on `date` that its lines add up to, of the one
-    /// it has and `otherBalances`.
+    /// it has and `otherBalances`. `nil` for a wallet: what was counted says
+    /// what its lines leave out, so they don't say which count is right.
     public func balanceThatAddsUp(of account: AccountID, on date: CalendarDate, otherBalances: [CalendarDate: [Decimal]] = [:]) -> Decimal? {
+        guard accounts[account]?.kind != .wallet else { return nil }
         let stretches = lineStretches(of: account)
         func options(_ date: CalendarDate, _ own: Decimal) -> Set<Decimal> { Set([own] + otherBalances[date, default: []]) }
         if let before = stretches.first(where: { $0.through == date }), let own = before.closing, let expected = before.expectedClosing,

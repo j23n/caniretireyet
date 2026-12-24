@@ -38,7 +38,7 @@ public enum AccountGroup: String, Hashable, Sendable, CaseIterable, Comparable, 
     /// The group for an account kind.
     public init(kind: AccountKind) {
         switch kind {
-        case .cash, .savings, .taxPot: self = .cash
+        case .cash, .savings, .wallet, .taxPot: self = .cash
         case .brokerage: self = .investments
         case .crypto, .metals: self = .cryptoAndGold
         case .pensionFund, .tfr: self = .pension

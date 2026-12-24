@@ -24,6 +24,7 @@ struct AddTests {
         #expect(AddChoice.allCases.filter { $0.isOffered(in: Library(), on: today) } == [.files, .account])
         #expect(AddChoice.allCases.filter { $0.isOffered(in: Self.library(), on: today) }
             == [.files, .balance, .trade, .account])
+        #expect(AddChoice.somethingAhead.isOffered(in: PreviewLibrary.library, on: today))
     }
 
     @Test func theAccountsItCanBeFor() {
