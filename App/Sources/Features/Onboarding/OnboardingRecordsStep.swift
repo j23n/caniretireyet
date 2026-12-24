@@ -242,9 +242,24 @@ private struct ExampleBars: View {
     var body: some View {
         GeometryReader { proxy in
             let top = 0.5
-            let height = proxy.size.height - 14
+            // The letters are under the bars, and the plan's rate over them.
+            let labels: CGFloat = 18
+            let height = proxy.size.height - 14 - labels
             let step = proxy.size.width / CGFloat(max(rates.count, 1))
             ZStack(alignment: .topLeading) {
+                HStack(spacing: Metrics.xs) {
+                    Path { path in
+                        path.move(to: CGPoint(x: 0, y: 1))
+                        path.addLine(to: CGPoint(x: 18, y: 1))
+                    }
+                    .stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
+                    .frame(width: 18, height: 2)
+                    Text("your plan's \(AmountFormat.percent(planned, digits: 0, locale: locale))")
+                        .font(.app(.caption2))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                .frame(width: proxy.size.width, alignment: .trailing)
+                .offset(y: -labels)
                 ForEach(rates.indices, id: \.self) { index in
                     let barHeight = height * CGFloat(rates[index] / top)
                     RoundedRectangle(cornerRadius: 3)
@@ -262,13 +277,9 @@ private struct ExampleBars: View {
                     path.move(to: CGPoint(x: 0, y: planY))
                     path.addLine(to: CGPoint(x: proxy.size.width, y: planY))
                 }
-                .stroke(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
-                Text("your plan's \(AmountFormat.percent(planned, digits: 0, locale: locale))")
-                    .font(.app(.caption2))
-                    .foregroundStyle(Palette.accent)
-                    .frame(width: proxy.size.width, alignment: .trailing)
-                    .offset(y: planY - 16)
+                .stroke(Palette.ink, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
             }
+            .offset(y: labels)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("Bars of the savings rate each month, mostly above the plan's rate"))
