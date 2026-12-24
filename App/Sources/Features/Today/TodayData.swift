@@ -213,6 +213,8 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
     /// Where tapping the item goes.
     enum Target: Hashable, Sendable {
         case account(AccountID)
+        /// The account with its trades, and what's wrong with them.
+        case trades(AccountID)
         case instrument(InstrumentID)
         case plan
         /// Instruments, where prices and exchange rates are typed in.
@@ -324,7 +326,7 @@ enum TodayAttention {
                 id: "trades.\(account.id)", systemImage: "exclamationmark.triangle",
                 title: account.name,
                 detail: "\(Wording.count(notes.count, "problem")) with trades: \(shown)\(more)",
-                target: .account(account.id), action: "Fix")
+                target: .trades(account.id), action: "Fix")
         }
     }
 

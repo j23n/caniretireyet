@@ -55,6 +55,7 @@ private struct PlanHomeView: View {
         }
         CalmPage(hasSide: group != nil) { isSplit in
             answer
+            if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners() }
             PlanResultsBanners(session: session)
             if session.runError != nil, !session.isRunning {
                 Button("Try Again") { session.calculate() }

@@ -334,5 +334,6 @@ struct TypedValuesTests {
         #expect(items.first { $0.id == "stale.boat" }?.detail == "No value yet")
         #expect(items.first { $0.id == "stale.boat" }?.action == "Update")
         #expect(items.first { $0.id == "stale.second-bank" }?.action == "Import")
+        #expect(items.first { $0.id == "stale.boat" }?.target == .account("boat"))
     }
 }

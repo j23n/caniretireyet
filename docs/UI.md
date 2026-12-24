@@ -1418,6 +1418,7 @@ A row that opens a page of the app closes Settings. On the Mac, where Settings i
 
 "What you have" is net worth today, with how much more or less that is than at the end of the month before the latest values': "3.652 € more than in October".
 
+- **[Needs attention](#today),** under the figure and only while something does: accounts whose value is old, problems with trades, prices and exchange rates that are missing, and what two devices changed that only you can decide. What stands in the plan's way is on the Plan screen, and so is the library's own state, such as a file that can't be read.
 - **Now: a block for each part** (Tracker's `WhatYouHave`): the home less its mortgages ("Home, your part"), belongings, investments, pension, gold, crypto, and cash less what's owed on cards. A part with one account opens it, and others list theirs. Under the blocks is how much of it the plans count on ("186.550 € of it can pay for a life without work"), and what's owed on loans, which no block takes off. A part that owes more than it has, such as cards above cash, has no block and is named there too.
 - **On budget, then off budget,** each with its total and what that means ([ACCOUNTS.md](ACCOUNTS.md#on-and-off-budget)). A row is an account's emoji, name, institution, value, and its change since the same month's end. A clock marks a value that's too old. Closed accounts fold away under them.
 - **How it's spread, prices, money in and out** open today's pages.
