@@ -89,8 +89,6 @@ enum CalmPlace: CaseIterable, Identifiable {
 /// floating bar. A `TabView` without its own bar keeps each place where it was.
 private struct CalmTabs: View {
     @Environment(AppNavigation.self) private var navigation
-    /// The height the bars cover, which every page scrolls clear of.
-    @State private var barHeight: CGFloat = 0
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -123,23 +121,14 @@ private struct CalmTabs: View {
                 }
             }
         }
-        .overlay(alignment: .bottom) {
-            VStack(spacing: Metrics.s) {
-                TrialBar()
-                CalmBar()
-            }
-            .padding(.horizontal, Metrics.l)
-            .padding(.top, Metrics.s)
-            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { barHeight = $0 }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            // The keyboard covers the bar instead of lifting it.
-            .ignoresSafeArea(.keyboard, edges: .bottom)
+        .floatingBars {
+            TrialBar()
+            CalmBar()
         }
     }
 
     private func place(@ViewBuilder content: () -> some View) -> some View {
         content()
-            .safeAreaPadding(.bottom, barHeight)
             .toolbarVisibility(.hidden, for: .tabBar)
     }
 }
@@ -291,9 +280,7 @@ private struct CalmSidebar: View {
         } detail: {
             SidebarDetail(navigation: navigation, item: navigation.sidebarSelection ?? .plans)
                 .font(.app(.body))
-                .safeAreaInset(edge: .bottom) {
-                    TrialBar().padding(.horizontal, Metrics.l).padding(.bottom, Metrics.m)
-                }
+                .floatingBars(padding: Metrics.m) { TrialBar() }
         }
         .onChange(of: library.revision, initial: true) {
             navigation.libraryChanged(library.library, today: .today())
