@@ -31,10 +31,10 @@ struct CategoriesPage: View {
                 }
                 Button { naming = Naming() } label: { Text("New Group").frame(maxWidth: .infinity) }
                     .buttonStyle(.calm(.quiet))
+                    .disabled(!library.canEdit)
                 if !cards.hidden.isEmpty { hidden(cards.hidden) }
                 rules
             }
-            .disabled(!library.canEdit)
             .padding(Metrics.l)
             .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
@@ -120,6 +120,8 @@ private struct CategoryGroupCard: View {
     let card: CategoryCards.Card
     let add: () -> Void
 
+    @Environment(LibraryStore.self) private var library
+
     var body: some View {
         let tint = BlockTint(card.group)
         VStack(alignment: .leading, spacing: Metrics.s) {
@@ -149,6 +151,7 @@ private struct CategoryGroupCard: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(!library.canEdit)
                 .accessibilityLabel(Text(verbatim: "New category in \(card.group.name)"))
             }
             if !card.categories.isEmpty {
