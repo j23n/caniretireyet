@@ -152,12 +152,34 @@ extension Valuator {
     /// (``CardLines``). A closed month keeps the accounts it was closed with
     /// (``Model/Library/closedBudget(for:)``).
     public func budgetMonth(_ month: YearMonth, in library: Library) -> BudgetMonth {
+        let counted = budgetAccounts(for: month, in: library)
+        return budgetMonth(month, records: BudgetRecords(accounts: counted, in: library), in: library)
+    }
+
+    /// Several months of `library` (``budgetMonth(_:in:)``), in the order
+    /// given, which reads the lines and the balances once.
+    public func budgetMonths(_ months: [YearMonth], in library: Library) -> [BudgetMonth] {
+        var records: [[AccountID]: BudgetRecords] = [:]
+        return months.map { month in
+            let counted = budgetAccounts(for: month, in: library)
+            let ids = counted.map(\.id)
+            let found = records[ids] ?? BudgetRecords(accounts: counted, in: library)
+            records[ids] = found
+            return budgetMonth(month, records: found, in: library)
+        }
+    }
+
+    /// The accounts `month` counts, sorted by ID.
+    private func budgetAccounts(for month: YearMonth, in library: Library) -> [Account] {
         let closed = library.closedBudget(for: month).map { Set($0.accounts) }
-        let counted = accounts.values
+        return accounts.values
             .filter(\.kind.keepsBankLines)
             .filter { $0.valuationMode == .balance && closed?.contains($0.id) ?? $0.isOnBudget }
             .sorted { $0.id < $1.id }
-        let cards = CardLines(accounts: counted, in: library)
+    }
+
+    private func budgetMonth(_ month: YearMonth, records: BudgetRecords, in library: Library) -> BudgetMonth {
+        let (counted, cards) = (records.accounts, records.cards)
         var sums = BudgetSums(counted: Set(counted.map(\.id)))
         for account in counted {
             if account.kind == .creditCard && !cards.counts(account.id, in: month) {
@@ -170,14 +192,14 @@ extension Valuator {
                 }
                 continue
             }
-            for line in library.lines(for: account.id) where !line.isRemoved && line.date.yearMonth == month {
+            for line in records.lines[account.id]?[month] ?? [] where !line.isRemoved {
                 guard let quote = fx.quote(from: account.currency, to: baseCurrency, on: line.date) else {
                     sums.unconverted.insert(account.id)
                     continue
                 }
                 add(line, of: account, at: quote, cards: cards, to: &sums)
             }
-            addValues(of: account, in: library, month: month, cards: cards, to: &sums)
+            addValues(of: account, records.stretches[account.id] ?? [], month: month, cards: cards, to: &sums)
         }
         sums.settleWithin()
         let moves = sums.moves.filter { $0.value != 0 }.map { BudgetMonth.Move(account: $0.key, amount: $0.value) }
@@ -228,9 +250,9 @@ extension Valuator {
 
     /// Adds the month's part of what the account's values say beyond its
     /// lines.
-    private func addValues(of account: Account, in library: Library, month: YearMonth, cards: CardLines,
+    private func addValues(of account: Account, _ stretches: [ValueStretch], month: YearMonth, cards: CardLines,
                            to sums: inout BudgetSums) {
-        for stretch in library.valueStretches(of: account) {
+        for stretch in stretches {
             let value = stretch.value
             let months = BudgetMonth.months(after: stretch.previous.date, through: value.date)
             guard let position = months.firstIndex(of: month) else { continue }
@@ -258,6 +280,25 @@ extension Valuator {
                 // Typed totals leave out what moved between your accounts, so the rest is that.
                 sums.unnamed[account.id, default: 0] -= quote.convert(part(stretch.unexplained))
             }
+        }
+    }
+}
+
+/// What the budget months of a set of accounts are counted from, which
+/// doesn't depend on the month.
+private struct BudgetRecords {
+    var accounts: [Account]
+    var cards: CardLines
+    /// Each account's bank lines by the month of their date.
+    var lines: [AccountID: [YearMonth: [BankLine]]] = [:]
+    var stretches: [AccountID: [ValueStretch]] = [:]
+
+    init(accounts: [Account], in library: Library) {
+        self.accounts = accounts
+        cards = CardLines(accounts: accounts, in: library)
+        for account in accounts {
+            lines[account.id] = Dictionary(grouping: library.lines(for: account.id), by: \.date.yearMonth)
+            stretches[account.id] = library.valueStretches(of: account)
         }
     }
 }

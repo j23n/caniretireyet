@@ -1151,11 +1151,11 @@ A new set of screens is being built beside the ones above. It appears only with 
 **Places.** On the phone a floating bar holds three, with a round "+" beside it. Tapping the place that's open goes back to its first page. On the Mac and iPad they're the sidebar's first rows, with "+" at its foot.
 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
-- **Budget:** this month, the year and the transactions.
+- **Budget:** a month and a year. Transactions come next; until then a month's lines are in *Money In and Out*.
 - **Accounts:** what you have, on budget and off budget.
 - **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
 
-What opens Today in today's design, a widget or a note, opens Plan. Until a place has its new screen, it shows the closest one of today's design: So far, and the accounts.
+What opens Today in today's design, a widget or a note, opens Plan. What opens So far opens Budget's year. Until Accounts has its new screen, it shows today's accounts.
 
 **The answer is a date,** a Monday: "You can stop on 21 March 2044. In 17 years, at 55".
 
@@ -1182,6 +1182,7 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 - Touch targets are at least 44 pt.
 - iPad uses the Mac's layout at a regular width and the phone's at a compact one.
 - At the largest text sizes a list takes the treemap's place. Each block has a VoiceOver label: "Groceries, 565 € of 520 €, over by 45 €".
+- Blocks can be in groups (`NestedBlockMap`): the blocks of a group share a part of the map and its color, small ones of a group share a block, and so do small groups.
 - While amounts are hidden, the blocks are all the same size and in the order given, in the list too, because their areas and an order by them give amounts away.
 
 **Only what the app knows.** It shows how far the date moved, and the largest of markets, saved and plan changed. It doesn't guess at reasons, such as why shares rose or whether a subscription is used.
@@ -1203,7 +1204,28 @@ Tapping a block opens the group's page.
 - **How long you work for it**, on the group's color: "23 months. Without it you could stop on 16 September 2041." With another budget being tried the time follows it, and the day at the top is the one with the change.
 - **Two budgets a month to drag**, until you stop and after that, in steps of 10. They change the group's lines without dates in proportion. A line that starts or ends, such as a mortgage, stands under them and stays.
 - **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget".
-- **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions. A closed month is held against the budget it closed with.
+- **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions. A closed month is held against the budget it closed with, and shows no budgets for its categories once the plan's budget for the group is another one.
+- Opened from Budget it shows the month that was up there. With no plan, or a plan with one total, it shows the spending alone.
+
+### The Budget screen
+
+Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It opens on the latest month with something to show, and arrows go back to the first one recorded. The day you could stop is over it and opens Plan.
+
+- **Came in, went out, kept**, as three tiles. When more went out, the third says "More out than in", in orange.
+- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, and *Not sorted* today's *Money In and Out*.
+- **What's missing** is said under the blocks: a card whose statement hasn't come, an account whose balance changed without a line, an amount that couldn't be converted, a one-off that isn't counted.
+- **Against your budget:** a row for each group with a budget, with what's left or over and a bar, and *Everything else*. With all categories shown, a group's categories stand under it. The budgets follow a change being tried; a closed month keeps its own. An earlier month without one is held "Against today's budget". A plan with one total offers to divide it, on Plan.
+- **A month with nothing recorded** offers to bring in files.
+
+### A year of the budget
+
+"2026 so far", with arrows to other years.
+
+- **The same three tiles** for the year.
+- **A row of cells for each group**, one for each month. The more was spent, the stronger the color, against the group's own largest month, so a row shows when and not how much. A row opens the group's page.
+- **Kept each month** as bars, with "26% of what came in". A month where more went out goes down, in orange. A bar opens its month.
+- **Year by year:** what came in as a bar with the part that was kept, the amount and its share. A row opens its year.
+- **The savings rate** opens today's So far for the year.
 
 ### What if
 

@@ -7,8 +7,7 @@ import SwiftUI
 /// floating bar, on the Mac and iPad a sidebar. The bar of the change being
 /// tried is over every screen.
 ///
-/// Until a place has its new screen it shows the one of today's design that
-/// comes closest: So far and the accounts.
+/// Until Accounts has its new screen it shows today's accounts.
 struct CalmRoot: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
@@ -108,7 +107,7 @@ private struct CalmTabs: View {
             Tab("Budget", systemImage: AppSymbol.budget, value: AppTab.soFar) {
                 place {
                     NavigationStack(path: $navigation.budgetPath) {
-                        SoFarScreen()
+                        BudgetScreen()
                             .calmToolbar()
                             .appDestinations()
                     }

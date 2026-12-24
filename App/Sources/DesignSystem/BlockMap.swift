@@ -103,6 +103,77 @@ struct BlockMap: View {
     }
 }
 
+/// Groups of blocks: each group's blocks next to each other in the group's
+/// part of the map, as ``BlockMap`` lays out one kind. Small blocks of one
+/// group share a tile, and so do small groups.
+struct NestedBlockMap: View {
+    let groups: [[Block]]
+    let height: CGFloat
+    let open: (Block) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(\.hidesPersonalData) private var hidesPersonalData
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(groups: [[Block]], height: CGFloat, open: @escaping (Block) -> Void) {
+        self.groups = groups
+        self.height = height
+        self.open = open
+    }
+
+    private var isEven: Bool { redactionReasons.hidesAmounts || hidesPersonalData }
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            let shown = groups.flatMap { $0.filter { $0.area > 0 } }
+            BlockList(blocks: isEven ? shown : shown.sorted { $0.area > $1.area }, open: open)
+        } else {
+            GeometryReader { proxy in
+                map(in: proxy.size)
+            }
+            .frame(height: height)
+        }
+    }
+
+    private func map(in size: CGSize) -> some View {
+        let areas = groups.map { group in group.map { isEven && $0.area > 0 ? 1 : $0.area } }
+        let tiles = Treemap.nested(areas, in: size, spacing: 8, smallest: Calm.touchTarget, innerSpacing: 3,
+                                   innerSmallest: Calm.touchTarget)
+        return ZStack(alignment: .topLeading) {
+            ForEach(tiles, id: \.key) { tile in
+                BlockTile(blocks: blocks(of: tile), sharedTint: tile.groups.count == 1 ? tint(of: tile) : .neutral,
+                          open: open)
+                    .frame(width: tile.frame.width, height: tile.frame.height)
+                    .offset(x: tile.frame.minX, y: tile.frame.minY)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .animation(reduceMotion ? nil : .snappy, value: tiles)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func blocks(of tile: Treemap.NestedTile) -> [Block] {
+        guard tile.groups.count == 1, let group = tile.groups.first else {
+            return tile.groups.flatMap { groups[$0].filter { $0.area > 0 } }
+        }
+        return tile.indices.map { groups[group][$0] }
+    }
+
+    private func tint(of tile: Treemap.NestedTile) -> BlockTint {
+        tile.groups.first.flatMap { groups[$0].first?.tint } ?? .neutral
+    }
+}
+
+private extension Treemap.NestedTile {
+    /// The same for the block as it moves; one for the tile a group's small
+    /// blocks share, and one for the tile the small groups share.
+    var key: [Int] {
+        guard groups.count == 1, let group = groups.first else { return [] }
+        return indices.count == 1 ? [group, indices[0]] : [group]
+    }
+}
+
 private extension Treemap.Tile {
     /// The same for the block as it moves, so it's animated; one for the
     /// tile the small blocks share.
@@ -112,6 +183,8 @@ private extension Treemap.Tile {
 /// One tile: a block, or the small ones that share it.
 private struct BlockTile: View {
     let blocks: [Block]
+    /// The color of a tile several blocks share.
+    var sharedTint: BlockTint = .neutral
     let open: (Block) -> Void
 
     var body: some View {
@@ -135,7 +208,7 @@ private struct BlockTile: View {
                     }
                 }
             } label: {
-                BlockFace(tint: .neutral) {
+                BlockFace(tint: sharedTint) {
                     ViewThatFits {
                         Text(verbatim: blocks.prefix(3).map(\.emoji).joined())
                         Text(verbatim: blocks.prefix(2).map(\.emoji).joined())
@@ -337,6 +410,13 @@ struct BlockSamples: View {
 
 #Preview("Blocks") {
     BlockSamples().previewEnvironment()
+}
+
+#Preview("Blocks in groups") {
+    let month = BlockSamples.month
+    NestedBlockMap(groups: [Array(month.prefix(3)), Array(month.suffix(2))], height: 380) { _ in }
+        .padding()
+        .previewEnvironment()
 }
 
 #Preview("Blocks, dark") {

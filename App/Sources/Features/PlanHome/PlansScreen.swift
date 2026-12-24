@@ -50,7 +50,7 @@ struct PlansScreen: View {
             .padding(.vertical, Metrics.s)
             .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
-            .task(id: library.revision) { await find() }
+            .task(id: Search(revision: library.revision, running: running)) { await find() }
         }
         .background(Palette.page)
         .navigationTitle("Plans Side by Side")
@@ -61,6 +61,15 @@ struct PlansScreen: View {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
     }
+
+    /// What decides which days are looked for.
+    private struct Search: Equatable {
+        var revision: Int
+        var running: [PlanID]
+    }
+
+    /// The plans being calculated, which finds their day anyway.
+    private var running: [PlanID] { library.sortedPlans.map(\.id).filter { plans.isRunning($0) } }
 
     private func current(_ plan: PlanDocument) -> Found? {
         found[plan.id].flatMap { $0.plan == plan && $0.revision == library.revision ? $0 : nil }
@@ -83,7 +92,8 @@ struct PlansScreen: View {
     private func find() async {
         let snapshot = library.library, revision = library.revision
         let options = PlannerOptions(today: library.asOfDate)
-        for plan in library.sortedPlans where trials.day(of: plan.id) == nil {
+        for plan in library.sortedPlans
+        where trials.day(of: plan.id) == nil && current(plan) == nil && !plans.isRunning(plan.id) {
             let near = StopDayShown.saved(plan.id, trials: trials, plans: plans).day?.date
             let day = try? await Planner.stopDay(of: plan, library: snapshot, near: near, options: options)
             guard !Task.isCancelled else { return }
@@ -182,7 +192,7 @@ private struct PlanSideCard: View {
                 Text("Open it to see why.")
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
-            } else if let stop = shown.day?.date(orNow: library.asOfDate),
+            } else if let stop = shown.day?.date(orNow: plan.startDate(in: library.library, today: library.asOfDate)),
                       let birthDate = library.settings.person?.birthDate {
                 let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: stop,
                                     birthDate: birthDate, today: library.asOfDate)

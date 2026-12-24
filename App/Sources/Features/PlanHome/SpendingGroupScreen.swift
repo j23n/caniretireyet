@@ -4,12 +4,13 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// One group of the main plan's spending (UI.md, "A group of spending"):
-/// how much longer you work to pay for it, its budget until you stop and
-/// after, and what was spent on it this month and in the last year. Moving
-/// a budget tries it (``TrialStore``).
+/// One group of spending (UI.md, "A group of spending"): how much longer you
+/// work to pay for it, its budget in the main plan until you stop and after,
+/// and what was spent on it in `month` (the latest one when `nil`) and the
+/// eleven before. Moving a budget tries it (``TrialStore``).
 struct SpendingGroupScreen: View {
     let group: CategoryID
+    var month: YearMonth?
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
@@ -28,12 +29,20 @@ struct SpendingGroupScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
+                let month = budgets.month(self.month ?? budgets.latestMonth)
                 if let saved, let plan = trials.plan(saved.id) {
-                    let month = budgets.month(budgets.latestMonth)
                     header(plan, saved: saved)
-                    sliders(plan, saved: saved)
+                    // A plan with one total has no budget for a group.
+                    if !plan.spending.lines.isEmpty { sliders(plan, saved: saved) }
                     parts(plan, month: month)
                     spent(plan, month: month)
+                } else {
+                    name.foregroundStyle(tint.ink).padding(Metrics.l)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius,
+                                                                       style: .continuous))
+                    parts(nil, month: month)
+                    spent(nil, month: month)
                 }
             }
             .padding(.horizontal, layout.gutter)
@@ -83,9 +92,7 @@ struct SpendingGroupScreen: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .privacySensitiveInFeedback()
             } else {
-                Text(verbatim: category.name)
-                    .font(.app(.title).bold())
-                    .privacySensitiveInFeedback(!category.isBuiltIn)
+                name
             }
         }
         .foregroundStyle(tint.ink)
@@ -93,6 +100,12 @@ struct SpendingGroupScreen: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
+    }
+
+    private var name: some View {
+        Text(verbatim: category.name)
+            .font(.app(.title).bold())
+            .privacySensitiveInFeedback(!category.isBuiltIn)
     }
 
     /// How much longer you work for the group. While only its budget differs
@@ -156,46 +169,25 @@ struct SpendingGroupScreen: View {
         return sentence
     }
 
-    // MARK: This month
+    // MARK: The month
 
-    /// The group's categories this month, each against its part of the budget.
+    /// The group's categories in the month, each against its part of the budget.
     @ViewBuilder
-    private func parts(_ plan: PlanDocument, month: BudgetMonth) -> some View {
-        let uses = uses(plan, month: month)
+    private func parts(_ plan: PlanDocument?, month: BudgetMonth) -> some View {
+        let uses = budgets.parts(of: group, in: month, plan: plan)
         if uses.count > 1 {
             VStack(alignment: .leading, spacing: Metrics.l) {
                 ForEach(uses) { part in
-                    BudgetUseRow(category: part.category, use: part.use, tint: tint)
+                    BudgetUseRow(category: library.settings.category(part.category), use: part.use, tint: tint)
                 }
             }
             .calmCard()
         }
     }
 
-    private struct Part: Identifiable {
-        var category: SpendingCategory
-        var use: BudgetUse
-        var id: CategoryID { category.id }
-    }
-
-    private func uses(_ plan: PlanDocument, month: BudgetMonth) -> [Part] {
-        var budget: [CategoryID: Decimal] = [:]
-        for line in plan.spending.lines where line.effectiveGroup == group {
-            for (id, amount) in line.categories { budget[id, default: 0] += amount / 12 }
-        }
-        var spent: [CategoryID: Decimal] = [:]
-        for entry in month.spending.categories(in: group) { spent[entry.category] = entry.amount }
-        return Set(budget.keys).union(spent.keys)
-            .map { id in
-                Part(category: library.settings.category(id),
-                     use: BudgetUse(spent: spent[id] ?? 0, budget: budget[id] ?? 0))
-            }
-            .sorted { ($1.use.spent, $0.category.id) < ($0.use.spent, $1.category.id) }
-    }
-
     /// The month's total against the budget, the year's months and the
     /// month's latest payments.
-    private func spent(_ plan: PlanDocument, month: BudgetMonth) -> some View {
+    private func spent(_ plan: PlanDocument?, month: BudgetMonth) -> some View {
         let budget = budgets.budget(for: month.month, plan: plan)?.amounts[group] ?? 0
         let use = BudgetUse(spent: month.spending.amount(of: group), budget: budget)
         let lines = month.spending.lines(in: group).sorted { $0.line.date > $1.line.date }
@@ -233,7 +225,7 @@ struct SpendingGroupScreen: View {
     }
 
     private func monthName(_ month: YearMonth) -> some View {
-        Text(verbatim: AmountFormat.monthName(month.firstDay, locale: locale))
+        Text(verbatim: GoingWords.month(month, locale: locale))
             .font(.app(.headline))
             .foregroundStyle(Palette.ink)
             .privacySensitiveInFeedback()

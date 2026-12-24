@@ -262,6 +262,11 @@ struct SidebarDetail: View {
                     .todayToolbar()
                     .appDestinations()
             }
+        case .soFar where navigation.isNewDesign:
+            NavigationStack(path: $navigation.budgetPath) {
+                BudgetScreen()
+                    .appDestinations()
+            }
         case .soFar:
             NavigationStack {
                 SoFarScreen()
@@ -331,7 +336,7 @@ extension View {
         .navigationDestination(for: PlanPage.self) { page in
             switch page {
             case .whole(let id): PlanScreen(planID: id)
-            case .group(let id): SpendingGroupScreen(group: id)
+            case .group(let id, let month): SpendingGroupScreen(group: id, month: month)
             case .life: LifeAheadScreen()
             case .laterMonth: LaterMonthScreen()
             case .plans: PlansScreen()
@@ -341,6 +346,11 @@ extension View {
             case .somethingAhead: SomethingAheadScreen()
             case .pickDay: PickDayScreen()
             case .going: GoingScreen()
+            }
+        }
+        .navigationDestination(for: BudgetPage.self) { page in
+            switch page {
+            case .soFar: SoFarScreen()
             }
         }
         .navigationDestination(for: TodayPage.self) { page in

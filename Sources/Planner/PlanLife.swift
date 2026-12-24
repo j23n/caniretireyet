@@ -145,7 +145,7 @@ extension PlanDocument {
     }
 
     /// The yearly pay of `phase` on `date`. One without a year is what the plan starts with.
-    private func pay(of phase: WorkPhase, on date: CalendarDate, start: CalendarDate) -> Decimal? {
+    func pay(of phase: WorkPhase, on date: CalendarDate, start: CalendarDate) -> Decimal? {
         var phase = phase
         phase.netIncomeYear = phase.netIncomeYear ?? start.year
         return phase.pay(in: date.year)
@@ -241,7 +241,8 @@ private struct LifeEvents {
             }
             if let next = phase.until.date?.adding(days: 1), next < stop,
                !plan.work.contains(where: { $0.runs(on: next) }) {
-                events.append(event(.workEnds((phase.pay(in: next.year) ?? 0) / 12), name, on: next,
+                let pay = plan.pay(of: phase, on: next, start: start) ?? 0
+                events.append(event(.workEnds(pay / 12), name, on: next,
                                     id: "work-\(index)-until"))
             }
             return events
@@ -250,7 +251,7 @@ private struct LifeEvents {
 
     private var incomes: [PlanLife.Event] {
         plan.income.enumerated().flatMap { index, income in
-            let name = income.name ?? "Other income", amount = (income.perYear ?? 0) / 12
+            let name = plan.incomeName(index), amount = (income.perYear ?? 0) / 12
             let from = income.from.map { $0.age.map(birthday) ?? stop }
             return [
                 from.map { event(.incomeStarts(amount), name, on: $0, id: "income-\(index)-from") },

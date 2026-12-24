@@ -43,7 +43,7 @@ struct LifeAheadScreen: View {
 
     @ViewBuilder
     private func content(_ plan: PlanDocument, shown: StopDayShown, birthDate: CalendarDate) -> some View {
-        if let stop = shown.day?.date(orNow: library.asOfDate) {
+        if let stop = shown.day?.date(orNow: plan.startDate(in: library.library, today: library.asOfDate)) {
             let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: stop,
                                 birthDate: birthDate, today: library.asOfDate)
             ForEach(life.stages) { stage in

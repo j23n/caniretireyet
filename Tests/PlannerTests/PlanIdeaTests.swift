@@ -75,6 +75,18 @@ struct PlanIdeaTests {
         }
     }
 
+    /// Two phases the plan had apart, though the second only goes on with the
+    /// first, stay apart.
+    @Test(arguments: [PlanIdea.shorterWeek, .betterPay, .yearOff])
+    func thePlansOwnPhasesStayApart(_ idea: PlanIdea) throws {
+        let saved = Self.plan([
+            WorkPhase(name: "Job", from: "2024-01-01", until: .date("2034-12-31"), netIncome: 40_000),
+            WorkPhase(name: "Job", from: "2035-01-01", until: .retirement, netIncome: 40_000),
+        ])
+        let with = try Self.option(idea, in: saved).with
+        #expect(try Self.option(idea, in: with).without == saved)
+    }
+
     private static func orders(_ ideas: [PlanIdea]) -> [[PlanIdea]] {
         guard !ideas.isEmpty else { return [[]] }
         return ideas.indices.flatMap { index in

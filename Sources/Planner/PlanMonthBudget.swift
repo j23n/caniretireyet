@@ -33,6 +33,21 @@ extension PlanDocument {
         return MonthBudget(month: month, amounts: amounts.mapValues { ($0 / 12).rounded(scale: 2) },
                            rest: rest == 0 ? nil : rest, accounts: accounts)
     }
+
+    /// How the month's budget for `group` divides between its categories,
+    /// as far as its lines say (``Model/PlanSpendingLine/categories``): a
+    /// month's amount for each. Empty once work has stopped, since the lines
+    /// divide the spending until then.
+    public func monthBudget(ofCategoriesIn group: CategoryID, for month: YearMonth, birthDate: CalendarDate?)
+        -> [CategoryID: Decimal] {
+        let middle = month.firstDay.adding(days: 15)
+        guard !hasStoppedWork(by: middle, birthDate: birthDate) else { return [:] }
+        var amounts: [CategoryID: Decimal] = [:]
+        for line in spending.lines where line.effectiveGroup == group && line.isInForce(on: middle) {
+            for (category, amount) in line.categories { amounts[category, default: 0] += amount }
+        }
+        return amounts.mapValues { ($0 / 12).rounded(scale: 2) }
+    }
 }
 
 extension Library {

@@ -14,7 +14,8 @@ import SwiftUI
 /// first plan with changes with age; `spendingGroup`, the new design's page
 /// of the main plan's groceries, and `lifeAhead`, `laterMonth`, `plans`,
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
-/// other pages; `soFar`; `spending`, So far at
+/// other pages; `budget`, `budgetCategories` and `budgetYear`, its Budget;
+/// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list;
 /// `tradesAccount` or `cashAccount`, an account's
 /// details; `checkIn`, the October check-in under way, from
@@ -77,6 +78,8 @@ struct ScreenLaunch {
         case spendingGroup
         /// The new design's pages over Plan.
         case lifeAhead, laterMonth, plans, howSure, mix, ideas, somethingAhead, pickDay, going
+        /// The new design's Budget: the latest month, with every category, and the year.
+        case budget, budgetCategories, budgetYear
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
@@ -222,6 +225,9 @@ struct ScreenLaunch {
         case .somethingAhead: navigation.showPlanPage(.somethingAhead)
         case .pickDay: navigation.showPlanPage(.pickDay)
         case .going: navigation.showPlanPage(.going)
+        case .budget: navigation.showBudget()
+        case .budgetCategories: navigation.showBudget(BudgetPlace(showsCategories: true))
+        case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
         case .soFar, .spending:
             navigation.showSoFar()
         case .whatIf:
