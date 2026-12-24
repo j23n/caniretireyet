@@ -41,9 +41,8 @@ struct SpendingLineTests {
             Self.line("groceries", lined.spending.working * 2 / 3, lined.spending.retired * 3 / 4),
         ]
         let options = PlannerOptions(solveCoastAge: true)
-        async let before = Planner.run(plan: plain, library: library, options: options)
-        async let after = Planner.run(plan: lined, library: library, options: options)
-        let (a, b) = try await (before, after)
+        let a = try await Planner.run(plan: plain, library: library, options: options)
+        let b = try await Planner.run(plan: lined, library: library, options: options)
         #expect(a.answer == b.answer)
         #expect(a.successCurve == b.successCurve)
         #expect(a.fan == b.fan)
@@ -55,8 +54,6 @@ struct SpendingLineTests {
         // 100 of 365 days of 2027 at 3,650 a year while working.
         let lines = [Self.line("loan", 3650, 0, from: "2027-01-01", until: "2027-04-10")]
         let years = try await Sample.run(Self.worker(lines), Self.library).expectedPath.years
-        #expect(years.prefix(3).map(\.spending).elementsEqual([20_000, 21_000], by: { close($0, $1) })
-            || close(years[1].spending, 21_000))
         #expect(close(years[0].spending, 20_000))
         #expect(close(years[1].spending, 21_000))
         #expect(close(years[1].endAssets, 200_000 + 10_000 + 9_000))
@@ -171,6 +168,8 @@ struct SpendingLineTests {
         #expect(budget.month == "2026-11")
         #expect(budget.amounts == ["groceries": 500])
         #expect(budget.accounts == ["bank"])
+        // Nothing comes before the first check-in, so it closes no month.
+        #expect(library.budgetToKeep(for: "test", on: "2025-12-31") == nil)
 
         library.record(Headline(date: "2026-12-02", budget: budget, engine: "1", planHash: "a"), for: "test")
         library.plans["test"]?.spending.set(Self.line("groceries", 1200, 1200))

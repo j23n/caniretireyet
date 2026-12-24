@@ -39,13 +39,14 @@ extension Library {
     /// The budget to keep with `plan`'s headline of the check-in on `date`
     /// (``Model/Headline/budget``): the last month that check-in closed, as
     /// the plan and the accounts have it now. `nil` for a plan that isn't the
-    /// main one, or has no spending lines, and when the check-in kept one
-    /// already: working its answer out again doesn't open a closed month.
+    /// main one, or has no spending lines, when the check-in closed no month
+    /// (the first one never does), and when it kept a budget already: working
+    /// its answer out again doesn't open a closed month.
     public func budgetToKeep(for plan: PlanID, on date: CalendarDate) -> MonthBudget? {
         guard settings.mainPlan == plan, let document = plans[plan],
-              headlines(for: plan).first(where: { $0.date == date })?.budget == nil else { return nil }
-        let previous = checkInDates.last { $0 < date }
-        let month = previous.flatMap { BudgetMonth.months(after: $0, through: date).last } ?? date.yearMonth
+              headlines(for: plan).first(where: { $0.date == date })?.budget == nil,
+              let previous = checkInDates.last(where: { $0 < date }),
+              let month = BudgetMonth.months(after: previous, through: date).last else { return nil }
         let onBudget = accounts.values.filter { account in
             account.isOnBudget && account.opened <= month.lastDay
                 && (account.closed.map { $0 >= month.firstDay } ?? true)
