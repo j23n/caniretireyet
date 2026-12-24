@@ -160,6 +160,10 @@ The years measured against it are then measured as above among the baselines lef
 
 `planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `earliestMonday` (optional) is the first Monday you could have stopped on ([PLANNER.md](PLANNER.md#the-earliest-monday)); how far it moved between two check-ins can be said only when both have the same `engine`. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except `earliestMonday` and these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
 
+### How the day moved
+
+`StopDayHistory` is the day each month found, from the headlines that have one, the last of a month with two. Each says how many weeks it moved since the month before, unless the app calculates differently since, and what the app knows changed: the plan (`planHash`), the calculations (`engine`), and the larger of what was added to the plan's accounts and what markets did. Those are facts beside the move, not shares of it.
+
 ## Data this needs from day one
 
 Two kinds of data are needed for the comparisons above.

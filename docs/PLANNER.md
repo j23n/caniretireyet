@@ -268,6 +268,14 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 `Planner.groupTimes(of:library:stop:)` answers "how much longer do I work to pay for eating out?" for each group of the plan's [spending lines](#spending-lines): it takes the group's lines out, and their amounts out of the totals, and finds the day you could stop then (`GroupTime`). `retire plan --groups` prints them. Each group is taken out on its own, so **the times don't add up to anything**, and a total is never shown: without two groups you'd stop sooner than either says, by less or more than both together. There are no times when you can stop today, or never.
 
+### How sure a day is
+
+`Planner.chance(ofStopping:plan:library:)` gives the share of the 10,000 futures the plan works in when you stop on a day, and the median age the money runs out at in the others (`StopChance`). For a plan that can never stop it's the last day tried. The app says it of 100 futures, rounded down.
+
+### Shares until you stop and after
+
+`StageMixes` reads and sets the shares of a plan's target mix for two stages. Until you stop it's the mix in force today, or what the money you can draw holds. After, it's the change from retirement on, or the same. Setting the shares keeps the other classes' proportions of the saved plan, in whole percentages, with bonds when there's nothing else. A mix for after is a change `fromAge: "retirement"`, placed after the plan's changes at ages up to the one you stop at, and it goes when it's the same as before. `Planner.badYear(of:assumptions:)` is the return one year in twenty is at or below, by the approximation of [the typical year](#target-mix).
+
 ### What you usually spend
 
 `SpendingHabits` is the average a month for each group of categories over the last year of closed months. A month counts when at least nine tenths of its spending is sorted and every account's spending is known, and there are no habits with fewer than three such months. They're used for two things, both tried like any change:
