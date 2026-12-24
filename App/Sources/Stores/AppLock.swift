@@ -37,6 +37,7 @@ final class AppLock {
     @ObservationIgnored private let preferences: AppPreferences
     @ObservationIgnored private let ask: @MainActor (_ reason: String) async -> Answer
     @ObservationIgnored private var isAsking = false
+    @ObservationIgnored private var isActive = false
     /// Whether becoming active asks on its own: once each time it locks, as
     /// the system's own question makes the app inactive and active again.
     @ObservationIgnored private var asksAtOnce = true
@@ -67,6 +68,7 @@ final class AppLock {
 
     /// The app went to the background, on iPhone or iPad.
     func wentAway() {
+        isActive = false
         guard preferences.asksToOpen else { return }
         isLocked = true
         asksAtOnce = true
@@ -74,9 +76,9 @@ final class AppLock {
     }
 
     func becameActive() async {
-        guard isLocked else { return }
+        isActive = true
         cover()
-        guard asksAtOnce else { return }
+        guard isLocked, asksAtOnce, !isAsking else { return }
         asksAtOnce = false
         await open()
     }
@@ -88,7 +90,14 @@ final class AppLock {
         guard isLocked, !isAsking else { return }
         isAsking = true
         defer { isAsking = false }
-        guard await ask("Open your library") != .refused else { return }
+        var answer = await ask("Open your library")
+        // Leaving the app cancels the question, and that answer may come
+        // only once the app is back: that's a new time to ask.
+        while answer == .refused, isActive, asksAtOnce {
+            asksAtOnce = false
+            answer = await ask("Open your library")
+        }
+        guard answer != .refused else { return }
         isLocked = false
         isClosed = false
         #if os(iOS)
@@ -96,9 +105,11 @@ final class AppLock {
         #endif
     }
 
-    private func cover() {
+    /// Covers each window that isn't yet, while the app is locked: also one
+    /// that opens on iPad after a "no".
+    func cover() {
         #if os(iOS)
-        if !isClosed { covers.show(for: self) }
+        if isLocked && !isClosed { covers.show(for: self) }
         #endif
     }
 
@@ -118,7 +129,8 @@ final class AppLock {
 enum LockMethod: CaseIterable {
     case face, finger, code
 
-    static let device: LockMethod = {
+    /// Asked each time: it changes when a face or a finger is added.
+    static var device: LockMethod {
         let context = LAContext()
         guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) else { return .code }
         return switch context.biometryType {
@@ -126,7 +138,7 @@ enum LockMethod: CaseIterable {
         case .touchID: .finger
         default: .code
         }
-    }()
+    }
 
     /// The setting's name.
     var title: String {

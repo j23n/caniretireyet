@@ -26,8 +26,10 @@ struct RootView: View {
                     PrivacyCover()
                 }
             }
+            .onAppear { lock.cover() }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
+                lock.cover()
                 Task { await library.refreshFromDisk() }
                 encryptedSync.becameActive()
                 // A free month or a year may have ended while the app was away.

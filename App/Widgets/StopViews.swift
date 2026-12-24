@@ -7,8 +7,9 @@ import WidgetKit
 // shows its new design (UI.md, "Widgets of the new design").
 
 extension GlanceEntry {
-    /// Whether the app shows its new design.
-    var isNewDesign: Bool { snapshot?.usesNewDesign == true }
+    /// Whether the app shows its new design, as it does until it has
+    /// written a snapshot that says otherwise.
+    var isNewDesign: Bool { snapshot.map { $0.usesNewDesign == true } ?? true }
 
     /// The design's accent, for a fill with white text on it.
     var accent: Color { isNewDesign ? Calm.accent : Palette.accent }

@@ -9,14 +9,18 @@ struct SettingsRoot: View {
     @Environment(AppLock.self) private var lock
 
     var body: some View {
-        // The Mac's window of its own waits for the lock too.
-        if lock.isClosed {
-            LockedView(lock: lock)
-        } else if preferences.usesNewDesign {
-            SettingsHomeScreen()
-        } else {
-            SettingsScreen()
+        Group {
+            // The Mac's window of its own waits for the lock too.
+            if lock.isClosed {
+                LockedView(lock: lock)
+            } else if preferences.usesNewDesign {
+                SettingsHomeScreen()
+            } else {
+                SettingsScreen()
+            }
         }
+        // It's outside the new design's frame, which sets the tint.
+        .tint(preferences.usesNewDesign ? Calm.link : Palette.accent)
     }
 }
 

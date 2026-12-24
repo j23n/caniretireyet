@@ -116,6 +116,8 @@ final class AppSession {
         }
         model = Self.makeModel(for: profiles)
         generation += 1
+        // The app stays active, so nothing else has the new model's lock ask.
+        await model.lock.becameActive()
         if let failure { throw failure }
     }
 

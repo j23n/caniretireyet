@@ -72,6 +72,25 @@ struct AppLockTests {
         }
     }
 
+    /// Leaving during the question cancels it. When that answer comes only
+    /// after the app is back, it asks again.
+    @Test func itAsksAgainAfterLeavingDuringTheQuestion() async throws {
+        try await withPreferences(asks: true) { preferences in
+            var lock: AppLock?
+            var asked = 0
+            let made = AppLock(preferences: preferences) { _ in
+                asked += 1
+                guard asked == 1 else { return .passed }
+                lock?.wentAway()
+                await lock?.becameActive()
+                return .refused
+            }
+            lock = made
+            await made.becameActive()
+            #expect(!made.isLocked && asked == 2)
+        }
+    }
+
     @Test func turningItOnAsksFirst() async throws {
         try await withPreferences(asks: false) { preferences in
             let device = Device([.refused, .unavailable, .passed])

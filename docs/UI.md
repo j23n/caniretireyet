@@ -1233,7 +1233,7 @@ It shows the main plan, or the first one, and calculates it on its own, as Ahead
 
 - **The day**, large: "You can stop · 21 March 2044 · In 17 years, at 55". While a change is tried it's the day with the change. "No date yet" says that spending less or earning more brings one. A plan whose last answer was recorded without a day shows its age, "At 55", until it's calculated.
 - **What stands in its way,** as banners under the day, only while something does: the library's own state, such as a file that can't be read or a library that's read-only; why the plan can't run; and "Money could run short: in 12 of 100 futures, before your pension money opens at 67", from 5 of 100 on. That's the plan as it is, also while a change is tried.
-- **Starting out,** as a card under the banners: "Your answer uses rough amounts" while accounts still hold the estimates from the first launch, with *Bring In Files…*, and "Bring in your first values" in a library without a check-in. [The yearly notes](#notifications) are offered once, under the last card, when there's a day.
+- **Starting out,** as a card under the banners: "Your answer uses rough amounts" while accounts still hold the estimates from the first launch, with *Bring In Files…*, and "Bring in your first values" in a library without a check-in. [The yearly notes](#notifications) are offered once, under the last card, when there's an answer.
 - **What spending costs in time.** A block for each group of the plan's [spending lines](PLANNER.md#spending-lines): how much longer you work to pay for it, "4.8 yr". The times come a few seconds after the day, and are kept with the plan's results on the device. Until then, and when there's no day, the blocks show the groups' budgets a month. The times don't add up, so there's no total. A plan with one total and no lines offers *Divide It*: lines from what you usually spend, tried like any change, that leave the date as it is.
 - **One suggestion**, when a group usually costs clearly less than its budget: "Travel runs 60 € a month under budget. Count on it and stop 12 Mondays sooner." *Use It* tries it. It needs three months of sorted spending (PLANNER.md, "What you usually spend"), and doesn't show while something is being tried.
 - **Your money** until the plan's end, in the middle one of the futures, with a mark on the day you stop and what you'd have then.
@@ -1277,6 +1277,7 @@ What's paid at a steady interval, found in the bank lines ([PROGRESS.md](PROGRES
 
 - **On its category's color:** the day, the bank's text, the amount, the account and what it counts as. A card's purchase that the month doesn't count says why.
 - **The groups** as tiles, and under them the chosen one's categories. *New…* adds a group.
+- **Split It** opens [its split](#splitting-a-transaction). A split one shows each part under the groups, with both groups chosen, and choosing one puts all of it there.
 - **Split It** opens [its split](#splitting-a-transaction). A split one shows each part under the groups, with both groups chosen, and choosing one puts all of it there.
 - **What it is:** spending, income, tax, moved, a one-off, or interest where the account records it. Money in can be *Money back*, which lowers what its category spent. Moved asks which account.
 - **Always do this for Esselunga** changes the month's others with the same words that nobody has checked, and sorts the next ones brought in. It's off until it's turned on.
@@ -1393,7 +1394,7 @@ A row that opens a page of the app closes Settings. On the Mac, where Settings i
 
 - **Turning it on** asks once, so nobody turns on a lock they can't open. A device without a passcode has nothing to ask for, and says so.
 - **When it asks:** at each launch, and on iPhone and iPad also each time you come back to the app. On the Mac, where the screen has its own lock, only at launch.
-- **What shows meanwhile:** "Last Monday is locked", and *Open* to be asked again after a "no". On the Mac also in the Settings window and the menu bar item's panel. Sheets and what you typed in them are kept behind it. On iPhone and iPad the app switcher shows the app covered.
+- **What shows meanwhile:** "Last Monday is locked", and *Open* to be asked again after a "no". On the Mac also in the Settings window and the menu bar item's panel. Sheets and what you typed in them are kept behind it. On iPhone and iPad the app switcher shows the app covered, so *Cover the app in the app switcher* shows on and can't be turned off meanwhile.
 - **What it doesn't do:** it covers the screens, and doesn't encrypt the library's files. Widgets, notes and the day in the menu bar still show. Without a passcode on the device any more, the app opens without asking.
 
 ### Categories and rules
@@ -1401,6 +1402,16 @@ A row that opens a page of the app closes Settings. On the Mac, where Settings i
 - **A card for each group** in its color, with its categories. Tapping a name opens its page: its name, its emoji, whether it's offered when sorting, and a group's color, which its categories share. It's saved when you leave. **+** adds a category to the group, and *New Group* a group.
 - **Hidden** ones are listed apart. A hidden group hides its categories too. What's in them stays there.
 - **Rules:** what *Always do this* remembered, by the words it looks for ([IMPORT.md](IMPORT.md#bank-statements)). The same rule of several accounts is one. A rule's page sorts the next transactions into another category, or forgets the rule. The transactions you have stay as they are.
+
+### Splitting a transaction
+
+For a shop that sells more than one thing. The bank's amount stays; only what it was for is divided ([IMPORT.md](IMPORT.md#categories)).
+
+- **Two blocks** in their groups' colors, as wide as their amounts, or the same while amounts are hidden.
+- **The first part** is typed, or moved with the slider in round steps. The rest is the second part's.
+- **What each is for:** any group or category. It starts with the transaction's own and what the month spent the most on in another group.
+- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category.
+- **In a month's transactions** it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
 
 ### Changing the budget
 

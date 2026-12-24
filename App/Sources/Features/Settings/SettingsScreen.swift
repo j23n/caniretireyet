@@ -384,7 +384,10 @@ struct PrivacySection: View {
             Toggle("Hide amounts", isOn: $preferences.hidesAmounts)
             Toggle("Hide amounts when the app opens", isOn: $preferences.hideAmountsOnLaunch)
             #if os(iOS)
-            Toggle("Cover the app in the app switcher", isOn: $preferences.hideInAppSwitcher)
+            // The lock covers the app there too.
+            Toggle("Cover the app in the app switcher",
+                   isOn: lock.asks ? .constant(true) : $preferences.hideInAppSwitcher)
+                .disabled(lock.asks)
             #endif
             Toggle(LockMethod.device.title + " each time the app opens", isOn: $lock.asks)
             if lock.needsPasscode {
