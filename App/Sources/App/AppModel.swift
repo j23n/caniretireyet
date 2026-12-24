@@ -30,6 +30,8 @@ final class AppModel {
     let plus: PlusStore
     /// End-to-end encrypted sync between the person's devices.
     let encryptedSync: EncryptedSyncStore
+    /// Whether the app waits for Face ID, Touch ID or the passcode.
+    let lock: AppLock
     #if FEEDBACK
     /// In-app feedback, in Debug builds (`Feedback.swift`).
     let feedback: FeedbackCenter
@@ -40,6 +42,7 @@ final class AppModel {
          schedulesNotes: Bool = false, syncsDevices: Bool = false,
          syncTrial: SyncTrial? = nil, locator: LibraryLocator = LibraryLocator()) {
         self.preferences = preferences
+        lock = AppLock(preferences: preferences)
         navigation = AppNavigation()
         navigation.isNewDesign = preferences.usesNewDesign
         self.library = library

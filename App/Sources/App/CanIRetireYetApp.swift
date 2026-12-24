@@ -19,6 +19,11 @@ import SwiftUI
 @main
 struct CanIRetireYetApp: App {
     @State private var session = AppSession.atLaunch()
+    /// Of all the app's windows together.
+    @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
+    @State private var switcherCovers = SwitcherCovers()
+    #endif
 
     private var model: AppModel { session.model }
 
@@ -36,6 +41,13 @@ struct CanIRetireYetApp: App {
         .defaultSize(width: 1_200, height: 800)
         .windowResizability(.contentMinSize)
         #endif
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            #if os(iOS)
+            switcherCovers.start { [session] in session.model.lock }
+            if phase == .background { model.lock.wentAway() }
+            #endif
+            if phase == .active { Task { await model.lock.becameActive() } }
+        }
         .commands {
             AppCommands(preferences: model.preferences, navigation: model.navigation)
             #if FEEDBACK

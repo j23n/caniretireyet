@@ -263,7 +263,10 @@ private struct CalmSidebar: View {
                     row("Bring In Files", AppSymbol.importData, .importData)
                 }
             }
+            // On the Mac a window has one title, and it's the page's.
+            #if os(iOS)
             .navigationTitle("Last Monday")
+            #endif
             .navigationSplitViewColumnWidth(min: 220, ideal: 270)
             .calmToolbar()
             .safeAreaInset(edge: .bottom) {
@@ -279,9 +282,10 @@ private struct CalmSidebar: View {
             }
         } detail: {
             SidebarDetail(navigation: navigation, item: navigation.sidebarSelection ?? .plans)
-                .font(.app(.body))
-                .floatingBars(padding: Metrics.m) { TrialBar() }
         }
+        // Around the whole split view: set in the detail, it doesn't reach
+        // the pages pushed there.
+        .environment(\.pagesFloatTrialBar, true)
         .onChange(of: library.revision, initial: true) {
             navigation.libraryChanged(library.library, today: .today())
         }

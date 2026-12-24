@@ -239,6 +239,20 @@ struct ScreenLaunch {
         return library
     }
 
+    /// Opens a page of the plan from its row in the sidebar, on the Mac and
+    /// iPad, or over Plan on iPhone. The root view sets the layout once it
+    /// appears, so the device decides here.
+    @MainActor
+    private func open(_ row: SidebarItem, page: PlanPage, in navigation: AppNavigation) {
+        #if os(iOS)
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            navigation.showPlanPage(page)
+            return
+        }
+        #endif
+        navigation.sidebarSelection = row
+    }
+
     @MainActor
     func model() -> AppModel {
         let suite = "screen-launch"
@@ -261,12 +275,12 @@ struct ScreenLaunch {
         case .spendingGroup:
             navigation.showPlan()
             navigation.planPath.append(PlanPage.group("groceries"))
-        case .lifeAhead: navigation.showPlanPage(.life)
+        case .lifeAhead: open(.life, page: .life, in: navigation)
         case .laterMonth: navigation.showPlanPage(.laterMonth)
         case .plans: navigation.showPlanPage(.plans)
         case .howSure: navigation.showPlanPage(.howSure)
         case .mix: navigation.showPlanPage(.mix)
-        case .ideas: navigation.showPlanPage(.ideas)
+        case .ideas: open(.ideas, page: .ideas, in: navigation)
         case .somethingAhead: navigation.showPlanPage(.somethingAhead)
         case .pickDay: navigation.showPlanPage(.pickDay)
         case .going: navigation.showPlanPage(.going)

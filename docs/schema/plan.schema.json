@@ -303,7 +303,7 @@
           "items": { "$ref": "common.schema.json#/$defs/slug" }
         },
         "unrealizedGainShare": {
-          "description": "The estimated share of value that's gain, for holdings without a recorded costBasis. Without it their whole value counts as gain (warning planner.unknownCostBasis).",
+          "description": "The estimated share of value that's gain, for holdings without a recorded costBasis. Without it their whole value counts as gain (warning planner.unknownCostBasis, except for starting estimates).",
           "$ref": "common.schema.json#/$defs/decimal"
         },
         "targetMix": {
