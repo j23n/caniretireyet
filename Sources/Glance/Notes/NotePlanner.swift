@@ -86,8 +86,6 @@ private struct Words {
     var snapshot: GlanceSnapshot
     var locale: Locale
 
-    /// Whether they say what the new design does: a date rather than an age.
-    var isNewDesign: Bool { snapshot.usesNewDesign == true }
     var journey: JourneyGlance { snapshot.journey ?? JourneyGlance() }
     var answer: RetirementAnswer? { snapshot.retirement?.answer }
 
@@ -108,7 +106,7 @@ private struct Words {
     // MARK: Monthly
 
     func monthly(for month: YearMonth, at time: NoteTime) -> EngagementNote? {
-        let title = isNewDesign ? "Finish \(monthName(month))" : "\(monthName(month)) check-in"
+        let title = "Finish \(monthName(month))"
         guard let due = lastCheckInMonth?.next else {
             // No check-in yet.
             let body = answer == nil ? noAnswerAsk(month) : standAsk(month)
@@ -159,12 +157,12 @@ private struct Words {
             : "Import \(monthName(month))'s files to see where you stand."
     }
 
-    /// "You could retire at 54, 2 years sooner than in January.", or in the
-    /// new design "You can stop on 21 March 2044, 2 years sooner than in
-    /// January."
+    /// "You can stop on 21 March 2044, 2 years sooner than in January.", or
+    /// for an answer recorded without a day "You could retire at 54, 2 years
+    /// sooner than in January."
     func answerSentence(_ answer: RetirementAnswer) -> String {
         var clauses: [String] = []
-        if isNewDesign, !answer.canRetireNow, let day = answer.earliestMonday {
+        if !answer.canRetireNow, let day = answer.earliestMonday {
             clauses.append("You can stop on \(GlanceText.lastMonday(day, locale: locale))")
             if let age = answer.earliestAge, let move = moveSinceStartOfYear(age: age) { clauses.append(move) }
             return clauses.joined(separator: ", ") + "."
@@ -270,7 +268,7 @@ private struct Words {
         else { return nil }
         let next = NotePlanner.anniversary(of: birthDate, hour: NotePlanner.yearlyHour, after: now)
         let title = "\(next.years) today"
-        if isNewDesign, let day = answer.earliestMonday,
+        if let day = answer.earliestMonday,
            let countdown = RetirementCountdown(from: next.time.date, to: day) {
             let body = "You can stop on \(GlanceText.lastMonday(day, locale: locale)), \(countdown.awayText)."
             return EngagementNote(kind: .birthday, time: next.time, title: title, body: body, link: .plan)

@@ -53,13 +53,14 @@ struct CheckInGroupsTests {
         var library = Self.library()
         let groups = Self.october(library)
         // The car's estimate is kept; nothing else is done yet.
-        #expect(groups.doneCount == 1)
+        #expect(groups.typed.count { $0.isDone } == 1)
+        #expect(!groups.money.contains { $0.status.isDone } && !groups.investments.contains { $0.status.isDone })
 
         library.upsert(Valuation(account: "fondo", date: "2026-10-31", balance: 24650))
         let fondo = Self.october(library).typed.first { $0.account == "fondo" }
         #expect(fondo?.isUpdated == true)
         #expect(fondo?.isDone == true)
-        #expect(Self.october(library).doneCount == 2)
+        #expect(Self.october(library).typed.count { $0.isDone } == 2)
     }
 
     /// The car lost 15% in the year since its last value: its estimate is

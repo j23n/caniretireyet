@@ -1,12 +1,11 @@
 import Foundation
 import Model
 
-// The Overview's history chart (UI.md, "Overview", "Your money over time"):
-// how far back it reaches, how far ahead a projection runs, and what it
-// draws for a range.
+// The history chart (UI.md, "Accounts"): how far back it reaches, how far
+// ahead a projection runs, and what it draws for a range.
 
-/// How far back a history chart reaches (UI.md, "Overview": 1Y, 3Y, 5Y,
-/// All), remembered on the device by its raw value.
+/// How far back a history chart reaches (1Y, 3Y, 5Y, All), remembered on the
+/// device by its raw value.
 public enum HistoryRange: String, CaseIterable, Hashable, Sendable {
     case oneYear = "1Y"
     case threeYears = "3Y"
@@ -144,7 +143,7 @@ public struct ProjectionWindow: Hashable, Sendable {
     }
 }
 
-/// The Overview's history chart's data for one range (UI.md, "History chart"): the
+/// The history chart's data for one range (UI.md, "Accounts"): the
 /// totals stacked by asset class, debts below zero, and with *Future* on
 /// the plan's projection up to the chosen horizon (``FutureHorizon``).
 ///

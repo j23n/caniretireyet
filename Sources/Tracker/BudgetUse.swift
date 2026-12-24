@@ -1,7 +1,7 @@
 import Foundation
 import Model
 
-/// What was spent on something against its budget (UI.md, "The new
+/// What was spent on something against its budget (UI.md, "The
 /// design"). Going over is information: it says by how much.
 public struct BudgetUse: Hashable, Sendable {
     /// Where the spending stands.
