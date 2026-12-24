@@ -132,7 +132,8 @@ struct SomethingAheadTests {
         var plan = PlanIdeaTests.plan()
         SomethingAhead(name: "A small boat", emoji: "⛵️", rhythm: .once, amount: 12_000, year: 2034)
             .add(to: &plan, start: PlanIdeaTests.start)
-        SomethingAhead(name: "A ring", rhythm: .once, amount: 900, year: 2026).add(to: &plan, start: PlanIdeaTests.start)
+        SomethingAhead(name: "A ring", rhythm: .once, amount: 900, year: 2026)
+            .add(to: &plan, start: PlanIdeaTests.start)
         #expect(plan.events == [
             PlanEvent(name: "A small boat", timing: .year(2034), amount: -12_000, emoji: "⛵️"),
             PlanEvent(name: "A ring", timing: .year(2026), amount: -900, month: 12),
@@ -145,8 +146,10 @@ struct SomethingAheadTests {
         dog.add(to: &plan, start: PlanIdeaTests.start)
         dog.add(to: &plan, start: "2028-03-31")
         #expect(plan.spending.lines == [
-            PlanSpendingLine(id: "a-dog", name: "A dog", emoji: "🐕", working: 1080, retired: 1080, from: "2028-01-01"),
-            PlanSpendingLine(id: "a-dog-2", name: "A dog", emoji: "🐕", working: 1080, retired: 1080, from: "2028-04-01"),
+            PlanSpendingLine(id: "a-dog", name: "A dog", emoji: "🐕", working: 1080, retired: 1080,
+                             from: "2028-01-01"),
+            PlanSpendingLine(id: "a-dog-2", name: "A dog", emoji: "🐕", working: 1080, retired: 1080,
+                             from: "2028-04-01"),
         ])
         #expect(plan.spending.working == 33_000)
     }
