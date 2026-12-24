@@ -82,6 +82,11 @@ private final class CaptureWindow {
         // An inactive app's window draws its sidebar and buttons grayed out.
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
+        // A title is passed on only when it changes in a window that shows,
+        // so one that's there from the start is missed. Bridging it anew
+        // passes it on.
+        controller.sceneBridgingOptions = [.toolbars]
+        controller.sceneBridgingOptions = [.title, .toolbars]
     }
 
     /// Opening the app again activates it even when another app is in front,
