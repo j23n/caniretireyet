@@ -189,6 +189,9 @@ private struct IdeaMaker {
 
     private func takeYearOff(_ plan: inout PlanDocument) -> Bool {
         let back = CalendarDate(year: firstDay.year + 1, month: 1, day: 1) ?? firstDay
+        // Work that starts with the year isn't paused for it: only work that
+        // ran before it says what the year pays without the idea.
+        guard !plan.work.contains(where: { $0.from == firstDay }) else { return false }
         split(&plan.work, at: firstDay)
         split(&plan.work, at: back)
         // Work that starts or ends within the year isn't a year off.
@@ -245,12 +248,18 @@ private struct IdeaMaker {
     }
 
     /// Whether `next` is the same work as `phase`, with the pay it has
-    /// grown to by then, to the cent twice rounded.
+    /// grown to by then, to the cent twice rounded. The pay of one without
+    /// a year is what the plan started with when it was split, which may
+    /// have been a year or more ago.
     private func continues(_ phase: WorkPhase, with next: WorkPhase) -> Bool {
         guard phase.name == next.name, phase.realGrowth == next.realGrowth,
-              phase.netIncomeYear == next.netIncomeYear, let pay = pay(phase, in: next.from.year),
-              let later = next.netIncome else { return false }
-        return abs(pay - later) <= Decimal(5) / 100
+              phase.netIncomeYear == next.netIncomeYear, let later = next.netIncome else { return false }
+        let years = phase.netIncomeYear.map { $0...$0 } ?? min(phase.from.year, start.year)...start.year
+        return years.contains { year in
+            var phase = phase
+            phase.netIncomeYear = year
+            return phase.pay(in: next.from.year).map { abs($0 - later) <= Decimal(5) / 100 } ?? false
+        }
     }
 
     // MARK: What it changes
