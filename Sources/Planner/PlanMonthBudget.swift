@@ -46,7 +46,7 @@ extension Library {
         guard settings.mainPlan == plan, let document = plans[plan],
               headlines(for: plan).first(where: { $0.date == date })?.budget == nil,
               let previous = checkInDates.last(where: { $0 < date }),
-              let month = BudgetMonth.months(after: previous, through: date).last else { return nil }
+              let month = BudgetMonth.closed(after: previous, through: date) else { return nil }
         let onBudget = accounts.values.filter { account in
             account.isOnBudget && account.opened <= month.lastDay
                 && (account.closed.map { $0 >= month.firstDay } ?? true)
