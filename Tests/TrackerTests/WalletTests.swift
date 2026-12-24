@@ -113,6 +113,23 @@ struct WalletTests {
         #expect(AuditChecks(library: library).lineStretches().isEmpty)
     }
 
+    /// The same amount twice is no question, even where the count would fit
+    /// with one of them.
+    @Test func paidTwice() {
+        let library = Self.library([Self.machine, Self.paid(20, "a", "groceries"), Self.paid(20, "b", "groceries")],
+                                   counted: 115)
+        #expect(library.repeatedPayments().isEmpty)
+    }
+
+    /// Of two counts, the lines don't say which is right.
+    @Test func countedOnTwoDevices() {
+        var library = Self.library([Self.machine, Self.paid(12, "a", "groceries")], counted: 20)
+        #expect(library.balanceThatAddsUp(of: "wallet", on: "2026-11-30", otherBalances: ["2026-11-30": [123]]) == nil)
+        library.countMergedLines(of: "wallet", otherBalances: ["2026-11-30": [123]])
+        #expect(library.valuations(for: "wallet").last?.balance == 20)
+        #expect(library.valuations(for: "wallet").last?.moneyOut == 115)
+    }
+
     @Test func whichWallet() {
         var library = Self.library([])
         #expect(library.wallet(in: .eur, on: "2026-11-01") == "wallet")

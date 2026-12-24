@@ -68,7 +68,7 @@ Whether an account's money in and out counts toward the month's budget (`Account
 Cash you carry (`AccountKind.wallet`), for people who want to know where it goes. Without one, cash from a machine is spending on the day it's taken out.
 
 - **From the machine into the wallet:** while a wallet is open, a bank line that says cash was taken out is money moved into it, from the day after it was opened, and cash paid in at the bank is money moved out of it ([IMPORT.md](IMPORT.md#classes)). The line stays the bank account's; the wallet has no copy of it (`Library.linesForBalance(of:)`).
-- **Paid in cash:** a line of the wallet, typed with its category, like any other line of spending.
+- **Paid in cash:** a line of the wallet with its category, like any other line of spending.
 - **Counting it:** the balance is typed whenever you like, such as once a month. What it should have is the last count, plus what came from the machine, less what was paid (`Library.expectedBalance(ofWallet:on:)`). **What's missing was spent,** and counts as spending not sorted until lines say on what. More than there should be is a change nothing explains.
 - **Written again after every change** (`Library.countWallets()`): each count's money in and out follow from the lines and the two balances around them. A bank file brought in after the count makes what was spent larger by what it says came from the machine.
 - **One wallet per currency.** With two open in the currency of the bank account, nothing says which one the cash went into, so taking it out stays spending. A line of a bank account in another currency doesn't count in the wallet.
