@@ -60,7 +60,10 @@ struct MenuBarPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
-            day
+            // The panel stays for weeks, and its wait counts from today.
+            TimelineView(.everyDay) { context in
+                day(on: CalendarDate(context.date, in: .current))
+            }
             month
             Button { open { $0.startImport() } } label: {
                 HStack {
@@ -90,15 +93,20 @@ struct MenuBarPanel: View {
     }
 
     @ViewBuilder
-    private var day: some View {
-        if let stop = widgets.stop(locale: locale) {
+    private func day(on today: CalendarDate) -> some View {
+        if let stop = widgets.stop(on: today, locale: locale) {
             VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: stop.lead)
+                    .font(.app(.callout))
+                    .foregroundStyle(Palette.secondaryInk)
                 Text(verbatim: stop.title)
                     .font(.app(.title).bold())
                     .foregroundStyle(Palette.ink)
-                Text(verbatim: stop.wait ?? stop.lead)
-                    .font(.app(.callout))
-                    .foregroundStyle(Palette.secondaryInk)
+                if let wait = stop.wait {
+                    Text(verbatim: wait)
+                        .font(.app(.callout))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
             }
             .accessibilityElement(children: .combine)
             .privacySensitiveInFeedback()
