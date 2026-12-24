@@ -1359,6 +1359,8 @@ What the gear opens in the new design, and the Settings window on the Mac. The s
 - **Getting your data out:** *Export as spreadsheets* (*Export as CSV…*), *Show the working* (*Export Calculations…*, which opens the plan) and *Go back to an earlier day*: the library's backups, each with what it was made before. Going back asks first, and copies the files as they are now.
 - **The new design** switches back to today's, and **About** has the version, the licenses and what's in the library's files.
 
+A row that opens a page of the app closes Settings. On the Mac, where Settings is a window of its own, the app's window comes to the front.
+
 ### Categories and rules
 
 - **A card for each group** in its color, with its categories. Tapping a name opens its page: its name, its emoji, whether it's offered when sorting, and a group's color, which its categories share. It's saved when you leave. **+** adds a category to the group, and *New Group* a group.

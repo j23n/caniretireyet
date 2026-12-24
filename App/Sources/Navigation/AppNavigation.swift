@@ -3,6 +3,9 @@ import Model
 import Observation
 import SwiftUI
 import Tracker
+#if os(macOS)
+import AppKit
+#endif
 
 /// The iPhone's tabs (UI.md, "Navigation").
 enum AppTab: String, Hashable, Sendable, CaseIterable {
@@ -488,9 +491,16 @@ final class AppNavigation {
     }
 
     /// Closes Settings, then goes on with `next`, a place of the app. On the
-    /// Mac Settings is a window of its own, which stays.
+    /// Mac Settings is a window of its own, which goes behind the app's.
     func closeSettings(then next: @escaping @MainActor @Sendable (AppNavigation) -> Void) {
-        guard sheet == .settings else { return next(self) }
+        guard sheet == .settings else {
+            next(self)
+            #if os(macOS)
+            NSApp.windows.first { $0 != NSApp.keyWindow && $0.isVisible && $0.canBecomeMain }?
+                .makeKeyAndOrderFront(nil)
+            #endif
+            return
+        }
         sheet = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(350))
