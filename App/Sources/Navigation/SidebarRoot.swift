@@ -283,6 +283,11 @@ struct SidebarDetail: View {
             }
             // A fresh stack and screen state for each group.
             .id(group)
+        case .plans where navigation.isNewDesign:
+            NavigationStack(path: $navigation.planPath) {
+                PlanHomeScreen()
+                    .appDestinations()
+            }
         case .plan, .plans:
             // One branch for both: when "the main plan" becomes its row, its
             // screen stays, with the part or What if it opened on.
@@ -322,6 +327,12 @@ extension View {
         }
         .navigationDestination(for: PlanID.self) { id in
             PlanScreen(planID: id)
+        }
+        .navigationDestination(for: PlanPage.self) { page in
+            switch page {
+            case .whole(let id): PlanScreen(planID: id)
+            case .group(let id): SpendingGroupScreen(group: id)
+            }
         }
         .navigationDestination(for: TodayPage.self) { page in
             switch page {

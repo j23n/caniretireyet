@@ -365,7 +365,7 @@ struct PlanReport: CommandReport {
             lines.append("How much longer you work to pay for each group (each on its own, so they don't add up)")
             var table = TextTable([.left("Group"), .right("Longer"), .left("Without it")])
             for time in groups {
-                table.add([groupNames[time.group] ?? time.group.rawValue, weeks(of: time).map(Self.length(ofWeeks:)) ?? "",
+                table.add([groupNames[time.group] ?? time.group.rawValue, weeks(of: time).map(Self.length) ?? "",
                            Self.dayText(time.without)])
             }
             lines += table.lines()
@@ -388,13 +388,8 @@ struct PlanReport: CommandReport {
         result.answer.earliestMonday.flatMap { time.weeks(until: $0, from: result.start.date) }
     }
 
-    /// Weeks as "6 weeks", "14 months", "4.8 years".
-    static func length(ofWeeks weeks: Int) -> String {
-        let months = Int((Double(weeks) * 7 / 30.44).rounded())
-        if weeks < 9 { return Wording.count(weeks, "week") }
-        if months < 24 { return Wording.count(months, "month") }
-        let tenths = Int((Double(weeks) * 7 / 36.525).rounded())
-        return tenths % 10 == 0 ? "\(tenths / 10) years" : "\(tenths / 10).\(tenths % 10) years"
+    private static func length(_ weeks: Int) -> String {
+        StopWords.length(ofWeeks: weeks, locale: Locale(identifier: "en_US_POSIX"))
     }
 
     static func dayText(_ day: StopDay) -> String {

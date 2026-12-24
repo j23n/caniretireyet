@@ -143,13 +143,15 @@ struct PreviewPlanEngine: PlanEngine {
 
         let atTarget = success(target)
         let successNow = success(age)
+        let monday = successNow >= confidence ? nil
+            : earliest.map { Planner.monday(atAge: $0, birthDate: birth, start: today) }
         // What retiring today needs: decades of spending before the pensions, after tax.
         let readiness = successNow >= confidence ? max(1, start.total.doubleValue / (spending * 30))
             : min(0.99, start.total.doubleValue / (spending * 34))
         let headline = RetirementAnswer(
-            confidence: confidence, earliestAge: earliest, earliestDate: earliestDate, targetAge: target,
-            successAtTarget: atTarget, successToday: successNow, sustainableSpending: Self.rounded(spending * 1.07 - 900),
-            readiness: readiness, canRetireNow: successNow >= confidence)
+            confidence: confidence, earliestAge: earliest, earliestDate: earliestDate, earliestMonday: monday,
+            targetAge: target, successAtTarget: atTarget, successToday: successNow,
+            sustainableSpending: Self.rounded(spending * 1.07 - 900), readiness: readiness, canRetireNow: successNow >= confidence)
         let accounts = library.accounts.values.filter { $0.includedInPlan && $0.isOpen(on: today) }.map(\.id).sorted()
 
         // What the Planner adds, for the age the charts are for (the fan
@@ -174,8 +176,8 @@ struct PreviewPlanEngine: PlanEngine {
                 monthlySaving: Decimal((1_500 + takeHome).rounded()),
                 bridges: [PlanBridgeFailure(name: "Fondo pensione", accessibleFromAge: 67, share: 0.03)]),
             headline: Headline(
-                date: today, confidence: Self.recorded(confidence), earliestAge: earliest, engine: version,
-                planHash: planHash, readiness: Readiness.rounded(readiness),
+                date: today, confidence: Self.recorded(confidence), earliestAge: earliest, earliestMonday: monday,
+                engine: version, planHash: planHash, readiness: Readiness.rounded(readiness),
                 successAtTarget: Self.recorded(atTarget)))
         return PlanResults(
             plan: plan.id, computedAt: Date(), mode: request.mode,
@@ -183,6 +185,16 @@ struct PreviewPlanEngine: PlanEngine {
             successByAge: curve, portfolio: fan, markers: markers, income: income, taxes: taxes, spending: spendingLine,
             start: BaselineStart(date: today, value: start.total), accounts: accounts, years: years,
             details: details, currency: library.settings.baseCurrency, latestCheckIn: library.latestCheckInDate)
+    }
+
+    /// Each group's share of the spending as time: a year for every 3,000.
+    func groupTimes(for request: PlanRunRequest, stop: CalendarDate) async throws -> [GroupTime] {
+        let spending = request.plan.spending
+        return spending.groups.map { group in
+            let yearly = spending.lines.filter { $0.effectiveGroup == group }.reduce(Decimal(0)) { $0 + $1.working }
+            let monday = stop.adding(days: -7 * Int((yearly.doubleValue / 3_000 * 52).rounded()))
+            return GroupTime(group: group, without: monday > request.asOf ? .monday(monday) : .now)
+        }
     }
 
     private static func rounded(_ value: Double) -> Decimal {

@@ -34,8 +34,11 @@ struct TrialStoreTests {
         #expect(trials.outcome.effect?.mondaysSooner == 10)
         #expect(library.library.plans["base"] == saved)
         #expect(trials.plan("base")?.spending.working == saved.spending.working - 1_200)
+        #expect(trials.day(of: "base") != .monday("2044-03-28"))
         trials.keep()
         #expect(trials.trial == nil)
+        // The day it showed stays until the plan is calculated again.
+        #expect(trials.day(of: "base") == .monday("2044-03-28"))
         #expect(library.library.plans["base"]?.spending.working == saved.spending.working - 1_200)
     }
 

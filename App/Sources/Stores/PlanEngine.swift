@@ -66,6 +66,9 @@ protocol PlanEngine: Sendable {
     /// earlier launch, as if it had just run it, so ``cachedResults(for:)``
     /// finds them. The default keeps nothing.
     func remember(_ results: PlanResults, for request: PlanRunRequest) async
+    /// How much longer you work for each group of the plan's spending, when
+    /// it could stop on `stop`. The default finds none.
+    func groupTimes(for request: PlanRunRequest, stop: CalendarDate) async throws -> [GroupTime]
 }
 
 extension PlanEngine {
@@ -74,6 +77,8 @@ extension PlanEngine {
     }
 
     func remember(_ results: PlanResults, for request: PlanRunRequest) async {}
+
+    func groupTimes(for request: PlanRunRequest, stop: CalendarDate) async throws -> [GroupTime] { [] }
 }
 
 enum PlanEngineError: Error, Equatable, Sendable, LocalizedError {

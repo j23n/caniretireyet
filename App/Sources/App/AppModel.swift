@@ -20,6 +20,8 @@ final class AppModel {
     let checkIn: CheckInStore
     /// The change being tried in the new design.
     let trials: TrialStore
+    /// The new design's budget, month by month.
+    let budgets: BudgetStore
     let widgets: WidgetStore
     let notes: NoteStore
     /// First launch's answers and step, while the tour shows.
@@ -45,6 +47,7 @@ final class AppModel {
         plans = PlanStore(library: library, engine: planEngine, archive: planResults)
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
         trials = TrialStore(library: library, plans: plans)
+        budgets = BudgetStore(library: library)
         widgets = WidgetStore(library: library, plans: plans, snapshotURL: widgetSnapshotURL)
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()

@@ -119,20 +119,34 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
-    /// The new design's frame around today's screens: Plan, Budget and
-    /// Accounts.
-    @Test(arguments: [ScreenLaunch.Screen.ahead, .soFar, .accounts])
+    /// The new design: Budget and Accounts, today's screens in its frame.
+    @Test(arguments: [ScreenLaunch.Screen.soFar, .accounts])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
-        let names: [ScreenLaunch.Screen: String] = [.ahead: "plan", .soFar: "budget"]
+        let names: [ScreenLaunch.Screen: String] = [.soFar: "budget"]
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true)
+    }
+
+    /// The new design's Plan, and one group of its spending, with the time
+    /// each group costs worked out.
+    @Test(arguments: [ScreenLaunch.Screen.ahead, .spendingGroup])
+    func newDesignPlan(_ screen: ScreenLaunch.Screen) async throws {
+        let name = screen == .ahead ? "new-plan" : "new-group"
+        try await keep(name, .example, screen, newDesign: true, isReady: { model in
+            model.plans.results(of: "base")?.groupTimes != nil
+        })
+    }
+
+    /// Plan with amounts hidden: blocks of one size.
+    @Test func newDesignPlanWithAmountsHidden() async throws {
+        try await keep("new-plan-hidden", .example, .ahead, hidesAmounts: true, newDesign: true)
     }
 
     /// The bar of a change being tried, over Budget: spending 1,200 a year less.
     @Test func newDesignTrial() async throws {
-        try await keep("new-trial", .example, .soFar, newDesign: true, settle: .seconds(8)) { model in
+        try await keep("new-trial", .example, .soFar, newDesign: true, settle: .seconds(8), prepare: { model in
             model.trials.change("base") { $0.spending.add(-1_200) }
             #expect(model.trials.trial != nil)
-        }
+        })
     }
 
     /// The new design's blocks and buttons (``BlockSamples``): light, dark,
@@ -165,14 +179,15 @@ struct ScreenshotTests {
 
     private func keep(_ name: String, _ sample: ScreenLaunch.Sample, _ screen: ScreenLaunch.Screen,
                       calculates: Bool = true, hidesAmounts: Bool = false, newDesign: Bool = false,
-                      settle: Duration = .seconds(2), prepare: (AppModel) -> Void = { _ in }) async throws {
+                      settle: Duration = .seconds(2), prepare: (AppModel) -> Void = { _ in },
+                      isReady: (AppModel) -> Bool = { _ in true }) async throws {
         var launch = ScreenLaunch(sample, screen: screen, calculates: calculates, hidesAmounts: hidesAmounts)
         launch.usesNewDesign = newDesign
         let main = try #require(launch.library.settings.mainPlan)
         let model = launch.model()
         prepare(model)
         try await ScreenCapture.keep(root(model), named: name, settle: settle) {
-            !calculates || model.plans.results(of: main) != nil || model.plans.errors[main] != nil
+            !calculates || model.plans.results(of: main) != nil && isReady(model) || model.plans.errors[main] != nil
         }
         #expect(model.plans.errors[main] == nil, "The main plan didn't calculate.")
     }

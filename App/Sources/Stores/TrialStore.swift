@@ -94,10 +94,13 @@ final class TrialStore {
     /// trial goes on, and the library's error shows.
     func keep() {
         guard let trial else { return }
+        let day: StopDay? = if case .found(let effect) = outcome { effect.after } else { nil }
         do {
             // The library changes with the save, so the trial ends first.
             end()
             try library.save(trial.draft)
+            // The day it showed is the plan's, until the plan is calculated again.
+            known = day.map { (trial.draft, library.revision, $0) }
         } catch {
             show(trial)
             notice = LibraryStore.describe(error)
@@ -160,6 +163,12 @@ final class TrialStore {
         }
         guard !Task.isCancelled, self.trial == trial else { return }
         outcome = result
+    }
+
+    /// The day the library's plan with `id` could stop, when it's been
+    /// found for the library as it is.
+    func day(of id: PlanID) -> StopDay? {
+        library.library.plans[id].flatMap { savedDay(of: $0) }
     }
 
     /// The day the saved plan could stop, when it's been found for the

@@ -3,7 +3,7 @@ import Model
 
 /// When you could stop without spending anything on one group of
 /// categories (PLANNER.md, "What a group costs in working time").
-public struct GroupTime: Hashable, Sendable {
+public struct GroupTime: Hashable, Sendable, Codable {
     public var group: CategoryID
     /// When you could stop without it.
     public var without: StopDay
