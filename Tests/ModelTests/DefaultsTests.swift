@@ -32,6 +32,21 @@ struct AccountDefaultsTests {
         }
     }
 
+    /// The file says so only when it isn't the kind's default.
+    @Test func switchingWhetherItsOnBudget() {
+        var savings = account(.savings)
+        savings.setOnBudget(true)
+        #expect(savings.isOnBudget && savings.includeIn == IncludeIn(budget: true))
+        savings.setOnBudget(false)
+        #expect(!savings.isOnBudget && savings.includeIn == nil)
+        var cash = account(.cash)
+        cash.includeIn = IncludeIn(plan: false)
+        cash.setOnBudget(false)
+        #expect(cash.includeIn == IncludeIn(plan: false, budget: false))
+        cash.setOnBudget(true)
+        #expect(cash.includeIn == IncludeIn(plan: false))
+    }
+
     /// Values come from imports unless the file says `typed`, and every
     /// balance account takes it but current accounts, credit cards and tax
     /// pots.
