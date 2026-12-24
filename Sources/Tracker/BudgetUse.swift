@@ -27,10 +27,12 @@ public struct BudgetUse: Hashable, Sendable {
     }
 
     /// Its bar as shares of the larger of the two: what's spent within the
-    /// budget, and what's beyond it. The rest is what's left.
+    /// budget, and what's beyond it. The rest is what's left. What's about
+    /// on budget has nothing beyond it, as ``standing`` says.
     public var bar: (within: Double, over: Double) {
         let whole = max(spent, budget)
         guard whole > 0 else { return (0, 0) }
+        if spent > budget, standing == .onBudget { return (1, 0) }
         let within = max(0, min(spent, budget)) / whole
         return (within.doubleValue, (max(0, spent - max(0, budget)) / whole).doubleValue)
     }
