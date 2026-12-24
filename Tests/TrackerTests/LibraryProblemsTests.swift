@@ -62,6 +62,14 @@ struct LibraryProblemsTests {
         library.settings.categories = [SpendingCategory(id: "groceries", name: "Groceries", parent: "home")]
         #expect(library.problems().map(\.message)
             == ["The group \"groceries\" belongs to \"home\", so its categories count as groups themselves."])
+        // One warning for the group, none for the categories in it.
+        library.settings.categories?.append(SpendingCategory(id: "deli", name: "Deli", parent: "groceries"))
+        #expect(library.problems().count == 1)
+        library.settings.categories = [SpendingCategory(id: "cats", name: "Cats", parent: "dogs"),
+                                       SpendingCategory(id: "dogs", name: "Dogs", parent: "cats")]
+        #expect(library.problems().map(\.message)
+            == ["The category \"cats\" belongs to \"dogs\", which isn't a group; it counts as a group itself.",
+                "The category \"dogs\" belongs to \"cats\", which isn't a group; it counts as a group itself."])
     }
 
     @Test func referencesAndTradesAreCheckedInTheFileOfTheRecord() throws {

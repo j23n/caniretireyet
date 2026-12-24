@@ -99,9 +99,10 @@ extension Library {
     /// money out. Values without lines are left as they are, and so is a
     /// value whose stretch doesn't add up, such as one whose money in and
     /// out were typed for a longer period than the lines cover. A value
-    /// keeps its source, which says where its balance came from.
+    /// keeps its source, which says where its balance came from. A credit
+    /// card's values record no money in and out, so they stay as they are.
     public mutating func countLines(of account: AccountID) {
-        guard let kind = accounts[account]?.kind else { return }
+        guard let kind = accounts[account]?.kind, kind.recordsMoneyInOut else { return }
         for stretch in lineStretches(of: account) {
             guard stretch.addsUp, let through = stretch.through,
                   var value = valuations(for: account).first(where: { $0.date == through })

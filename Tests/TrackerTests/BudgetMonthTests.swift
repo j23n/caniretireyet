@@ -56,7 +56,8 @@ struct BudgetMonthTests {
     @Test func linesCountOnTheirOwnDates() throws {
         let library = Self.library([], lines: Self.november)
         let month = Self.month("2026-11", library)
-        #expect(month.accounts == ["comune", "conto"])
+        #expect(month.accounts == ["carta", "comune", "conto"])
+        #expect(month.cardsByPayment == ["carta"])
         #expect(month.cameIn == 3000)
         // 780 to the mortgage, 80 of groceries, 40 not sorted and 90 to the card.
         #expect(month.spent == 990)
@@ -182,6 +183,20 @@ struct BudgetMonthTests {
         #expect(withSavings.cameIn == 9)
     }
 
+    /// An account whose totals were typed says only what moved in and out of
+    /// it together: 200 came from the current account's line, and the rest
+    /// went off budget.
+    @Test(arguments: [Decimal(100), 200, 500])
+    func anAccountWithTypedTotalsMovesMoneyOn(off amount: Decimal) {
+        let library = Self.library([
+            Valuation(account: "comune", date: "2026-10-31", balance: 1000),
+            Valuation(account: "comune", date: "2026-11-30", balance: 1200 - amount, moneyIn: 0, moneyOut: 0),
+        ], lines: [Self.line("2026-11-11", "on", -200, .transfer, to: "comune")])
+        let month = Self.month("2026-11", library)
+        #expect(month.moves == [.init(account: nil, amount: amount)])
+        #expect(month.kept == 0)
+    }
+
     /// A loan paid out is neither came in nor spent, and what a card sends
     /// back lowers what was spent.
     @Test func moneyFromADebtIsntSpending() {
@@ -232,7 +247,14 @@ struct BudgetMonthTests {
         library.record(Headline(date: "2026-12-02", budget: budget, engine: "1", planHash: "a"), for: "base")
         library.accounts["conto"]?.includeIn = IncludeIn(budget: false)
         #expect(Self.month("2026-11", library).accounts == ["conto"])
-        #expect(Self.month("2026-12", library).accounts == ["comune"])
+        #expect(Self.month("2026-12", library).accounts == ["carta", "comune"])
+    }
+
+    @Test func anAccountClosedBeforeTheMonthIsntListed() {
+        var library = Self.library([], lines: Self.november)
+        library.accounts["comune"]?.closed = "2026-10-15"
+        #expect(Self.month("2026-11", library).accounts == ["carta", "conto"])
+        #expect(Self.month("2026-10", library).accounts == ["carta", "comune", "conto"])
     }
 
     /// The example library's September, whose lines add up to its balance.
