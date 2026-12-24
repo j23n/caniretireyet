@@ -280,8 +280,10 @@ private struct CalmSidebar: View {
         } detail: {
             SidebarDetail(navigation: navigation, item: navigation.sidebarSelection ?? .plans)
                 .font(.app(.body))
-                .floatingBars(padding: Metrics.m) { TrialBar() }
         }
+        // Around the whole split view: set in the detail, it doesn't reach
+        // the pages pushed there.
+        .environment(\.pagesFloatTrialBar, true)
         .onChange(of: library.revision, initial: true) {
             navigation.libraryChanged(library.library, today: .today())
         }
