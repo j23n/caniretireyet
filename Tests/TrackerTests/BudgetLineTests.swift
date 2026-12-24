@@ -81,6 +81,35 @@ struct BudgetLineTests {
         #expect(Self.month([]).filters == [.all])
     }
 
+    /// Once the card's statement covers the month, its lines count, and what
+    /// was paid to it is a move.
+    @Test func aCardThatCountsByItsLines() {
+        let month = Self.month([
+            Self.line("2026-10-05", "first", -10, .spending, "travel", of: "carta"),
+            Self.line("2026-11-03", "shop", -100, .spending, "supermarket", of: "carta"),
+            Self.line("2026-11-04", "refund", 30, .spending, "supermarket", of: "carta"),
+            Self.line("2026-11-10", "received", 10, .transfer, to: "conto", of: "carta"),
+            Self.line("2026-11-10", "paid", -10, .transfer, to: "carta"),
+        ])
+        func kind(_ id: BankLineID) -> BudgetLine.Kind? { month.lines.first { $0.line.id == id }?.kind }
+        #expect(month.cardsByPayment.isEmpty)
+        #expect(kind("paid") == .moved("carta") && kind("received") == .moved("conto"))
+        #expect(kind("shop") == .spent("supermarket") && kind("refund") == .spent("supermarket"))
+        #expect(month.lines.reduce(0) { $0 + $1.spent } == 70 && month.recordedSpent == 70)
+    }
+
+    @Test func aCardThatDoesntStillShowsWhatWasRemoved() {
+        let month = Self.month([
+            Self.line("2026-11-03", "shop", -100, .spending, "supermarket", of: "carta"),
+            Self.line("2026-11-03", "twice", -100, .spending, "supermarket", of: "carta", removed: true),
+            Self.line("2026-11-10", "paid", -10, .transfer, to: "carta"),
+        ])
+        #expect(month.cardsByPayment == ["carta"])
+        #expect(month.lines(.removed).map(\.line.id) == ["twice"])
+        #expect(month.lines(.notCounted).map(\.line.id) == ["shop"])
+        #expect(month.lines(.notSorted).map(\.line.id) == ["paid"])
+    }
+
     /// The balance fell by 60 more than the lines say.
     @Test func whatNoLineSays() {
         var library = Library(accounts: [

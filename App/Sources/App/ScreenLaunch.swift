@@ -17,7 +17,8 @@ import SwiftUI
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
 /// `budgetLine` and `budgetChange`, its Budget;
 /// `soFar`; `spending`, So far at
-/// *Where your money went*; `accounts`, the accounts list;
+/// *Where your money went*; `accounts`, the accounts list, and
+/// `accountsOverTime`, the new design's over time;
 /// `tradesAccount` or `cashAccount`, an account's
 /// details; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
@@ -85,6 +86,8 @@ struct ScreenLaunch {
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
+        /// The new design's Accounts over time.
+        case accountsOverTime
         /// Directa's details: a trades account's holdings, trades and statements.
         case tradesAccount
         /// Conto Fineco's details: a current account's values with money in,
@@ -255,6 +258,10 @@ struct ScreenLaunch {
             navigation.tab = usesNewDesign ? .accounts : .today
             navigation.todayPath.append(TodayPage.accounts)
             navigation.sidebarSelection = .accounts
+        case .accountsOverTime:
+            navigation.tab = .accounts
+            navigation.sidebarSelection = .accounts
+            navigation.accountsPart = .overTime
         case .tradesAccount, .cashAccount:
             // Both layouts', as above.
             if let account = screen.account {

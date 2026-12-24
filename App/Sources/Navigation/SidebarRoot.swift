@@ -274,8 +274,10 @@ struct SidebarDetail: View {
             }
         case .accounts:
             NavigationStack(path: $navigation.accountsPath) {
-                AccountsScreen()
-                    .appDestinations()
+                Group {
+                    if navigation.isNewDesign { AccountsHomeScreen() } else { AccountsScreen() }
+                }
+                .appDestinations()
             }
         case .checkIn:
             NavigationStack {
@@ -353,6 +355,12 @@ extension View {
             case .change: ChangeBudgetScreen()
             case .transaction(let key): TransactionScreen(key: key)
             case .soFar: SoFarScreen()
+            }
+        }
+        .navigationDestination(for: AccountsPage.self) { page in
+            switch page {
+            case .part(let part): AccountsPartScreen(part: part)
+            case .prices: InstrumentsScreen()
             }
         }
         .navigationDestination(for: TodayPage.self) { page in

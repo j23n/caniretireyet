@@ -44,6 +44,9 @@ struct NewDesignNavigationTests {
         #expect(navigation.accountsPath.count == 1)
         navigation.select(.accounts)
         #expect(navigation.accountsPath.isEmpty)
+        navigation.accountsPart = .overTime
+        navigation.select(.accounts)
+        #expect(navigation.accountsPart == .now)
     }
 
     @Test(arguments: [NavigationLayout.tabs, .sidebar])

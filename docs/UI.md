@@ -1152,10 +1152,10 @@ A new set of screens is being built beside the ones above. It appears only with 
 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
 - **Budget:** a month, a year and a month's transactions.
-- **Accounts:** what you have, on budget and off budget.
+- **Accounts:** what you have, now and over time, on budget and off budget.
 - **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
 
-What opens Today in today's design, a widget or a note, opens Plan. What opens So far opens Budget's year. Until Accounts has its new screen, it shows today's accounts.
+What opens Today in today's design, a widget or a note, opens Plan. What opens So far opens Budget's year.
 
 **The answer is a date,** a Monday: "You can stop on 21 March 2044. In 17 years, at 55".
 
@@ -1258,6 +1258,16 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 - **Kept each month** as bars, with "26% of what came in". A month where more went out goes down, in orange. A bar opens its month.
 - **Year by year:** what came in as a bar with the part that was kept, the amount and its share. A row opens its year.
 - **The savings rate** opens today's So far for the year.
+
+### The Accounts screen
+
+"What you have" is net worth today, with how much more or less that is than at the end of the month before the latest values': "3.652 € more than in October".
+
+- **Now: a block for each part** (Tracker's `WhatYouHave`): the home less its mortgages ("Home, your part"), belongings, investments, pension, gold, crypto, and cash less what's owed on cards. A part with one account opens it, and others list theirs. Under the blocks is how much of it the plans count on ("186.550 € of it can pay for a life without work"), and what's owed on loans, which no block takes off.
+- **On budget, then off budget,** each with its total and what that means ([ACCOUNTS.md](ACCOUNTS.md#on-and-off-budget)). A row is an account's emoji, name, institution, value, and its change since the same month's end. A clock marks a value that's too old. Closed accounts fold away under them.
+- **How it's spread, prices, money in and out** open today's pages.
+- **Over time:** the parts one on top of the other over the last ten years, each month's end or every third one's in a longer history. Under the chart are what each part has and its change in a year. A part that owes more than it has takes no height.
+- **What changed this year:** what you saved, what markets did, what was paid off on loans and mortgages, and everything else, such as belongings' lost value. They add up to net worth's change since 31 December.
 
 ### What if
 
