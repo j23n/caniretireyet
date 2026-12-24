@@ -3,7 +3,8 @@ import Importer
 import Model
 import SwiftUI
 
-/// Settings: today's, or the new design's once it's on.
+/// Settings: today's, or the new design's once it's on. The `NavigationStack`
+/// it's in takes `.designTint()`.
 struct SettingsRoot: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(AppLock.self) private var lock
@@ -19,8 +20,22 @@ struct SettingsRoot: View {
                 SettingsScreen()
             }
         }
-        // It's outside the new design's frame, which sets the tint.
-        .tint(preferences.usesNewDesign ? Calm.link : Palette.accent)
+    }
+}
+
+extension View {
+    /// The tint of the design that shows, for what's outside `CalmRoot`: a
+    /// sheet, or the Mac's Settings window. Set it on the `NavigationStack`,
+    /// because the pages it pushes take their tint from there and not from
+    /// its first page.
+    func designTint() -> some View { modifier(DesignTint()) }
+}
+
+private struct DesignTint: ViewModifier {
+    @Environment(AppPreferences.self) private var preferences
+
+    func body(content: Content) -> some View {
+        content.tint(preferences.usesNewDesign ? Calm.link : Palette.accent)
     }
 }
 

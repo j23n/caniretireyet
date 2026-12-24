@@ -96,6 +96,7 @@ struct RootView: View {
             // This device joined: what it had makes way once all of it is here.
             SyncArrivalView(model: encryptedSync.model)
                 .background(Palette.page)
+                .designTint()
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join.
             LibraryOpeningView()
@@ -227,6 +228,10 @@ private struct AppSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
+        content.designTint()
+    }
+
+    @ViewBuilder private var content: some View {
         @Bindable var navigation = navigation
         switch sheet {
         case .settings:
