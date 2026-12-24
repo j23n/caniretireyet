@@ -49,6 +49,20 @@ struct PlanSpendingLineTests {
         #expect(later.total(.working, on: "2027-09-01") == 34_800)
     }
 
+    /// Lines that already add up to more than the total: a change still moves
+    /// the total by as much, and saving a line as it is changes nothing.
+    @Test func aLineMovesATotalItExceedsByAsMuch() {
+        var home = PlanSpendingLine(id: "home", working: 12_000, retired: 9_000)
+        var spending = PlanSpending(working: 10_000, retired: 10_000, lines: [home])
+        spending.set(home)
+        #expect(spending.working == 10_000 && spending.retired == 10_000)
+        home.working = 12_500
+        spending.set(home)
+        #expect(spending.working == 10_500)
+        spending.removeLine("home")
+        #expect(spending.working == 0 && spending.retired == 1_000)
+    }
+
     @Test func changingALineMovesTheTotals() {
         var spending = Self.spending([Self.groceries])
         var cheaper = Self.groceries
