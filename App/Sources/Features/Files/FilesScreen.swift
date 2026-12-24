@@ -41,6 +41,8 @@ struct FilesScreen: View {
                 }, close: close)
             }
         }
+        // Taken out again, a file is back on the page, not in the steps it was brought in from.
+        .onChange(of: model.receipt != nil) { _, isIn in if isIn { showsSteps = false } }
         .onAppear { model.libraryChanged(library.library) }
         .onChange(of: library.revision) { model.libraryChanged(library.library) }
         .task(id: file) { await take(file) }
@@ -382,6 +384,7 @@ private struct FilesPage: View {
             if model.receipt != nil {
                 if let month = monthToSort, let title = flow.brought.flatMap(words.sort) {
                     wide(title) { sort(month) }
+                        .privacySensitiveInFeedback()
                 } else {
                     wide("Done", action: close)
                 }
