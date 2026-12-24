@@ -1278,7 +1278,6 @@ What's paid at a steady interval, found in the bank lines ([PROGRESS.md](PROGRES
 - **On its category's color:** the day, the bank's text, the amount, the account and what it counts as. A card's purchase that the month doesn't count says why.
 - **The groups** as tiles, and under them the chosen one's categories. *New…* adds a group.
 - **Split It** opens [its split](#splitting-a-transaction). A split one shows each part under the groups, with both groups chosen, and choosing one puts all of it there.
-- **Split It** opens [its split](#splitting-a-transaction). A split one shows each part under the groups, with both groups chosen, and choosing one puts all of it there.
 - **What it is:** spending, income, tax, moved, a one-off, or interest where the account records it. Money in can be *Money back*, which lowers what its category spent. Moved asks which account.
 - **Always do this for Esselunga** changes the month's others with the same words that nobody has checked, and sorts the next ones brought in. It's off until it's turned on.
 - **Leave it out of my budget** counts it nowhere.
@@ -1402,16 +1401,6 @@ A row that opens a page of the app closes Settings. On the Mac, where Settings i
 - **A card for each group** in its color, with its categories. Tapping a name opens its page: its name, its emoji, whether it's offered when sorting, and a group's color, which its categories share. It's saved when you leave. **+** adds a category to the group, and *New Group* a group.
 - **Hidden** ones are listed apart. A hidden group hides its categories too. What's in them stays there.
 - **Rules:** what *Always do this* remembered, by the words it looks for ([IMPORT.md](IMPORT.md#bank-statements)). The same rule of several accounts is one. A rule's page sorts the next transactions into another category, or forgets the rule. The transactions you have stay as they are.
-
-### Splitting a transaction
-
-For a shop that sells more than one thing. The bank's amount stays; only what it was for is divided ([IMPORT.md](IMPORT.md#categories)).
-
-- **Two blocks** in their groups' colors, as wide as their amounts, or the same while amounts are hidden.
-- **The first part** is typed, or moved with the slider in round steps. The rest is the second part's.
-- **What each is for:** any group or category. It starts with the transaction's own and what the month spent the most on in another group.
-- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category.
-- **In a month's transactions** it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
 
 ### Changing the budget
 
