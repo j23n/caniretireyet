@@ -201,7 +201,7 @@ struct SpendingGroupScreen: View {
                     HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
                         Text(verbatim: AmountFormat.shortDate(line.line.date, locale: locale))
                             .foregroundStyle(Palette.secondaryInk)
-                        Text(verbatim: TransactionWords.title(of: line.line))
+                        Text(verbatim: TransactionWords.title(of: line.line, in: library.library.accounts))
                             .foregroundStyle(Palette.ink)
                             .lineLimit(1)
                         Spacer(minLength: Metrics.s)

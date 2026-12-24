@@ -232,7 +232,7 @@ struct TransactionRow: View {
         HStack(spacing: Metrics.m) {
             EmojiDisc(emoji: words.emoji(line.kind), tint: words.group(line.kind).map(BlockTint.init) ?? .neutral)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: TransactionWords.title(of: line.line))
+                Text(verbatim: TransactionWords.title(of: line.line, in: words.accounts))
                     .font(.app(.body).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                 Text(verbatim: words.detail(line))

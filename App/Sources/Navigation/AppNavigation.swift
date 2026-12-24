@@ -162,6 +162,8 @@ enum AccountsPage: Hashable, Sendable {
     case transactions(AccountID)
     /// Typing what an account is worth.
     case balance(AccountID)
+    /// Counting what's left in a wallet, and typing what was paid from it.
+    case count(AccountID), pay(AccountID)
     /// One thing an account holds.
     case holding(AccountID, InstrumentID)
     /// Typing a trade, of an instrument when it's given.
@@ -473,6 +475,8 @@ final class AppNavigation {
         case .files: startImport()
         case .account: newAccount()
         case .somethingAhead: showPlanPage(.somethingAhead)
+        // Paying in cash has its page in the sheet.
+        case .cash: break
         case .balance, .trade:
             guard let account else { return }
             showAccount(account)

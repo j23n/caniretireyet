@@ -65,18 +65,22 @@ extension AccountsHomeWords {
 enum AccountStep: Hashable, Sendable {
     case trade
     case typeBalance
+    /// A wallet, which is counted.
+    case count
     case file
 
     /// `nil` for a closed account.
     init?(_ account: Account) {
         guard !account.isClosed else { return nil }
-        self = account.recordsTrades ? .trade : account.acceptsTypedValues ? .typeBalance : .file
+        self = account.kind == .wallet ? .count
+            : account.recordsTrades ? .trade : account.acceptsTypedValues ? .typeBalance : .file
     }
 
     var title: String {
         switch self {
         case .trade: "Add a Trade"
         case .typeBalance: "Type the Balance"
+        case .count: "Count Your Cash"
         case .file: "Add a File…"
         }
     }

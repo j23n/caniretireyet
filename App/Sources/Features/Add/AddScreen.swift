@@ -42,6 +42,12 @@ struct AddScreen: View {
             }
         }
         .navigationDestination(for: AddChoice.self) { AddAccountChoiceScreen(choice: $0) }
+        .navigationDestination(for: AddCashPage.self) { page in
+            switch page {
+            case .pay(let id): CashPaymentScreen(id: id) { dismiss() }
+            case .newWallet: AddWalletAndPayScreen { dismiss() }
+            }
+        }
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 640)
         #endif
@@ -61,6 +67,9 @@ struct AddScreen: View {
         let accounts = choice.accounts(in: library.library, on: .today())
         if accounts.count > 1 {
             NavigationLink(value: choice) { tile(choice) }
+                .buttonStyle(.plain)
+        } else if choice == .cash {
+            NavigationLink(value: accounts.first.map { AddCashPage.pay($0.id) } ?? .newWallet) { tile(choice) }
                 .buttonStyle(.plain)
         } else {
             Button { navigation.add(choice, to: accounts.first?.id) } label: { tile(choice) }
@@ -92,7 +101,27 @@ struct AddScreen: View {
     }
 }
 
-/// Which account a balance or a trade is for.
+/// Where *Paid in cash* leads, inside the sheet.
+private enum AddCashPage: Hashable {
+    case pay(AccountID), newWallet
+}
+
+/// A wallet to pay from, made first, and then what was paid.
+private struct AddWalletAndPayScreen: View {
+    let close: () -> Void
+
+    @State private var wallet: AccountID?
+
+    var body: some View {
+        if let wallet {
+            CashPaymentScreen(id: wallet, close: close)
+        } else {
+            AddAccountDetailsScreen(choice: .wallet, close: close, added: { wallet = $0 })
+        }
+    }
+}
+
+/// Which account a balance, a trade or something paid in cash is for.
 private struct AddAccountChoiceScreen: View {
     let choice: AddChoice
 
@@ -103,12 +132,7 @@ private struct AddAccountChoiceScreen: View {
         ScrollView {
             VStack(spacing: Metrics.xs) {
                 ForEach(choice.accounts(in: library.library, on: .today())) { account in
-                    CalmRow(account.name, emoji: AccountsHomeWords.emoji(account.kind),
-                            tint: BlockTint(AccountsHomeWords.color(account.kind)),
-                            detail: account.institution.map { AmountSentence($0) }) {
-                        navigation.add(choice, to: account.id)
-                    }
-                    .privacySensitiveInFeedback()
+                    row(account).privacySensitiveInFeedback()
                 }
             }
             .calmCard()
@@ -119,6 +143,21 @@ private struct AddAccountChoiceScreen: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    @ViewBuilder
+    private func row(_ account: Account) -> some View {
+        let emoji = AccountsHomeWords.emoji(account.kind)
+        let tint = BlockTint(AccountsHomeWords.color(account.kind))
+        let detail = account.institution.map { AmountSentence($0) }
+        if choice == .cash {
+            NavigationLink(value: AddCashPage.pay(account.id)) {
+                CalmRowLabel(title: account.name, emoji: emoji, tint: tint, detail: detail)
+            }
+            .buttonStyle(.plain)
+        } else {
+            CalmRow(account.name, emoji: emoji, tint: tint, detail: detail) { navigation.add(choice, to: account.id) }
+        }
     }
 }
 

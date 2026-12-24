@@ -16,20 +16,23 @@ struct AddTests {
                     closed: "2026-10-31", values: .typed),
             Account(id: "broker", name: "Broker", kind: .brokerage, currency: .eur, opened: "2020-01-01",
                     valuation: .trades),
+            Account(id: "wallet", name: "Wallet", kind: .wallet, currency: .eur, opened: "2020-01-01",
+                    values: .typed),
         ])
     }
 
     /// A balance and a trade need an account, and something ahead a plan.
     @Test func offersWhatTheLibraryHasAPlaceFor() {
-        #expect(AddChoice.allCases.filter { $0.isOffered(in: Library(), on: today) } == [.files, .account])
+        #expect(AddChoice.allCases.filter { $0.isOffered(in: Library(), on: today) } == [.files, .cash, .account])
         #expect(AddChoice.allCases.filter { $0.isOffered(in: Self.library(), on: today) }
-            == [.files, .balance, .trade, .account])
+            == [.files, .cash, .balance, .trade, .account])
         #expect(AddChoice.somethingAhead.isOffered(in: PreviewLibrary.library, on: today))
     }
 
     @Test func theAccountsItCanBeFor() {
         let library = Self.library()
         #expect(AddChoice.balance.accounts(in: library, on: today).map(\.id) == ["casa"])
+        #expect(AddChoice.cash.accounts(in: library, on: today).map(\.id) == ["wallet"])
         #expect(AddChoice.trade.accounts(in: library, on: today).map(\.id) == ["broker"])
         #expect(AddChoice.files.accounts(in: library, on: today).isEmpty)
     }

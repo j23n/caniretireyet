@@ -16,7 +16,8 @@ import SwiftUI
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
 /// `budgetLine`, `budgetSplit`, `budgetSort` and `budgetChange`, its Budget;
-/// `add`, what its "+" adds; `files`, a bank's file it brings in;
+/// `add`, what its "+" adds; `paidInCash` and `countCash`, a wallet's two
+/// pages; `files`, a bank's file it brings in;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
 /// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
@@ -89,6 +90,9 @@ struct ScreenLaunch {
         case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetSort, budgetChange
         /// What the new design's "+" adds.
         case add
+        /// The new design's pages to type what was paid in cash and to count
+        /// what's left, with ``PreviewLibrary/withWallet``.
+        case paidInCash, countCash
         /// The new design's bank files, with a made-up October to bring in.
         case files
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
@@ -138,7 +142,11 @@ struct ScreenLaunch {
 
     /// `sample` on `screen`; ``Sample/empty`` opens first launch's welcome.
     init(_ sample: Sample, screen: Screen, calculates: Bool = true, hidesAmounts: Bool = false) {
-        library = screen == .budgetSort ? Self.unsorted(sample.library) : sample.library
+        library = switch screen {
+        case .budgetSort: Self.unsorted(sample.library)
+        case .paidInCash, .countCash: PreviewLibrary.withWallet
+        default: sample.library
+        }
         self.screen = screen
         self.calculates = calculates
         self.hidesAmounts = hidesAmounts
@@ -302,6 +310,12 @@ struct ScreenLaunch {
             navigation.sidebarSelection = .accounts
             navigation.accountsPath.append(AccountID("casa"))
             navigation.accountsPath.append(AccountsPage.balance("casa"))
+        case .paidInCash, .countCash:
+            navigation.tab = .accounts
+            navigation.sidebarSelection = .accounts
+            navigation.accountsPath.append(PreviewLibrary.wallet)
+            navigation.accountsPath.append(screen == .paidInCash ? AccountsPage.pay(PreviewLibrary.wallet)
+                : .count(PreviewLibrary.wallet))
         case .holding, .addTrade:
             navigation.tab = .accounts
             navigation.sidebarSelection = .accounts

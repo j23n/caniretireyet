@@ -68,7 +68,16 @@ private struct AccountPageContent: View {
                 transactions(lines)
             }
         }
-        if let step = AccountStep(account) { self.step(step) }
+        if let step = AccountStep(account) {
+            self.step(step)
+            if step == .count {
+                NavigationLink(value: AccountsPage.pay(account.id)) {
+                    Text("Paid in Cash").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.calm(.quiet))
+                .disabled(!library.canEdit)
+            }
+        }
         NavigationLink(value: AccountsPage.details(account.id)) {
             CalmRowLabel(title: "Everything about it", emoji: "🗂️", detail: "Its values, its name, and closing it")
         }
@@ -194,6 +203,7 @@ private struct AccountPageContent: View {
             switch step {
             case .trade: NavigationLink(value: AccountsPage.trade(account.id, nil)) { label }
             case .typeBalance: NavigationLink(value: AccountsPage.balance(account.id)) { label }
+            case .count: NavigationLink(value: AccountsPage.count(account.id)) { label }
             case .file: Button { navigation.startImport() } label: { label }
             }
         }
