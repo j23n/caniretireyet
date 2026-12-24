@@ -354,7 +354,7 @@ struct TypedValuesTests {
     }
 
     @Test func aBridgeNeedsAttentionFromFiveInAHundred() {
-        func bridge(_ share: Double) -> AttentionItem? {
+        func bridge(_ share: Double) -> (title: String, detail: String)? {
             Attention.bridge(PlanBridgeFailure(name: "Fondo pensione", accessibleFromAge: 67, share: share))
         }
         #expect(bridge(0.12)?.detail == "In 12 of 100 futures, before your pension money opens at 67")

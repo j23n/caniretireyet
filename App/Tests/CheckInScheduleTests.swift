@@ -1,6 +1,7 @@
 import Foundation
 import Model
 import Testing
+import Tracker
 @testable import CanIRetireYet
 
 /// Where the monthly check-in stands (UI.md, "The design"), as VoiceOver

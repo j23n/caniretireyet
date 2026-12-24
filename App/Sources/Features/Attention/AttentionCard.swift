@@ -1,3 +1,4 @@
+import DeviceSync
 import Glance
 import Model
 import Prices
