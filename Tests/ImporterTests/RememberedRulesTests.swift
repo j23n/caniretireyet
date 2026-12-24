@@ -39,6 +39,9 @@ struct RememberedRulesTests {
         let changed = try #require(library.rememberedRules.last)
         #expect(changed.category == "bakery")
         #expect(changed.profiles == rule.profiles)
+        // Its row in a list stays the same one.
+        #expect(changed.id == rule.id)
+        #expect(Set(library.rememberedRules.map(\.id)).count == 3)
         #expect(library.rememberedRules.count == 3)
     }
 

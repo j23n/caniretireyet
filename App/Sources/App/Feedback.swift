@@ -59,6 +59,7 @@ extension AppNavigation {
     private static func feedbackName(_ item: SidebarItem) -> String {
         switch item {
         case .accountGroup: "account group"
+        case .account: "account detail"
         case .plan: "plan"
         default: String(describing: item)
         }

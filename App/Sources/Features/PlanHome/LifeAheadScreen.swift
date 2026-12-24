@@ -9,29 +9,21 @@ struct LifeAheadScreen: View {
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.pageLayout) private var layout
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                if let saved = library.mainPlan ?? library.sortedPlans.first, let plan = trials.plan(saved.id) {
-                    let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
-                    StopDayBadge(shown: shown)
-                    if let birthDate = library.settings.person?.birthDate {
-                        content(plan, shown: shown, birthDate: birthDate)
-                    } else {
-                        BirthDateNote()
-                    }
-                    Button("Everything in the Plan") { navigation.planPath.append(PlanPage.whole(saved.id)) }
-                        .buttonStyle(.calm(.quiet))
+        CalmWidePage { isWide in
+            if let saved = library.mainPlan ?? library.sortedPlans.first, let plan = trials.plan(saved.id) {
+                let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
+                StopDayBadge(shown: shown)
+                if let birthDate = library.settings.person?.birthDate {
+                    content(plan, shown: shown, birthDate: birthDate, isWide: isWide)
+                } else {
+                    BirthDateNote()
                 }
+                Button("Everything in the Plan") { navigation.planPath.append(PlanPage.whole(saved.id)) }
+                    .buttonStyle(.calm(.quiet))
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .background(Palette.page)
         .navigationTitle("Your Life Ahead")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -42,13 +34,13 @@ struct LifeAheadScreen: View {
     }
 
     @ViewBuilder
-    private func content(_ plan: PlanDocument, shown: StopDayShown, birthDate: CalendarDate) -> some View {
+    private func content(_ plan: PlanDocument, shown: StopDayShown, birthDate: CalendarDate,
+                         isWide: Bool) -> some View {
         if let stop = shown.day?.date(orNow: plan.startDate(in: library.library, today: library.asOfDate)) {
             let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: stop,
                                 birthDate: birthDate, today: library.asOfDate)
-            ForEach(life.stages) { stage in
-                LifeStageCard(stage: stage)
-            }
+            let cards = ForEach(life.stages) { LifeStageCard(stage: $0) }
+            if isWide { EqualColumns { cards } } else { cards }
         } else {
             NoDayNote(shown: shown)
         }

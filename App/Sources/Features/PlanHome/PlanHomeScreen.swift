@@ -26,7 +26,7 @@ private struct PlanHomeView: View {
     @Environment(TrialStore.self) private var trials
     @Environment(AppNavigation.self) private var navigation
     @Environment(PlusStore.self) private var plus
-    @Environment(\.pageLayout) private var layout
+    @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Calculates the plan, as today's Ahead does.
@@ -45,33 +45,35 @@ private struct PlanHomeView: View {
 
     var body: some View {
         let isUpToDate = session.baseIsUpToDate
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                answer
-                PlanResultsBanners(session: session)
-                if session.runError != nil, !session.isRunning {
-                    Button("Try Again") { session.calculate() }
-                        .buttonStyle(.calm(.quiet))
-                        .disabled(!session.canEdit)
-                }
-                PlanResultWarnings(session: session)
-                if let plan = trials.plan(session.planID) {
-                    SpendingTimes(plan: plan, results: session.baseResults, isWorking: !isUpToDate)
-                    if trials.trial == nil {
-                        PlanSuggestionCard(planID: plan.id)
-                    }
-                    if let results = session.baseResults, !results.portfolio.isEmpty {
-                        PlanMoneyCard(results: results)
-                    }
-                    pages(plan)
-                }
-            }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+        let plan = trials.plan(session.planID)
+        // The group beside the blocks on the Mac and iPad.
+        let group = plan.flatMap {
+            SideChoice.group(navigation.planGroup, in: $0.spending, hidesAmounts: redactionReasons.hidesAmounts)
         }
-        .background(Palette.page)
+        CalmPage(hasSide: group != nil) { isSplit in
+            answer
+            PlanResultsBanners(session: session)
+            if session.runError != nil, !session.isRunning {
+                Button("Try Again") { session.calculate() }
+                    .buttonStyle(.calm(.quiet))
+                    .disabled(!session.canEdit)
+            }
+            PlanResultWarnings(session: session)
+            if let plan {
+                SpendingTimes(plan: plan, results: session.baseResults, isWorking: !isUpToDate,
+                              chosen: isSplit ? group : nil)
+                if !isSplit { suggestion }
+                if let results = session.baseResults, !results.portfolio.isEmpty {
+                    PlanMoneyCard(results: results)
+                }
+                pages(plan)
+            }
+        } side: {
+            suggestion
+            if let group {
+                SpendingGroupView(group: group).id(group)
+            }
+        }
         .navigationTitle("Plan")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -150,6 +152,11 @@ private struct PlanHomeView: View {
         case .now, nil:
             return nil
         }
+    }
+
+    @ViewBuilder
+    private var suggestion: some View {
+        if trials.trial == nil { PlanSuggestionCard(planID: session.planID) }
     }
 
     // MARK: The pages

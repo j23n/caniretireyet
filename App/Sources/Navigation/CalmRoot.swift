@@ -74,9 +74,9 @@ enum CalmPlace: CaseIterable, Identifiable {
     /// The place `item` belongs to; `nil` for one of its own.
     init?(_ item: SidebarItem) {
         switch item {
-        case .today, .plan, .plans: self = .plan
+        case .today, .plan, .plans, .life, .ideas: self = .plan
         case .soFar, .months: self = .budget
-        case .accounts, .accountGroup: self = .accounts
+        case .accounts, .accountGroup, .account: self = .accounts
         case .checkIn, .importData, .instruments, .sync: return nil
         }
     }
@@ -251,24 +251,27 @@ enum CalmWords {
 
 // MARK: - Mac and iPad
 
-/// The Mac, and iPad in regular width: the places in a sidebar, what's
-/// left of today's pages under them, and the "+" at its foot.
+/// The Mac, and iPad in regular width: a sidebar with the places and Plan's
+/// two largest pages, the accounts on and off budget, the bank's files, and
+/// the "+" at its foot.
 private struct CalmSidebar: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
+    @Environment(PlusStore.self) private var plus
 
     var body: some View {
         NavigationSplitView {
             List(selection: selection) {
-                ForEach(CalmPlace.allCases) { place in
-                    Label(place.title, systemImage: place.symbol)
-                        .tag(place.sidebarItem)
+                row(.plan)
+                if !library.sortedPlans.isEmpty {
+                    Label("Life ahead", systemImage: AppSymbol.life).tag(SidebarItem.life)
+                    Label("What if", systemImage: AppSymbol.whatIf).tag(SidebarItem.ideas)
                 }
-                Section("Library") {
-                    Text("Money In and Out").tag(SidebarItem.months)
-                    Text("Bring In Files").tag(SidebarItem.importData)
-                    Text("Instruments").tag(SidebarItem.instruments)
-                    Text("Sync & backups").tag(SidebarItem.sync)
+                row(.budget)
+                row(.accounts)
+                CalmSidebarAccounts()
+                Section {
+                    Label("Bring In Files", systemImage: AppSymbol.importData).tag(SidebarItem.importData)
                 }
             }
             .navigationTitle("Last Monday")
@@ -297,15 +300,73 @@ private struct CalmSidebar: View {
         }
     }
 
-    /// The list's selection, which it never clears. A plan's or a group's
-    /// page keeps its place's row selected.
+    private func row(_ place: CalmPlace) -> some View {
+        Label(place.title, systemImage: place.symbol)
+            .tag(place.sidebarItem)
+    }
+
+    /// The list's selection, which it never clears. A page without a row of
+    /// its own keeps its place's selected.
     private var selection: Binding<SidebarItem?> {
         Binding(get: {
             guard let item = navigation.sidebarSelection else { return nil }
-            return item == .months ? item : CalmPlace(item)?.sidebarItem ?? item
+            switch item {
+            case .life, .ideas: return item
+            case .account(let id):
+                let isListed = library.account(id).map { !AccountList.listsAsClosed($0, today: .today()) } ?? false
+                return isListed ? item : .accounts
+            default: return CalmPlace(item)?.sidebarItem ?? item
+            }
         }, set: { item in
-            if let item { navigation.sidebarSelection = item }
+            switch item {
+            case nil: break
+            case .ideas: plus.unlock(.ideas) { navigation.sidebarSelection = .ideas }
+            case let item?: navigation.sidebarSelection = item
+            }
         })
+    }
+}
+
+/// The sidebar's accounts, on budget and off budget: each with its color,
+/// its name and what it's worth.
+private struct CalmSidebarAccounts: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(AppPreferences.self) private var preferences
+
+    var body: some View {
+        let list = AccountList(library: library.library, valuator: library.valuator, today: .today(),
+                               stalenessThreshold: preferences.stalenessThreshold, includesSparklines: false)
+        let items = list.sections.flatMap(\.items)
+        ForEach([true, false], id: \.self) { isOn in
+            let side = items.filter { $0.account.isOnBudget == isOn }
+            if !side.isEmpty {
+                Section(AccountsHomeWords.budgetTitle(isOn: isOn)) {
+                    ForEach(side) { item in
+                        row(item).tag(SidebarItem.account(item.account.id))
+                    }
+                }
+            }
+        }
+    }
+
+    private func row(_ item: AccountListItem) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+            Circle()
+                .fill(BlockTint(AccountsHomeWords.color(item.account.kind)).solid)
+                .frame(width: 8, height: 8)
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                .accessibilityHidden(true)
+            Text(verbatim: item.account.name)
+                .lineLimit(2)
+                .privacySensitiveInFeedback()
+            Spacer(minLength: Metrics.xs)
+            AmountText(item.value)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
+                .layoutPriority(1)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 

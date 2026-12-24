@@ -13,51 +13,72 @@ struct SpendingGroupScreen: View {
     var month: YearMonth?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
-    @Environment(BudgetStore.self) private var budgets
-    @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
-    @Environment(\.locale) private var locale
-
-    private var category: SpendingCategory {
-        guard let saved, let plan = trials.plan(saved.id) else { return library.settings.category(group) }
-        return library.settings.category(group, in: plan.spending)
-    }
-    private var tint: BlockTint { BlockTint(category) }
-    private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                let month = budgets.month(self.month ?? budgets.latestMonth)
-                if let saved, let plan = trials.plan(saved.id) {
-                    header(plan, saved: saved)
-                    // A plan with one total has no budget for a group.
-                    if !plan.spending.lines.isEmpty { sliders(plan, saved: saved) }
-                    parts(plan, month: month)
-                    spent(plan, month: month)
-                } else {
-                    name.foregroundStyle(tint.ink).padding(Metrics.l)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius,
-                                                                       style: .continuous))
-                    parts(nil, month: month)
-                    spent(nil, month: month)
-                }
-            }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            SpendingGroupView(group: group, month: month)
+                .padding(.horizontal, layout.gutter)
+                .padding(.vertical, Metrics.s)
+                .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
+                .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
-        .personalNavigationTitle(category.name, hidden: "Spending")
+        .personalNavigationTitle(trials.category(group, in: library).name, hidden: "Spending")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
+        }
+    }
+}
+
+private extension TrialStore {
+    /// A group or a category as the main plan has it, with the change being tried.
+    func category(_ id: CategoryID, in library: LibraryStore) -> SpendingCategory {
+        guard let saved = library.mainPlan ?? library.sortedPlans.first, let plan = plan(saved.id) else {
+            return library.settings.category(id)
+        }
+        return library.settings.category(id, in: plan.spending)
+    }
+}
+
+/// What ``SpendingGroupScreen`` shows, which is also beside the Plan
+/// screen's blocks where there's room.
+struct SpendingGroupView: View {
+    let group: CategoryID
+    var month: YearMonth?
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(PlanStore.self) private var plans
+    @Environment(TrialStore.self) private var trials
+    @Environment(BudgetStore.self) private var budgets
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(\.locale) private var locale
+
+    private var category: SpendingCategory { trials.category(group, in: library) }
+    private var tint: BlockTint { BlockTint(category) }
+    private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
+
+    var body: some View {
+        let month = budgets.month(self.month ?? budgets.latestMonth)
+        VStack(alignment: .leading, spacing: Metrics.l) {
+            if let saved, let plan = trials.plan(saved.id) {
+                header(plan, saved: saved)
+                // A plan with one total has no budget for a group.
+                if !plan.spending.lines.isEmpty { sliders(plan, saved: saved) }
+                parts(plan, month: month)
+                spent(plan, month: month)
+            } else {
+                name.foregroundStyle(tint.ink).padding(Metrics.l)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius,
+                                                                   style: .continuous))
+                parts(nil, month: month)
+                spent(nil, month: month)
+            }
         }
     }
 

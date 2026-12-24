@@ -14,7 +14,11 @@ public struct RememberedRule: Hashable, Sendable, Identifiable {
     /// The profiles that hold it, by ID.
     public var profiles: [ImportProfileID]
 
-    public var id: Self { self }
+    /// The words, what they are and the profiles, which stay the same when
+    /// it's sorted into another category.
+    public var id: [String] {
+        TextTools.words(phrase) + [statementClass.rawValue, account?.rawValue ?? ""] + profiles.map(\.rawValue)
+    }
 
     init(_ rule: StatementRule, in profiles: [ImportProfileID]) {
         phrase = rule.match

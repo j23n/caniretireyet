@@ -190,6 +190,11 @@ struct TransactionWords {
         return month.lines(group).isEmpty ? .all : group
     }
 
+    /// What the list shows of `month`: ``shown(_:in:)`` and ``found(_:in:)``.
+    func lines(_ filter: BudgetLineFilter, search: String, in month: BudgetMonth) -> [BudgetLine] {
+        found(search, in: month.lines(shown(filter, in: month)))
+    }
+
     private func ordered(_ ids: [CategoryID]) -> [CategoryID] {
         let order = settings.allCategories.map(\.id)
         func place(_ id: CategoryID) -> Int { order.firstIndex(of: id) ?? order.count }

@@ -1,6 +1,7 @@
 import Foundation
 import Glance
 import Model
+import Storage
 
 /// What the new design's settings say under each row
 /// (``SettingsHomeScreen``). Free of SwiftUI so it can be tested on Linux.
@@ -28,13 +29,22 @@ enum SettingsWords {
     /// brought in".
     static func copy(_ label: String) -> String {
         switch label {
-        case "import": "Before files were brought in"
-        case "undo-import": "Before files were taken out again"
-        case "fill-history": "Before past values were filled in"
-        case "typed-value": "Before a value was typed"
-        case "delete-account": "Before an account was deleted"
-        case "restore": "Before going back to another copy"
+        case Backup.importLabel: "Before files were brought in"
+        case Backup.undoImportLabel: "Before files were taken out again"
+        case Backup.fillHistoryLabel: "Before past values were filled in"
+        case Backup.restoreLabel: "Before going back to another copy"
+        case LibraryStore.typedValueBackupLabel: "Before a value was typed"
+        case LibraryStore.deleteAccountBackupLabel: "Before an account was deleted"
+        case LibraryStore.startingEstimatesBackupLabel: "Before the first estimates were added"
+        case LibraryStore.replaceEstimatesBackupLabel: "Before accounts replaced the first estimates"
+        case LibraryStore.adoptEstimatesBackupLabel: "Before the first estimates became accounts"
+        case LibraryStore.deleteBaselineBackupLabel: "Before a kept plan was deleted"
         case "conflict": "Before two devices’ changes were put together"
+        case "unreadable": "Before files that couldn’t be read were replaced"
+        case "before-sync": "Before sync replaced this device’s library"
+        case "from-icloud-drive": "The library as it was in iCloud Drive"
+        case "before-original": "Before going back to the files in iCloud Drive"
+        case _ where label.wholeMatch(of: #/v\d+/#) != nil: "Before the files were brought up to date"
         default: "Before a change (\(label.replacing("-", with: " ")))"
         }
     }

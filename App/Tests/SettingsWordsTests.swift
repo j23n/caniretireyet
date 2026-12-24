@@ -2,6 +2,7 @@
 import Foundation
 import Glance
 import Model
+import Storage
 import Testing
 
 /// What the new design's settings and its Plus page say.
@@ -33,7 +34,15 @@ struct SettingsWordsTests {
 
     @Test func whatACopyWasFor() {
         #expect(SettingsWords.copy("import") == "Before files were brought in")
-        #expect(SettingsWords.copy("delete-baseline") == "Before a change (delete baseline)")
+        #expect(SettingsWords.copy("v3") == "Before the files were brought up to date")
+        #expect(SettingsWords.copy("something-new") == "Before a change (something new)")
+        let labels = [Backup.importLabel, Backup.undoImportLabel, Backup.fillHistoryLabel, Backup.restoreLabel,
+                      LibraryStore.typedValueBackupLabel, LibraryStore.deleteAccountBackupLabel,
+                      LibraryStore.startingEstimatesBackupLabel, LibraryStore.replaceEstimatesBackupLabel,
+                      LibraryStore.adoptEstimatesBackupLabel, LibraryStore.deleteBaselineBackupLabel,
+                      "conflict", "unreadable", "before-sync", "from-icloud-drive", "before-original"]
+        #expect(labels.allSatisfy { !SettingsWords.copy($0).hasPrefix("Before a change") })
+        #expect(Set(labels.map(SettingsWords.copy)).count == labels.count)
     }
 
     @Test func whatIsFreeFollowsTheOneListOfIt() {

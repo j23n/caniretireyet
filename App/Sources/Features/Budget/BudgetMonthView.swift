@@ -9,6 +9,12 @@ struct BudgetMonthView: View {
     let month: BudgetMonth
     /// The plan whose budgets count, with the change being tried.
     let plan: PlanDocument?
+    var part = Part.all
+
+    /// Where the money went and the budget are side by side where there's room.
+    enum Part {
+        case all, whereItWent, budget
+    }
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -22,18 +28,22 @@ struct BudgetMonthView: View {
         } else {
             let budget = budgets.budget(for: month.month, plan: plan)
             let uses = budget.map(month.uses(of:))
-            BudgetTiles(cameIn: month.cameIn, wentOut: month.wentOut, kept: month.kept)
-            blocks(uses)
-            BudgetNotes(notes: BudgetScreenWords.notes(month, locale: locale) { id in
-                library.library.accounts[id]?.name ?? id.rawValue
-            })
-            if let uses {
-                againstBudget(uses)
-            } else if let plan {
-                // A plan with one total for all its spending.
-                DivideBudgetCard(plan: plan, title: "No group has a budget yet")
+            if part != .budget {
+                BudgetTiles(cameIn: month.cameIn, wentOut: month.wentOut, kept: month.kept)
+                blocks(uses)
+                BudgetNotes(notes: BudgetScreenWords.notes(month, locale: locale) { id in
+                    library.library.accounts[id]?.name ?? id.rawValue
+                })
             }
-            regular
+            if part != .whereItWent {
+                if let uses {
+                    againstBudget(uses)
+                } else if let plan {
+                    // A plan with one total for all its spending.
+                    DivideBudgetCard(plan: plan, title: "No group has a budget yet")
+                }
+                regular
+            }
         }
     }
 

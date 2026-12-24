@@ -10,7 +10,6 @@ struct IdeasScreen: View {
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.pageLayout) private var layout
     @State private var effects: [PlanIdea: Found] = [:]
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
@@ -29,41 +28,34 @@ struct IdeasScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                if let saved, let plan = trials.plan(saved.id) {
-                    let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
-                    let options = options(plan)
-                    let basis = Basis(plan: plan, revision: library.revision, day: shown.isWorking ? nil : shown.day)
-                    StopDayBadge(shown: shown)
-                    if library.settings.person?.birthDate == nil {
-                        BirthDateNote()
-                    } else {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 158, maximum: 260), spacing: Metrics.s)],
-                                  spacing: Metrics.s) {
-                            ForEach(options) { option in
-                                tile(option, plan: saved.id, basis: basis)
-                            }
+        CalmWidePage { _ in
+            if let saved, let plan = trials.plan(saved.id) {
+                let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
+                let options = options(plan)
+                let basis = Basis(plan: plan, revision: library.revision, day: shown.isWorking ? nil : shown.day)
+                StopDayBadge(shown: shown)
+                if library.settings.person?.birthDate == nil {
+                    BirthDateNote()
+                } else {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 158, maximum: 260), spacing: Metrics.s)],
+                              spacing: Metrics.s) {
+                        ForEach(options) { option in
+                            tile(option, plan: saved.id, basis: basis)
                         }
-                        .task(id: basis) { await find(options, basis: basis) }
-                        Button("Something Else…") { navigation.planPath.append(PlanPage.somethingAhead) }
-                            .buttonStyle(.calm(.quiet))
-                            .disabled(!library.canEdit)
-                        Text("""
-                            The amounts are examples in proportion to your plan. You can change them once you keep one.
-                            """)
-                            .font(.app(.footnote))
-                            .foregroundStyle(Palette.secondaryInk)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
+                    .task(id: basis) { await find(options, basis: basis) }
+                    Button("Something Else…") { navigation.planPath.append(PlanPage.somethingAhead) }
+                        .buttonStyle(.calm(.quiet))
+                        .disabled(!library.canEdit)
+                    Text("""
+                        The amounts are examples in proportion to your plan. You can change them once you keep one.
+                        """)
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
-        .background(Palette.page)
         .navigationTitle("What If")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

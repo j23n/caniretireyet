@@ -3,6 +3,9 @@ import Model
 import Observation
 import SwiftUI
 import Tracker
+#if os(macOS)
+import AppKit
+#endif
 
 /// The iPhone's tabs (UI.md, "Navigation").
 enum AppTab: String, Hashable, Sendable, CaseIterable {
@@ -34,6 +37,10 @@ enum SidebarItem: Hashable, Sendable {
     /// accounts and tax pots.
     case months
     case importData
+    /// The new design's pages with a row of their own: your life ahead,
+    /// what if, and an account.
+    case life, ideas
+    case account(AccountID)
     case instruments
     case sync
 
@@ -133,6 +140,8 @@ struct BudgetPlace: Hashable, Sendable {
     /// Which of a month's transactions show, and what's searched for.
     var filter: BudgetLineFilter = .all
     var search = ""
+    /// The transaction beside the list, where there's room for it.
+    var line: BankLineKey?
 }
 
 /// A page pushed on the new design's Budget.
@@ -200,8 +209,13 @@ final class AppNavigation {
             if isNewDesign {
                 if tab == .today { tab = .ahead }
                 if sidebarSelection == .today { sidebarSelection = .plans }
-            } else if tab == .accounts {
-                tab = .today
+                return
+            }
+            if tab == .accounts { tab = .today }
+            switch sidebarSelection {
+            case .life, .ideas: sidebarSelection = .plans
+            case .account: sidebarSelection = .accounts
+            default: break
             }
         }
     }
@@ -221,6 +235,9 @@ final class AppNavigation {
     var accountsPath = NavigationPath()
     /// The pages pushed on the new design's Plan (``PlanPage``).
     var planPath = NavigationPath()
+    /// The group beside the new design's Plan, where there's room for it;
+    /// `nil` for the largest.
+    var planGroup: CategoryID?
     /// The pages pushed on the new design's Budget (``PlanPage/group(_:month:)``,
     /// ``BudgetPage``).
     var budgetPath = NavigationPath()
@@ -422,8 +439,14 @@ final class AppNavigation {
     /// the group. An account's detail pushed over the group stays, over
     /// *All Accounts*: closing a group's last account from its detail
     /// leaves it on screen. The sidebar calls it whenever the library
-    /// changes.
+    /// changes. A deleted account gives way to the accounts too, and the
+    /// plan's pages to Plan when there's no plan left.
     func libraryChanged(_ library: Library, today: CalendarDate) {
+        switch sidebarSelection {
+        case .account(let id) where library.accounts[id] == nil: sidebarSelection = .accounts
+        case .life where library.plans.isEmpty, .ideas where library.plans.isEmpty: sidebarSelection = .plans
+        default: break
+        }
         guard case .accountGroup(let group)? = sidebarSelection else { return }
         let hasOpenAccounts = library.accounts.values.contains { account in
             account.group == group && !AccountList.listsAsClosed(account, today: today)
@@ -468,9 +491,16 @@ final class AppNavigation {
     }
 
     /// Closes Settings, then goes on with `next`, a place of the app. On the
-    /// Mac Settings is a window of its own, which stays.
+    /// Mac Settings is a window of its own, which goes behind the app's.
     func closeSettings(then next: @escaping @MainActor @Sendable (AppNavigation) -> Void) {
-        guard sheet == .settings else { return next(self) }
+        guard sheet == .settings else {
+            next(self)
+            #if os(macOS)
+            NSApp.windows.first { $0 != NSApp.keyWindow && $0.isVisible && $0.canBecomeMain }?
+                .makeKeyAndOrderFront(nil)
+            #endif
+            return
+        }
         sheet = nil
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(350))
@@ -535,8 +565,7 @@ final class AppNavigation {
     /// Opens a page over the place of the new design that shows, for what
     /// can't be a link, such as a block.
     func push(_ page: some Hashable) {
-        let place = layout == .tabs ? tab : sidebarSelection == .soFar ? .soFar
-            : sidebarSelection == .plans ? .ahead : .accounts
+        let place = layout == .tabs ? tab : sidebarSelection.flatMap { CalmPlace($0) }?.tab ?? .accounts
         switch place {
         case .ahead: planPath.append(page)
         case .soFar: budgetPath.append(page)
@@ -584,6 +613,9 @@ final class AppNavigation {
         case .plans: showPlan()
         case .importData: startImport()
         case .months: showMonths()
+        case .life: if layout == .tabs { showPlanPage(.life) }
+        case .ideas: if layout == .tabs { showPlanPage(.ideas) }
+        case .account(let id): if layout == .tabs { showAccount(id) }
         }
     }
 

@@ -8,21 +8,13 @@ import Tracker
 struct TransactionScreen: View {
     let key: BankLineKey
 
-    @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.pageLayout) private var layout
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
-                if let line = library.library.line(key), let account = library.library.accounts[key.account] {
-                    TransactionEditor(line: line, account: account, month: budgets.month(key.date.yearMonth))
-                } else {
-                    Text("This transaction isn’t here anymore.")
-                        .font(.app(.headline))
-                        .foregroundStyle(Palette.ink)
-                        .calmCard()
-                }
+                TransactionContent(key: key) { dismiss() }
             }
             .padding(.horizontal, layout.gutter)
             .padding(.vertical, Metrics.s)
@@ -41,16 +33,52 @@ struct TransactionScreen: View {
     }
 }
 
-/// What's changed on ``TransactionScreen``, saved with one button.
+/// A transaction beside the list it was chosen in. It stays there once it's
+/// saved, for as long as the list has it.
+struct TransactionBeside: View {
+    let key: BankLineKey
+
+    /// How often it was saved: each time it starts from what's saved.
+    @State private var saves = 0
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.l) {
+            TransactionContent(key: key) { saves += 1 }
+        }
+        .id(saves)
+    }
+}
+
+private struct TransactionContent: View {
+    let key: BankLineKey
+    /// Called once a change is saved.
+    let saved: () -> Void
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(BudgetStore.self) private var budgets
+
+    var body: some View {
+        if let line = library.library.line(key), let account = library.library.accounts[key.account] {
+            TransactionEditor(line: line, account: account, month: budgets.month(key.date.yearMonth), saved: saved)
+        } else {
+            Text("This transaction isn’t here anymore.")
+                .font(.app(.headline))
+                .foregroundStyle(Palette.ink)
+                .calmCard()
+        }
+    }
+}
+
+/// What's changed on a transaction, saved with one button.
 private struct TransactionEditor: View {
     let line: BankLine
     let account: Account
     /// The calendar month it's in.
     let month: BudgetMonth
+    let saved: () -> Void
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
     @State private var edit: MonthLineEdit
@@ -61,10 +89,11 @@ private struct TransactionEditor: View {
     /// What the month would count it as, once what it is has changed.
     @State private var changedKind: BudgetLine.Kind?
 
-    init(line: BankLine, account: Account, month: BudgetMonth) {
+    init(line: BankLine, account: Account, month: BudgetMonth, saved: @escaping () -> Void) {
         self.line = line
         self.account = account
         self.month = month
+        self.saved = saved
         _edit = State(initialValue: MonthLineEdit(line))
         _counted = State(initialValue: line.statementClass != .ignore ? line.statementClass
             : line.amount > 0 ? .income : .spending)
@@ -446,7 +475,7 @@ private struct TransactionEditor: View {
                         try library.update {
                             edit.apply(to: line, after: days.after, through: days.through, library: &$0)
                         }
-                        dismiss()
+                        saved()
                     }
                 }
                 .buttonStyle(.calm(.main))
@@ -458,7 +487,7 @@ private struct TransactionEditor: View {
                 changed.removed = line.isRemoved ? nil : true
                 change {
                     try library.update { $0.save([changed]) }
-                    dismiss()
+                    saved()
                 }
             }
             .buttonStyle(.calm(.quiet))
