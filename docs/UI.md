@@ -923,7 +923,7 @@ The iPhone takes the same steps as the Mac, for every kind of file: a file a sav
 | Check-in | **A value is old after**: *45 days* (the default), *3 months*, *6 months* or *A year*, this device only. An account whose latest value is older is listed under *Needs attention* and marked stale in the accounts. The footer: "An account whose latest value is older is listed under Needs attention. If you type your balances every few months, choose a longer time: your answer stands on the latest values." |
 | Spending | **Categories**, a screen of its own: the categories offered when you sort a line, the app's and your own, as badges, then *Add Category…* (a name and an emoji), then the hidden ones. One opens to change its name, emoji and color, and whether it's offered when sorting a line. A category isn't deleted, since lines keep it: hiding it is enough. Saved in `library.json` ([IMPORT.md](IMPORT.md#categories)). |
 | Notifications | A screen of its own, with its summary ("Monthly and yearly", "Monthly", "Yearly", "Off"): see [Notifications](#notifications). |
-| Privacy | Hide amounts, hide amounts when the app opens, and (iPhone and iPad) cover the app in the app switcher: the whole screen is covered while the app isn't active. The footer says only that. A Face ID lock is planned (M3), not built. |
+| Privacy | Hide amounts, hide amounts when the app opens, and (iPhone and iPad) cover the app in the app switcher: the whole screen is covered while the app isn't active. [The app's lock](#the-apps-lock) too. |
 | New design | *Use the new design*: see [The new design](#the-new-design). On by default, this device only. |
 | Plus | Whether you have [Plus](#plus) and until when ("Lifetime", "Yearly, renews 3 Oct 2027", "Free month, until 3 Nov 2026", "Yearly, renewal pending", "Not yet"; the dates are hidden in feedback screenshots), *Get Plus…* (the paywall) without it, and *Restore Purchases*. |
 | Test profiles | Debug and TestFlight builds only, after tapping the version seven times, and while a profile is open: *Your library* and each test profile, the one open ticked (tapping one opens it), *New Profile…* (a name, then it opens at first launch), *Start “name” Over…* for the profile that's open (after a confirmation, its library and settings are deleted and it opens at first launch), *Delete* in a profile's context menu, and *Hide This Section*. A profile's library is on this device only, never in iCloud Drive, and its settings are its own; the widgets and notes stay the real library's. While one is open, a strip along the window's top (its bottom on the Mac) says "Test profile “name”" with *Leave*. See [App/README.md](../App/README.md#test-profiles). |
@@ -1056,8 +1056,8 @@ At most one note a day: the monthly note keeps its day, and a yearly note that f
 - An eye button hides every amount with SwiftUI's redaction. It's in the toolbar of Today, So far, Ahead, the accounts and an account's page. Each amount draws as a placeholder, a bar as wide as the amount, and names, dates and labels that aren't amounts stay readable. In a sentence only its amounts hide ("You saved ▬▬▬ and markets added ▬▬▬."), and VoiceOver reads "amount hidden" in their place. Amounts that are left out elsewhere show as placeholders too, so the layout doesn't move when the eye turns on. Quantities hide as amounts do; percentages don't, and the change since the last check-in shows in per cent. The fields you type into still show what you type.
 - Charts keep their shape and a relative value axis: net worth (and an account's value) in multiples of today's (`0`, `1×`, `2×`), the money in the plan (Ahead's chart, the plan's fans) in multiples of today's money in the plan, retirement income in multiples of the spending. Those labels reveal no amount, so they're the one label left readable with the eye; every other label that would reveal an amount is a placeholder.
 - It's the same redaction as the widgets' while the device is locked ([Widgets](#widgets)) and a feedback screenshot's: amounts are marked `.privacySensitive()`. A feedback screenshot (Debug builds) also hides the rest of the person's data: names, their records' dates, notes, the plan's ages and years, the words of sentences, and all of a chart's text; the app's own labels, headers, buttons and empty states stay readable.
-- *Cover the app in the app switcher* (iPhone and iPad) covers the whole screen while the app isn't active.
-- Optional Face ID lock (M3, not built yet).
+- *Cover the app in the app switcher* (iPhone and iPad) covers the whole screen while the app isn't active, an open sheet too.
+- [The app's lock](#the-apps-lock), off by default, asks for Face ID, Touch ID or the passcode.
 
 **Accessibility.**
 
@@ -1233,7 +1233,7 @@ It shows the main plan, or the first one, and calculates it on its own, as Ahead
 
 - **The day**, large: "You can stop · 21 March 2044 · In 17 years, at 55". While a change is tried it's the day with the change. "No date yet" says that spending less or earning more brings one. A plan whose last answer was recorded without a day shows its age, "At 55", until it's calculated.
 - **What stands in its way,** as banners under the day, only while something does: the library's own state, such as a file that can't be read or a library that's read-only; why the plan can't run; and "Money could run short: in 12 of 100 futures, before your pension money opens at 67", from 5 of 100 on. That's the plan as it is, also while a change is tried.
-- **Starting out,** as a card under the banners: "Your answer uses rough amounts" while accounts still hold the estimates from the first launch, with *Bring In Files…*, and "Bring in your first values" in a library without a check-in. [The yearly notes](#notifications) are offered once, under the last card, when there's a day.
+- **Starting out,** as a card under the banners: "Your answer uses rough amounts" while accounts still hold the estimates from the first launch, with *Bring In Files…*, and "Bring in your first values" in a library without a check-in. [The yearly notes](#notifications) are offered once, under the last card, when there's an answer.
 - **What spending costs in time.** A block for each group of the plan's [spending lines](PLANNER.md#spending-lines): how much longer you work to pay for it, "4.8 yr". The times come a few seconds after the day, and are kept with the plan's results on the device. Until then, and when there's no day, the blocks show the groups' budgets a month. The times don't add up, so there's no total. A plan with one total and no lines offers *Divide It*: lines from what you usually spend, tried like any change, that leave the date as it is.
 - **One suggestion**, when a group usually costs clearly less than its budget: "Travel runs 60 € a month under budget. Count on it and stop 12 Mondays sooner." *Use It* tries it. It needs three months of sorted spending (PLANNER.md, "What you usually spend"), and doesn't show while something is being tried.
 - **Your money** until the plan's end, in the middle one of the futures, with a mark on the day you stop and what you'd have then.
@@ -1379,13 +1379,22 @@ The new design's [check-in](#check-in): the same dates, prices and saving, on tw
 
 What the gear opens in the new design, and the Settings window on the Mac. The same [settings](#settings), with the ones changed most on top.
 
-- **Switches:** *Hide amounts*, and *Remind me when a month ends*, the [monthly note](#notifications) with its day. On the Mac also *Show the day in the menu bar* ([the menu bar item](#the-menu-bar-item)).
+- **Switches:** *Hide amounts*, *Ask for your face* ([the app's lock](#the-apps-lock)), and *Remind me when a month ends*, the [monthly note](#notifications) with its day. On the Mac also *Show the day in the menu bar* ([the menu bar item](#the-menu-bar-item)).
 - **Yours:** *Your devices* ([Sync & backups](#the-sync-screen)), *Categories and rules* ([below](#categories-and-rules)), *Paid every month* ([its page](#paid-every-month) in Budget), *You and your currency*, and [*Plus*](#plus). Each says what it's set to: "34 categories in 9 groups, 3 rules".
 - **How it works:** *Notes*, *Prices* (with the days after which a value is old) and *Privacy*.
 - **Getting your data out:** *Export as spreadsheets* (*Export as CSV…*), *Show the working* (*Export Calculations…*, which opens the plan) and *Go back to an earlier day*: the library's backups, each with what it was made before. Going back asks first, and copies the files as they are now.
 - **The new design** goes back to the old one, and **About** has the version, the licenses and what's in the library's files.
 
 A row that opens a page of the app closes Settings. On the Mac, where Settings is a window of its own, the app's window comes to the front.
+
+### The app's lock
+
+*Ask for your face*, a setting of the device that's off by default: "Each time you open the app". It's named after what the device asks for: your face, your fingerprint, or its passcode (on the Mac your password). When Face ID or Touch ID doesn't know you, the passcode works too.
+
+- **Turning it on** asks once, so nobody turns on a lock they can't open. A device without a passcode has nothing to ask for, and says so.
+- **When it asks:** at each launch, and on iPhone and iPad also each time you come back to the app. On the Mac, where the screen has its own lock, only at launch.
+- **What shows meanwhile:** "Last Monday is locked", and *Open* to be asked again after a "no". On the Mac also in the Settings window and the menu bar item's panel. Sheets and what you typed in them are kept behind it. On iPhone and iPad the app switcher shows the app covered, so *Cover the app in the app switcher* shows on and can't be turned off meanwhile.
+- **What it doesn't do:** it covers the screens, and doesn't encrypt the library's files. Widgets, notes and the day in the menu bar still show. Without a passcode on the device any more, the app opens without asking.
 
 ### Categories and rules
 

@@ -12,9 +12,13 @@ struct MenuBarItem: Scene {
 
     var body: some Scene {
         MenuBarExtra(isInserted: isShown) {
-            MenuBarPanel()
-                .appEnvironment(model)
-                .id(ObjectIdentifier(model))
+            if model.lock.isClosed {
+                LockedView(lock: model.lock).frame(width: 380, height: 260)
+            } else {
+                MenuBarPanel()
+                    .appEnvironment(model)
+                    .id(ObjectIdentifier(model))
+            }
         } label: {
             // It opens the library itself: the app can run without a window.
             MenuBarLabel(widgets: model.widgets)

@@ -47,7 +47,7 @@ struct CategoryPage: View {
         }
         .background(Palette.page)
         .navigationDestination(for: BankLineKey.self) { key in
-            CategoryLineEditor(key: key).clearsBars()
+            CategoryLineEditor(key: key)
         }
         .personalNavigationTitle(title, hidden: "Category")
         #if os(iOS)

@@ -13,6 +13,7 @@ struct RootView: View {
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
     @Environment(EncryptedSyncStore.self) private var encryptedSync
+    @Environment(AppLock.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -21,12 +22,14 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
-                if preferences.hideInAppSwitcher && scenePhase != .active {
+                if lock.coversInAppSwitcher && !lock.isLocked && scenePhase != .active {
                     PrivacyCover()
                 }
             }
+            .onAppear { lock.cover() }
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
+                lock.cover()
                 Task { await library.refreshFromDisk() }
                 encryptedSync.becameActive()
                 // A free month or a year may have ended while the app was away.
@@ -87,7 +90,9 @@ struct RootView: View {
     /// steps keep their answers while *See My Answer* opens the library.
     @ViewBuilder
     private var content: some View {
-        if showsSyncSetup {
+        if lock.isClosed {
+            LockedView(lock: lock)
+        } else if showsSyncSetup {
             NavigationStack { EncryptedSyncScreen() }
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join instead of onboarding.
@@ -296,20 +301,6 @@ private struct LibraryUnavailableView: View {
             }
         }
         .background(Palette.page)
-    }
-}
-
-/// Covers the app while it isn't active, if the user asked for it (UI.md,
-/// "Privacy": hide amounts in the app switcher).
-private struct PrivacyCover: View {
-    var body: some View {
-        ZStack {
-            Palette.page.ignoresSafeArea()
-            Image(systemName: "lock.fill")
-                .font(.app(.largeTitle))
-                .foregroundStyle(Palette.mutedInk)
-                .accessibilityLabel("Hidden")
-        }
     }
 }
 
