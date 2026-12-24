@@ -6,6 +6,11 @@ import Tracker
 /// Sorting a month's spending into groups, one transaction at a time
 /// (UI.md, "Sorting"). A tap sorts it and brings the next.
 struct SortScreen: View {
+    private struct AlwaysKey: Equatable {
+        let line: BankLineKey
+        let revision: Int
+    }
+
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
     @Environment(\.pageLayout) private var layout
@@ -18,6 +23,9 @@ struct SortScreen: View {
     /// *Always do this* as it was set for a transaction: the next one
     /// starts as ``SortStep/startsWithAlways(_:in:)`` says.
     @State private var always: (line: BankLineKey, isOn: Bool)?
+    /// How it starts for the transaction shown, which reads every line of
+    /// its account.
+    @State private var starts = Memo<AlwaysKey, Bool>()
     @State private var error: String?
 
     init(month: YearMonth) { _month = State(initialValue: month) }
@@ -133,7 +141,9 @@ struct SortScreen: View {
 
     private func isAlways(_ line: BankLine) -> Bool {
         if let always, always.line == line.key { return always.isOn }
-        return SortStep.startsWithAlways(line, in: library.library)
+        return starts.value(for: AlwaysKey(line: line.key, revision: library.revision)) {
+            SortStep.startsWithAlways(line, in: library.library)
+        }
     }
 
     private func similar(_ line: BankLine) -> Int {
