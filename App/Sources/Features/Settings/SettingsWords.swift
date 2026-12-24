@@ -4,7 +4,7 @@ import Model
 import Storage
 
 /// What the new design's settings say under each row
-/// (``SettingsHomeScreen``). Free of SwiftUI so it can be tested on Linux.
+/// (``SettingsHomeScreen``).
 enum SettingsWords {
     /// When the monthly note comes: "On its last day", "3 days before it
     /// ends", "On day 5 of the next one".
@@ -39,6 +39,10 @@ enum SettingsWords {
         case LibraryStore.replaceEstimatesBackupLabel: "Before accounts replaced the first estimates"
         case LibraryStore.adoptEstimatesBackupLabel: "Before the first estimates became accounts"
         case LibraryStore.deleteBaselineBackupLabel: "Before a kept plan was deleted"
+        // The `retire` command's.
+        case "instruments": "Before funds and shares were changed"
+        case "prices": "Before prices were changed"
+        case "settings": "Before settings were changed"
         case "conflict": "Before two devices’ changes were put together"
         case "unreadable": "Before files that couldn’t be read were replaced"
         case "before-sync": "Before sync replaced this device’s library"

@@ -58,6 +58,8 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     case newAccount
     /// What the "+" of the new design adds.
     case add
+    /// What was paid in cash, from the widget for it.
+    case cash
     /// An import, optionally of a file dropped on the window (⌘⇧I). On the
     /// Mac and iPad the import is a sidebar page instead.
     case importFile(URL?)
@@ -67,6 +69,7 @@ enum AppSheet: Hashable, Sendable, Identifiable {
         case .settings: "settings"
         case .newAccount: "newAccount"
         case .add: "add"
+        case .cash: "cash"
         case .importFile(let url): "import \(url?.absoluteString ?? "")"
         }
     }
@@ -485,6 +488,12 @@ final class AppNavigation {
         planPath.append(page)
     }
 
+    /// Opens what was paid in cash, to type.
+    func payInCash() {
+        if waitsForCheckIn(then: { $0.payInCash() }) { return }
+        sheet = .cash
+    }
+
     func showSettings() {
         showsSyncInSheet = false
         sheet = .settings
@@ -496,8 +505,12 @@ final class AppNavigation {
         guard sheet == .settings else {
             next(self)
             #if os(macOS)
-            NSApp.windows.first { $0 != NSApp.keyWindow && $0.isVisible && $0.canBecomeMain }?
-                .makeKeyAndOrderFront(nil)
+            // Front to back, so the window used last; a minimized one isn't in it.
+            let isAnother: (NSWindow) -> Bool = { $0 !== NSApp.keyWindow && $0.canBecomeMain }
+            let window = NSApp.orderedWindows.first(where: isAnother)
+                ?? NSApp.windows.first { $0.isMiniaturized && isAnother($0) }
+            window?.deminiaturize(nil)
+            window?.makeKeyAndOrderFront(nil)
             #endif
             return
         }

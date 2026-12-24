@@ -48,7 +48,8 @@ final class AppModel {
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
         trials = TrialStore(library: library, plans: plans)
         budgets = BudgetStore(library: library)
-        widgets = WidgetStore(library: library, plans: plans, snapshotURL: widgetSnapshotURL)
+        widgets = WidgetStore(library: library, plans: plans, budgets: budgets, preferences: preferences,
+                              snapshotURL: widgetSnapshotURL)
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()
         self.plus = plus

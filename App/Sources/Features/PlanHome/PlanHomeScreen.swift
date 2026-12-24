@@ -47,8 +47,11 @@ private struct PlanHomeView: View {
         let isUpToDate = session.baseIsUpToDate
         let plan = trials.plan(session.planID)
         // The group beside the blocks on the Mac and iPad.
-        let group = plan.flatMap {
-            SideChoice.group(navigation.planGroup, in: $0.spending, hidesAmounts: redactionReasons.hidesAmounts)
+        let blocks = plan.map {
+            GroupBlocks(plan: $0, results: session.baseResults, settings: library.settings, locale: locale)
+        }
+        let group = blocks.flatMap {
+            SideChoice.group(navigation.planGroup, in: $0.groups, hidesAmounts: redactionReasons.hidesAmounts)
         }
         CalmPage(hasSide: group != nil) { isSplit in
             answer
@@ -59,8 +62,8 @@ private struct PlanHomeView: View {
                     .disabled(!session.canEdit)
             }
             PlanResultWarnings(session: session)
-            if let plan {
-                SpendingTimes(plan: plan, results: session.baseResults, isWorking: !isUpToDate,
+            if let plan, let blocks {
+                SpendingTimes(plan: plan, blocks: blocks, results: session.baseResults, isWorking: !isUpToDate,
                               chosen: isSplit ? group : nil)
                 if !isSplit { suggestion }
                 if let results = session.baseResults, !results.portfolio.isEmpty {

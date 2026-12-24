@@ -13,7 +13,7 @@ struct CategoryTint {
     let accent: Color
 
     init(_ color: CategoryColor) {
-        let name = Self.assetName(color)
+        let name = color.assetName
         surface = Color("Category\(name)")
         ink = Color("Category\(name)Ink")
         accent = Color("Category\(name)Accent")
@@ -23,29 +23,12 @@ struct CategoryTint {
         self.init(category.effectiveColor)
     }
 
-    /// The asset's name for `color`: "Blue" for blue; grey for a color this
-    /// version doesn't know.
-    static func assetName(_ color: CategoryColor) -> String {
-        switch color {
-        case .blue: "Blue"
-        case .green: "Green"
-        case .orange: "Orange"
-        case .violet: "Violet"
-        case .teal: "Teal"
-        case .pink: "Pink"
-        case .yellow: "Yellow"
-        case .red: "Red"
-        case .magenta: "Magenta"
-        default: "Grey"
-        }
-    }
-
     /// The colors Settings offers for a category, in order.
     static let choices: [CategoryColor] = [.blue, .green, .orange, .violet, .teal, .pink, .yellow, .red, .magenta, .grey]
 
     /// "Blue", the name Settings shows for `color`.
     static func name(_ color: CategoryColor) -> String {
-        assetName(color)
+        color.assetName
     }
 }
 

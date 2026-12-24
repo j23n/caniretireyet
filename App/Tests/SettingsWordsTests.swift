@@ -40,7 +40,8 @@ struct SettingsWordsTests {
                       LibraryStore.typedValueBackupLabel, LibraryStore.deleteAccountBackupLabel,
                       LibraryStore.startingEstimatesBackupLabel, LibraryStore.replaceEstimatesBackupLabel,
                       LibraryStore.adoptEstimatesBackupLabel, LibraryStore.deleteBaselineBackupLabel,
-                      "conflict", "unreadable", "before-sync", "from-icloud-drive", "before-original"]
+                      "instruments", "prices", "settings", "conflict", "unreadable", "before-sync",
+                      "from-icloud-drive", "before-original"]
         #expect(labels.allSatisfy { !SettingsWords.copy($0).hasPrefix("Before a change") })
         #expect(Set(labels.map(SettingsWords.copy)).count == labels.count)
     }

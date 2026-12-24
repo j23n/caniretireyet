@@ -1,7 +1,6 @@
 import Foundation
-import Model
 
-/// How the app and the CLI say how long something takes: how much longer you
+/// How the app, its widgets and the CLI say how long something takes: how much longer you
 /// work for it, and how far away the day you could stop is.
 public enum StopWords {
     /// Weeks as "6 weeks", "14 months" or "4.8 years"; short, for a block, as

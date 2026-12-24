@@ -53,7 +53,8 @@ struct RootView: View {
 
     /// A widget or a note was tapped: net worth and the date open Today,
     /// the answer the main plan, the check-in the check-in, *Your year* last
-    /// year on So far.
+    /// year on So far, a month's budget Budget or So far, and *Paid in cash*
+    /// its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
         switch link {
@@ -61,6 +62,8 @@ struct RootView: View {
         case .plan: navigation.showPlan()
         case .checkIn: navigation.startCheckIn()
         case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
+        case .budget: if navigation.isNewDesign { navigation.showBudget() } else { navigation.showSoFar() }
+        case .cash: navigation.payInCash()
         }
     }
 
@@ -250,6 +253,8 @@ private struct AppSheetView: View {
             }
         case .add:
             NavigationStack { AddScreen() }
+        case .cash:
+            NavigationStack { AddCashScreen() }
         case .importFile(let file):
             NavigationStack {
                 Group {

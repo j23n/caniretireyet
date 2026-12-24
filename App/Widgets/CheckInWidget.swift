@@ -26,13 +26,28 @@ struct CheckInWords {
     var checkIn: CheckInGlance
     var today: CalendarDate
     var locale: Locale
+    /// Whether the app shows its new design, where a month is finished.
+    var isNewDesign = false
+
+    /// "Check-in", or in the new design "Finish the month".
+    var label: String { Self.label(isNewDesign: isNewDesign) }
+
+    static func label(isNewDesign: Bool) -> String { isNewDesign ? "Finish the month" : "Check-in" }
+
+    /// "Start check-in", "Finish October", or "Start" before the first month.
+    var start: String {
+        guard isNewDesign else { return "Start check-in" }
+        return checkIn.last == nil ? "Start" : "Finish \(month)"
+    }
 
     var isDue: Bool { checkIn.isDue(on: today) }
     var days: Int { checkIn.daysUntilDue(on: today) }
 
-    /// "October", or "First check-in" before there's been one.
+    /// "October", or "First check-in" ("Your first month") before there's
+    /// been one.
     var title: String {
-        checkIn.last == nil ? "First check-in" : month
+        guard checkIn.last == nil else { return month }
+        return isNewDesign ? "Your first month" : "First check-in"
     }
 
     /// The month the next check-in is for (`CheckInGlance.day(on:)`).
@@ -61,14 +76,16 @@ struct CheckInSmall: View {
     var body: some View {
         Group {
             if let checkIn = entry.snapshot?.checkIn {
-                let words = CheckInWords(checkIn: checkIn, today: entry.today, locale: locale)
+                let words = CheckInWords(checkIn: checkIn, today: entry.today, locale: locale,
+                                         isNewDesign: entry.isNewDesign)
                 if words.isDue {
                     due(words)
                 } else {
                     countdown(words)
                 }
             } else {
-                WidgetMessage(title: "Check-in", systemImage: "calendar", message: WidgetEmpty.noSnapshot)
+                WidgetMessage(title: CheckInWords.label(isNewDesign: entry.isNewDesign), systemImage: "calendar",
+                              message: WidgetEmpty.noSnapshot)
             }
         }
         .cardBackground()
@@ -77,7 +94,7 @@ struct CheckInSmall: View {
     /// "Check-in · October · Due today", with a start button.
     private func due(_ words: CheckInWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            WidgetLabel(title: "Check-in", systemImage: "calendar")
+            WidgetLabel(title: words.label, systemImage: "calendar")
             Text(verbatim: words.title)
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(Palette.ink)
@@ -92,7 +109,7 @@ struct CheckInSmall: View {
                 .padding(.top, 2)
             Spacer(minLength: 6)
             // The whole widget opens the check-in; this says so.
-            Text("Start check-in")
+            Text(verbatim: words.start)
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -107,7 +124,7 @@ struct CheckInSmall: View {
     /// "Check-in · 8 days to go · October, due 31 Oct", with how much of the month has passed.
     private func countdown(_ words: CheckInWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            WidgetLabel(title: "Check-in", systemImage: "calendar")
+            WidgetLabel(title: words.label, systemImage: "calendar")
             HStack(alignment: .firstTextBaseline, spacing: 5) {
                 Text(verbatim: "\(words.days)")
                     .font(.system(size: 40, weight: .semibold))

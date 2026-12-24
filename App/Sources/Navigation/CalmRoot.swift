@@ -306,18 +306,10 @@ private struct CalmSidebar: View {
     }
 
     /// The list's selection, which it never clears. A page without a row of
-    /// its own keeps its place's selected.
+    /// its own, such as a closed account's, has none selected: a click on
+    /// the selected row does nothing, and each row has to lead somewhere.
     private var selection: Binding<SidebarItem?> {
-        Binding(get: {
-            guard let item = navigation.sidebarSelection else { return nil }
-            switch item {
-            case .life, .ideas: return item
-            case .account(let id):
-                let isListed = library.account(id).map { !AccountList.listsAsClosed($0, today: .today()) } ?? false
-                return isListed ? item : .accounts
-            default: return CalmPlace(item)?.sidebarItem ?? item
-            }
-        }, set: { item in
+        Binding(get: { navigation.sidebarSelection }, set: { item in
             switch item {
             case nil: break
             case .ideas: plus.unlock(.ideas) { navigation.sidebarSelection = .ideas }

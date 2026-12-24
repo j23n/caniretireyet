@@ -24,12 +24,12 @@ struct GlanceProvider: TimelineProvider {
     static let days = 7
 
     func placeholder(in context: Context) -> GlanceEntry {
-        GlanceEntry(date: .now, snapshot: .placeholder())
+        GlanceEntry(date: .now, snapshot: Self.madeUp())
     }
 
     /// The widget gallery shows made-up numbers, never yours.
     func getSnapshot(in context: Context, completion: @escaping (GlanceEntry) -> Void) {
-        completion(GlanceEntry(date: .now, snapshot: context.isPreview ? .placeholder() : Self.stored()))
+        completion(GlanceEntry(date: .now, snapshot: context.isPreview ? Self.madeUp() : Self.stored()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
@@ -42,6 +42,13 @@ struct GlanceProvider: TimelineProvider {
             + midnights.map { GlanceEntry(date: $0, snapshot: snapshot) }
         let next = midnights.last ?? now.addingTimeInterval(86_400)
         completion(Timeline(entries: entries, policy: .after(next)))
+    }
+
+    /// Made-up numbers, in the design the app shows.
+    static func madeUp() -> GlanceSnapshot {
+        var snapshot = GlanceSnapshot.placeholder()
+        snapshot.usesNewDesign = stored()?.usesNewDesign
+        return snapshot
     }
 
     /// The snapshot in the App Group's container, if the app has written one.
@@ -75,8 +82,9 @@ extension GlanceSnapshot {
         let answers = ages.enumerated().map { index, age in
             AnswerPoint(date: last.adding(months: index - (ages.count - 1)).endOfMonth, earliestAge: age)
         }
-        let answer = RetirementAnswer(confidence: 0.9, earliestAge: 54,
-                                      earliestDate: today.adding(months: 186).adding(days: 7), targetAge: 55,
+        let stop = today.adding(months: 186).adding(days: 7)
+        let answer = RetirementAnswer(confidence: 0.9, earliestAge: 54, earliestDate: stop,
+                                      earliestMonday: stop.mondayOnOrBefore, targetAge: 55,
                                       sustainableSpending: 38_400, readiness: 0.58)
         return GlanceSnapshot(
             currency: .eur,
@@ -86,7 +94,25 @@ extension GlanceSnapshot {
             retirement: RetirementGlance(answer: answer, history: answers),
             checkIn: CheckInGlance(last: last, next: today.endOfMonth),
             milestone: MilestoneGlance(kind: .roundAmount, amount: 400_000, progress: 0.78,
-                                       typically: today.adding(months: 20)))
+                                       typically: today.adding(months: 20)),
+            journey: JourneyGlance(birthDate: stop.adding(months: -12 * 54)), budget: .placeholder(today: today))
+    }
+}
+
+extension BudgetGlance {
+    /// Made-up numbers for this month: the mockups'.
+    static func placeholder(today: CalendarDate) -> BudgetGlance {
+        let spent: [(CategoryID, Decimal, Decimal)] = [
+            ("home", 780, 780), ("groceries", 393, 565), ("eating-out", 154, 250), ("transport", 110, 150),
+            ("health", 60, 110), ("shopping", 122, 170), ("travel", 140, 250), ("bills", 95, 180),
+        ]
+        let groups = spent.map { id, spent, budget in
+            let group = SpendingCategory.builtIn.first { $0.id == id } ?? .unlisted(id)
+            return GroupGlance(id: id, name: group.name, emoji: group.effectiveEmoji, color: group.effectiveColor,
+                               spent: spent, budget: budget)
+        }
+        return BudgetGlance(month: today.yearMonth, groups: groups, kept: 1402,
+                            spent: spent.reduce(0) { $0 + $1.1 }, budget: spent.reduce(0) { $0 + $1.2 })
     }
 }
 
