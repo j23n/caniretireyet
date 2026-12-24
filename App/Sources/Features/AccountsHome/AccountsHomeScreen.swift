@@ -3,7 +3,8 @@ import SwiftUI
 import Tracker
 
 /// Accounts in the new design (UI.md, "The Accounts screen"): what you have
-/// as blocks and the accounts on and off budget, or how it grew.
+/// as blocks and the accounts on and off budget, or how it grew, and above
+/// them what needs attention.
 struct AccountsHomeScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
@@ -19,6 +20,7 @@ struct AccountsHomeScreen: View {
             } else {
                 let part: AccountsPart = isSplit ? .now : navigation.accountsPart
                 header(have, part: part, today: today)
+                TodayAttentionCard(today: today)
                 if !isSplit {
                     Picker("Show", selection: $navigation.accountsPart) {
                         Text("Now").tag(AccountsPart.now)

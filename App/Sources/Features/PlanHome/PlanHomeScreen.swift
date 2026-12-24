@@ -55,11 +55,15 @@ private struct PlanHomeView: View {
         }
         CalmPage(hasSide: group != nil) { isSplit in
             answer
+            if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners() }
             PlanResultsBanners(session: session)
             if session.runError != nil, !session.isRunning {
                 Button("Try Again") { session.calculate() }
                     .buttonStyle(.calm(.quiet))
                     .disabled(!session.canEdit)
+            }
+            if let bridge = TodayAttention.bridge(session.baseResults?.details.focus.bridges.first) {
+                StatusBanner(.warning, bridge.title, message: bridge.detail, personal: .message)
             }
             PlanResultWarnings(session: session)
             if let plan, let blocks {

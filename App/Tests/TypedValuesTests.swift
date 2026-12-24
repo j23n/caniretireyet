@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Planner
 import Testing
 import Tracker
 @testable import CanIRetireYet
@@ -334,5 +335,29 @@ struct TypedValuesTests {
         #expect(items.first { $0.id == "stale.boat" }?.detail == "No value yet")
         #expect(items.first { $0.id == "stale.boat" }?.action == "Update")
         #expect(items.first { $0.id == "stale.second-bank" }?.action == "Import")
+        #expect(items.first { $0.id == "stale.boat" }?.target == .account("boat"))
+    }
+
+    /// *Fix* opens the page that lists the trades, which isn't the
+    /// account's own in the new design.
+    @Test func needsAttentionLeadsToTheTradesWithProblems() throws {
+        var library = PreviewLibrary.library
+        library.accounts["broker"] = Account(id: "broker", name: "Broker", kind: .brokerage, currency: .eur,
+                                             opened: "2026-01-01", valuation: .trades)
+        library.upsert(Trade(account: "broker", date: "2026-02-02", id: "b1", type: .buy, instrument: "vwce",
+                             quantity: 1, price: 100))
+        library.upsert(Trade(account: "broker", date: "2026-03-02", id: "s1", type: .sell, instrument: "vwce",
+                             quantity: 2, price: 100))
+        let items = TodayAttention.tradeProblems(library: library, valuator: Valuator(library: library))
+        let item = try #require(items.first { $0.id == "trades.broker" })
+        #expect(item.target == .trades("broker"))
+    }
+
+    @Test func aBridgeNeedsAttentionFromFiveInAHundred() {
+        func bridge(_ share: Double) -> TodayAttentionItem? {
+            TodayAttention.bridge(PlanBridgeFailure(name: "Fondo pensione", accessibleFromAge: 67, share: share))
+        }
+        #expect(bridge(0.12)?.detail == "In 12 of 100 futures, before your pension money opens at 67")
+        #expect(bridge(0.04) == nil && TodayAttention.bridge(nil) == nil)
     }
 }
