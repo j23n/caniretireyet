@@ -66,10 +66,9 @@ struct PlanDateCommand: RetireSubcommand {
             func amount(_ value: Decimal) -> String { "\(Format.amount(value, places: 0)) \(currency)" }
             var lines = ["Stopping on \(ways.day) works in \(PlanReport.percent(ways.chance)) of simulated futures."]
             if ways.works {
-                if let more = ways.spendMore {
-                    lines.append(more == 0 ? "There's nothing to spare."
-                        : "You could spend \(amount(more)) a month more, for good.")
-                }
+                lines.append(ways.spendMore.map {
+                    $0 == 0 ? "There's nothing to spare." : "You could spend \(amount($0)) a month more, for good."
+                } ?? "It works however much more you spend.")
                 return lines
             }
             lines.append("Any one of these is enough:")

@@ -130,6 +130,33 @@ struct PlanTrialTests {
         #expect(twins.draft.events.map(\.name) == ["Car", "Roof", "Trip", "Boat"])
     }
 
+    /// A plan leaves out an empty list.
+    @Test func theOnlyItemOfAListCanGo() {
+        var one = Self.plan
+        one.events.removeLast()
+        var trial = PlanTrial(one)
+        trial.draft.events[0].amount = -1
+        var none = one
+        none.events = []
+        let goesOn = trial.rebase(onto: none)
+        #expect(!goesOn && trial.isEmpty)
+
+        var other = one
+        other.events.append(PlanEvent(name: "Trip", timing: .year(2028), amount: -4_000))
+        trial = PlanTrial(one)
+        trial.draft.events = []
+        let moved1 = trial.rebase(onto: other)
+        #expect(moved1)
+        #expect(trial.draft.events.map(\.name) == ["Trip"])
+
+        // And the first of a list both add to.
+        trial = PlanTrial(none)
+        trial.draft.events = one.events
+        let moved2 = trial.rebase(onto: other)
+        #expect(moved2)
+        #expect(trial.draft.events.map(\.name) == ["Car", "Trip"])
+    }
+
     @Test func aTrialEndsWhenWhatItChangedIsGone() {
         let (line, goesOn) = Self.trial({ Self.setHome(&$0, 9_000) }, onto: { $0.spending.removeLine("home") })
         #expect(!goesOn && line.isEmpty)

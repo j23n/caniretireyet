@@ -40,7 +40,7 @@ public struct TrialEffect: Hashable, Sendable {
     public var before: StopDay
     /// The day with the plan being tried.
     public var after: StopDay
-    /// The day the plan starts from.
+    /// The day the plan being tried starts from.
     public var start: CalendarDate
 
     public init(before: StopDay, after: StopDay, start: CalendarDate) {
@@ -56,8 +56,9 @@ public struct TrialEffect: Hashable, Sendable {
 
 extension Planner {
     /// What `trial` does to the day you could stop: both plans meet the same
-    /// 10,000 futures. `before` is the saved plan's day when it's known, such
-    /// as ``PlanAnswer/earliestMonday``, which is found the same way.
+    /// 10,000 futures. `before` is the saved plan's day when it's known: a
+    /// full run finds it the same way, as ``PlanAnswer/canRetireNow`` or
+    /// ``PlanAnswer/earliestMonday``.
     public static func effect(of trial: PlanTrial, library: Library, before: StopDay? = nil,
                               options: PlannerOptions = PlannerOptions()) async throws -> TrialEffect {
         let start = trial.draft.startDate(in: library, today: options.today ?? .today())
@@ -112,6 +113,12 @@ enum PlanMerge {
     }
 
     private static func value(_ base: JSONValue?, _ ours: JSONValue?, _ theirs: JSONValue?) throws -> JSONValue? {
+        // A plan leaves out an empty list, which isn't one taken away.
+        let three = [base, ours, theirs]
+        if three.contains(where: { $0?.arrayValue != nil }), three.contains(nil) {
+            let none = JSONValue.array([])
+            return try value(base ?? none, ours ?? none, theirs ?? none)
+        }
         if ours == base { return theirs }
         if theirs == base || theirs == ours { return ours }
         guard let ours else { return nil }
@@ -159,7 +166,7 @@ enum PlanMerge {
         var byKey: [String: JSONValue] = [:]
 
         /// The first of these an item has is its key. Those with the same
-        /// one are counted.
+        /// one, such as two events of one name, are told apart by their order.
         private static let identifying = ["id", "name", "account", "from", "fromAge", "year"]
 
         /// `nil` when an item isn't an object.
