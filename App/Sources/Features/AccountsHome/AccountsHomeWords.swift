@@ -79,7 +79,7 @@ struct AccountsHomeWords {
 
     func changeInAYear(_ change: Decimal) -> AmountSentence { self.change(change, than: "a year ago") }
 
-    private func change(_ change: Decimal, than time: String) -> AmountSentence {
+    func change(_ change: Decimal, than time: String) -> AmountSentence {
         // What shows as nothing is nothing.
         guard abs(change) >= 0.5 else { return AmountSentence("The same as \(time)") }
         return "\(amount: text(abs(change))) \(change > 0 ? "more" : "less") than \(time)"
@@ -96,6 +96,15 @@ struct AccountsHomeWords {
     func owed(_ amount: Decimal) -> AmountSentence? {
         guard amount > 0 else { return nil }
         return "What you owe on loans, \(amount: text(amount)), is taken off."
+    }
+
+    /// The parts that owe more than they have, which no block shows.
+    func belowZero(_ have: WhatYouHave) -> [AmountSentence] {
+        HavePart.allCases.compactMap { part in
+            guard let amount = have.parts[part], amount <= -0.5 else { return nil }
+            let name = Self.name(part, homeHasMortgage: have.homeHasMortgage)
+            return "\(name): \(amount: text(-amount)) below zero, which is taken off too."
+        }
     }
 
     static func budgetTitle(isOn: Bool) -> String { isOn ? "On budget" : "Off budget" }

@@ -31,7 +31,13 @@ struct NewAccountScreen: View {
     @State private var showsProblems = false
     @State private var errorMessage: String?
 
-    init() {}
+    /// Closes the sheet once the account is added; `nil` when this is its
+    /// first page.
+    private let close: (() -> Void)?
+
+    init(close: (() -> Void)? = nil) {
+        self.close = close
+    }
 
     var body: some View {
         Form {
@@ -95,7 +101,7 @@ struct NewAccountScreen: View {
             try library.update { library in
                 library.accounts[account.id] = account
             }
-            dismiss()
+            if let close { close() } else { dismiss() }
         } catch {
             errorMessage = LibraryStore.describe(error)
         }

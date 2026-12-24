@@ -129,6 +129,26 @@ struct TypedValueForm: Hashable, Sendable {
         account.closed.map { min($0, today) } ?? today
     }
 
+    /// The balance typed, below zero for a debt; `nil` while it can't be read.
+    func typedBalance(locale: Locale = .current) -> Decimal? {
+        AmountInput.balance(from: balance, isLiability: isLiability, locale: locale)
+    }
+
+    /// The part of the change since `previous` that what was typed as moved
+    /// doesn't explain: what markets did, or for savings what moved between
+    /// your own accounts. `nil` when that isn't asked for, or an amount is
+    /// missing.
+    func rest(since previous: Valuation?, locale: Locale = .current) -> Decimal? {
+        guard asksWhatMoved, !isMissingWhatMoved(locale: locale), let before = previous?.balance,
+              let typed = valuation(locale: locale), let balance = typed.balance else { return nil }
+        let change = balance - before
+        return switch whatMoved {
+        case .nothing: nil
+        case .added: typed.saved.map { change - $0 }
+        case .moneyInOut: change - (typed.moneyIn ?? 0) + (typed.moneyOut ?? 0) - (typed.interest ?? 0)
+        }
+    }
+
     /// The date as a `Date` (noon, this device's time zone), for a date picker.
     var dateValue: Date {
         get { date.dateValue }

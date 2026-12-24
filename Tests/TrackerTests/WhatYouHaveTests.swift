@@ -60,10 +60,9 @@ struct WhatYouHaveTests {
         #expect(valuator.growthThisYear(asOf: "2025-12-31") == nil)
         let library = try Fixtures.exampleLibrary()
         let example = Valuator(library: library)
-        if let growth = example.growthThisYear(asOf: "2026-10-31") {
-            let change = try #require(example.changeThisYear(asOf: "2026-10-31"))
-            #expect(abs(growth.total - change.total.change) < 1)
-        }
+        let exampleGrowth = try #require(example.growthThisYear(asOf: "2026-10-31"))
+        let change = try #require(example.changeThisYear(asOf: "2026-10-31"))
+        #expect(abs(exampleGrowth.total - change.total.change) < 1)
     }
 
     @Test func overTheYears() {

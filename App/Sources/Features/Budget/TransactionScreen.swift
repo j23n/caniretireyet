@@ -117,7 +117,7 @@ private struct TransactionEditor: View {
     /// What it counts as with the changes made here.
     private var kind: BudgetLine.Kind {
         (What(edit) == What(MonthLineEdit(line)) ? known?.kind : changedKind)
-            ?? TransactionWords.kind(edit.statementClass, category: edit.category, other: edit.other)
+            ?? BudgetLine.Kind(edit.statementClass, category: edit.category, other: edit.other)
     }
 
     /// What its month counts it as after saving: a payment to a mortgage is

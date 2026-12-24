@@ -149,6 +149,14 @@ extension Account {
         includeIn?.budget ?? kind.isOnBudgetByDefault
     }
 
+    /// Puts the account on budget or takes it off, which its file says only
+    /// when that isn't its kind's default.
+    public mutating func setOnBudget(_ isOn: Bool) {
+        var included = includeIn ?? IncludeIn()
+        included.budget = isOn == kind.isOnBudgetByDefault ? nil : isOn
+        includeIn = included == IncludeIn() ? nil : included
+    }
+
     /// Where the account's values come from: `values` if set, otherwise
     /// ``ValueEntry/imported``.
     public var effectiveValues: ValueEntry {

@@ -56,19 +56,6 @@ struct TransactionWords {
         return settings.category(settings.group(of: category))
     }
 
-    /// What a transaction would count as once `statementClass` is saved,
-    /// for its page to show while it's edited.
-    static func kind(_ statementClass: StatementClass, category: CategoryID?, other: AccountID?) -> BudgetLine.Kind {
-        switch statementClass {
-        case .spending: .spent(category)
-        case .income, .interest: .cameIn
-        case .tax: .tax
-        case .transfer: .moved(other)
-        case .oneOff: .oneOff
-        default: .notCounted
-        }
-    }
-
     /// What a transaction can be, as its page offers it. Spending that came
     /// in is money back, which lowers what its category spent.
     static func choice(_ statementClass: StatementClass, isIn: Bool) -> String {
@@ -110,9 +97,11 @@ struct TransactionWords {
         return days
     }
 
-    /// "30 November".
-    func day(_ date: CalendarDate) -> String {
-        date.dateValue.formatted(.dateTime.day().month(.wide).locale(locale))
+    /// "30 November", with its year in a list that goes further back than
+    /// the year of `today`.
+    func day(_ date: CalendarDate, today: CalendarDate? = nil) -> String {
+        let day = Date.FormatStyle.dateTime.day().month(.wide).locale(locale)
+        return date.dateValue.formatted(today.map { $0.year != date.year } ?? false ? day.year() : day)
     }
 
     /// Those of `lines` with `search` in the bank's text, the note, the

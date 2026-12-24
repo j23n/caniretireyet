@@ -324,13 +324,23 @@ struct SidebarDetail: View {
     }
 }
 
+/// An account's page: the new design's, or today's.
+private struct AccountDestination: View {
+    let id: AccountID
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        if navigation.isNewDesign { AccountPage(id: id) } else { AccountDetailScreen(accountID: id) }
+    }
+}
+
 extension View {
     /// Registers the pages any screen can push: account details (push an
     /// `AccountID`), plans (push a `PlanID`), the accounts (push
     /// ``TodayPage/accounts``) and *Money In and Out* (``TodayPage/months``).
     func appDestinations() -> some View {
         navigationDestination(for: AccountID.self) { id in
-            AccountDetailScreen(accountID: id)
+            AccountDestination(id: id)
         }
         .navigationDestination(for: PlanID.self) { id in
             PlanScreen(planID: id)
@@ -360,6 +370,9 @@ extension View {
         .navigationDestination(for: AccountsPage.self) { page in
             switch page {
             case .part(let part): AccountsPartScreen(part: part)
+            case .details(let id): AccountDetailScreen(accountID: id)
+            case .transactions(let id): AccountTransactionsScreen(id: id)
+            case .balance(let id): AccountBalanceScreen(id: id)
             case .prices: InstrumentsScreen()
             }
         }
