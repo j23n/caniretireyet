@@ -1207,7 +1207,7 @@ The right side begins with the group with the largest block, or the first one wh
 
 On the Mac, "🌴 21 Mar 2044" in the menu bar: the day you can stop, always in sight. It's off until *Show the day in the menu bar* is on in [Settings](#the-settings-page), and dragging it out of the menu bar turns it off. A click opens a panel:
 
-- The day in full, and "In 17 years, at 55".
+- "You can stop on", the day in full, and "In 17 years, at 55".
 - The latest month's [blocks](#the-new-design). Tapping one opens Budget.
 - *Bring in files*, *Paid in cash* ([its page](#paid-in-cash)) and *Open*. Each brings the app's window to the front, or opens one.
 
