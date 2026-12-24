@@ -15,7 +15,8 @@ public struct RememberedRule: Hashable, Sendable, Identifiable {
     public var profiles: [ImportProfileID]
 
     /// The words, what they are and the profiles, which stay the same when
-    /// it's sorted into another category.
+    /// it's sorted into another category. Sorted as a rule with the same
+    /// words in other profiles is, it becomes one with that, under a new ID.
     public var id: [String] {
         TextTools.words(phrase) + [statementClass.rawValue, account?.rawValue ?? ""] + profiles.map(\.rawValue)
     }
