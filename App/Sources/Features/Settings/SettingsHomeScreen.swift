@@ -132,7 +132,7 @@ struct SettingsHomeScreen: View {
 
     @ViewBuilder
     private var app: some View {
-        row("The new design", "🎨", nil, "On, and still being built") {
+        row("The new design", "🎨", nil, "On. The old one is still here") {
             SettingsForm("New design") { NewDesignSection() }
         }
         row("About", "ℹ️", nil, "The version, licenses and your files") {
@@ -186,11 +186,8 @@ private struct SettingsSwitch: View {
                     .foregroundStyle(Palette.secondaryInk)
             }
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.switch)
-        .tint(Calm.accent)
-        .frame(minHeight: Calm.touchTarget)
+        .toggleStyle(.calmSwitch)
     }
 }
 

@@ -49,14 +49,15 @@ struct PlanEmptyView: View {
         ContentUnavailableView {
             Label("No plans yet", systemImage: AppSymbol.plan)
         } description: {
-            Text(error ?? "A plan starts from your latest check-in and answers: can I retire yet?")
+            Text(error ?? (navigation.isNewDesign ? "A plan starts from what you have, and says when you can stop."
+                           : "A plan starts from your latest check-in and answers: can I retire yet?"))
                 .privacySensitiveInFeedback(error != nil)
         } actions: {
             Button("Create your first plan") { create() }
-                .buttonStyle(.borderedProminent)
+                .designButton(isMain: true)
                 .disabled(!library.canEdit)
         }
-        .navigationTitle("Ahead")
+        .navigationTitle(navigation.isNewDesign ? "Plan" : "Ahead")
     }
 
     private func create() {

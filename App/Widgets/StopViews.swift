@@ -10,6 +10,12 @@ extension GlanceEntry {
     /// Whether the app shows its new design.
     var isNewDesign: Bool { snapshot?.usesNewDesign == true }
 
+    /// The design's accent, for a fill with white text on it.
+    var accent: Color { isNewDesign ? Calm.accent : Palette.accent }
+
+    /// The design's accent for words, icons and bars on a card.
+    var link: Color { isNewDesign ? Calm.link : Palette.accent }
+
     /// The day you could stop; `nil` before the main plan has an answer.
     func stop(locale: Locale) -> StopGlance? { snapshot?.stop(on: today, locale: locale) }
 }

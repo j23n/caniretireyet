@@ -81,7 +81,7 @@ struct PlanResultWarnings: View {
            let url = URL(string: "\(Self.accountScheme)://\(account.rawValue)") {
             var link = AttributedString("Set one…")
             link.link = url
-            link.foregroundColor = Palette.accent
+            link.foregroundColor = navigation.isNewDesign ? Calm.link : Palette.accent
             text += AttributedString(" ") + link
         }
         return text

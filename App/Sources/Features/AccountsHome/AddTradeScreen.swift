@@ -217,9 +217,7 @@ struct AddTradeScreen: View {
             }
             if draft.type.canSettleExternally {
                 Toggle(HoldingWords.paidOutside(draft.type), isOn: $draft.isPaidOutside)
-                    .toggleStyle(.switch)
-                    .tint(Calm.accent)
-                    .frame(minHeight: Calm.touchTarget)
+                    .toggleStyle(.calmSwitch)
             }
         }
         .font(.app(.body))

@@ -120,6 +120,12 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
+    /// The new design's Plan on the tour's day: the rough amounts to replace,
+    /// and the yearly notes offered.
+    @Test func newDesignPlanOnDayOne() async throws {
+        try await keep("new-plan-day-one", .dayOne, .ahead, newDesign: true)
+    }
+
     /// The new design's Budget (a month, every category, the year, the
     /// transactions, one of them, splitting it, sorting and a sorted month),
     /// what a month still needs at its end, what the "+" adds, a bank's file,

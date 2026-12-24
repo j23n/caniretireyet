@@ -412,10 +412,13 @@ struct NetWorthRectangular: View {
                 Text(verbatim: NetWorthWords.title(isNewDesign: entry.isNewDesign))
                     .font(.headline)
                     .widgetAccentable()
+                    // The title comes first: the chart takes the room left.
+                    .layoutPriority(1)
                 Spacer(minLength: 0)
                 if let history = entry.snapshot?.netWorth?.history, history.count > 1 {
                     WidgetSparkline(points: history, color: .primary, lineWidth: 1.5, showsWash: false)
-                        .frame(width: 52, height: 18)
+                        .frame(minWidth: 24, maxWidth: 52)
+                        .frame(height: 18)
                 }
             }
             if let snapshot = entry.snapshot, let netWorth = snapshot.netWorth {

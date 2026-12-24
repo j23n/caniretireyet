@@ -37,13 +37,14 @@ struct WidgetSparkline: View {
 /// way to the next milestone. Full at 1 and beyond.
 struct WidgetProgressBar: View {
     var fraction: Double
+    var color: Color
     var height: CGFloat = 8
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
                 Capsule().fill(Palette.gridline)
-                Capsule().fill(Palette.accent)
+                Capsule().fill(color)
                     .frame(width: geometry.size.width * min(max(fraction, 0), 1))
             }
         }

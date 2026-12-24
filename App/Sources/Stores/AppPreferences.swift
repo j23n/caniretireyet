@@ -55,7 +55,7 @@ final class AppPreferences {
     }
 
     /// Whether this device shows the new design (UI.md, "The new design"),
-    /// off until it's turned on in Settings.
+    /// on until it's turned off in Settings.
     var usesNewDesign: Bool {
         didSet { defaults.set(usesNewDesign, forKey: Keys.usesNewDesign) }
     }
@@ -108,7 +108,7 @@ final class AppPreferences {
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
-        usesNewDesign = defaults.bool(forKey: Keys.usesNewDesign)
+        usesNewDesign = defaults.object(forKey: Keys.usesNewDesign) as? Bool ?? true
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
         hideInAppSwitcher = defaults.bool(forKey: Keys.hideInAppSwitcher)

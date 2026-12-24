@@ -38,7 +38,6 @@ struct PlanRunProgressView: View {
                     .foregroundStyle(Palette.ink)
                     .privacySensitiveInFeedback()
                 ProgressView(value: progress.phaseFraction, total: 1)
-                    .tint(Palette.accent)
             }
             VStack(alignment: .leading, spacing: Metrics.xs) {
                 HStack {

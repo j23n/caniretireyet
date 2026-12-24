@@ -372,8 +372,8 @@ struct TodayMoveChip: View {
 
 // MARK: - Rough amounts
 
-/// While first launch's starting estimates are open (UI.md, "Today"): the
-/// answer still stands on them, and how to replace them. *Type Balances*
+/// While first launch's starting estimates are open (UI.md, "Today" and "The
+/// Plan screen"): the answer still stands on them, and how to replace them. *Type Balances*
 /// makes them accounts of your own whose values you type
 /// (`LibraryStore.adoptStartingEstimates(names:)`) and starts the
 /// check-in; *Import Files…* opens the import, which can replace them.
@@ -384,7 +384,7 @@ struct RoughAmountsCard: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        Card("Your answer uses rough amounts") {
+        DesignCard(title: "Your answer uses rough amounts") {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Text("The amounts you entered at the start are still estimates. Type your real balances, or import "
                      + "your statements, and your answer is calculated again.")
@@ -397,14 +397,16 @@ struct RoughAmountsCard: View {
                         .foregroundStyle(Palette.critical)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                HStack(spacing: Metrics.s) {
+                FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
                     Button("Type Balances") {
                         Task { await typeBalances() }
                     }
-                    .buttonStyle(.borderedProminent)
+                    .designButton(isMain: true)
                     .disabled(!library.canEdit || isAdopting)
-                    Button("Import Files…") { navigation.startImport() }
-                        .buttonStyle(.bordered)
+                    Button(navigation.isNewDesign ? "Bring In Files…" : "Import Files…") {
+                        navigation.startImport()
+                    }
+                    .designButton(isMain: false)
                 }
             }
         }
@@ -431,15 +433,15 @@ struct FirstCheckInCard: View {
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        Card("Import your first values") {
+        DesignCard(title: navigation.isNewDesign ? "Bring in your first values" : "Import your first values") {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Text("Your accounts get their values from the files you import: bank statements, broker exports or "
                      + "a spreadsheet. Your history starts with them.")
                     .font(.app(.body))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Import Files…") { navigation.startImport() }
-                    .buttonStyle(.borderedProminent)
+                Button(navigation.isNewDesign ? "Bring In Files…" : "Import Files…") { navigation.startImport() }
+                    .designButton(isMain: true)
             }
         }
     }

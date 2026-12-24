@@ -121,7 +121,8 @@ final class AppModel {
     private var wasReady = false
     /// The widgets' inputs their snapshot was last written for.
     private var widgetInputs: WidgetStore.Inputs?
-    /// Finding and loading the library, once: ``start()`` waits for it.
+    /// Finding and loading the library, once for each model: ``start()``
+    /// waits for it. Trying again goes through `LibraryStore.start()`.
     private var opening: Task<Void, Never>?
 
     /// Launch work: ask the App Store about Plus, find and load the

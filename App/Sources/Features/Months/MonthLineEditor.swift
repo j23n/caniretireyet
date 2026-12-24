@@ -183,7 +183,7 @@ struct MonthLineEditor: View {
                     .disabled(!library.canEdit)
             }
             Text(edit.category == nil ? "Not sorted: it still counts as spent."
-                 : "Shows on So far under where your money went.")
+                 : "It counts there, under where your money went.")
                 .font(.app(.caption))
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)

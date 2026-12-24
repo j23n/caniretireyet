@@ -173,12 +173,16 @@ struct PillLabel: View {
                 .accessibilityHidden(true)
         }
         .fontWeight(.semibold)
-        .foregroundStyle(isMuted ? Palette.secondaryInk : Palette.accent)
+        .foregroundStyle(ink)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
-        .background((isMuted ? Palette.secondaryInk : Palette.accent).opacity(0.12),
-                    in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+        .background(ink.opacity(0.12), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
         .contentShape(Rectangle())
+    }
+
+    /// The accent is the design's own, which its frame sets as the tint.
+    private var ink: AnyShapeStyle {
+        isMuted ? AnyShapeStyle(Palette.secondaryInk) : AnyShapeStyle(.tint)
     }
 }
 

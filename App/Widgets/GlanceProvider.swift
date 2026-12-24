@@ -44,10 +44,12 @@ struct GlanceProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: .after(next)))
     }
 
-    /// Made-up numbers, in the design the app shows.
+    /// Made-up numbers, in the design the app shows: the new one until the
+    /// app has written a snapshot.
     static func madeUp() -> GlanceSnapshot {
         var snapshot = GlanceSnapshot.placeholder()
-        snapshot.usesNewDesign = stored()?.usesNewDesign
+        let written = stored()
+        snapshot.usesNewDesign = written == nil ? true : written?.usesNewDesign
         return snapshot
     }
 

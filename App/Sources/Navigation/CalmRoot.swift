@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 
 /// The new design's frame (UI.md, "The new design"), in place of
-/// ``TabRoot`` and ``SidebarRoot`` while *Try the new design* is on: three
+/// ``TabRoot`` and ``SidebarRoot`` unless *Use the new design* is off: three
 /// places, Plan, Budget and Accounts, and a "+". On iPhone they're a
 /// floating bar, on the Mac and iPad a sidebar. The bar of the change being
 /// tried is over every screen.
@@ -264,14 +264,14 @@ private struct CalmSidebar: View {
             List(selection: selection) {
                 row(.plan)
                 if !library.sortedPlans.isEmpty {
-                    Label("Life ahead", systemImage: AppSymbol.life).tag(SidebarItem.life)
-                    Label("What if", systemImage: AppSymbol.whatIf).tag(SidebarItem.ideas)
+                    row("Life ahead", AppSymbol.life, .life)
+                    row("What if", AppSymbol.whatIf, .ideas)
                 }
                 row(.budget)
                 row(.accounts)
                 CalmSidebarAccounts()
                 Section {
-                    Label("Bring In Files", systemImage: AppSymbol.importData).tag(SidebarItem.importData)
+                    row("Bring In Files", AppSymbol.importData, .importData)
                 }
             }
             .navigationTitle("Last Monday")
@@ -301,8 +301,15 @@ private struct CalmSidebar: View {
     }
 
     private func row(_ place: CalmPlace) -> some View {
-        Label(place.title, systemImage: place.symbol)
-            .tag(place.sidebarItem)
+        row(place.title, place.symbol, place.sidebarItem)
+    }
+
+    /// A row with its icon in the accent: the Mac colors a sidebar's icons
+    /// itself and passes over the tint.
+    private func row(_ title: LocalizedStringKey, _ symbol: String, _ item: SidebarItem) -> some View {
+        Label(title, systemImage: symbol)
+            .listItemTint(Calm.link)
+            .tag(item)
     }
 
     /// The list's selection, which it never clears. A page without a row of
