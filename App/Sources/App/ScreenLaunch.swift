@@ -15,7 +15,8 @@ import SwiftUI
 /// of the main plan's groceries, and `lifeAhead`, `laterMonth`, `plans`,
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
-/// `budgetLine`, `budgetSplit`, `budgetSort` and `budgetChange`, its Budget;
+/// `budgetLine`, `budgetSplit`, `budgetSort`, `budgetChange` and
+/// `budgetRegular`, its Budget;
 /// `add`, what its "+" adds; `paidInCash` and `countCash`, a wallet's two
 /// pages; `files`, a bank's file it brings in;
 /// `soFar`; `spending`, So far at
@@ -87,7 +88,8 @@ struct ScreenLaunch {
         /// The new design's Budget: the latest month, with every category, the
         /// year, the transactions, one of them, splitting it, sorting, and
         /// changing it.
-        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetSort, budgetChange
+        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetSort, budgetChange,
+             budgetRegular
         /// What the new design's "+" adds.
         case add
         /// The new design's pages to type what was paid in cash and to count
@@ -286,6 +288,9 @@ struct ScreenLaunch {
         case .budgetChange:
             navigation.showBudget()
             navigation.budgetPath.append(BudgetPage.change)
+        case .budgetRegular:
+            navigation.showBudget()
+            navigation.budgetPath.append(BudgetPage.regular)
         case .soFar, .spending:
             navigation.showSoFar()
         case .whatIf:

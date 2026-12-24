@@ -14,6 +14,7 @@ final class BudgetStore {
     @ObservationIgnored private var revision: Int?
     @ObservationIgnored private var months: [YearMonth: BudgetMonth] = [:]
     @ObservationIgnored private var habits: SpendingHabits??
+    @ObservationIgnored private var regular: RegularPayments?
 
     init(library: LibraryStore) {
         self.library = library
@@ -27,6 +28,7 @@ final class BudgetStore {
         revision = now
         months = [:]
         habits = nil
+        regular = nil
     }
 
     func month(_ month: YearMonth) -> BudgetMonth {
@@ -86,6 +88,15 @@ final class BudgetStore {
         if let habits { return habits }
         let found = SpendingHabits(months(SpendingHabits.months(in: library.library)))
         habits = .some(found)
+        return found
+    }
+
+    /// What's paid at a steady interval, as of ``latestMonth``.
+    var regularPayments: RegularPayments {
+        follow()
+        if let regular { return regular }
+        let found = RegularPayments(months(RegularPayments.months, through: latestMonth), settings: library.settings)
+        regular = found
         return found
     }
 

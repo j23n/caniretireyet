@@ -242,6 +242,16 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 - **Against its budget** (`BudgetMonth.uses(of:)`): each group with a budget, and everything else together, which is the groups without one, what's not sorted and what the budget has for no group. They add up to what was spent and to the budget. A group's categories stand against the parts its lines give them (`PlanDocument.monthBudget(ofCategoriesIn:for:birthDate:)`).
 - **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept, each group's spending month by month, and what was kept as a share of what came in. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
 
+### Regular payments
+
+What's paid every month or once a year, such as rent, a loan, a subscription or insurance (Tracker's `RegularPayments`). It's worked out from the spending lines of the last 26 budget months, and nothing about it is stored.
+
+- **The same payee** is the start of the bank's text without numbers and the names of months, in the same account. A payment to a loan is the loan's. Its lines that aren't regular together are looked at by amount, so two subscriptions of one shop are two, and so are a monthly and a yearly one.
+- **A steady interval:** 24 to 38 days between two payments, at least three times; or 350 to 380 days, at least twice. Only the latest payments without a gap count.
+- **A similar amount:** within 5% of the one before, or 20% for a yearly one, but for a new price now and then (at most one step in three). In *Home*, *Bills* and *Children & family* the amounts may vary, up to three times the smallest: that's a bill, and elsewhere it's a shop, as it is in *Repairs*, *Furniture*, *Kids’ clothes* and *Toys*. Such a bill's amount is the average of its last twelve, or the last one's when it's yearly.
+- **A new price** is said, at the latest payment's exchange rate, while it's less than a year old, when both the old and the new one are the same each time. A price in another currency, a little different every month, hasn't changed.
+- **It has ended** when its last payment is more than 38 days (380 for a yearly one) before the latest line of its account.
+
 ### Credit cards
 
 A card's purchases and the payment of its bill are the same money. A card on budget counts by one of them in each month, and by both only in the month after a missing statement (`CardLines`):
