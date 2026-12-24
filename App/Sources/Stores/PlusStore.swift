@@ -110,10 +110,13 @@ final class PlusStore {
         products[kind]
     }
 
+    /// Whether this person can use `feature`: with Plus, or because it's free.
+    func has(_ feature: PlusFeature) -> Bool { hasPlus || PlusFeature.free.contains(feature) }
+
     /// Runs `action` with Plus; without it, opens the paywall for
     /// `feature`, and runs `action` once the paywall closes with Plus.
     func unlock(_ feature: PlusFeature, then action: @escaping @MainActor () -> Void) {
-        if hasPlus {
+        if has(feature) {
             action()
         } else {
             unlockedAction = action

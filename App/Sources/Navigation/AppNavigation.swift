@@ -96,6 +96,12 @@ enum PlanPage: Hashable, Sendable {
     case howSure
     /// Shares and bonds until you stop and after.
     case mix
+    /// What if: ideas to try.
+    case ideas
+    /// Something to pay for, once or every month.
+    case somethingAhead
+    /// What stopping at an age you pick would take.
+    case pickDay
     /// How the day moved, and the milestones.
     case going
 }
@@ -351,6 +357,13 @@ final class AppNavigation {
             return
         }
         sidebarSelection = id.map(SidebarItem.plan) ?? .plans
+    }
+
+    /// Shows one of the new design's pages over Plan.
+    func showPlanPage(_ page: PlanPage) {
+        if waitsForCheckIn(then: { $0.showPlanPage(page) }) { return }
+        showPlan()
+        planPath.append(page)
     }
 
     func showSettings() {

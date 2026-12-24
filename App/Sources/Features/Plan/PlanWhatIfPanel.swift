@@ -59,7 +59,7 @@ struct PlanLeverRows: View {
                     .fixedSize()
             }
             Slider(value: binding(slider), in: model.range(slider), step: slider.step)
-                .disabled(!model.isAvailable(slider) || !session.canEdit || !plus.hasPlus)
+                .disabled(!model.isAvailable(slider) || !session.canEdit || !plus.has(.whatIf))
                 .accessibilityLabel(Text(slider.title))
             AmountSentenceText(planned(slider, model: model))
                 .font(.app(.footnote))
@@ -155,7 +155,7 @@ struct PlanLeverButtons: View {
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
-            } else if !plus.hasPlus {
+            } else if !plus.has(.whatIf) {
                 Button("Move the Levers…") { plus.unlock(.whatIf) {} }
                     .buttonStyle(.bordered)
             }

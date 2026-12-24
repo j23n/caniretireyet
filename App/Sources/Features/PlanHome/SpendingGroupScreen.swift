@@ -18,7 +18,10 @@ struct SpendingGroupScreen: View {
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
-    private var category: SpendingCategory { library.settings.category(group) }
+    private var category: SpendingCategory {
+        guard let saved, let plan = trials.plan(saved.id) else { return library.settings.category(group) }
+        return library.settings.category(group, in: plan.spending)
+    }
     private var tint: BlockTint { BlockTint(category) }
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
 
