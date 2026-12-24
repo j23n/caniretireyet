@@ -37,12 +37,14 @@ struct StatusBanner: View {
             }
         }
 
-        var color: Color {
+        /// The icon's: the design's accent, which its frame sets as the
+        /// tint, unless the banner says how something went.
+        var style: AnyShapeStyle {
             switch self {
-            case .info: Palette.accent
-            case .success: Palette.good
-            case .warning: Palette.warning
-            case .error: Palette.critical
+            case .info: AnyShapeStyle(.tint)
+            case .success: AnyShapeStyle(Palette.good)
+            case .warning: AnyShapeStyle(Palette.warning)
+            case .error: AnyShapeStyle(Palette.critical)
             }
         }
     }
@@ -67,7 +69,7 @@ struct StatusBanner: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
             Image(systemName: kind.systemImage)
-                .foregroundStyle(kind.color)
+                .foregroundStyle(kind.style)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.xs) {
                 Text(title)

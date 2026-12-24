@@ -115,7 +115,7 @@ struct CheckInSmall: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 40)
-                .background(Capsule().fill(Palette.accent))
+                .background(Capsule().fill(entry.accent))
                 .widgetAccentable()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -143,7 +143,7 @@ struct CheckInSmall: View {
                 .minimumScaleFactor(0.8)
                 .padding(.top, 6)
             Spacer(minLength: 6)
-            WidgetProgressBar(fraction: words.checkIn.elapsed(on: words.today), height: 6)
+            WidgetProgressBar(fraction: words.checkIn.elapsed(on: words.today), color: entry.link, height: 6)
             if let last = words.checkIn.last {
                 Text(verbatim: "Last one \(AmountFormat.shortDate(last, relativeTo: words.today, locale: locale))")
                     .font(.caption2)
