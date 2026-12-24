@@ -288,11 +288,11 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 `PlanSpending` changes its lines without dates a step at a time, against the saved plan's: 10 a month, or 20 above 600, and the step nearest the saved amount is that amount, so going back gives the saved plan again.
 
 - **A group** (`setBudget(_:of:from:)`) keeps the proportions between its lines and their categories. **A category** (`setBudget(_:of:in:from:)`), or the part of a group that no category has, moves the group's budget by as much. In both the total goes along, so everything else stays.
-- **The spending in retirement** goes along while the two are the same. Once they differ it stays.
+- **The spending in retirement** goes along while the two are the same, in the saved plan too. Where they differ it stays, also when a step makes them meet.
 - **A new budget** (`addBudget(of:usual:categories:_:)`) says what a part of everything else is for. The total goes up only when there isn't that much left.
-- **Everything else** (`setRest(_:_:)`) moves the total alone.
+- **Everything else** (`setRest(_:_:from:)`) moves the total alone.
 
-`expensesAhead(in:birthDate:today:)` lists the events that cost something after today, the soonest first, each with its amount divided by the months until then. That's to show what it comes to: the plan pays it at once, from the savings.
+`expensesAhead(in:birthDate:today:)` lists the events that cost something after today and before the plan's end, the soonest first, each with its amount divided by the months until then. That's to show what it comes to: the plan pays it at once, from the savings.
 
 ### Trying a change
 

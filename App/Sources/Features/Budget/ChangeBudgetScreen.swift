@@ -189,7 +189,8 @@ struct ChangeBudgetScreen: View {
                              detail: detail(amount, saved: saved, average: nil), step: { up in
             trials.change(change.saved.id) { plan in
                 let now = plan.spending.rest(change.stage)
-                plan.spending.setRest(PlanSpending.step(now, up: up, saved: saved), change.stage)
+                plan.spending.setRest(PlanSpending.step(now, up: up, saved: saved), change.stage,
+                                      from: change.saved.spending)
             }
         })
     }

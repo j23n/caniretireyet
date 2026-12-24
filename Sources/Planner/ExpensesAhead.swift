@@ -18,12 +18,13 @@ public struct ExpenseAhead: Hashable, Sendable, Identifiable {
 }
 
 extension PlanDocument {
-    /// What the plan pays for once after `today`, the soonest first.
+    /// What the plan pays for once after `today` and before its end, the
+    /// soonest first.
     public func expensesAhead(in library: Library, birthDate: CalendarDate, today: CalendarDate) -> [ExpenseAhead] {
-        let start = startDate(in: library, today: today)
+        let start = startDate(in: library, today: today), end = birthDate.adding(years: effectiveEndAge)
         return events.enumerated().compactMap { index, event -> ExpenseAhead? in
             let date = event.day(start: start, birthDate: birthDate)
-            guard event.amount < 0, date > today else { return nil }
+            guard event.amount < 0, date > today, date < end else { return nil }
             let months = (date.year - today.year) * 12 + date.month - today.month
             return ExpenseAhead(index: index, event: event, date: date,
                                 perMonth: (-event.amount / Decimal(max(1, months))).rounded(scale: 2))

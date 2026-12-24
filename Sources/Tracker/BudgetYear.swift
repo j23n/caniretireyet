@@ -103,8 +103,10 @@ extension Library {
     /// to the one they open on (``latestBudgetMonth(today:)``).
     public func budgetMonths(today: CalendarDate) -> ClosedRange<YearMonth> {
         let last = latestBudgetMonth(today: today)
-        let closed = projections.keys.flatMap { headlines(for: $0) }.flatMap { $0.budget?.accounts ?? [] }
-        let counted = Set(accounts.values.filter { $0.kind.keepsBankLines && $0.isOnBudget }.map(\.id)).union(closed)
+        let closed = Set(projections.keys.flatMap { headlines(for: $0) }.flatMap { $0.budget?.accounts ?? [] })
+        let counted = Set(accounts.values
+            .filter { $0.kind.keepsBankLines && $0.valuationMode == .balance }
+            .filter { $0.isOnBudget || closed.contains($0.id) }.map(\.id))
         let first = months.filter { _, file in
             file.lines.contains { counted.contains($0.account) }
                 || file.valuations.contains { counted.contains($0.account) }

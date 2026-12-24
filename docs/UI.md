@@ -1226,7 +1226,7 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 - **A group's categories** show when you tap its name, each with its own − and +, and *Not divided* for the rest of the group. Changing one changes the group by as much.
 - **A cost that starts or ends**, such as a mortgage, is a line under its group. It's on top of the group's budget and has no steps.
 - **Everything else** is what no group's budget is for.
-- **No budget yet:** the other groups. *Add* gives one what you usually spend on it, out of everything else.
+- **No budget yet:** the other groups. *Add* gives one what you usually spend on it, or 10 a month to start from while that isn't known, out of everything else.
 - **Big things ahead:** what the plan pays for once, "25.000 € in 2030, 480 € a month until then", which opens the whole plan. *Something Ahead…* adds one.
 - Once you've stopped working, the budgets are the spending in retirement, without categories.
 
