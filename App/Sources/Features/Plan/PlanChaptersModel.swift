@@ -33,8 +33,8 @@ extension PlanChaptersModel {
         let next = all.indices.contains(index + 1) ? all[index + 1] : nil
         let fromAge = index == 0 ? "Now" : "\(startAge(ofChapterAt: index))"
         let toAge = next == nil ? "\(chapter.ages.upperBound)" : "\(startAge(ofChapterAt: index + 1))"
-        let toYear = next?.years.lowerBound ?? chapter.years.upperBound
-        return "\(fromAge) to \(toAge) · \(chapter.years.lowerBound) to \(toYear)"
+        let toYear = next == nil ? chapter.years.upperBound : startYear(ofChapterAt: index + 1)
+        return "\(fromAge) to \(toAge) · \(startYear(ofChapterAt: index)) to \(toYear)"
     }
 
     /// "now to 41", "41 to 55", "67 on": the ages it runs between, the last
@@ -55,8 +55,8 @@ extension PlanChaptersModel {
         let next = all.indices.contains(index + 1) ? all[index + 1] : nil
         let fromAge = index == 0 ? "Now" : "\(startAge(ofChapterAt: index))"
         let toAge = next == nil ? "\(chapter.ages.upperBound)" : "\(startAge(ofChapterAt: index + 1))"
-        let toYear = next?.years.lowerBound ?? chapter.years.upperBound
-        return "\(fromAge) to \(toAge), \(chapter.years.lowerBound) to \(toYear)"
+        let toYear = next == nil ? chapter.years.upperBound : startYear(ofChapterAt: index + 1)
+        return "\(fromAge) to \(toAge), \(startYear(ofChapterAt: index)) to \(toYear)"
     }
 
     /// "16½ years", to the nearest half year.
