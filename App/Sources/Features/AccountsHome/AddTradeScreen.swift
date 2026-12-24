@@ -19,8 +19,8 @@ struct AddTradeScreen: View {
     /// The price the page filled in, which another day or thing replaces.
     @State private var filledPrice = ""
     @State private var newInstrument: InstrumentEditTarget?
-    /// The instruments before *Something New…*, to choose the one it adds.
-    /// The instruments there were when *Something New…* was chosen.
+    /// The instruments there were when *Something New…* was chosen, to
+    /// choose the one it adds.
     @State private var instrumentsBefore: Set<InstrumentID>?
     @State private var isLoaded = false
     @State private var isSaving = false

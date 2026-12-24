@@ -364,6 +364,7 @@ extension View {
             switch page {
             case .change: ChangeBudgetScreen()
             case .transaction(let key): TransactionScreen(key: key)
+            case .split(let key): SplitScreen(key: key)
             case .soFar: SoFarScreen()
             }
         }

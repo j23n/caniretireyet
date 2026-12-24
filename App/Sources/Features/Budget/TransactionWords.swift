@@ -15,8 +15,17 @@ struct TransactionWords {
     /// The bank's text, on one line.
     static func title(of line: BankLine) -> String { line.text.isEmpty ? "No text" : line.text }
 
-    /// Under the text: its category, or what else it is.
-    func detail(_ line: BudgetLine) -> String { detail(line.kind, of: line.line) }
+    /// Under the text: its category, or what else it is. A split one names
+    /// each, and says so where only a part of it is listed.
+    func detail(_ line: BudgetLine) -> String {
+        let what = line.parts.isEmpty ? detail(line.kind, of: line.line) : names(line.parts)
+        return line.isPart ? what + ", part of it" : what
+    }
+
+    /// "Shopping and Toys", the largest part first.
+    func names(_ parts: [LinePart]) -> String {
+        Wording.list(parts.sorted { abs($1.amount) < abs($0.amount) }.map { settings.category($0.category).name })
+    }
 
     func detail(_ kind: BudgetLine.Kind, of line: BankLine) -> String {
         switch kind {
@@ -110,7 +119,9 @@ struct TransactionWords {
         let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !search.isEmpty else { return lines }
         return lines.filter { line in
-            [line.line.text, line.line.note ?? "", detail(line), group(line.kind)?.name ?? ""].contains {
+            let groups = line.parts.map { settings.category(settings.group(of: $0.category)).name }
+            let words = [line.line.text, line.line.note ?? "", detail(line), group(line.kind)?.name ?? ""] + groups
+            return words.contains {
                 $0.range(of: search, options: [.caseInsensitive, .diacriticInsensitive], locale: locale) != nil
             }
         }

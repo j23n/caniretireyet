@@ -235,7 +235,7 @@ struct TransactionRow: View {
             .lineLimit(1)
             .privacySensitiveInFeedback()
             Spacer(minLength: Metrics.s)
-            TransactionAmount(line: line.line, currency: words.accounts[line.line.account]?.currency)
+            TransactionAmount(amount: line.amount, currency: words.accounts[line.line.account]?.currency)
                 .font(.app(.body).weight(.semibold))
         }
         .opacity(line.kind == .removed ? 0.6 : 1)
@@ -247,14 +247,15 @@ struct TransactionRow: View {
 
 /// A transaction's amount: money out as it is, money in with a plus.
 struct TransactionAmount: View {
-    let line: BankLine
+    /// Money in positive.
+    let amount: Decimal
     let currency: CurrencyCode?
     /// The color of money out, and on a colored card of money in too.
     var ink: Color?
 
     var body: some View {
-        AmountText(abs(line.amount), currency: currency, precision: .cents, signed: line.amount > 0)
-            .foregroundStyle(ink ?? (line.amount > 0 ? Calm.link : Palette.ink))
+        AmountText(abs(amount), currency: currency, precision: .cents, signed: amount > 0)
+            .foregroundStyle(ink ?? (amount > 0 ? Calm.link : Palette.ink))
             .lineLimit(1)
             .layoutPriority(1)
     }

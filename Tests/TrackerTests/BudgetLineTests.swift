@@ -47,6 +47,37 @@ struct BudgetLineTests {
 
     private static func kind(_ id: BankLineID) -> BudgetLine.Kind? { november.lines.first { $0.line.id == id }?.kind }
 
+    /// A split line is one line, and a list for one of its categories has
+    /// only what it spent there.
+    @Test func aSplitLine() throws {
+        var drugstore = Self.line("2026-11-12", "drugstore", -23, .spending)
+        drugstore.split(into: [.init(amount: -15, category: "shopping"), .init(amount: -8, category: "drugstore")])
+        let month = Self.month([drugstore, Self.line("2026-11-13", "doctor", -40, .spending, "doctors")])
+        #expect(month.spent == 63)
+        #expect(month.spending.amount(of: "shopping") == 15 && month.spending.amount(of: "health") == 48)
+        let whole = try #require(month.lines(.all).last)
+        #expect(whole.kind == .spent("shopping") && whole.spent == 23 && whole.parts.count == 2 && !whole.isPart)
+        #expect(month.lines(.category("health")).map(\.spent) == [40, 8])
+        let part = try #require(month.lines(.category("health")).last)
+        #expect(part.kind == .spent("drugstore") && part.amount == -8 && part.isPart)
+        #expect(month.lines(.notSorted).isEmpty)
+    }
+
+    /// Dollars, split and converted: the parts add up to what the line spent.
+    @Test func aSplitLineInAnotherCurrency() throws {
+        var library = Library(accounts: [
+            Account(id: "dollars", name: "Dollars", kind: .cash, currency: "USD", opened: "2020-01-01"),
+        ])
+        library.upsert(FXRecord(base: .eur, quote: "USD", date: "2026-11-01", rate: d("1.1398")))
+        var line = Self.line("2026-11-12", "shop", -100, .spending, of: "dollars")
+        line.split(into: [.init(amount: d("-66.67"), category: "shopping"),
+                          .init(amount: d("-33.33"), category: "health")])
+        library.upsert(line)
+        let month = Valuator(library: library).budgetMonth("2026-11", in: library)
+        #expect(month.spending.entries.count == 2)
+        #expect(month.spending.sorted == month.recordedSpent)
+    }
+
     @Test func eachLineSaysWhatItCountsAs() {
         #expect(Self.november.lines.map(\.line.id) == ["pay", "left-out", "gift", "wedding", "tax", "pot", "save",
                                                        "abroad", "what", "back", "lunch", "twice", "shop", "mortgage"])

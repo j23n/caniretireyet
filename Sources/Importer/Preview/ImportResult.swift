@@ -241,6 +241,9 @@ extension ImportPreview {
                 write.source = existing.source
                 write.importMark = existing.importMark
                 write.separate = existing.separate
+                if write.category == existing.category, write.statementClass == existing.statementClass {
+                    write.parts = existing.parts
+                }
                 if write.otherAccount == nil, write.statementClass == existing.statementClass {
                     write.otherAccount = existing.otherAccount
                 }

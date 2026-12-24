@@ -151,10 +151,16 @@ public enum CSVExport {
         let rows = months.flatMap(\.lines).sortedByKey().map { line in
             [line.date.description, line.account.rawValue, line.id.rawValue, line.amount.fileString, line.text,
              line.statementClass.rawValue, line.otherAccount?.rawValue ?? "", line.category?.rawValue ?? "",
-             line.category.map { (groups[$0] ?? $0).rawValue } ?? "", line.note ?? "", yesNo(line.isRemoved), yesNo(line.isConfirmed), line.source?.rawValue ?? ""]
+             line.category.map { (groups[$0] ?? $0).rawValue } ?? "", line.note ?? "", yesNo(line.isRemoved),
+             yesNo(line.isConfirmed), line.source?.rawValue ?? "", parts(line)]
         }
         return table("lines.csv", ["date", "account", "id", "amount", "text", "class", "other_account", "category",
-                                   "group", "note", "removed", "confirmed", "source"], rows)
+                                   "group", "note", "removed", "confirmed", "source", "parts"], rows)
+    }
+
+    /// What a line is split into: "shopping=-459.8; toys=-120".
+    private static func parts(_ line: BankLine) -> String {
+        line.countedParts.map { "\($0.category.rawValue)=\($0.amount.fileString)" }.joined(separator: "; ")
     }
 
     /// `prices.csv`: every recorded price, per the instrument's unit.

@@ -79,13 +79,24 @@ private struct TransactionEditor: View {
     var body: some View {
         header
             .onChange(of: What(edit)) { _, _ in changedKind = kindOnceSaved }
+            .onChange(of: line) { old, line in
+                guard line.countedParts != old.countedParts else { return }
+                // It was split on its page. What's typed here and not saved yet stays.
+                let note = edit.note
+                let isTyped = edit.note != MonthLineEdit(old).note
+                edit = MonthLineEdit(line)
+                if isTyped { edit.note = note }
+            }
         if line.isRemoved {
             Text("You removed this transaction, so nothing counts it.")
                 .font(.app(.callout))
                 .foregroundStyle(Palette.secondaryInk)
         } else {
             VStack(alignment: .leading, spacing: Metrics.l) {
-                if edit.statementClass == .spending { categories }
+                if edit.statementClass == .spending {
+                    categories
+                    split
+                }
                 options
                 note
             }
@@ -108,9 +119,10 @@ private struct TransactionEditor: View {
         var statementClass: StatementClass
         var category: CategoryID?
         var other: AccountID?
+        var parts: [LinePart]
 
         init(_ edit: MonthLineEdit) {
-            (statementClass, category, other) = (edit.statementClass, edit.category, edit.other)
+            (statementClass, category, other, parts) = (edit.statementClass, edit.category, edit.other, edit.parts)
         }
     }
 
@@ -147,10 +159,11 @@ private struct TransactionEditor: View {
             Text(verbatim: TransactionWords.title(of: line))
                 .font(.app(.title3).weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
-            TransactionAmount(line: line, currency: account.currency, ink: tint.ink)
+            TransactionAmount(amount: line.amount, currency: account.currency, ink: tint.ink)
                 .font(.app(.largeTitle).bold())
                 .minimumScaleFactor(0.6)
-            Text(verbatim: "\(account.name), \(words.detail(kind, of: line))")
+            Text(verbatim: "\(account.name), "
+                + (isSplit ? words.names(edit.parts) : words.detail(kind, of: line)))
                 .font(.app(.callout))
             if let known, let why = words.whyNotCounted(known, in: month) {
                 Text(verbatim: why)
@@ -170,19 +183,59 @@ private struct TransactionEditor: View {
 
     private var chosenGroup: CategoryID? { edit.category.map(library.settings.group(of:)) }
 
+    private var isSplit: Bool { edit.isSplit }
+
+    /// Both of a split one's, else the chosen one.
+    private var chosenGroups: Set<CategoryID> {
+        isSplit ? Set(edit.parts.map { library.settings.group(of: $0.category) }) : Set(chosenGroup.map { [$0] } ?? [])
+    }
+
+    /// What it's split into, and the page that splits it.
+    @ViewBuilder
+    private var split: some View {
+        if isSplit {
+            VStack(alignment: .leading, spacing: Metrics.s) {
+                ForEach(edit.parts, id: \.self) { part in
+                    let category = library.settings.category(part.category)
+                    HStack(spacing: Metrics.m) {
+                        EmojiDisc(emoji: category.effectiveEmoji,
+                                  tint: BlockTint(library.settings.category(library.settings.group(of: category.id))))
+                        Text(verbatim: category.name)
+                            .privacySensitiveInFeedback(!category.isBuiltIn)
+                        Spacer(minLength: Metrics.s)
+                        AmountText(abs(part.amount), currency: account.currency, precision: .cents)
+                            .font(.app(.body).weight(.semibold))
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Text("Choosing one category above puts all of it there.")
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .font(.app(.body))
+            .foregroundStyle(Palette.ink)
+            .calmCard()
+        }
+        if line.amount != 0 {
+            NavigationLink(isSplit ? "Change the Split" : "Split It", value: BudgetPage.split(line.key))
+                .buttonStyle(.calm(.quiet))
+        }
+    }
+
     private var categories: some View {
         let columns = Array(repeating: GridItem(.flexible(), spacing: 6),
                             count: dynamicTypeSize.isAccessibilitySize ? 2 : 5)
         return VStack(alignment: .leading, spacing: Metrics.m) {
             LazyVGrid(columns: columns, spacing: 6) {
                 ForEach(MonthLineEdit.categories(library.settings, keeping: chosenGroup)) { group in
-                    GroupTile(group: group, isChosen: group.id == chosenGroup) {
-                        edit.category = group.id == chosenGroup ? nil : group.id
+                    GroupTile(group: group, isChosen: chosenGroups.contains(group.id)) {
+                        choose(group.id)
                     }
                 }
                 newGroupTile
             }
-            if let chosenGroup { chips(chosenGroup) }
+            if let chosenGroup, !isSplit { chips(chosenGroup) }
         }
         .alert("New Group", isPresented: isNamingGroup) {
             TextField("Name", text: groupName)
@@ -191,6 +244,16 @@ private struct TransactionEditor: View {
             Button("Add") { addGroup() }
         } message: {
             Text("A group of spending for this transaction, and for any other.")
+        }
+    }
+
+    /// Sorts it into `group`, all of a split one, or into none once more.
+    private func choose(_ group: CategoryID) {
+        if isSplit {
+            edit.parts = []
+            edit.category = group
+        } else {
+            edit.category = group == chosenGroup ? nil : group
         }
     }
 
@@ -269,7 +332,7 @@ private struct TransactionEditor: View {
                 .frame(minHeight: Calm.touchTarget)
                 if edit.statementClass == .transfer { otherAccount }
             }
-            if let detail = TransactionWords.always(similar: similar, remembers: remembers) {
+            if !isSplit, let detail = TransactionWords.always(similar: similar, remembers: remembers) {
                 Toggle(isOn: $edit.isForAll) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(verbatim: "Always do this for \(edit.phrase)")

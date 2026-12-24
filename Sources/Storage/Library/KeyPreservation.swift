@@ -249,12 +249,16 @@ extension KeyPreservation {
 extension RecordListing {
     /// How a rewrite keeps what the model doesn't know in the list's
     /// records, and the old records it can't read. A valuation's positions
-    /// are matched by instrument, and a headline's budget has keys of its own.
+    /// are matched by instrument, a bank line's parts by category, and a
+    /// headline's budget has keys of its own.
     var preservation: KeyPreservation.RecordList {
         let positions = KeyPreservation.RecordList(keyFields: ["instrument"], rule: .init(Position.self), isReadable: nil)
+        let parts = KeyPreservation.RecordList(keyFields: ["category"], rule: .init(LinePart.self), isReadable: nil)
+        let records = Record.self == Valuation.self ? ["positions": positions]
+            : Record.self == BankLine.self ? ["parts": parts] : [:]
         return KeyPreservation.RecordList(
             keyFields: keyFields,
-            rule: KeyPreservation(Record.self, records: Record.self == Valuation.self ? ["positions": positions] : [:],
+            rule: KeyPreservation(Record.self, records: records,
                                   objects: Record.self == Headline.self ? ["budget": .init(MonthBudget.self)] : [:]),
             isReadable: { LenientDecoding.decodes(Record.self, from: $0) })
     }

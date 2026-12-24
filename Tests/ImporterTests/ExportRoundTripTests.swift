@@ -49,6 +49,13 @@ struct ExportRoundTripTests {
             }
             return AssetMix(shares)
         }
+        func parts(_ field: String?) -> [LinePart]? {
+            field?.components(separatedBy: "; ").compactMap { part in
+                let pair = part.components(separatedBy: "=")
+                guard pair.count == 2, let amount = Decimal(fileString: pair[1]) else { return nil }
+                return LinePart(amount: amount, category: CategoryID(pair[0]))
+            }
+        }
 
         let currency = try #require(try table("net-worth.csv").first.flatMap { text($0, "currency") })
         var library = Library(settings: LibrarySettings(baseCurrency: CurrencyCode(currency)))
@@ -121,7 +128,7 @@ struct ExportRoundTripTests {
                 category: text(row, "category").map { CategoryID($0) }, note: text(row, "note"),
                 removed: text(row, "removed") == "yes" ? true : nil,
                 confirmed: text(row, "confirmed") == "yes" ? true : nil,
-                source: text(row, "source").map { DataSource($0) }))
+                source: text(row, "source").map { DataSource($0) }, parts: parts(text(row, "parts"))))
         }
         for row in try table("prices.csv") {
             library.upsert(PriceRecord(

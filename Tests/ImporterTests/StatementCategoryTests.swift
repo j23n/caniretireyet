@@ -40,6 +40,19 @@ struct StatementCategoryTests {
         #expect(again.apply(to: library).linesWritten == 0)
     }
 
+    @Test func aSplitLineStaysSplitWhenTheFileIsImportedAgain() throws {
+        var library = try StatementLinesTests.preview(against: StatementLinesTests.library())
+            .apply(to: StatementLinesTests.library()).library
+        var line = try #require(library.line(StatementLinesTests.twice))
+        line.split(into: [LinePart(amount: line.amount / 4, category: "health"),
+                          LinePart(amount: line.amount * 3 / 4, category: "shopping")])
+        line.confirmed = true
+        library.upsert(line)
+        let again = try StatementLinesTests.preview(against: library).apply(to: library)
+        #expect(again.linesWritten == 0)
+        #expect(again.library.line(line.key)?.countedParts.count == 2)
+    }
+
     @Test func aHiddenCategoryIsntSuggested() throws {
         var library = StatementLinesTests.library()
         library.settings.categories = [SpendingCategory(id: "home", name: "Home", hidden: true)]

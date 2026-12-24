@@ -136,6 +136,8 @@ enum BudgetPage: Hashable, Sendable {
     case change
     /// One transaction.
     case transaction(BankLineKey)
+    /// Splitting one over two categories.
+    case split(BankLineKey)
     /// Today's So far: the savings rate and the year against the plan.
     case soFar
 }

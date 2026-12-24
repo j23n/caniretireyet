@@ -212,7 +212,8 @@ extension Valuator {
                 let kind = add(line, of: account, at: quote, cards: cards, to: &sums)
                 let isSpent = if case .spent = kind { true } else { false }
                 sums.budgetLines.append(BudgetLine(line: line, kind: kind,
-                                                   spent: isSpent ? quote.convert(-line.amount) : 0))
+                                                   spent: isSpent ? quote.convert(-line.amount) : 0,
+                                                   parts: isSpent ? line.countedParts : []))
             }
             addValues(of: account, records.stretches[account.id] ?? [], month: month, cards: cards, to: &sums)
         }
@@ -244,7 +245,7 @@ extension Valuator {
             // it's a move, like money taken from savings; what a card sends back was spent before.
             let category = line.category ?? (kind == .mortgage ? "rent" : nil)
             sums.spent += amount
-            sums.lines.append(.init(line: line, spent: amount, category: category))
+            sums.lines += CategorySpending.Line.parts(of: line, spent: amount, category: category)
             return .spent(category)
         }
         if line.statementClass == .transfer {
@@ -261,7 +262,7 @@ extension Valuator {
         }
         sums.add(line.amounts(recordsInterest: false), of: account.kind, at: quote)
         if line.statementClass == .spending && account.kind != .taxPot {
-            sums.lines.append(.init(line: line, spent: quote.convert(-line.amount)))
+            sums.lines += CategorySpending.Line.parts(of: line, spent: quote.convert(-line.amount))
         }
         return switch line.statementClass {
         case .income, .interest, .oneOff, .spending:

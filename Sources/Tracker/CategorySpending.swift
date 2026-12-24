@@ -44,6 +44,23 @@ public struct CategorySpending: Hashable, Sendable {
             self.countedOn = countedOn ?? line.date
             self.category = category ?? line.spendingCategory
         }
+
+        /// `line` as one, or one for each category it was split over
+        /// (``Model/BankLine/countedParts``), which add up to `spent`.
+        static func parts(of line: BankLine, spent: Decimal, countedOn: CalendarDate? = nil,
+                          category: CategoryID? = nil) -> [Line] {
+            let parts = line.countedParts
+            guard !parts.isEmpty else {
+                return [Line(line: line, spent: spent, countedOn: countedOn, category: category)]
+            }
+            // The last one takes what the exchange rate's rounding leaves.
+            var left = spent
+            return parts.enumerated().map { index, part in
+                let own = index < parts.count - 1 ? spent * part.amount / line.amount : left
+                left -= own
+                return Line(line: line, spent: own, countedOn: countedOn, category: part.category)
+            }
+        }
     }
 
     /// The groups with lines, their categories' lines with them, the most
@@ -52,7 +69,8 @@ public struct CategorySpending: Hashable, Sendable {
     /// Each line's own category, as ``entries`` lists the groups: what
     /// ``categories(in:)`` splits a group into.
     public var categories: [Entry]
-    /// Every line counted, sorted by key.
+    /// Every line counted, sorted by key; one split over categories is here
+    /// for each of them.
     public var lines: [Line]
     /// The accounts with a value that couldn't be converted to the base
     /// currency (an FX rate is missing), whose lines are left out. Sorted.
@@ -64,7 +82,9 @@ public struct CategorySpending: Hashable, Sendable {
     /// have is a group.
     public init(lines: [Line], unconverted: [AccountID] = [], groups: [CategoryID: CategoryID] = [:]) {
         self.groups = groups
-        self.lines = lines.sorted { $0.line.key < $1.line.key }
+        self.lines = lines.sorted {
+            ($0.line.key, $0.category?.rawValue ?? "") < ($1.line.key, $1.category?.rawValue ?? "")
+        }
         self.unconverted = unconverted
         categories = Self.entries(lines) { $0 }
         entries = Self.entries(lines) { groups[$0] ?? $0 }
@@ -74,10 +94,12 @@ public struct CategorySpending: Hashable, Sendable {
     /// most spent first, then by ID.
     private static func entries(_ lines: [Line], by key: (CategoryID) -> CategoryID) -> [Entry] {
         var byKey: [CategoryID: Entry] = [:]
+        var keys: [CategoryID: Set<BankLineKey>] = [:]
         for counted in lines {
             guard let category = counted.category.map(key) else { continue }
             byKey[category, default: Entry(category: category, amount: 0, lines: 0)].amount += counted.spent
-            byKey[category]?.lines += 1
+            // Two parts of a line are one line.
+            if keys[category, default: []].insert(counted.line.key).inserted { byKey[category]?.lines += 1 }
         }
         return byKey.values.sorted { ($1.amount, $0.category) < ($0.amount, $1.category) }
     }
@@ -104,12 +126,19 @@ public struct CategorySpending: Hashable, Sendable {
     }
 
     /// The lines sorted into `category`, a group with its categories,
-    /// newest first.
+    /// newest first. One split over categories has what it spent on this
+    /// one.
     public func lines(in category: CategoryID) -> [Line] {
-        lines.filter { counted in
-            guard let own = counted.category else { return false }
-            return own == category || group(of: own) == category
-        }.reversed()
+        var found: [Line] = []
+        for counted in lines {
+            guard let own = counted.category, own == category || group(of: own) == category else { continue }
+            if found.last?.line.key == counted.line.key {
+                found[found.count - 1].spent += counted.spent
+            } else {
+                found.append(counted)
+            }
+        }
+        return found.reversed()
     }
 
     /// The spending lines without a category, newest first: what can still
@@ -132,8 +161,8 @@ extension Valuator {
         let counted = countedLines(in: library, from: from, through: through, accounts: only) { line, _ in
             line.statementClass == .spending
         }
-        return CategorySpending(lines: counted.lines.map {
-            CategorySpending.Line(line: $0.line, spent: -$0.amount, countedOn: $0.countedOn)
+        return CategorySpending(lines: counted.lines.flatMap {
+            CategorySpending.Line.parts(of: $0.line, spent: -$0.amount, countedOn: $0.countedOn)
         },
                                 unconverted: counted.unconverted, groups: library.settings.categoryGroups)
     }

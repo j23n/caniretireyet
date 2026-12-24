@@ -36,6 +36,11 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// into (``SpendingCategory``), suggested by the import until the line
     /// is confirmed. Without one, it's spending not sorted.
     public var category: CategoryID?
+    /// How the line divides over categories, when you split it: at least
+    /// two parts, which add up to ``amount``. ``category`` is then the
+    /// largest part's, so an app that doesn't know parts counts the line
+    /// there. Read them with ``countedParts``.
+    public var parts: [LinePart]?
     /// Your note.
     public var note: String?
     /// Whether you removed it, such as a duplicate: it counts in nothing.
@@ -57,7 +62,7 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         account: AccountID, date: CalendarDate, id: BankLineID, amount: Decimal, text: String = "",
         statementClass: StatementClass, otherAccount: AccountID? = nil, category: CategoryID? = nil,
         note: String? = nil, removed: Bool? = nil, confirmed: Bool? = nil, source: DataSource? = nil,
-        importMark: ImportMark? = nil, separate: Bool? = nil
+        importMark: ImportMark? = nil, separate: Bool? = nil, parts: [LinePart]? = nil
     ) {
         self.account = account
         self.date = date
@@ -73,6 +78,7 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         self.source = source
         self.importMark = importMark
         self.separate = separate
+        self.parts = parts
     }
 
     public var key: BankLineKey { BankLineKey(account: account, date: date, id: id) }
@@ -92,6 +98,67 @@ public struct BankLine: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     public var spendingCategory: CategoryID? {
         statementClass == .spending && !isRemoved ? category : nil
     }
+
+    /// The parts the line counts as: ``parts``, while there are at least
+    /// two, all on the line's side of zero, that add up to its amount, and
+    /// ``category`` is the largest one's. Empty otherwise, and the line
+    /// counts whole in its category: an app that doesn't know parts may
+    /// have changed that and left them.
+    public var countedParts: [LinePart] {
+        guard let parts, parts.count > 1, statementClass == .spending || statementClass == .transfer, !isRemoved,
+              parts.allSatisfy({ $0.amount != 0 && ($0.amount > 0) == (amount > 0) }),
+              parts.reduce(Decimal(0), { $0 + $1.amount }) == amount,
+              LinePart.largest(of: parts)?.category == category else { return [] }
+        return parts
+    }
+
+    /// Divides the line into `parts`, and sorts it into the largest one's
+    /// category.
+    public mutating func split(into parts: [LinePart]) {
+        self.parts = parts
+        category = LinePart.largest(of: parts)?.category
+    }
+}
+
+/// A part of a bank line that counts in a category of its own
+/// (``BankLine/parts``).
+public struct LinePart: Hashable, Sendable, KnownKeysProviding {
+    /// In the account's currency, with the line's sign: money out negative.
+    public var amount: Decimal
+    public var category: CategoryID
+
+    public init(amount: Decimal, category: CategoryID) {
+        self.amount = amount
+        self.category = category
+    }
+
+    /// The part with the most money, the first of several.
+    public static func largest(of parts: [LinePart]) -> LinePart? {
+        parts.reduce(nil) { largest, part in
+            guard let largest, abs(part.amount) <= abs(largest.amount) else { return part }
+            return largest
+        }
+    }
+}
+
+extension LinePart: Codable {
+    enum CodingKeys: String, CodingKey, CaseIterable {
+        case amount, category
+    }
+
+    public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        amount = try c.decodeDecimal(forKey: .amount)
+        category = try c.decode(CategoryID.self, forKey: .category)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encodeDecimal(amount, forKey: .amount)
+        try c.encode(category, forKey: .category)
+    }
 }
 
 extension BankLine: Codable {
@@ -100,7 +167,7 @@ extension BankLine: Codable {
         case statementClass = "class"
         case otherAccount, category, note, removed, confirmed, source
         case importMark = "import"
-        case separate
+        case separate, parts
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -121,6 +188,7 @@ extension BankLine: Codable {
         source = try c.decodeIfPresent(DataSource.self, forKey: .source)
         importMark = try c.decodeIfPresent(ImportMark.self, forKey: .importMark)
         separate = try c.decodeIfPresent(Bool.self, forKey: .separate)
+        parts = try c.decodeIfPresent([LinePart].self, forKey: .parts)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -139,6 +207,7 @@ extension BankLine: Codable {
         try c.encodeIfPresent(source, forKey: .source)
         try c.encodeIfPresent(importMark, forKey: .importMark)
         if isSeparate { try c.encode(true, forKey: .separate) }
+        if let parts, !parts.isEmpty { try c.encode(parts, forKey: .parts) }
     }
 }
 
