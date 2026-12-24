@@ -153,6 +153,7 @@ extension PlanSpending {
 extension PlanSpendingLine {
     /// A year's amount in `stage`.
     public subscript(stage: PlanSpending.Stage) -> Decimal {
-        stage == .working ? working : retired
+        get { stage == .working ? working : retired }
+        set { if stage == .working { working = newValue } else { retired = newValue } }
     }
 }

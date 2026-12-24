@@ -268,6 +268,13 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 `Planner.groupTimes(of:library:stop:)` answers "how much longer do I work to pay for eating out?" for each group of the plan's [spending lines](#spending-lines): it takes the group's lines out, and their amounts out of the totals, and finds the day you could stop then (`GroupTime`). `retire plan --groups` prints them. Each group is taken out on its own, so **the times don't add up to anything**, and a total is never shown: without two groups you'd stop sooner than either says, by less or more than both together. There are no times when you can stop today, or never.
 
+### What you usually spend
+
+`SpendingHabits` is the average a month for each group of categories over the last year of closed months. A month counts when at least nine tenths of its spending is sorted and every account's spending is known, and there are no habits with fewer than three such months. They're used for two things, both tried like any change:
+
+- **Dividing a plan's total** (`PlanSpending.addLines(from:groupOf:)`). A plan without spending lines gets one for each group, with its categories. The totals stay, so no result changes. When you usually spend more than the total, the lines are scaled down to it, and what they leave of it is for everything else. In retirement each keeps its share of the total.
+- **Finding a budget that isn't used** (`spareBudget(_:)`): the group with the most left in a usual month, when that's at least a twentieth of its budget and a hundredth of all spending. A group with nothing spent on it, or with lines that start or end, is left out. `countOn(_:)` lowers its budget to what you usually spend, and in retirement in proportion.
+
 ### Trying a change
 
 A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.

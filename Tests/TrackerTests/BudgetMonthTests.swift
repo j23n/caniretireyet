@@ -258,6 +258,32 @@ struct BudgetMonthTests {
     }
 
     /// The example library's September, whose lines add up to its balance.
+    @Test func theLatestMonthWithSomethingToShow() {
+        #expect(Self.library([]).latestBudgetMonth(today: "2026-12-10") == "2026-12")
+        var library = Self.library([
+            Valuation(account: "conto", date: "2026-09-30", balance: 100),
+            Valuation(account: "conto", date: "2026-10-31", balance: 100),
+        ])
+        #expect(library.latestClosedMonth == "2026-10")
+        #expect(library.latestBudgetMonth(today: "2026-12-10") == "2026-10")
+        Self.november.forEach { library.upsert($0) }
+        // A line is dated 1 December; one after today doesn't count.
+        #expect(library.latestBudgetMonth(today: "2026-12-10") == "2026-12")
+        #expect(library.latestBudgetMonth(today: "2026-11-28") == "2026-11")
+    }
+
+    @Test func whatsSpentAgainstABudget() {
+        #expect(BudgetUse(spent: 565, budget: 520).standing == .over(45))
+        #expect(BudgetUse(spent: 515, budget: 500).standing == .onBudget)
+        #expect(BudgetUse(spent: 40, budget: 58).standing == .left(18))
+        #expect(BudgetUse(spent: 0, budget: 0).standing == .onBudget)
+        #expect(BudgetUse(spent: 5, budget: 0).standing == .over(5))
+        #expect(BudgetUse(spent: 50, budget: 100).bar == (0.5, 0))
+        #expect(BudgetUse(spent: 125, budget: 100).bar == (0.8, 0.2))
+        // More came back than was spent.
+        #expect(BudgetUse(spent: -5, budget: 100).bar == (0, 0))
+    }
+
     @Test func theExampleLibrarysSeptember() throws {
         let month = Self.month("2026-09", try Fixtures.exampleLibrary())
         #expect(month.accounts == ["conto-fineco"])

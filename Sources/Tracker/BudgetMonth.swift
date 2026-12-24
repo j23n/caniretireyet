@@ -107,6 +107,22 @@ public struct BudgetMonth: Hashable, Sendable {
     }
 }
 
+extension Library {
+    /// The month the latest check-in closed, `nil` before the second one.
+    public var latestClosedMonth: YearMonth? {
+        let dates = checkInDates
+        guard dates.count > 1 else { return nil }
+        return BudgetMonth.months(after: dates[dates.count - 2], through: dates[dates.count - 1]).last
+    }
+
+    /// The month the budget screens open on: the latest one with something
+    /// to show, closed by a check-in or with lines, and none after `today`'s.
+    public func latestBudgetMonth(today: CalendarDate) -> YearMonth {
+        let lines = months.values.flatMap(\.lines).filter { !$0.isRemoved && $0.date <= today }.map(\.date).max()
+        return min(today.yearMonth, [latestClosedMonth, lines?.yearMonth].compactMap { $0 }.max() ?? today.yearMonth)
+    }
+}
+
 extension Valuator {
     /// What the accounts on budget did in a calendar month of `library`
     /// (``BudgetMonth``).

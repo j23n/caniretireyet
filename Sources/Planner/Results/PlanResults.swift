@@ -60,6 +60,10 @@ public struct PlanResults: Hashable, Sendable, Codable {
     /// is one they didn't see (``LatestAnswer``). `nil` before the first
     /// check-in, and in results kept on the device before they recorded it.
     public var latestCheckIn: CalendarDate?
+    /// How much longer you work for each group of spending
+    /// (``Planner/groupTimes(of:library:stop:options:found:)``), worked out
+    /// after them. `nil` until then, and when no Monday was found.
+    public var groupTimes: [GroupTime]?
 
     public init(plan: PlanID, computedAt: Date, mode: PlanRunMode, runs: Int, engine: String,
                 headline: RetirementAnswer, successByAge: [SuccessPoint], portfolio: [FanPoint],
