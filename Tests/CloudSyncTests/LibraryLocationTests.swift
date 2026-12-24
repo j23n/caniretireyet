@@ -29,16 +29,13 @@ struct LibraryLocationTests {
         #expect(try await locator.location(.local) == LibraryLocation(kind: .local, url: folder.url))
     }
 
-    /// A folder in place of the iCloud container: the library and sync's
-    /// store are looked for there.
+    /// A folder in place of the iCloud container: the library is looked for
+    /// there.
     @Test func aFolderStandsInForTheContainer() async throws {
         let folder = try TemporaryFolder()
         let locator = LibraryLocator(usesICloud: false, container: folder.url)
         #expect(locator.isICloudAvailable)
         #expect(await locator.iCloudLibraryURL()?.path == folder.url("Documents").path)
-        #expect(await !locator.containsSyncedLibrary())
-        try folder.write("Sync/keys/1", "a keyring")
-        #expect(await locator.containsSyncedLibrary())
     }
 
     @MainActor

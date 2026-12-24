@@ -26,9 +26,6 @@ public struct LibraryLocator: Sendable {
 
     /// The folder name of the library inside the iCloud container.
     public static let iCloudFolderName = "Documents"
-    /// The folder name of encrypted sync's store inside the iCloud container,
-    /// beside the library's, so Files and Finder don't show it.
-    public static let syncFolderName = "Sync"
     /// The folder name of a local library inside Application Support.
     public static let localFolderName = "Library"
 

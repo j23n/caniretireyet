@@ -55,7 +55,7 @@ extension Backup {
     /// with `retire prices --fill-history`.
     public static let fillHistoryLabel = "fill-history"
     /// The label of the copy of the files taken before a backup is restored
-    /// over them, in the app's *Sync & backups*.
+    /// over them, in the app's *Files & backups*.
     public static let restoreLabel = "restore"
 }
 
