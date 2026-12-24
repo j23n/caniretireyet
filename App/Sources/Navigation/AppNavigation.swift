@@ -49,6 +49,8 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     case settings
     /// The add-account flow (⌘N).
     case newAccount
+    /// What the "+" of the new design adds.
+    case add
     /// An import, optionally of a file dropped on the window (⌘⇧I). On the
     /// Mac and iPad the import is a sidebar page instead.
     case importFile(URL?)
@@ -57,6 +59,7 @@ enum AppSheet: Hashable, Sendable, Identifiable {
         switch self {
         case .settings: "settings"
         case .newAccount: "newAccount"
+        case .add: "add"
         case .importFile(let url): "import \(url?.absoluteString ?? "")"
         }
     }
@@ -460,6 +463,32 @@ final class AppNavigation {
 
     func newAccount() {
         sheet = .newAccount
+    }
+
+    /// Goes on with what was chosen in the "+" of the new design, whose
+    /// sheet closes: `account` for a balance or a trade.
+    func add(_ choice: AddChoice, to account: AccountID? = nil) {
+        sheet = nil
+        switch choice {
+        case .files: startImport()
+        case .account: newAccount()
+        case .somethingAhead: showPlanPage(.somethingAhead)
+        case .balance, .trade:
+            guard let account else { return }
+            showAccount(account)
+            accountsPath.append(choice == .balance ? AccountsPage.balance(account) : .trade(account, nil))
+        }
+    }
+
+    /// Opens the check-in from the "+" of the new design. On iPhone it's a
+    /// full-screen cover, which waits for the sheet to close.
+    func finishMonth() {
+        sheet = nil
+        guard layout == .tabs else { return startCheckIn() }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            startCheckIn()
+        }
     }
 
     /// Starts an import, of `file` if one was dropped or opened.

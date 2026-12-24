@@ -160,7 +160,26 @@ struct NewDesignNavigationTests {
         #expect(AppPreferences(defaults: defaults).usesNewDesign)
     }
 
-    @Test func theAddMenuNamesTheMonth() {
+    @Test(arguments: [NavigationLayout.tabs, .sidebar])
+    func addingClosesTheSheetAndOpensThePage(_ layout: NavigationLayout) {
+        let navigation = navigation(layout)
+        navigation.sheet = .add
+        navigation.add(.balance, to: "casa")
+        #expect(navigation.sheet == nil && navigation.accountsPath.count == 2)
+        #expect(layout == .tabs ? navigation.tab == .accounts : navigation.sidebarSelection == .accounts)
+        navigation.sheet = .add
+        navigation.add(.somethingAhead)
+        #expect(navigation.sheet == nil && navigation.planPath.count == 1)
+        navigation.sheet = .add
+        navigation.add(.account)
+        #expect(navigation.sheet == .newAccount)
+        navigation.sheet = .add
+        navigation.add(.files)
+        #expect(navigation.sheet == (layout == .tabs ? .importFile(nil) : nil))
+        #expect(layout == .tabs || navigation.sidebarSelection == .importData)
+    }
+
+    @Test func addingNamesTheMonth() {
         var status = CheckInStatus(lastCheckIn: "2026-10-31", nextCheckIn: "2026-11-30", daysUntilDue: -1, isDue: true)
         let english = Locale(identifier: "en_US")
         #expect(CalmWords.checkIn(status, locale: english) == "Finish November")

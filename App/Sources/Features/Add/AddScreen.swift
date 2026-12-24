@@ -1,0 +1,131 @@
+import Model
+import SwiftUI
+import Tracker
+
+/// What the "+" of the new design opens, as a sheet (UI.md, "Adding"): a
+/// tile for each thing to add, and the month to finish.
+struct AddScreen: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(CheckInStore.self) private var checkIn
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        let status = checkIn.status
+        let choices = AddChoice.allCases.filter { $0.isOffered(in: library.library, on: .today()) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.l) {
+                VStack(spacing: 6) {
+                    // The first one is as wide as two, so that no gap is left.
+                    if choices.count.isMultiple(of: 2) {
+                        grid(choices)
+                    } else {
+                        grid(Array(choices.prefix(1)), columns: 1)
+                        grid(Array(choices.dropFirst()))
+                    }
+                }
+                .disabled(!library.canEdit)
+                Button { navigation.finishMonth() } label: {
+                    Text(verbatim: CalmWords.checkIn(status, locale: locale)).frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.calm(status.isActive ? .main : .quiet))
+            }
+            .padding(Metrics.l)
+        }
+        .background(Palette.page)
+        .navigationTitle("Add")
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+        }
+        .navigationDestination(for: AddChoice.self) { AddAccountChoiceScreen(choice: $0) }
+        #if os(macOS)
+        .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 640)
+        #endif
+    }
+
+    private func grid(_ choices: [AddChoice], columns: Int = 2) -> some View {
+        let column = GridItem(.flexible(), spacing: 6)
+        let count = dynamicTypeSize.isAccessibilitySize ? 1 : columns
+        return LazyVGrid(columns: Array(repeating: column, count: count), spacing: 6) {
+            ForEach(choices) { button($0) }
+        }
+    }
+
+    /// With several accounts it asks which one first.
+    @ViewBuilder
+    private func button(_ choice: AddChoice) -> some View {
+        let accounts = choice.accounts(in: library.library, on: .today())
+        if accounts.count > 1 {
+            NavigationLink(value: choice) { tile(choice) }
+                .buttonStyle(.plain)
+        } else {
+            Button { navigation.add(choice, to: accounts.first?.id) } label: { tile(choice) }
+                .buttonStyle(.plain)
+        }
+    }
+
+    private func tile(_ choice: AddChoice) -> some View {
+        let tint = BlockTint(choice.color)
+        let shape = RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous)
+        return VStack(alignment: .leading, spacing: Metrics.xs) {
+            Text(verbatim: choice.emoji)
+                .font(.app(.largeTitle))
+                .accessibilityHidden(true)
+            Spacer(minLength: Metrics.s)
+            Text(verbatim: choice.title)
+                .font(.app(.title3).bold())
+            Text(verbatim: choice.detail)
+                .font(.app(.callout))
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
+        .foregroundStyle(tint.ink)
+        .padding(Metrics.l)
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+        .background(tint.surface, in: shape)
+        .contentShape(shape)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Which account a balance or a trade is for.
+private struct AddAccountChoiceScreen: View {
+    let choice: AddChoice
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Metrics.xs) {
+                ForEach(choice.accounts(in: library.library, on: .today())) { account in
+                    CalmRow(account.name, emoji: AccountsHomeWords.emoji(account.kind),
+                            tint: BlockTint(AccountsHomeWords.color(account.kind)),
+                            detail: account.institution.map { AmountSentence($0) }) {
+                        navigation.add(choice, to: account.id)
+                    }
+                    .privacySensitiveInFeedback()
+                }
+            }
+            .calmCard()
+            .padding(Metrics.l)
+        }
+        .background(Palette.page)
+        .navigationTitle("Which account?")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+}
+
+#Preview("Add") {
+    NavigationStack { AddScreen() }.previewEnvironment()
+}
+
+#Preview("A balance, of which account") {
+    NavigationStack { AddAccountChoiceScreen(choice: .balance) }.previewEnvironment()
+}

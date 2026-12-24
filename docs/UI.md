@@ -1153,7 +1153,7 @@ A new set of screens is being built beside the ones above. It appears only with 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
 - **Budget:** a month, a year and a month's transactions.
 - **Accounts:** what you have, now and over time, on budget and off budget.
-- **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
+- **"+":** [what to add](#adding), and finishing a month that has ended. A dot marks it while a month waits.
 
 What opens Today in today's design, a widget or a note, opens Plan. What opens So far opens Budget's year.
 
@@ -1237,9 +1237,21 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 - **A note**, *Remove* for one that's there twice, and *All 3 from Esselunga this month*.
 - *Save* keeps it all at once. While nothing is changed on a new one it's *Looks Right*, which checks it.
 
+### Adding
+
+What the "+" opens, a sheet of tiles, each in its color with a few words on what it's for.
+
+- **Files from the bank:** [the page below](#files-from-the-bank).
+- **A balance** and **a trade:** [typing a balance](#typing-a-balance) or [a trade](#adding-a-trade) of the one account they can be for. With several, a list asks which. They're there once an open account has typed balances, or trades.
+- **Something ahead:** [the page](#something-ahead) of the plan, once there is a plan.
+- **An account:** [its sheet](#adding-an-account).
+- **Finish November** below them once November has ended, *Continue November* when it's half done, and else *Check In Now*, which is quieter.
+
+Something paid in cash joins them with the wallet.
+
 ### Files from the bank
 
-What *Bring In Files* opens: a sheet on the phone, a page on the Mac and iPad that keeps its import. Files are chosen, or dropped on it, one or many. Nothing is saved until the main button is tapped.
+What *Files from the bank* in the "+" opens, and *Bring In Files* in the sidebar: a sheet on the phone, a page on the Mac and iPad that keeps its import. Files are chosen, or dropped on it, one or many. Nothing is saved until the main button is tapped.
 
 - **On top** the bank and the file, and "33 lines, and 5 need you".
 - **A mosaic** of the lines by day, each a small tile in its group's color. One to sort has a "?", and one the library has already is empty. A long file shows its latest 66.
@@ -1346,7 +1358,7 @@ What tapping a holding opens.
 
 ### Adding an account
 
-*New Account…* in the "+" of the new design, as a sheet.
+*An account* in the "+", as a sheet.
 
 - **What are you adding?** Nine tiles, each with whether it's on budget: everyday, savings, a card, shares and funds, a pension fund, a home, a loan, gold, crypto. *Something Else…* opens the whole form ([Accounts](#accounts)), and *Start from a File…* the import.
 - **Then its name, bank, currency and what it's worth.** Without a name it gets its kind's, such as "Savings". A loan asks whether it's on the home, which makes it a mortgage. Savings, a pension fund, a home and a loan start with a typed value, and shares, gold and crypto with their files; either can be switched.
