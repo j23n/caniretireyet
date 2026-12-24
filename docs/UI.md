@@ -1209,13 +1209,26 @@ Tapping a block opens the group's page.
 
 ### The Budget screen
 
-Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It opens on the latest month with something to show, and arrows go back to the first one recorded. The day you could stop is over it and opens Plan.
+Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It opens on the latest month with something to show, and arrows go back to the first one with a record of an account on budget. The day you could stop is over it and opens Plan.
 
 - **Came in, went out, kept**, as three tiles. When more went out, the third says "More out than in", in orange.
-- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, and *Not sorted* today's *Money In and Out*.
+- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, and *Not sorted* and *Tax* today's *Money In and Out*.
 - **What's missing** is said under the blocks: a card whose statement hasn't come, an account whose balance changed without a line, an amount that couldn't be converted, a one-off that isn't counted.
-- **Against your budget:** a row for each group with a budget, with what's left or over and a bar, and *Everything else*. With all categories shown, a group's categories stand under it. The budgets follow a change being tried; a closed month keeps its own. An earlier month without one is held "Against today's budget". A plan with one total offers to divide it, on Plan.
+- **Against your budget:** a row for each group with a budget, with what's left or over and a bar, and *Everything else*. With all categories shown, a group's categories stand under it. The budgets follow a change being tried; a closed month keeps its own. An earlier month without one is held "Against today's budget". *Change* opens the page below. A plan with one total offers to divide it by what you usually spend.
 - **A month with nothing recorded** offers to bring in files.
+
+### Changing the budget
+
+*Change* beside a month's budgets. The day you could stop is at the top and follows each step, as the bar with *Undo* and *Keep* does.
+
+- **To spend, of what comes in, and what you keep,** for a month from now.
+- **A row for each group with a budget**, with − and +: 10 a month at a time, 20 above 600, and holding one goes on. Under the name is what you usually spend, "523 € on average", or once it's changed what it was, "was 260 €". Going back to that amount ends the trial ([PLANNER.md](PLANNER.md#changing-a-budget)).
+- **A group's categories** show when you tap its name, each with its own − and +, and *Not divided* for the rest of the group. Changing one changes the group by as much.
+- **A cost that starts or ends**, such as a mortgage, is a line under its group. It's on top of the group's budget and has no steps.
+- **Everything else** is what no group's budget is for.
+- **No budget yet:** the other groups. *Add* gives one what you usually spend on it, or 10 a month to start from while that isn't known, out of everything else.
+- **Big things ahead:** what the plan pays for once, "25.000 € in 2030, 480 € a month until then", which opens the whole plan. *Something Ahead…* adds one.
+- Once you've stopped working, the budgets are the spending in retirement, without categories.
 
 ### A year of the budget
 

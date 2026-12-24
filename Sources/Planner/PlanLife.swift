@@ -200,15 +200,7 @@ private struct LifeEvents {
 
     private var once: [PlanLife.Event] {
         plan.events.enumerated().map { index, event in
-            let date: CalendarDate
-            switch event.timing {
-            case .age(let age): date = birthday(age)
-            // Without a month, the middle of the year; in the plan's first
-            // one its end, since the plan still counts it.
-            case .year(let year):
-                let month = event.month ?? (year == start.year ? 12 : 6)
-                date = (YearMonth(year: year, month: month) ?? start.yearMonth).lastDay
-            }
+            let date = event.day(start: start, birthDate: birthDate)
             var found = self.event(.once(event.amount), event.name, emoji: event.emoji, on: date, id: "event-\(index)")
             found.chance = event.effectiveProbability
             return found

@@ -137,7 +137,8 @@ struct SpendingGroupScreen: View {
             slider("Budget until you stop", .working, plan: plan, saved: saved)
             slider("After that", .retired, plan: plan, saved: saved)
             ForEach(plan.spending.lines.filter { $0.effectiveGroup == group && $0.isDated }) { line in
-                AmountSentenceText(dated(line))
+                AmountSentenceText(BudgetWords.dated(line, name: category.name,
+                                                     currency: library.settings.baseCurrency, locale: locale))
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -156,17 +157,6 @@ struct SpendingGroupScreen: View {
             let yearly = amount > 0 && abs(amount * 12 - before) <= 60 ? before : amount * 12
             trials.change(saved.id) { $0.spending.setAmount(yearly, of: group, stage, from: saved.spending) }
         }
-    }
-
-    /// "Mortgage: 780 € a month until 31 Jan 2045", a line on top of the budget.
-    private func dated(_ line: PlanSpendingLine) -> AmountSentence {
-        let amount = AmountFormat.amount(line.working / 12, currency: library.settings.baseCurrency, locale: locale)
-        var sentence: AmountSentence = "\(line.name ?? category.name): \(amount: amount) a month"
-        if let from = line.from { sentence.append(words: " from \(AmountFormat.mediumDate(from, locale: locale))") }
-        if let until = line.until {
-            sentence.append(words: " until \(AmountFormat.mediumDate(until, locale: locale))")
-        }
-        return sentence
     }
 
     // MARK: The month

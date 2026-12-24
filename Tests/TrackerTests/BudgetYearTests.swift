@@ -88,6 +88,19 @@ struct BudgetYearTests {
     @Test func theMonthsToGoTo() {
         #expect(Self.library.budgetMonths(today: "2026-11-20") == "2026-01"..."2026-02")
         #expect(Library().budgetMonths(today: "2026-11-20") == "2026-11"..."2026-11")
+        // Records of an account off budget don't give the budget more months.
+        var library = Self.library
+        library.accounts["fund"] = Account(id: "fund", name: "Fund", kind: .brokerage, currency: .eur,
+                                           opened: "2018-01-01")
+        library.upsert(Valuation(account: "fund", date: "2018-01-31", cash: 100))
+        #expect(library.budgetMonths(today: "2026-11-20") == "2026-01"..."2026-02")
+        // Nor do those of one that records trades, which no month counts.
+        library.accounts["cash"] = Account(id: "cash", name: "Cash", kind: .cash, currency: .eur,
+                                           opened: "2018-01-01", valuation: .trades)
+        library.upsert(Valuation(account: "cash", date: "2018-01-31", cash: 100))
+        #expect(library.budgetMonths(today: "2026-11-20") == "2026-01"..."2026-02")
+        library.upsert(Valuation(account: "conto", date: "2025-11-30", balance: 100))
+        #expect(library.budgetMonths(today: "2026-11-20") == "2025-11"..."2026-02")
     }
 
     /// Reading the records once counts each month as on its own.
