@@ -1179,7 +1179,7 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 - Touch targets are at least 44 pt.
 - iPad uses the Mac's layout at a regular width and the phone's at a compact one.
 - At the largest text sizes a list takes the treemap's place. Each block has a VoiceOver label: "Groceries, 565 € of 520 €, over by 45 €".
-- While amounts are hidden, the blocks are all the same size, because their areas give amounts away.
+- While amounts are hidden, the blocks are all the same size and in the order given, in the list too, because their areas and an order by them give amounts away.
 
 **Only what the app knows.** It shows how far the date moved, and the largest of markets, saved and plan changed. It doesn't guess at reasons, such as why shares rose or whether a subscription is used.
 

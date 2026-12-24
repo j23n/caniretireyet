@@ -102,6 +102,26 @@ struct PlanAndHelpTests {
         #expect(groups.allSatisfy { ($0["weeks"] as? Int ?? 0) > 0 && $0["without"] as? String ?? monday < monday })
     }
 
+    @Test func planPrintsTheGroupsByName() async throws {
+        let library = try TemporaryFolder.exampleLibrary()
+        let few = try library.text("plans/base.json").replacingOccurrences(of: #""runs": 2000"#, with: #""runs": 40"#)
+        try library.write("plans/base.json", few)
+        let run = await retire(["plan", "--library", library.path, "--groups"])
+        #expect(run.status == 0, "\(run.all)")
+        #expect(run.output.contains("How much longer you work to pay for each group"))
+        #expect(run.output.contains("Eating out") && !run.output.contains("eating-out"))
+
+        var plan = try parseJSON(few)
+        var spending = try #require(plan["spending"] as? [String: Any])
+        spending["lines"] = nil
+        plan["spending"] = spending
+        let json = try JSONSerialization.data(withJSONObject: plan)
+        try library.write("plans/base.json", String(decoding: json, as: UTF8.self))
+        let none = await retire(["plan", "--library", library.path, "--groups"])
+        #expect(none.status == 0, "\(none.all)")
+        #expect(none.output.contains("The plan has no spending lines to work out a time for."))
+    }
+
     @Test func planRefusesWhatItCantDo() async throws {
         let library = try TemporaryFolder.exampleLibrary()
         let missing = await retire(["plan", "--library", library.path, "--plan", "nope"])
