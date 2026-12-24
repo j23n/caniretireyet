@@ -35,7 +35,7 @@ final class TestStore: ObjectStore, @unchecked Sendable {
 
     init() throws {
         folder = try TemporaryFolder()
-        base = FolderObjectStore(folder: folder.url, files: StoreFolderAccess(LocalFileAccess(), container: folder.url))
+        base = FolderObjectStore(folder: folder.url)
     }
 
     var isOffline: Bool {
@@ -74,7 +74,7 @@ final class TestDevice: @unchecked Sendable {
     let library: TemporaryFolder
     let stateFolder: TemporaryFolder
     private(set) var secrets = MemorySecrets()
-    let store: TestStore
+    private(set) var store: TestStore
     let clock: TestClock
     let plain: PlainLibrary?
     private(set) var sync: EncryptedLibrary
@@ -95,9 +95,11 @@ final class TestDevice: @unchecked Sendable {
                              deviceName: name, deviceKind: "mac", plain: plain, usesEnclave: false, clock: { clock.now })
     }
 
-    /// Starts the app again with the same folders.
-    func restart() async throws {
+    /// Starts the app again with the same folders, and with another store if
+    /// there's one.
+    func restart(with other: TestStore? = nil) async throws {
         await sync.close()
+        store = other ?? store
         sync = try Self.make(name, library, stateFolder, store, secrets, clock, plain)
     }
 
