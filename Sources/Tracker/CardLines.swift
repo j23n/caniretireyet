@@ -11,8 +11,9 @@ struct CardLines {
     private(set) var covered: [AccountID: Set<YearMonth>] = [:]
     /// The bank lines that pay a card, and which one.
     private(set) var payments: [BankLineKey: AccountID] = [:]
-    /// The payments cards received that are part of a bank account's typed
-    /// totals, by the value that holds them, in the account's currency.
+    /// The payments cards received that come out of a bank account's typed
+    /// totals, because the card's lines have their purchases, by the value
+    /// that holds them, in the account's currency.
     private(set) var inTotals: [ValuationKey: Decimal] = [:]
     /// The cards' lines of payments received that a bank line or a typed
     /// total has too.

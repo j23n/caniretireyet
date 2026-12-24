@@ -60,15 +60,18 @@ public struct ImportIssue: Hashable, Sendable, CustomStringConvertible {
         case openingsWithoutCost(AccountID, count: Int)
         /// Statement layout: the account the profile names isn't in the library.
         case unknownAccount(AccountID)
-        /// Statement layout: the account doesn't record money in and out
-        /// (only cash and savings accounts that don't record trades do), so
-        /// nothing is imported.
+        /// Statement layout: the account doesn't keep a statement's lines
+        /// (only cash and savings accounts that don't record trades, tax
+        /// pots and credit cards do), so nothing is imported.
         case noMoneyInOut(AccountID)
         /// Statement layout: the file has no balance column, and the library
         /// has no value of the account just before the file, so its balances
         /// are unknown until an opening balance is given
         /// (``ImportSession/statementOpeningBalance``).
         case needsOpeningBalance(AccountID)
+        /// A note, statement layout: the same for a credit card, whose
+        /// lines are imported without new values.
+        case cardWithoutBalance(AccountID)
         /// A note, statement layout: the file doesn't cover the period from
         /// the account's value before it (`previous`, or none) to its first
         /// value in the file, so money in and out start after `value`.
@@ -201,11 +204,13 @@ public struct ImportIssue: Hashable, Sendable, CustomStringConvertible {
         case .unknownAccount(let account):
             return "There's no account \(account) in the library."
         case .noMoneyInOut(let account):
-            return "\(account) doesn't record money in and out: only cash and savings accounts do, so the statement "
-                + "isn't imported."
+            return "\(account) doesn't take a statement: only cash and savings accounts and credit cards do, so "
+                + "it isn't imported."
         case .needsOpeningBalance(let account):
             return "The file has no balance column, and the library has no value of \(account) just before it: give "
                 + "the balance before the file's first line."
+        case .cardWithoutBalance(let account):
+            return "The file doesn't say what \(account) owes, so its lines are imported without new values."
         case .moneyInOutFrom(let account, let value, let previous):
             let before = previous.map { "\(account)'s value before the file is on \($0), before the file starts" }
                 ?? "\(account) has no value before the file"

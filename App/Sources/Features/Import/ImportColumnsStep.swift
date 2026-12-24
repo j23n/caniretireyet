@@ -95,7 +95,7 @@ struct ImportColumnsStep: View {
             "Each row is one trade from a broker's export: its date, type, instrument, quantity, price and amounts "
                 + "in columns. The next step maps the file's words to trade types."
         case .statement:
-            "Each row is a line of one cash or savings account's bank statement: its date, description and amount, "
+            "Each row is a line of one account's or credit card's statement: its date, description and amount, "
                 + "or money in and out, in columns. The next step sorts the lines into income, spending and "
                 + "transfers between your accounts."
         default: "Each row is a date; each column an account, holding, price or rate, named by its header."
@@ -215,7 +215,7 @@ private struct ImportDateColumnPicker: View {
     }
 }
 
-/// The cash or savings account a bank statement is of, asked on the File
+/// The account or credit card a bank statement is of, asked on the File
 /// step and in Columns.
 struct ImportStatementAccountPicker: View {
     let model: ImportController
@@ -236,7 +236,7 @@ struct ImportStatementAccountPicker: View {
 
 /// Long layout: the account, instrument and currency of every row, when
 /// the file has no column for them. Trades layout: the account. Statement
-/// layout: the cash or savings account the statement is of.
+/// layout: the account or credit card the statement is of.
 private struct ImportConstantsPickers: View {
     let model: ImportController
 

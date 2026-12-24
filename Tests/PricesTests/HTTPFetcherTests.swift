@@ -11,8 +11,9 @@ private let rateLimitBody = #"{"status":{"error_code":429,"error_message":"You'v
 struct HTTPFetcherTests {
     /// A request that never answers fails with a timeout. (The time limit
     /// only guards against a hang: how long the timeout takes depends on the
-    /// machine's load, not on the code.)
-    @Test(.timeLimit(.minutes(1)))
+    /// machine's load, not on the code. A busy CI runner has taken over three
+    /// minutes.)
+    @Test(.timeLimit(.minutes(10)))
     func timesOutASlowRequest() async throws {
         let client = MockHTTPClient()
         await client.on("quote", HTTPResponse(statusCode: 200, text: "{}"), delay: MockHTTPClient.never)

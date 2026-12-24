@@ -12,7 +12,7 @@ struct ImportStatementsCommand: RetireSubcommand {
         commandName: "statements",
         abstract: "Import several bank statements at once.",
         discussion: """
-            Each file is one cash or savings account's statement, read with the first saved \
+            Each file is one cash account's, savings account's or credit card's statement, read with the first saved \
             statement profile that reads all its columns, else with a proposed mapping. Its account \
             is the profile's, else the one account its balance follows on from, else the one account \
             or bank its name or title rows name; give the others with --account "<file>=<id>". \
@@ -216,8 +216,8 @@ struct ImportStatementsCommand: RetireSubcommand {
                     : "--account: “\(named)” is \(matches.count) files; name one by its path.")
             }
             guard candidates.contains(account) else {
-                throw CLIError("--account: “\(account)” isn't an open cash or savings account of the library that "
-                    + "doesn't record trades.")
+                throw CLIError("--account: “\(account)” isn't an open cash account, savings account or credit card "
+                    + "of the library that doesn't record trades.")
             }
             batch.setAccount(account, forFile: file.id, library: library, today: today)
         }

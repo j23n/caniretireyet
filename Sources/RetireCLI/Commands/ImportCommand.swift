@@ -62,7 +62,7 @@ struct ImportCommand: RetireSubcommand {
             paid from the bank): they leave the account's cash alone.
 
             A bank statement (dates, a description, and signed amounts or columns for money in \
-            and out) is read as one cash or savings account's lines (--layout statement, with \
+            and out) is read as one cash account's, savings account's or credit card's lines (--layout statement, with \
             --account <id>). Each line is income, spending, a one-off, tax, a transfer between \
             your accounts, interest, or ignored: by a rule, a trade of another account moving the \
             same amount, another account's name in the text, the usual words, else its sign. The \

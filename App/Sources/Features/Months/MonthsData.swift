@@ -227,12 +227,22 @@ struct MonthLineEdit: Hashable, Sendable {
         return lines.map { similar in
             var changed = similar
             changed.statementClass = statementClass
-            changed.otherAccount = statementClass == .transfer ? other : nil
+            changed.otherAccount = otherAccount(of: similar, in: library)
             changed.category = statementClass == .spending ? category : nil
             changed.confirmed = true
             if similar.key == line.key { changed.note = trimmed.isEmpty ? nil : trimmed }
             return changed
         }
+    }
+
+    /// The other account `line` keeps: the one chosen for money moved, and
+    /// for spending the debt the line pays, such as a card, which a budget
+    /// month needs to count the payment or the purchases, not both.
+    private func otherAccount(of line: BankLine, in library: Library) -> AccountID? {
+        if statementClass == .transfer { return other }
+        guard statementClass == .spending, line.statementClass == .spending, let paid = line.otherAccount,
+              library.accounts[paid]?.kind.isLiability == true else { return nil }
+        return paid
     }
 
     /// Saves it to `library`: the lines it changes, and with ``remembers``

@@ -2,8 +2,9 @@ import Foundation
 import Model
 
 /// The statement layout (docs/IMPORT.md, "Bank statements"): the lines of
-/// one cash or savings account's statement, classified, become the
-/// account's values with a balance and money in and out.
+/// one cash account's, savings account's or credit card's statement,
+/// classified, become the account's values: a balance, and money in and
+/// out unless it's a card.
 extension PreviewBuilder {
     /// How many days apart a line and a trade moving the same amount can be
     /// to be one transfer.
@@ -50,19 +51,22 @@ extension PreviewBuilder {
             issues.append(ImportIssue(kind: .unknownAccount(id)))
             return [:]
         }
-        guard account.kind.recordsMoneyInOut, !account.recordsTrades else {
+        guard account.kind.keepsBankLines, !account.recordsTrades else {
             issues.append(ImportIssue(kind: .noMoneyInOut(id)))
             return [:]
         }
         var read = readStatementLines(dateColumn: dateColumn, dates: dates)
         guard !read.isEmpty else { return [:] }
+        if account.kind == .creditCard { signCardLines(&read, of: account) }
         identify(&read, account: id)
         var lines = classify(read, account: account)
         markAsked(&lines, read: read, account: account)
         var records = statementValues(&lines, read: read, account: account)
         records.merge(statementAssetRecords(&lines, read: read, account: account)) { $1 }
         statementLines = lines
-        if !records.isEmpty { bankLines = lines.map { $0.bankLine(account: id) } }
+        // A card's lines say what was spent, whether or not its balance is known.
+        let keepsLines = !records.isEmpty || (account.kind == .creditCard && statementPeriod != nil)
+        if keepsLines { bankLines = lines.map { $0.bankLine(account: id) } }
         return records
     }
 
@@ -152,6 +156,57 @@ extension PreviewBuilder {
             .map(\.element)
     }
 
+    // MARK: - A card's signs
+
+    /// Gives a credit card's lines and balances the library's signs: a
+    /// purchase and what's owed below zero, paying the card above it
+    /// (docs/IMPORT.md, "Credit cards"). Many cards' files write purchases
+    /// as positive amounts, and most of a card's lines are purchases, so
+    /// when more lines say so than not, every amount is turned around. When
+    /// as many do as don't, the bank lines that paid the card decide.
+    /// Money in and out in columns of their own say it already. The
+    /// balances follow from the lines, or else a positive one is a debt, as
+    /// ``Model/LiabilitySign/auto`` reads it anywhere. `asWritten` keeps
+    /// the column it's set for, or both, as the file has them.
+    private func signCardLines(_ read: inout [ReadLine], of card: Account) {
+        func turns(_ field: ImportField) -> Bool {
+            let column = bindings.columns.keys.sorted().first { column in
+                bindings.columns[column].map { profile.columns[$0].field == field } ?? false
+            }
+            return column.map { session.effectiveFormat(forColumn: $0).liabilitySign != .asWritten } ?? false
+        }
+        if turns(.amount) {
+            var turned = read.reduce(0) { votes, line in
+                guard line.amount != 0 else { return votes }
+                let isMoneyIn = StatementWords.saysCardPaid(line.words) || StatementWords.saysPaidBack(line.words)
+                return votes + ((line.amount > 0) == isMoneyIn ? -1 : 1)
+            }
+            if turned == 0 {
+                let paid = Dictionary(grouping: bankLines(paying: card), by: { -$0.amount })
+                for line in read where (paid[abs(line.amount)] ?? []).contains(where: {
+                    abs($0.date.days(to: line.date)) <= Self.transferDays
+                }) {
+                    turned += line.amount > 0 ? -1 : 1
+                }
+            }
+            if turned > 0 {
+                for index in read.indices { read[index].amount.negate() }
+            }
+        }
+        guard turns(.balance) else { return }
+        var follows = 0
+        for (before, line) in zip(read, read.dropFirst()) {
+            guard let from = before.balance, let to = line.balance, line.amount != 0 else { continue }
+            if to - from == line.amount { follows += 1 }
+            if from - to == line.amount { follows -= 1 }
+        }
+        let owedIsPositive = follows == 0
+            ? !read.contains { $0.balance.map { $0 < 0 } ?? false } : follows < 0
+        if owedIsPositive {
+            for index in read.indices { read[index].balance?.negate() }
+        }
+    }
+
     // MARK: - Classifying
 
     /// Each line's class and why: an answer that moves money to or from an
@@ -169,7 +224,9 @@ extension PreviewBuilder {
                 && remembered(read[index]) == nil && read[index].rule == nil
                 && answered[read[index].row] == nil && batch.pairs[read[index].row] == nil
         }
-        let trades = matchTrades(read, lines: open, excluding: account.id)
+        let isCard = account.kind == .creditCard
+        let trades = isCard ? [:] : matchTrades(read, lines: open, excluding: account.id)
+        let payments = isCard ? matchPayments(read, lines: open, of: account) : [:]
         var lines = read.indices.map { index in
             let line = read[index]
             let rule = line.rule
@@ -194,12 +251,16 @@ extension PreviewBuilder {
                 chosen = (rule.statementClass, .rule(rule.match))
             } else if let trade = trades[index] {
                 chosen = (.transfer, .trade(trade))
-            } else if let other = batch.pairs[line.row] {
-                chosen = (.transfer, .paired(other))
+            } else if let other = batch.pairs[line.row] ?? payments[index] {
+                // Paying a card is spending, as paying any debt is; on the card's own statement it's a transfer.
+                let paysCard = library.accounts[other]?.kind == .creditCard && line.amount < 0
+                chosen = (paysCard ? .spending : .transfer, .paired(other))
             } else if let named = Self.namedAccount(in: line.words, names: names) {
                 // Paying a debt is spending; a loan paid out into the account is moved between accounts.
                 chosen = (named.isLiability && line.amount < 0 ? .spending : .transfer, .account(named.id))
-            } else if let suggested = StatementWords.suggestion(for: line.words, amount: line.amount) {
+            } else if let suggested = isCard
+                ? StatementWords.cardSuggestion(for: line.words, amount: line.amount)
+                : StatementWords.suggestion(for: line.words, amount: line.amount) {
                 chosen = (suggested, .words)
             } else if line.amount > 0, Self.paidBefore(line, in: read) {
                 chosen = (.spending, .paidBefore)
@@ -212,16 +273,29 @@ extension PreviewBuilder {
             classified.lineID = line.lineID
             classified.isRemoved = line.stored?.isRemoved == true
             classified.note = line.stored?.note
-            if chosen.0 == .spending { classified.category = category(of: line, available: categories) }
+            if chosen.0 == .spending {
+                classified.category = category(of: line, available: categories)
+                // A line sorted by hand or by a rule still pays the debt it names.
+                let named = Self.namedAccount(in: line.words, names: names).flatMap { $0.isLiability ? $0.id : nil }
+                classified.paidDebt = line.decided?.otherAccount ?? named
+            }
             return classified
         }
-        Self.markRecurring(&lines)
-        Self.markQuestions(&lines)
+        if isCard {
+            // Money into a card is a payment or a refund, and nothing here says which.
+            for index in lines.indices where lines[index].source == .sign && lines[index].amount > 0 {
+                lines[index].needsAnswer = true
+            }
+        } else {
+            Self.markRecurring(&lines)
+            Self.markQuestions(&lines)
+        }
         let firstDate = read.first?.date
         let history = library.valuations(for: account.id).filter { date in firstDate.map { date.date < $0 } ?? false }
             .suffix(12).compactMap(\.moneyOut)
         Self.markPurchaseQuestions(&lines, history: history)
-        Self.markPassThroughs(&lines)
+        // A purchase and a payment of the same amount didn't pass through a card.
+        if !isCard { Self.markPassThroughs(&lines) }
         return lines
     }
 
@@ -404,6 +478,49 @@ extension PreviewBuilder {
         where matched[pair.line] == nil && !used.contains(pair.trade) {
             matched[pair.line] = trades[pair.trade].trade.key
             used.insert(pair.trade)
+        }
+        return matched
+    }
+
+    /// The bank lines kept in the library that could pay `card`: money out of
+    /// an account in the same currency that names the card, or neither an
+    /// account nor a category, since a line with a category bought something.
+    private func bankLines(paying card: Account) -> [BankLine] {
+        let banks = library.accounts.values.filter { $0.kind.recordsMoneyInOut && $0.currency == card.currency }
+            .map(\.id).sorted()
+        return banks.flatMap { library.lines(for: $0) }.filter { line in
+            guard !line.isRemoved, line.amount < 0,
+                  line.statementClass == .spending || line.statementClass == .transfer else { return false }
+            return line.otherAccount.map { $0 == card.id } ?? (line.category == nil)
+        }
+    }
+
+    /// The bank lines kept in the library that pay the card, by line of its
+    /// statement (indices into `read`): ``bankLines(paying:)`` of the same
+    /// amount, within ``transferDays``. Each matches one line, the nearest pairs first. A
+    /// refund isn't a payment: money in whose text says so, or from a shop
+    /// the file paid.
+    private func matchPayments(_ read: [ReadLine], lines: [Int], of card: Account) -> [Int: AccountID] {
+        let incoming = lines.filter { index in
+            read[index].amount > 0 && StatementWords.cardSuggestion(for: read[index].words, amount: 1) != .spending
+                && !Self.paidBefore(read[index], in: read)
+        }
+        guard !incoming.isEmpty else { return [:] }
+        let outgoing = bankLines(paying: card)
+        let byAmount: [Decimal: [Int]] = Dictionary(grouping: outgoing.indices) { -outgoing[$0].amount }
+        var pairs: [(line: Int, out: Int, days: Int)] = []
+        for line in incoming {
+            for out in byAmount[read[line].amount] ?? [] {
+                let days = abs(outgoing[out].date.days(to: read[line].date))
+                if days <= Self.transferDays { pairs.append((line, out, days)) }
+            }
+        }
+        var matched: [Int: AccountID] = [:]
+        var used = Set<Int>()
+        for pair in pairs.sorted(by: { ($0.days, $0.line, $0.out) < ($1.days, $1.line, $1.out) })
+        where matched[pair.line] == nil && !used.contains(pair.out) {
+            matched[pair.line] = outgoing[pair.out].account
+            used.insert(pair.out)
         }
         return matched
     }
@@ -663,6 +780,7 @@ extension PreviewBuilder {
     /// records trades, in the statement's currency, opened by then.
     static func recordsMovesAsTrades(_ account: Account, of statement: Account, on date: CalendarDate) -> Bool {
         account.recordsTrades && account.currency == statement.currency && account.opened <= date
+            && statement.kind != .creditCard
     }
 
     /// The deposits and withdrawals of the accounts that record trades that
@@ -719,9 +837,12 @@ extension PreviewBuilder {
 
     /// Whether an account's values follow from the money a statement of
     /// `statement` moves to and from it: a cash or savings account or a tax
-    /// pot valued by its balance, in the statement's currency.
+    /// pot valued by its balance, in the statement's currency. A card's
+    /// statement moves no other account's values: the bank account that pays
+    /// it has its own.
     static func followsMoves(_ account: Account, of statement: Account) -> Bool {
         account.kind.recordsMoneyInOut && !account.recordsTrades && account.currency == statement.currency
+            && statement.kind != .creditCard
     }
 
     /// The values of an account the file moved money into and out of
@@ -778,7 +899,8 @@ extension PreviewBuilder {
     /// the check-in's date, ``ImportSession/statementCheckIn``). Each has the balance, and
     /// when the file covers its whole period, from the value before it,
     /// money in and out (and interest). Sets each line's
-    /// ``StatementLine/period``.
+    /// ``StatementLine/period``. A credit card's values are its balance
+    /// alone, and a file that doesn't say it still gives the card its lines.
     private mutating func statementValues(_ lines: inout [StatementLine], read: [ReadLine],
                                           account: Account) -> [ImportRecordKey: Accumulator] {
         guard let firstDate = lines.first?.date, let lastDate = lines.last?.date else { return [:] }
@@ -797,6 +919,7 @@ extension PreviewBuilder {
             issues.append(ImportIssue(kind: .linesOutsidePeriod(count: outside, from: start, through: end)))
             return [:]
         }
+        let isCard = account.kind == .creditCard
         statementPeriod = StatementPeriod(from: start, through: end)
         issues.append(ImportIssue(kind: .statementPeriod(from: start, through: end)))
         let valuations = library.valuations(for: account.id)
@@ -831,7 +954,7 @@ extension PreviewBuilder {
             return adjacent && (session.statementOpeningBalance.map { $0 == anchor.balance } ?? true)
         } ?? false
         guard opening != nil || balances.hasBalances else {
-            issues.append(ImportIssue(kind: .needsOpeningBalance(account.id)))
+            issues.append(ImportIssue(kind: isCard ? .cardWithoutBalance(account.id) : .needsOpeningBalance(account.id)))
             return [:]
         }
 
@@ -855,20 +978,22 @@ extension PreviewBuilder {
                     lines[index].period = cut
                     total = total + lines[index].counted(recordsInterest: account.kind.recordsInterest)
                 }
-                let interest = total.interest
-                record.moneyIn = total.moneyIn
-                // More paid back than spent in a period leaves money out at 0, and the rest counts as moved.
-                record.moneyOut = max(total.moneyOut, 0)
-                if total.oneOff != 0 { record.oneOff = total.oneOff }
-                // A tax pot's tax is what moved into it: a bill paid from it is only its money out.
-                if total.tax != 0, account.kind != .taxPot { record.tax = total.tax }
-                record.countsMoneyInOutFromLines = true
-                if interest != 0 { record.interest = interest }
+                if account.kind.recordsMoneyInOut {
+                    let interest = total.interest
+                    record.moneyIn = total.moneyIn
+                    // More paid back than spent in a period leaves money out at 0, and the rest counts as moved.
+                    record.moneyOut = max(total.moneyOut, 0)
+                    if total.oneOff != 0 { record.oneOff = total.oneOff }
+                    // A tax pot's tax is what moved into it: a bill paid from it is only its money out.
+                    if total.tax != 0, account.kind != .taxPot { record.tax = total.tax }
+                    record.countsMoneyInOutFromLines = true
+                    if interest != 0 { record.interest = interest }
+                }
             }
             cells.sort()
             records[record.key] = Accumulator(record: record, cells: cells)
         }
-        if !firstCovered, let first = sortedCuts.first {
+        if !firstCovered, !isCard, let first = sortedCuts.first {
             issues.append(ImportIssue(kind: .moneyInOutFrom(account.id, value: first, previous: anchor?.date)))
         }
         // Only a last value with money in and out of its own counts twice with a later value's.
@@ -881,7 +1006,7 @@ extension PreviewBuilder {
         }
         // The library's next value, without money in and out, gets them from its lines once they add up from
         // the file's last value, such as a month imported after the month that follows it.
-        if let last = sortedCuts.last, !lines.contains(where: { $0.date > last }),
+        if !isCard, let last = sortedCuts.last, !lines.contains(where: { $0.date > last }),
            let opening = records[.valuation(ValuationKey(account: account.id, date: last))]?.record.balance,
            valuations.first(where: { $0.date == last }).map({ $0.balance == opening }) ?? true,
            let later = laterValueFromLines(after: last, opening: opening, account: account, valuations: valuations) {

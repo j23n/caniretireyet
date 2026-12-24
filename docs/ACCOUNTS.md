@@ -46,7 +46,7 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
 ### Money in and out
 
 - **Required** on every cash and savings account, at every value after its first.
-- **Credit cards, loans and mortgages don't record them.** They're debts: paying one off is money out of the cash or savings account the payment leaves.
+- **Credit cards, loans and mortgages don't record them.** They're debts: paying one off is money out of the cash or savings account the payment leaves. A credit card can still have the lines of its own statement ([IMPORT.md](IMPORT.md#credit-cards)), which a budget month counts instead of the payment ([PROGRESS.md](PROGRESS.md#credit-cards)).
 - **Spending lines** can be sorted into categories, which show where the money went ([PROGRESS.md](PROGRESS.md#where-your-money-went)). Budgets for groups of them are a goal ([PLAN.md](PLAN.md#budgets)).
 
 ### On and off budget

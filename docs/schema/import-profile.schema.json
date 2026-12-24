@@ -34,7 +34,7 @@
       "$ref": "#/$defs/format"
     },
     "layout": {
-      "description": "wide: one row per date, one column per account or value. long: one row per record, each column a field. trades: one row per trade, a broker's transactions export. statement: one row per line of a bank statement of one cash or savings account, read into its values with money in and out.",
+      "description": "wide: one row per date, one column per account or value. long: one row per record, each column a field. trades: one row per trade, a broker's transactions export. statement: one row per line of a bank statement of one cash or savings account or credit card, read into its values, with money in and out unless it's a card.",
       "$comment": "Open enum: a profile with a layout this version doesn't know (such as ledger, from an earlier version that imported journals) is kept as it is but not offered.",
       "enum": ["wide", "long", "trades", "statement"]
     },
@@ -248,7 +248,7 @@
         },
         "empty": { "description": "What an empty cell means: skip (the default, no value) or zero.", "enum": ["skip", "zero"] },
         "liabilitySign": {
-          "description": "How balances of debt accounts are signed in the file. auto (the default): a positive amount is a debt and is stored negative, unless its column writes any debt as a negative amount, when the column's signs are kept. asWritten: keep the file's sign.",
+          "description": "How balances of debt accounts are signed in the file. auto (the default): a positive amount is a debt and is stored negative, unless its column writes any debt as a negative amount, when the column's signs are kept. A credit card's statement also has its amounts turned around when most purchases are positive (IMPORT.md, Credit cards). asWritten: keep the file's sign.",
           "enum": ["auto", "asWritten"]
         },
         "amountSign": {
