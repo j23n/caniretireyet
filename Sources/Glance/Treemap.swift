@@ -1,11 +1,14 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Lays amounts out as tiles whose areas are the amounts (UI.md, "Blocks"):
 /// a squarified treemap, the largest at the top left. The app and the
 /// widgets draw it.
 public enum Treemap {
     /// One tile: an amount, or the small ones that share a tile.
-    public struct Tile: Hashable, Sendable {
+    public struct Tile: Equatable, Sendable {
         /// The amounts it stands for, by their place in the list, the
         /// largest first.
         public var indices: [Int]
@@ -18,7 +21,7 @@ public enum Treemap {
     }
 
     /// A tile inside a group's part of the map.
-    public struct NestedTile: Hashable, Sendable {
+    public struct NestedTile: Equatable, Sendable {
         /// The groups it stands for: one, or the small ones that share a tile.
         public var groups: [Int]
         /// The amounts of that one group it stands for; empty for several groups.
