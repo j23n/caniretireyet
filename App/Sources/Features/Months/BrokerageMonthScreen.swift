@@ -42,7 +42,7 @@ struct BrokerageMonthScreen: View {
             AddTradeSheet(route: route)
         }
         .navigationDestination(isPresented: $showsAccount) {
-            AccountDetailScreen(accountID: route.account)
+            AccountDetailScreen(accountID: route.account).clearsBars()
         }
         .confirmationDialog("Delete this trade?", isPresented: confirmsDeletion, titleVisibility: .visible,
                             presenting: deleting) { key in
