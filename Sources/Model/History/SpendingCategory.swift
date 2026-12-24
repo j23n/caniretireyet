@@ -243,6 +243,19 @@ extension LibrarySettings {
         allCategories.first { $0.id == id } ?? .unlisted(id)
     }
 
+    /// The category with `id` as a plan's spending shows it: a line apart
+    /// from the library's groups has its own name and emoji.
+    public func category(_ id: CategoryID, in spending: PlanSpending) -> SpendingCategory {
+        var category = category(id)
+        guard !allCategories.contains(where: { $0.id == id }),
+              let line = spending.lines.first(where: { $0.effectiveGroup == id && $0.name != nil }) else {
+            return category
+        }
+        if let name = line.name { category.name = name }
+        category.emoji = line.emoji ?? category.emoji
+        return category
+    }
+
     /// Adds a category of your own named `name`, with an ID made from it, and
     /// returns its ID.
     @discardableResult

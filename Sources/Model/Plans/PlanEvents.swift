@@ -19,14 +19,17 @@ public struct PlanEvent: Hashable, Sendable, KnownKeysProviding {
     /// known: a plan that starts during that year then tells an event
     /// still ahead from one that has happened.
     public var month: Int?
+    /// The emoji it's shown with.
+    public var emoji: String?
 
     public init(name: String, timing: EventTiming, amount: Decimal, probability: Decimal? = nil,
-                month: Int? = nil) {
+                month: Int? = nil, emoji: String? = nil) {
         self.name = name
         self.timing = timing
         self.amount = amount
         self.probability = probability
         self.month = month
+        self.emoji = emoji
     }
 
     /// The chance the event happens (default 1).
@@ -42,7 +45,7 @@ public struct PlanEvent: Hashable, Sendable, KnownKeysProviding {
 
 extension PlanEvent: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case name, age, year, month, amount, probability
+        case name, age, year, month, amount, probability, emoji
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -60,6 +63,7 @@ extension PlanEvent: Codable {
         month = try c.decodeIfPresent(Int.self, forKey: .month)
         amount = try c.decodeDecimal(forKey: .amount)
         probability = try c.decodeDecimalIfPresent(forKey: .probability)
+        emoji = try c.decodeIfPresent(String.self, forKey: .emoji)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -72,5 +76,6 @@ extension PlanEvent: Codable {
         try c.encodeIfPresent(month, forKey: .month)
         try c.encodeDecimal(amount, forKey: .amount)
         try c.encodeDecimalIfPresent(probability, forKey: .probability)
+        try c.encodeIfPresent(emoji, forKey: .emoji)
     }
 }
