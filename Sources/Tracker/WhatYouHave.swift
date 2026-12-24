@@ -49,7 +49,9 @@ public struct WhatYouHave: Hashable, Sendable {
     public var total: Decimal { parts.values.reduce(-owed, +) }
 
     init(_ netWorth: NetWorth, accounts: [AccountID: Account]) {
-        let kinds = netWorth.accounts.compactMap { value in accounts[value.account].map { ($0.kind, value.knownValue) } }
+        let kinds = netWorth.accounts.compactMap { value in
+            accounts[value.account].map { ($0.kind, value.knownValue) }
+        }
         let hasHome = kinds.contains { $0.0 == .property }
         date = netWorth.date
         homeHasMortgage = hasHome && kinds.contains { $0.0 == .mortgage && $0.1 != 0 }
@@ -117,8 +119,9 @@ extension Valuator {
         let loans = report.accounts.filter { change in
             [.loan, .mortgage].contains(accounts[change.account]?.kind) && change.change.start < 0
         }
-        // A year that borrows more has paid nothing off.
-        let paid = max(0, loans.reduce(Decimal(0)) { $0 + ($1.saved ?? 0) })
+        // From the stretches `split` adds up, so that the two agree. A year that borrows more has paid nothing off.
+        let byAccount = saved(after: report.from, through: report.to).byAccount
+        let paid = max(0, loans.reduce(Decimal(0)) { $0 + (byAccount[$1.account] ?? 0) })
         return YearGrowth(from: report.from, saved: split.saved - paid, loansPaid: paid, markets: split.market,
                           other: split.other + split.lost)
     }
