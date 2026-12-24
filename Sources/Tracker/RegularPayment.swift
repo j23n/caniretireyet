@@ -13,6 +13,10 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
         var days: ClosedRange<Int> { self == .month ? 24...38 : 350...380 }
         /// How many payments it takes to be regular.
         var fewest: Int { self == .month ? 3 : 2 }
+        /// How far apart two amounts in a row can be to be alike, as a share
+        /// of the larger one: 5% from month to month, as a price in another
+        /// currency is, and 20% from year to year, as an insurance's.
+        var tolerance: Decimal { Decimal(self == .month ? 5 : 20) / 100 }
     }
 
     /// A new price, in the account's currency's terms converted as the
@@ -65,7 +69,8 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
               last.line.date.days(to: latest) <= interval.days.upperBound else { return nil }
         run.reverse()
         let amounts = run.map { abs($0.line.amount) }
-        let jumps = zip(amounts, amounts.dropFirst()).filter { !Self.isAlike($0, $1) }.count
+        let jumps = zip(amounts, amounts.dropFirst())
+            .filter { abs($0 - $1) > max($0, $1) * interval.tolerance }.count
         let isSteady = jumps <= (amounts.count - 1) / 3
         guard isSteady || group.map(Self.varyingGroups.contains) == true && Self.isInRange(amounts) else { return nil }
 
@@ -76,11 +81,6 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
         let year = run.suffix(interval == .month ? 12 : 1)
         amount = isSteady ? last.spent : (year.reduce(0) { $0 + $1.spent } / Decimal(year.count)).rounded(scale: 2)
         change = isSteady ? Self.change(run, latest: latest) : nil
-    }
-
-    /// Within a twentieth, as a price in another currency is each month.
-    private static func isAlike(_ first: Decimal, _ second: Decimal) -> Bool {
-        abs(first - second) * 20 <= max(first, second)
     }
 
     /// Whether none is less than a third of another: a bill that varies.

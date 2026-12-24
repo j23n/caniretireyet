@@ -125,14 +125,14 @@ struct RegularPaymentTests {
 
     @Test func onceAYear() throws {
         let lines = [Self.line("2025-03-10", 300, "Assicurazione auto", "car-insurance"),
-                     Self.line("2026-03-12", 312, "Assicurazione auto", "car-insurance"),
+                     Self.line("2026-03-12", 340, "Assicurazione auto", "car-insurance"),
                      Self.line("2026-10-01", 5, "Bar")]
         let found = Self.payments(lines)
         let car = try #require(found.yearly.first)
         #expect(found.monthly.isEmpty)
-        #expect(car.amount == 312)
-        #expect(car.change == .init(since: "2026-03-12", amount: 12))
-        #expect(found.perYear == 312)
+        #expect(car.amount == 340)
+        #expect(car.change == .init(since: "2026-03-12", amount: 40))
+        #expect(found.perYear == 340)
         // A trip each summer costs something else each time.
         #expect(Self.payments([Self.line("2025-07-10", 300, "Hotel Mare", "travel"),
                                Self.line("2026-07-12", 512, "Hotel Mare", "travel")]).isEmpty)
