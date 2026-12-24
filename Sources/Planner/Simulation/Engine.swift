@@ -12,8 +12,8 @@ struct Engine: Sendable {
     /// runs (by default the plan's).
     static func make(model: PlanModel, ages: [Int], maxAge: Int, runs: Int? = nil) async throws -> Engine {
         let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction),
-                                        firstYear: model.frames.first?.year ?? 0, runs: runs ?? model.runs,
-                                        seed: model.seed, eventProbabilities: model.uncertainEventProbabilities)
+                                        firstYear: model.firstYear, runs: runs ?? model.runs,
+                                        seed: model.seed, events: model.uncertainEvents)
         var engine = Engine(model: model, scenarios: scenarios)
         try await engine.prepare(ages: Array(Set(ages + [maxAge])).sorted())
         return engine

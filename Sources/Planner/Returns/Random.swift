@@ -89,8 +89,9 @@ struct NormalSampler: Sendable {
 
 /// Stream identifiers, so adding an event never shifts the market draws.
 enum RandomStream {
-    static let events: UInt64 = 2
-
     /// The markets of a calendar year.
     static func markets(year: Int) -> UInt64 { UInt64(truncatingIfNeeded: year) << 8 | 1 }
+
+    /// An uncertain event, by its place in the plan.
+    static func event(index: Int) -> UInt64 { UInt64(truncatingIfNeeded: index) << 8 | 2 }
 }

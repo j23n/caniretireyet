@@ -26,8 +26,8 @@ struct PlanModel: Sendable {
     let income: [IncomeSpec]
     let contributions: [ContributionSpec]
     let events: [EventSpec]
-    /// The probabilities of the uncertain events, by bit.
-    let uncertainEventProbabilities: [Double]
+    /// The uncertain events, by bit.
+    let uncertainEvents: [UncertainEvent]
     let taxes: TaxSpec
     /// Per class of the portfolio, the part of its yearly value paid out as
     /// income (`assumptions.returns.<class>.incomeYield`), 0 for none.
@@ -40,6 +40,10 @@ struct PlanModel: Sendable {
 
     var birthYear: Int { birthDate.year }
     var lastYear: Int { birthDate.year + endAge }
+
+    /// The first simulated year: the start's, or the one after when the plan
+    /// starts from a check-in on 31 December.
+    var firstYear: Int { frames.first?.year ?? startDate.year }
 
     /// The day work stops for a retirement age: that birthday, or the start
     /// date if it has passed.
@@ -215,6 +219,13 @@ struct ContributionSpec: Sendable {
     /// Its income item's ID and label, when it's paid on top of pay.
     var id = ""
     var label = ""
+}
+
+/// An event that may not happen, as the scenarios draw it.
+struct UncertainEvent: Sendable {
+    /// Its place in the plan's list, which picks its draws.
+    let index: Int
+    let probability: Double
 }
 
 /// A one-off event, resolved to a calendar year.

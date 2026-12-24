@@ -240,7 +240,7 @@ enum PlanInterpreter {
 
         // Events.
         var events: [EventSpec] = []
-        var probabilities: [Double] = []
+        var uncertain: [UncertainEvent] = []
         for (index, event) in plan.events.enumerated() {
             let year: Int = switch event.timing {
             case .year(let year): year
@@ -285,13 +285,13 @@ enum PlanInterpreter {
             }
             var bit: Int?
             if probability < 1 {
-                guard probabilities.count < 64 else {
+                guard uncertain.count < 64 else {
                     error("planner.uncertainEvents", "A plan can have at most 64 uncertain events.", .events,
                           index: index)
                     continue
                 }
-                bit = probabilities.count
-                probabilities.append(probability)
+                bit = uncertain.count
+                uncertain.append(UncertainEvent(index: index, probability: probability))
             }
             events.append(EventSpec(index: index, name: event.name, year: year, amount: event.amount.doubleValue,
                                     probability: probability, bit: bit))
@@ -414,7 +414,7 @@ enum PlanInterpreter {
             currentAge: currentAge, endAge: endAge, planAge: planAge, frames: frames, inflation: inflation,
             work: work, spending: spending, pensions: pensions, income: income, contributions: contributions,
             events: events,
-            uncertainEventProbabilities: probabilities,
+            uncertainEvents: uncertain,
             taxes: TaxSpec(investmentRate: investmentRate, wealthRate: wealthRate, wealthAllowance: wealthAllowance),
             incomeYields: incomeYields, portfolio: portfolio, returns: returns,
             runs: options.runs(planRuns: requestedRuns), seed: plan.simulation.effectiveSeed,

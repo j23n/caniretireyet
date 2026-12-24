@@ -34,13 +34,15 @@ extension Engine {
         }
         var age = min(earliestAge, maxAge)
         var high = monday(at: age)
+        var moved = false
         while try await !reaches(high) {
             guard age < maxAge else { return nil }
             age += 1
             high = monday(at: age)
+            moved = true
         }
         var low = monday(at: age - 1)
-        while low < high, try await reaches(low) {
+        while !moved, low < high, try await reaches(low) {
             high = low
             age -= 1
             low = monday(at: age - 1)
