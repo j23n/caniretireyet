@@ -104,7 +104,7 @@ struct PlanTimeline {
                 index: index, style: model.style(of: chapter), title: model.title(of: chapter),
                 span: model.span(ofChapterAt: index), start: dates.lowerBound, end: dates.upperBound,
                 fan: model.fan(ofChapterAt: index, in: points),
-                startLabel: index == 0 ? "Now" : "\(chapter.ages.lowerBound)",
+                startLabel: index == 0 ? "Now" : "\(model.startAge(ofChapterAt: index))",
                 endLabel: index == all.count - 1 ? "\(chapter.ages.upperBound)" : nil,
                 ticks: model.ageTicks(inChapterAt: index, birthDate: birthDate)
                     .map { Tick(age: $0.age, date: $0.date) },

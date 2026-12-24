@@ -340,7 +340,7 @@ struct AheadAnswerCard: View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             VStack(alignment: .leading, spacing: Metrics.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                    Text(session.hasWhatIf ? "Your last Monday, with the levers" : "Your last Monday")
+                    Text(PlanResultsText.dayTitle(in: session.shownPlan ?? plan, withLevers: session.hasWhatIf))
                         .font(.app(.subheadline))
                         .foregroundStyle(session.hasWhatIf ? Calm.link : Palette.secondaryInk)
                         .lineLimit(1)
@@ -437,19 +437,15 @@ struct AheadAnswerCard: View {
         }
     }
 
-    /// "In 9 of 10 futures your money lasts to 95."; on the Mac and iPad,
-    /// how sure stopping at the plan's own age is too ("Stop at 60: 6 in
-    /// 10.") when that isn't the earliest age.
+    /// "In 9 of 10 futures your money lasts to 95.", and with an age set, by
+    /// hand or with a lever, how sure stopping then is ("Stopping on 11
+    /// April 2050, at 62: 8 in 10.").
     private func sentence(_ results: PlanResults?) -> String? {
         guard let results else { return nil }
-        let headline = results.headline
-        var sentence = "In \(GlanceText.futures(headline.confidence)) futures your money lasts to "
+        let sentence = "In \(GlanceText.futures(results.headline.confidence)) futures your money lasts to "
             + "\(results.details.endAge)."
-        if onWhatIf == nil, let target = headline.targetAge, let success = headline.successAtTarget,
-           target != headline.earliestAge {
-            sentence += " Stop at \(target): \(PlanTimelineText.tenths(success)) in 10."
-        }
-        return sentence
+        let set = PlanResultsText.setAge(in: session.shownPlan ?? plan, results: results, locale: locale)
+        return set.map { "\(sentence) \($0)" } ?? sentence
     }
 }
 

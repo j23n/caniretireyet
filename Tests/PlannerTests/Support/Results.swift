@@ -18,8 +18,8 @@ extension PlanResults {
             spending: [], start: BaselineStart(date: start, value: value), accounts: [], years: years,
             details: PlanResultDetails(
                 planHash: "x", currentAge: 38, endAge: 95, sustainableSpendingAge: nil, issues: [],
-                focus: PlanFocusDetails(age: 55, retirementDate: nil, success: nil, medianAtRetirement: nil,
-                                        medianAtEnd: nil, lifetimeTaxes: 0, monthlySaving: nil, bridges: []),
+                focus: PlanFocusDetails(age: 55, retirementDate: nil, success: nil, medianAtEnd: nil,
+                                        lifetimeTaxes: 0, monthlySaving: nil, bridges: []),
                 headline: Headline(date: start, engine: "test", planHash: "x")),
             currency: currency, latestCheckIn: latestCheckIn)
     }

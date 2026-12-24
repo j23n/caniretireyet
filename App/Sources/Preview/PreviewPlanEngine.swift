@@ -170,7 +170,6 @@ struct PreviewPlanEngine: PlanEngine {
             focus: PlanFocusDetails(
                 age: focusAge, retirementDate: birth.adding(years: focusAge),
                 success: curve.first { $0.age == focusAge }?.success,
-                medianAtRetirement: years.first { $0.year == birth.year + focusAge }?.p50.doubleValue,
                 medianAtEnd: years.last?.p50.doubleValue,
                 lifetimeTaxes: taxes.reduce(0) { $0 + $1.amount } + 180_000,
                 monthlySaving: Decimal((1_500 + takeHome).rounded()),

@@ -130,7 +130,7 @@ extension PlanChapterStory {
                 var sentence: [Run] = [.text("You stop working ")]
                 if plan.retirement.age == .earliest {
                     sentence += [.value("as early as you can"),
-                                 .text(", at \(model.retirementAge) in \(model.retirementYear),")]
+                                 .text(", at \(model.stopAge) in \(model.stopYear),")]
                 } else {
                     sentence += [.value("at \(model.retirementAge)"),
                                  .text(", in \(model.retirementYear),")]

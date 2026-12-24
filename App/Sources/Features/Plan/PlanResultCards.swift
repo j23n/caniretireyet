@@ -110,7 +110,7 @@ struct PlanResultTiles: View {
         let pace = details.agesWithout.pace
         TileGrid {
             if let spending = headline.sustainableSpending {
-                spendTile(spending, age: details.sustainableSpendingAge ?? headline.targetAge)
+                spendTile(spending, from: PlanResultsText.spendingFrom(results, in: session.shownPlan))
                     .tileSize(.small)
             }
             if let milestones, milestones.knowsCoastAge {
@@ -156,7 +156,7 @@ struct PlanResultTiles: View {
 
     /// "🛍️ Spending you can afford", "2.350 €", "a month from 63, in 9 of
     /// 10 futures".
-    private func spendTile(_ yearly: Decimal, age: Int?) -> some View {
+    private func spendTile(_ yearly: Decimal, from: String?) -> some View {
         ColorTile(tint: .butter) {
             TileLabel("Spending you can afford", emoji: "🛍️")
             Spacer(minLength: Metrics.s)
@@ -164,7 +164,7 @@ struct PlanResultTiles: View {
                 .font(.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            TileCaption(verbatim: "a month\(age.map { " from \($0)" } ?? ""), in "
+            TileCaption(verbatim: "a month\(from.map { " \($0)" } ?? ""), in "
                         + "\(GlanceText.futures(results.headline.confidence)) futures")
                 .privacySensitiveInFeedback()
         }
@@ -225,7 +225,7 @@ struct PlanStopAgesTile: View {
         let focus = session.shownFocusAge
         ColorTile {
             TileLabel("If you stopped at another age", emoji: "🎯")
-            Text("How many of 10 futures keep your money lasting to \(end).")
+            Text("How many of 10 futures keep your money lasting to \(end), stopping on that birthday.")
                 .font(.app(.footnote))
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
@@ -301,13 +301,13 @@ struct PlanStopAgesTile: View {
         .accessibilityHidden(true)
     }
 
-    /// "Stop at 63: 9 in 10. Stop at 60: 6 in 10."; the second three years
+    /// "As you turn 63: 9 in 10. As you turn 60: 6 in 10."; the second three years
     /// sooner, when it's shown.
     private func words(_ points: [SuccessPoint], earliest: Int?) -> String? {
         guard let earliest, let answer = points.first(where: { $0.age == earliest }) else { return nil }
-        var words = "Stop at \(earliest): \(PlanTimelineText.tenths(answer.success)) in 10."
+        var words = "As you turn \(earliest): \(PlanTimelineText.tenths(answer.success)) in 10."
         if let sooner = points.first(where: { $0.age == earliest - 3 }) {
-            words += " Stop at \(sooner.age): \(PlanTimelineText.tenths(sooner.success)) in 10."
+            words += " As you turn \(sooner.age): \(PlanTimelineText.tenths(sooner.success)) in 10."
         }
         return words
     }

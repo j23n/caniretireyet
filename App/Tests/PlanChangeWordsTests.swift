@@ -38,6 +38,40 @@ struct PlanChangeWordsTests {
         #expect(PlanChangeSummary.dateAndAge(full, locale: english) == "April 18, 2050, at 51")
     }
 
+    /// A plan that stops at an age of its own has two days: the earliest it
+    /// could, and the one it's set to, which is the chart's.
+    @MainActor
+    @Test func aSetAgeSaysBothDays() async throws {
+        let model = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-change-words-tests")
+        var plan = try #require(model.library.library.plans["base"])
+        let results = try #require(await model.plans.run("base"))
+        #expect(PlanResultsText.dayTitle(in: plan) == "Earliest day you could stop")
+        #expect(PlanResultsText.dayTitle(in: plan, withLevers: true) == "Earliest day, with the levers")
+        let set = try #require(PlanResultsText.setAge(in: plan, results: results, locale: english))
+        #expect(set.hasPrefix("Stopping on April 6, 2043, at 55: "))
+        #expect(DecadesChart.stopLabel("2043-04-06", age: 55, isSet: true, locale: english)
+                == "Stop at 55, Apr 6, 2043")
+        plan.retirement.age = .earliest
+        #expect(PlanResultsText.dayTitle(in: plan) == "Your last Monday")
+        #expect(PlanResultsText.setAge(in: plan, results: results, locale: english) == nil)
+    }
+
+    /// What's worked out for a birthday doesn't name its age beside a day
+    /// that comes before it.
+    @MainActor
+    @Test func spendingIsFromTheDayYouStop() async throws {
+        let model = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-change-words-tests")
+        var plan = try #require(model.library.library.plans["base"])
+        var results = try #require(await model.plans.run("base"))
+        #expect(PlanResultsText.spendingFrom(results, in: plan) == "from 55")
+        plan.retirement.age = .earliest
+        results.headline.earliestAge = results.details.focus.age
+        results.headline.earliestMonday = "2042-11-10"
+        #expect(PlanResultsText.spendingFrom(results, in: plan) == "once you stop")
+        results.headline.earliestMonday = nil
+        #expect(PlanResultsText.spendingFrom(results, in: plan) == "from 55")
+    }
+
     @Test func aPillSaysSameAsNowWhenTheRoundedValuesMatch() {
         let words = { (change: PlanChangeTile.Change) in
             PlanChangeTile.words(change, currency: .eur, locale: english)

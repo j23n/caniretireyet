@@ -72,9 +72,10 @@ struct DecadesChart: View {
         }
         var retirement: Date?
         var retirementLabel: String?
-        if future, let stop = results?.stop(in: plan) {
+        if future, let results, let stop = results.stop(in: plan) {
             retirement = stop.date.dateValue
-            retirementLabel = Self.stopLabel(stop.date, age: stop.age, locale: locale)
+            retirementLabel = Self.stopLabel(stop.date, age: stop.age, isSet: !results.stopsAtTheEarliest(in: plan),
+                                             locale: locale)
         }
         var chapters: [DecadesPlotData.Chapter] = []
         if future, let model = PlanChaptersModel(
@@ -94,9 +95,12 @@ struct DecadesChart: View {
                                title: history.scope == .planAssets ? "Money in the plan" : "Net worth")
     }
 
-    /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age then.
-    static func stopLabel(_ day: CalendarDate, age: Int, locale: Locale = .current) -> String {
-        "\(GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)), at \(age)"
+    /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age
+    /// then; "Stop at 55, 6 Apr 2043" for an age that's set or chosen,
+    /// which isn't the answer.
+    static func stopLabel(_ day: CalendarDate, age: Int, isSet: Bool = false, locale: Locale = .current) -> String {
+        let date = GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)
+        return isSet ? "Stop at \(age), \(date)" : "\(date), at \(age)"
     }
 
     /// Partial totals are drawn dashed: what they're missing, with *Fill In

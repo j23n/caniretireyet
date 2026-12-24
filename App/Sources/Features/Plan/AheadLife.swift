@@ -2,6 +2,7 @@ import Glance
 import Model
 import Planner
 import SwiftUI
+import Tracker
 
 // *Your life ahead* on Ahead (UI.md, "Your life ahead"): the plan's
 // chapters and what changes along the way, in order, down a line, with the
@@ -248,8 +249,11 @@ struct AheadLifeSection: View {
         if index == 0 {
             return results?.portfolio.first.map { AheadChapterCard.Money(label: "Today", value: $0.p50) }
         }
+        if model.chapters.chapters[index].items.contains(.retirement), let stop = results?.moneyAtStop(in: model) {
+            return AheadChapterCard.Money(label: "When you stop", value: stop.p50)
+        }
         guard let outcome = model.outcomes[index - 1] else { return nil }
-        let age = model.chapters.chapters[index].ages.lowerBound
+        let age = model.startAge(ofChapterAt: index)
         return AheadChapterCard.Money(label: "At \(age), typically", value: outcome.median)
     }
 }
@@ -259,7 +263,7 @@ struct AheadLifeSection: View {
 /// and the money typically there as it starts. It opens the chapter.
 struct AheadChapterCard: View {
     struct Money {
-        /// "Today", "At 41, typically".
+        /// "Today", "At 41, typically", "When you stop".
         var label: String
         var value: Double
     }
@@ -331,10 +335,21 @@ struct AheadChapterCard: View {
     }
 }
 
+private extension PlanResults {
+    /// The futures' money on the day work stops in `model`'s chapters; `nil`
+    /// while the results are for another age.
+    func moneyAtStop(in model: PlanChaptersModel) -> FanPoint? {
+        guard details.focus.age == model.retirementAge else { return nil }
+        let day = model.stopDay ?? details.focus.retirementDate?.mondayOnOrBefore
+        return day.flatMap { money(nearest: $0) }
+    }
+}
+
 /// *You stop working* on the line (UI.md, "Your life ahead"): the age and
 /// the day, the money typically there then, where 8 in 10 futures are, and
 /// a stepper to stop a year sooner or later, each side with how many of 10
-/// futures last then ("‹ 62: 8 in 10", "64: 10 in 10 ›"). Stepping sets
+/// futures last then ("‹ 62: 8 in 10", "64: 10 in 10 ›"), or the birthdays
+/// either side of the day while it's the answer's own. Stepping sets
 /// the plan's own age, or the lever's while it's moved; the rest opens
 /// when work stops in its small editor.
 struct AheadStopCard: View {
@@ -375,15 +390,15 @@ struct AheadStopCard: View {
                         .font(.app(.subheadline).weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .privacySensitiveInFeedback()
-                    if let median = focus?.medianAtRetirement {
-                        AmountSentenceText("\(words.amount(Decimal(wholeNumber: median))) when you stop, typically.")
+                    if let money {
+                        AmountSentenceText("\(words.amount(Decimal(wholeNumber: money.p50))) when you stop, typically.")
                             .font(.app(.subheadline))
                             .foregroundStyle(Palette.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let range {
-                        AmountSentenceText("8 in 10 futures: \(words.amount(Decimal(wholeNumber: range.lowerBound))) "
-                                           + "to \(words.amount(Decimal(wholeNumber: range.upperBound)))")
+                    if let money {
+                        AmountSentenceText("8 in 10 futures: \(words.amount(Decimal(wholeNumber: money.p10))) "
+                                           + "to \(words.amount(Decimal(wholeNumber: money.p90)))")
                             .font(.app(.footnote))
                             .foregroundStyle(Palette.secondaryInk)
                             .lineLimit(1)
@@ -425,28 +440,29 @@ struct AheadStopCard: View {
         return "At \(age), in \(model.retirementYear)"
     }
 
-    /// Where 8 in 10 futures are as work stops: at the end of the last
-    /// chapter you work in.
-    private var range: ClosedRange<Double>? {
-        let chapters = model.chapters.chapters
-        guard let first = chapters.firstIndex(where: { $0.isRetired }), first > 0,
-              let outcome = model.outcomes[first - 1] else { return nil }
-        return outcome.low...max(outcome.low, outcome.high)
-    }
+    /// What's typically there as work stops, and where 8 in 10 futures are.
+    private var money: FanPoint? { results?.moneyAtStop(in: model) }
 
     /// A year sooner and a year later, each with how many of 10 futures
-    /// last then.
+    /// last then. Under the answer's own day, the birthdays before and
+    /// after it, which say that they're birthdays.
     private var stepper: some View {
         let points = results?.successByAge ?? []
-        let sooner = points.first { $0.age == age - 1 }
-        let later = points.first { $0.age == age + 1 }
-        return HStack(spacing: Metrics.s) {
-            stepButton(sooner, age: age - 1, label: { "‹ \($0)" })
-            Spacer(minLength: Metrics.s)
-            stepButton(later, age: age + 1, label: { "\($0) ›" })
+        let ages = model.agesAroundStop
+        return VStack(alignment: .leading, spacing: Metrics.xs) {
+            if model.stopDay != nil {
+                Text("Or on a birthday:")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+            }
+            HStack(spacing: Metrics.s) {
+                stepButton(points.first { $0.age == ages.sooner }, age: ages.sooner, label: { "‹ \($0)" })
+                Spacer(minLength: Metrics.s)
+                stepButton(points.first { $0.age == ages.later }, age: ages.later, label: { "\($0) ›" })
+            }
+            .font(.app(.subheadline).weight(.semibold))
+            .privacySensitiveInFeedback()
         }
-        .font(.app(.subheadline).weight(.semibold))
-        .privacySensitiveInFeedback()
     }
 
     /// Stops work at `age`: under a lever's age, the lever moves; else the

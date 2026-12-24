@@ -81,7 +81,7 @@ enum PlanChapterSettings {
                 let earliest = plan.retirement.age == .earliest
                 return [PlanSettingRow(
                     id: "retirement", symbol: "figure.walk", kind: .retirement, title: "Stop working",
-                    subtitle: earliest ? "At \(model.retirementAge), in \(model.retirementYear)"
+                    subtitle: earliest ? "At \(model.stopAge), in \(model.stopYear)"
                         : "In \(model.retirementYear)",
                     value: earliest ? "As early as you can" : "At \(plan.planRetirementAge)",
                     opens: .editor(.retirementAge), personalTitle: false)]
