@@ -57,6 +57,10 @@ struct SettingsHomeScreen: View {
                            isOn: $preferences.hidesAmounts)
             SettingsSwitch(title: "Remind me when a month ends", detail: SettingsWords.reminder(preferences.notes),
                            isOn: remindsMonthly)
+            #if os(macOS)
+            SettingsSwitch(title: "Show the day in the menu bar", detail: "With your month, and ways into the app",
+                           isOn: $preferences.showsMenuBarItem)
+            #endif
             if notAllowed {
                 Text("Notifications are off for this app. Turn them on in the system settings to get notes.")
                     .font(.app(.subheadline))

@@ -1203,6 +1203,16 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 
 The right side begins with the group with the largest block, or the first one while amounts are hidden, and with the first transaction of the list. A year of the budget, *Life ahead* with its parts side by side, and *What if* with its tiles in a row take the whole width.
 
+### The menu bar item
+
+On the Mac, "🌴 21 Mar 2044" in the menu bar: the day you can stop, always in sight. It's off until *Show the day in the menu bar* is on in [Settings](#the-settings-page), and dragging it out of the menu bar turns it off. A click opens a panel:
+
+- "You can stop on", the day in full, and "In 17 years, at 55".
+- The latest month's [blocks](#the-new-design). Tapping one opens Budget.
+- *Bring in files*, *Paid in cash* ([its page](#paid-in-cash)) and *Open*. Each brings the app's window to the front, or opens one.
+
+Hidden amounts are hidden here too, and the day stays. It shows while the app runs, also without a window.
+
 ### Widgets of the new design
 
 | Widget | Sizes | What it shows |
@@ -1367,7 +1377,7 @@ The new design's [check-in](#check-in): the same dates, prices and saving, on tw
 
 What the gear opens in the new design, and the Settings window on the Mac. The same [settings](#settings), with the ones changed most on top.
 
-- **Switches:** *Hide amounts*, and *Remind me when a month ends*, the [monthly note](#notifications) with its day.
+- **Switches:** *Hide amounts*, and *Remind me when a month ends*, the [monthly note](#notifications) with its day. On the Mac also *Show the day in the menu bar* ([the menu bar item](#the-menu-bar-item)).
 - **Yours:** *Your devices* ([Sync & backups](#the-sync-screen)), *Categories and rules* ([below](#categories-and-rules)), *Paid every month* ([its page](#paid-every-month) in Budget), *You and your currency*, and [*Plus*](#plus). Each says what it's set to: "34 categories in 9 groups, 3 rules".
 - **How it works:** *Notes*, *Prices* (with the days after which a value is old) and *Privacy*.
 - **Getting your data out:** *Export as spreadsheets* (*Export as CSV…*), *Show the working* (*Export Calculations…*, which opens the plan) and *Go back to an earlier day*: the library's backups, each with what it was made before. Going back asks first, and copies the files as they are now.

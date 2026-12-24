@@ -121,19 +121,27 @@ final class AppModel {
     private var wasReady = false
     /// The widgets' inputs their snapshot was last written for.
     private var widgetInputs: WidgetStore.Inputs?
+    /// Finding and loading the library, once: ``start()`` waits for it.
+    private var opening: Task<Void, Never>?
 
     /// Launch work: ask the App Store about Plus, find and load the
-    /// library, and keep the stores in step from then on.
+    /// library, and keep the stores in step from then on. Each window and
+    /// the Mac's menu bar item call it; the first call does the work, and
+    /// the others wait for it.
     func start() async {
         plus.start()
         if !keepsInStep {
             keepsInStep = true
             keepInStep()
         }
-        guard library.phase == .starting else { return }
-        encryptedSync.lookForLibrary()
-        await library.start()
-        await encryptedSync.start()
+        if opening == nil, library.phase == .starting {
+            opening = Task { [library, encryptedSync] in
+                encryptedSync.lookForLibrary()
+                await library.start()
+                await encryptedSync.start()
+            }
+        }
+        await opening?.value
     }
 
     /// Keeps the stores in step for as long as the model lives, one step

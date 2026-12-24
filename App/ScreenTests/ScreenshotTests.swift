@@ -181,6 +181,9 @@ struct ScreenshotTests {
         try await keep(CategoriesPage(), "new-categories")
         try await keep(CategoryEditorPage(category: LibrarySettings().category("groceries")), "new-category")
         try await keep(PlusPage(), "new-plus", hasPlus: false)
+        #if os(macOS)
+        try await keep(MenuBarPanel(), "new-menu-bar")
+        #endif
     }
 
     /// What October changed, once its day is worked out.
