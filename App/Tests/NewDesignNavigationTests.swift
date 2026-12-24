@@ -80,6 +80,38 @@ struct NewDesignNavigationTests {
         #expect(navigation.planPath.isEmpty)
     }
 
+    /// What opens So far opens Budget's year, and Budget again its latest month.
+    @Test(arguments: [NavigationLayout.tabs, .sidebar])
+    func soFarIsBudgetsYear(_ layout: NavigationLayout) {
+        let navigation = navigation(layout)
+        navigation.showSoFar(year: 2025)
+        #expect(navigation.tab == .soFar && navigation.sidebarSelection == .soFar)
+        #expect(navigation.budgetPlace == BudgetPlace(part: .year, year: 2025))
+        #expect(navigation.soFarOpening == nil)
+        navigation.showSoFarOverBudget(year: 2025)
+        #expect(navigation.budgetPath.count == 1 && navigation.soFarOpening?.year == 2025)
+        navigation.showBudget()
+        #expect(navigation.budgetPlace == BudgetPlace() && navigation.budgetPath.isEmpty)
+    }
+
+    @Test func budgetPickedAgainGoesBackAStepAtATime() {
+        let navigation = navigation()
+        navigation.showBudget(BudgetPlace(month: "2026-03", showsCategories: true))
+        navigation.budgetPath.append(PlanPage.group("groceries", month: "2026-03"))
+        navigation.select(.budget)
+        #expect(navigation.budgetPath.isEmpty && navigation.budgetPlace.month == "2026-03")
+        navigation.select(.budget)
+        #expect(navigation.budgetPlace == BudgetPlace(showsCategories: true))
+    }
+
+    @Test func anotherPlaceInTheSidebarClosesBudgetsPages() {
+        let navigation = navigation(.sidebar)
+        navigation.showBudget()
+        navigation.budgetPath.append(PlanPage.group("groceries"))
+        navigation.sidebarSelection = .accounts
+        #expect(navigation.budgetPath.isEmpty)
+    }
+
     @Test func turningItOffLeavesNoTabBehind() {
         let navigation = navigation()
         navigation.showAccounts()

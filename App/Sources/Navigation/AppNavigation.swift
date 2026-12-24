@@ -90,8 +90,8 @@ struct PlanRoute: Hashable, Sendable {
 enum PlanPage: Hashable, Sendable {
     /// Today's Ahead: every part of a plan. `nil` is the main plan.
     case whole(PlanID?)
-    /// One group of the main plan's spending.
-    case group(CategoryID)
+    /// One group of spending, in `month` or the latest one.
+    case group(CategoryID, month: YearMonth? = nil)
     /// Who pays for your life, part by part, and what happens in each.
     case life
     /// A month at an age once you've stopped.
@@ -110,6 +110,27 @@ enum PlanPage: Hashable, Sendable {
     case pickDay
     /// How the day moved, and the milestones.
     case going
+}
+
+/// What the new design's Budget shows: a month or a year.
+struct BudgetPlace: Hashable, Sendable {
+    enum Part: Hashable, Sendable {
+        case month, year
+    }
+
+    var part: Part = .month
+    /// `nil` is the latest month with something to show.
+    var month: YearMonth?
+    /// `nil` is the latest year.
+    var year: Int?
+    /// Whether a month shows every category, not only the groups.
+    var showsCategories = false
+}
+
+/// A page pushed on the new design's Budget.
+enum BudgetPage: Hashable, Sendable {
+    /// Today's So far: the savings rate and the year against the plan.
+    case soFar
 }
 
 /// Which navigation the root view shows.
@@ -148,6 +169,7 @@ final class AppNavigation {
             guard sidebarSelection != oldValue, !(isNewDesign && layout == .tabs) else { return }
             accountsPath = NavigationPath()
             planPath = NavigationPath()
+            budgetPath = NavigationPath()
         }
     }
     /// The pages pushed over the accounts in the sidebar layout, *All
@@ -156,8 +178,11 @@ final class AppNavigation {
     var accountsPath = NavigationPath()
     /// The pages pushed on the new design's Plan (``PlanPage``).
     var planPath = NavigationPath()
-    /// The pages pushed on the new design's Budget on iPhone.
+    /// The pages pushed on the new design's Budget (``PlanPage/group(_:month:)``,
+    /// ``BudgetPage``).
     var budgetPath = NavigationPath()
+    /// The month or the year the new design's Budget shows.
+    var budgetPlace = BudgetPlace()
     /// The pages pushed on Today's stack (iPhone): the accounts (a
     /// ``TodayPage``) and an account's detail (an `AccountID`).
     var todayPath = NavigationPath()
@@ -242,12 +267,32 @@ final class AppNavigation {
 
     /// Shows So far at `year`, or at the latest year. This and the places
     /// below wait for the full-screen check-in (``waitsForCheckIn(then:)``).
+    /// In the new design it's Budget's year.
     func showSoFar(year: Int? = nil) {
         if waitsForCheckIn(then: { $0.showSoFar(year: year) }) { return }
+        guard !isNewDesign else {
+            showBudget(BudgetPlace(part: .year, year: year))
+            return
+        }
         soFarOpening = SoFarOpening(year: year)
         budgetPath = NavigationPath()
         tab = .soFar
         sidebarSelection = .soFar
+    }
+
+    /// Shows the new design's Budget at `place`.
+    func showBudget(_ place: BudgetPlace = BudgetPlace()) {
+        if waitsForCheckIn(then: { $0.showBudget(place) }) { return }
+        budgetPlace = place
+        budgetPath = NavigationPath()
+        tab = .soFar
+        sidebarSelection = .soFar
+    }
+
+    /// Pushes today's So far, at `year`, over the new design's Budget.
+    func showSoFarOverBudget(year: Int) {
+        soFarOpening = SoFarOpening(year: year)
+        budgetPath.append(BudgetPage.soFar)
     }
 
     /// Shows an account's detail, pushed over the accounts: on iPhone on
@@ -412,7 +457,10 @@ final class AppNavigation {
         }
         switch place {
         case .plan: planPath = NavigationPath()
-        case .budget: budgetPath = NavigationPath()
+        case .budget:
+            // From its first page, back to the latest month.
+            if budgetPath.isEmpty { budgetPlace = BudgetPlace(showsCategories: budgetPlace.showsCategories) }
+            budgetPath = NavigationPath()
         case .accounts: accountsPath = NavigationPath()
         }
     }

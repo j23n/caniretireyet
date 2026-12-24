@@ -3,11 +3,28 @@ import SwiftUI
 import Tracker
 
 /// What was spent on a category against its budget: its name, what's left
-/// or over, the amount and a bar (UI.md, "The new design").
+/// or over, the amount and a bar (UI.md, "The new design"). Without a
+/// budget it's the name and the amount.
 struct BudgetUseRow: View {
-    let category: SpendingCategory
+    let name: String
+    let emoji: String
     let use: BudgetUse
     let tint: BlockTint
+    /// Whether the name is the person's own, which a feedback screenshot hides.
+    let isPersonal: Bool
+
+    init(category: SpendingCategory, use: BudgetUse, tint: BlockTint) {
+        self.init(name: category.name, emoji: category.effectiveEmoji, use: use, tint: tint,
+                  isPersonal: !category.isBuiltIn)
+    }
+
+    init(name: String, emoji: String, use: BudgetUse, tint: BlockTint, isPersonal: Bool = false) {
+        self.name = name
+        self.emoji = emoji
+        self.use = use
+        self.tint = tint
+        self.isPersonal = isPersonal
+    }
 
     @Environment(\.baseCurrency) private var baseCurrency
     @Environment(\.locale) private var locale
@@ -15,11 +32,12 @@ struct BudgetUseRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.xs) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text(verbatim: category.effectiveEmoji)
+                Text(verbatim: emoji)
                     .accessibilityHidden(true)
-                Text(verbatim: category.name)
+                Text(verbatim: name)
                     .foregroundStyle(Palette.ink)
-                    .privacySensitiveInFeedback(!category.isBuiltIn)
+                    .multilineTextAlignment(.leading)
+                    .privacySensitiveInFeedback(isPersonal)
                 Spacer(minLength: Metrics.s)
                 if use.budget > 0 {
                     AmountSentenceText(BudgetWords.standing(use, currency: baseCurrency, locale: locale))
@@ -31,7 +49,7 @@ struct BudgetUseRow: View {
                     .foregroundStyle(Palette.ink)
             }
             .font(.app(.body))
-            BudgetBar(use: use, tint: tint)
+            if use.budget > 0 { BudgetBar(use: use, tint: tint) }
         }
         .accessibilityElement(children: .combine)
     }

@@ -119,11 +119,18 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
-    /// The new design: Budget and Accounts, today's screens in its frame.
-    @Test(arguments: [ScreenLaunch.Screen.soFar, .accounts])
+    /// The new design's Budget (a month, every category, the year), and
+    /// today's accounts in its frame.
+    @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .accounts])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
-        let names: [ScreenLaunch.Screen: String] = [.soFar: "budget"]
+        let names: [ScreenLaunch.Screen: String] = [.budgetCategories: "budget-categories",
+                                                    .budgetYear: "budget-year"]
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true)
+    }
+
+    /// Budget with amounts hidden: blocks of one size, bars without a length.
+    @Test func newDesignBudgetWithAmountsHidden() async throws {
+        try await keep("new-budget-hidden", .example, .budget, hidesAmounts: true, newDesign: true)
     }
 
     /// The new design's Plan, and one group of its spending, with the time
@@ -155,7 +162,7 @@ struct ScreenshotTests {
 
     /// The bar of a change being tried, over Budget: spending 1,200 a year less.
     @Test func newDesignTrial() async throws {
-        try await keep("new-trial", .example, .soFar, newDesign: true, settle: .seconds(8), prepare: { model in
+        try await keep("new-trial", .example, .budget, newDesign: true, settle: .seconds(8), prepare: { model in
             model.trials.change("base") { $0.spending.add(-1_200) }
             #expect(model.trials.trial != nil)
         })
