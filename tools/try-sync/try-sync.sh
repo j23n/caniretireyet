@@ -54,7 +54,7 @@ start() {
   close_mac
   open -n "$mac_app" --args -testProfile "$name" -syncFolder "$container"
   if [ -z "$(ls -A "$container/Sync/keys" 2>/dev/null)" ]; then
-    echo "On the Mac: save the recovery code. The iPhone and the iPad open once that's done."
+    echo "On the Mac: Settings, Sync, Turn On Sync, and save the recovery code. The iPhone and the iPad open once that's done."
     sleep 10
     until [ -n "$(ls -A "$container/Sync/keys" 2>/dev/null)" ]; do
       mac_runs || fail "Last Monday isn't open on the Mac. If you didn't close it, it crashed: see Console, Crash Reports. Run make try-sync to open it again."
@@ -72,7 +72,7 @@ start() {
     xcrun simctl launch --terminate-running-process "$simulator" "$(bundle_id)" \
       -testProfile "$name" -syncFolder "$container" > /dev/null
   done
-  echo "All three are open. To add the iPhone and the iPad: on the Mac, Settings, Sync & backups, Sync, Add a Device."
+  echo "All three are open. To add the iPhone and the iPad: on the Mac, Settings, Sync, Add a Device. On the other one, Settings, Sync, Join Another Device."
 }
 
 clean() {
