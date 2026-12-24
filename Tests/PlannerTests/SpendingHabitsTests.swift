@@ -106,6 +106,33 @@ struct SpendingHabitsTests {
         #expect(spending.amount(of: "travel", .working) == 0)
     }
 
+    /// A budget dragged to zero and back is the saved one again.
+    @Test func aBudgetComesBackFromZero() {
+        let saved = PlanSpending(working: 30_000, retired: 25_000, lines: [
+            PlanSpendingLine(id: "home", working: 8_999, retired: 6_000, categories: ["rent": 6_001, "bills": 700]),
+            PlanSpendingLine(id: "garden", group: "home", working: 1_001, retired: 0),
+        ])
+        var draft = saved
+        for amount: Decimal in [7_770, 10, 0, 40, 5_000] {
+            draft.setAmount(amount, of: "home", .working, from: saved)
+            #expect(draft.amount(of: "home", .working) == amount && draft.working == 20_000 + amount)
+        }
+        #expect(draft.lines.map(\.working) == [4_499.5, 500.5])
+        #expect(draft.lines[0].categories == ["rent": 3_000.5, "bills": 350])
+        draft.setAmount(10_000, of: "home", .working, from: saved)
+        #expect(draft == saved)
+        draft.setAmount(0, of: "home", .retired, from: saved)
+        draft.setAmount(6_000, of: "home", .retired, from: saved)
+        #expect(draft == saved)
+        // A line made for a group goes once it spends nothing.
+        draft.setAmount(1_200, of: "travel", .working, from: saved)
+        draft.setAmount(600, of: "travel", .retired, from: saved)
+        draft.setAmount(0, of: "travel", .working, from: saved)
+        #expect(draft.lines.count == 3)
+        draft.setAmount(0, of: "travel", .retired, from: saved)
+        #expect(draft == saved)
+    }
+
     @Test func aGroupWhoseIDALineWithDatesHas() {
         var spending = PlanSpending(working: 30_000, retired: 25_000, lines: [
             PlanSpendingLine(id: "home", working: 5_000, retired: 5_000, until: "2040-01-31"),
@@ -144,8 +171,10 @@ struct SpendingHabitsTests {
         #expect(StopWords.length(ofWeeks: 250, locale: english) == "4.8 years")
         #expect(StopWords.length(ofWeeks: 250, short: true, locale: Locale(identifier: "it_IT")) == "4,8\u{a0}yr")
         #expect(StopWords.length(ofWeeks: 209, locale: english) == "4 years")
-        #expect(StopWords.wait(until: "2044-03-21", from: "2026-11-30", birthDate: "1988-04-12") == "In 17 years, at 55")
-        #expect(StopWords.wait(until: "2027-08-02", from: "2026-11-30", birthDate: "1988-04-12") == "In 8 months, at 39")
+        #expect(StopWords.wait(until: "2044-03-21", from: "2026-11-30", birthDate: "1988-04-12")
+                == "In 17 years, at 55")
+        #expect(StopWords.wait(until: "2027-08-02", from: "2026-11-30", birthDate: "1988-04-12")
+                == "In 8 months, at 39")
         #expect(StopWords.wait(until: "2026-12-07", from: "2026-11-30", birthDate: nil) == "In 1 week")
         #expect(StopWords.wait(until: "2026-11-30", from: "2026-11-30", birthDate: nil) == nil)
     }

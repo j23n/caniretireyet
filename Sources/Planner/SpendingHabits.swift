@@ -90,31 +90,50 @@ extension PlanSpending {
 
     /// Spends `amount` a year on `group` in `stage`, and moves the total by
     /// as much. Its lines without dates, and the categories they're divided
-    /// between, change in proportion; a group without one gets a line.
-    public mutating func setAmount(_ amount: Decimal, of group: CategoryID, _ stage: Stage) {
+    /// between, keep the proportions they have in `saved` (this spending
+    /// when `nil`), so dragging a budget to zero and back loses none. A
+    /// group without a line gets one, which goes again when it spends
+    /// nothing and `saved` doesn't have it.
+    public mutating func setAmount(_ amount: Decimal, of group: CategoryID, _ stage: Stage,
+                                   from saved: PlanSpending? = nil) {
+        let saved = saved ?? self
         let amount = max(0, amount)
-        let before = self.amount(of: group, stage)
-        guard amount != before else { return }
-        let ids = lines.filter { $0.effectiveGroup == group && !$0.isDated }.map(\.id)
+        func isBudget(_ line: PlanSpendingLine) -> Bool { line.effectiveGroup == group && !line.isDated }
+        let ids = lines.filter(isBudget).map(\.id)
         guard let first = ids.first else {
+            guard amount > 0 else { return }
             var line = PlanSpendingLine(id: freeID(for: group), working: 0, retired: 0)
             if line.effectiveGroup != group { line.group = group }
             line[stage] = amount
             set(line)
             return
         }
+        let was = saved.lines.filter(isBudget)
+        let before = was.reduce(Decimal(0)) { $0 + $1[stage] }
         var left = amount
         for id in ids.reversed() {
             guard var line = lines.first(where: { $0.id == id }) else { continue }
-            // The first takes what rounding leaves of the others.
-            let share = id == first ? left : before == 0 ? 0 : (amount * line[stage] / before).rounded(scale: 2)
+            let old = was.first { $0.id == id }
+            let share: Decimal
+            if amount == before, let old {
+                share = old[stage]
+            } else if id == first {
+                // The first takes what rounding leaves of the others.
+                share = left
+            } else {
+                share = before == 0 ? 0 : (amount * (old?[stage] ?? 0) / before).rounded(scale: 2)
+            }
             left -= share
-            if stage == .working, line.working > 0 {
-                let was = line.working
-                line.categories = line.categories.mapValues { ($0 * share / was).rounded(scale: 2) }
+            if stage == .working, let old, old.working > 0 {
+                line.categories = share == old.working ? old.categories
+                    : old.categories.mapValues { ($0 * share / old.working).rounded(scale: 2) }
             }
             line[stage] = share
-            set(line)
+            if old == nil, line.working == 0, line.retired == 0 {
+                removeLine(id)
+            } else {
+                set(line)
+            }
         }
     }
 
