@@ -83,6 +83,31 @@ struct PlanScreenMathTests {
         }
     }
 
+    /// A day outside the chapters beside it, such as one just after a
+    /// birthday at the year's end, never ends a chapter before it starts.
+    @Test func noChapterEndsBeforeItStarts() throws {
+        var library = library
+        library.settings.person?.birthDate = "1988-12-29"
+        var plan = plan
+        plan.retirement.age = .earliest
+        plan.pensions = [PlanPension(name: "Pension", fromAge: 56, perYear: 12_000)]
+        plan.work = [WorkPhase(from: "2024-01-01", until: .date("2041-12-31"), netIncome: 48_000),
+                     WorkPhase(from: "2042-01-01", until: .retirement, netIncome: 24_000)]
+        for monday: CalendarDate in ["2044-01-04", "2040-12-03", "2043-12-28"] {
+            let answer = RetirementAnswer(confidence: 0.9, earliestAge: 55, earliestDate: "2043-12-29",
+                                          earliestMonday: monday)
+            let model = try #require(PlanChaptersModel(plan: plan, library: library,
+                                                       results: .made(start: today, answer: answer), today: today))
+            let all = model.chapters.chapters.indices
+            #expect(model.stopDay == monday)
+            for index in all.dropFirst() {
+                #expect(model.startYear(ofChapterAt: index - 1) <= model.startYear(ofChapterAt: index))
+                #expect(model.startAge(ofChapterAt: index - 1) <= model.startAge(ofChapterAt: index))
+                #expect(model.startYear(ofChapterAt: index) <= model.chapters.chapters[index].years.upperBound)
+            }
+        }
+    }
+
     /// The money when you stop is the futures' at the nearest year's end.
     @Test func theMoneyWhenYouStopIsTheNearestYearEnd() throws {
         let points = (2041...2044).map { year in

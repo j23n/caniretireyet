@@ -149,15 +149,24 @@ public struct PlanChaptersModel: Sendable {
     /// The age the chapter at `index` starts at: the first retired one at
     /// ``stopAge``, the others at the age reached in their first year.
     public func startAge(ofChapterAt index: Int) -> Int {
-        let chapter = chapters.chapters[index]
-        return chapter.items.contains(.retirement) && index > 0 ? stopAge : chapter.ages.lowerBound
+        start(ofChapterAt: index, stop: stopAge, in: \.ages)
     }
 
     /// The year the chapter at `index` starts in: the first retired one in
     /// ``stopYear``.
     public func startYear(ofChapterAt index: Int) -> Int {
-        let chapter = chapters.chapters[index]
-        return chapter.items.contains(.retirement) && index > 0 ? stopYear : chapter.years.lowerBound
+        start(ofChapterAt: index, stop: stopYear, in: \.years)
+    }
+
+    /// `stop` for the first retired chapter, no earlier than the one before
+    /// it starts and no later than its own end, so neither ends before it
+    /// starts when the day you stop falls outside them.
+    private func start(ofChapterAt index: Int, stop: Int,
+                       in span: KeyPath<PlanChapter, ClosedRange<Int>>) -> Int {
+        let all = chapters.chapters
+        let own = all[index][keyPath: span]
+        guard index > 0, all[index].items.contains(.retirement) else { return own.lowerBound }
+        return min(max(stop, all[index - 1][keyPath: span].lowerBound), own.upperBound)
     }
 
     /// The index of the chapter `year` is in, or the nearest one.
