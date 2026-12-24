@@ -60,6 +60,10 @@ final class EncryptedSyncStore {
     @ObservationIgnored private var encrypted: EncryptedLibrary?
     @ObservationIgnored private var plain: PlainLibrary?
     @ObservationIgnored private var following: Task<Void, Never>?
+    /// Whether the app is in front (``setActive(_:)``).
+    @ObservationIgnored private var isActive = false
+    /// Whether the last step found this device getting its library.
+    @ObservationIgnored private var wasGettingLibrary = false
     /// The save that sync last heard of.
     @ObservationIgnored private var lastSave: Date?
     /// Whether the library in sync takes the place of the one that's open.
@@ -171,6 +175,7 @@ final class EncryptedSyncStore {
 
     /// Syncs at once and every minute while the app is in front.
     func setActive(_ isActive: Bool) {
+        self.isActive = isActive
         model.setActive(isActive)
         if isActive, openingError != nil { Task { await reopen() } }
     }
@@ -199,13 +204,19 @@ final class EncryptedSyncStore {
     private func step() -> AsyncStream<Void> {
         let (changes, continuation) = AsyncStream<Void>.makeStream()
         let now = withObservationTracking {
-            (saved: library.lastSavedAt, questions: review.questions.count, notice: notice, cards: cards)
+            (saved: library.lastSavedAt, questions: review.questions.count, notice: notice, cards: cards,
+             isGettingLibrary: model.isGettingLibrary)
         } onChange: {
             continuation.finish()
         }
         if now.saved != lastSave {
             lastSave = now.saved
             if model.isOn { model.requestSync() }
+        }
+        if now.isGettingLibrary != wasGettingLibrary {
+            wasGettingLibrary = now.isGettingLibrary
+            // At once, instead of when the minute that runs is over.
+            if now.isGettingLibrary, isActive { model.setActive(true) }
         }
         if model.appQuestions != now.questions { model.appQuestions = now.questions }
         if model.appCards.map(\.id) != now.cards.map(\.id) { model.appCards = now.cards }
