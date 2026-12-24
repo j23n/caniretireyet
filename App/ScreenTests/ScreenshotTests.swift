@@ -131,6 +131,7 @@ struct ScreenshotTests {
     @Test func newDesignTrial() async throws {
         try await keep("new-trial", .example, .soFar, newDesign: true, settle: .seconds(8)) { model in
             model.trials.change("base") { $0.spending.add(-1_200) }
+            #expect(model.trials.trial != nil)
         }
     }
 

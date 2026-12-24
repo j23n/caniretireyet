@@ -1153,7 +1153,7 @@ A new set of screens is being built beside the ones above. It appears only with 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
 - **Budget:** this month, the year and the transactions.
 - **Accounts:** what you have, on budget and off budget.
-- **"+":** something paid in cash, files to bring in, something ahead, a new account, and finishing a month that has ended. A dot marks it while a month waits.
+- **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
 
 What opens Today in today's design, a widget or a note, opens Plan. Until a place has its new screen, it shows the closest one of today's design: Ahead, So far, and the accounts.
 

@@ -153,8 +153,10 @@ final class TrialStore {
             result = .found(effect)
         } catch let error as PlannerError {
             result = .failed(PlannerPlanEngine.message(for: error))
-        } catch {
+        } catch is CancellationError {
             return
+        } catch {
+            result = .failed(PlanStore.describe(error))
         }
         guard !Task.isCancelled, self.trial == trial else { return }
         outcome = result

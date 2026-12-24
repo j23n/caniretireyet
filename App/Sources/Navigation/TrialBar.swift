@@ -18,6 +18,8 @@ struct TrialBar: View {
                     Text(verbatim: notice)
                         .font(.app(.subheadline))
                         .foregroundStyle(Palette.ink)
+                        // A failed save's message has the plan's ID, from its name.
+                        .privacySensitiveInFeedback()
                     Spacer(minLength: Metrics.xs)
                     Button("OK") { trials.notice = nil }
                         .buttonStyle(.calm(.quiet))

@@ -38,6 +38,8 @@ struct NewDesignNavigationTests {
         let navigation = navigation()
         navigation.showAccount("conto-fineco")
         navigation.select(.plan)
+        navigation.showSoFar()
+        navigation.showPlan(at: PlanRoute(sheet: .newEvent))
         navigation.select(.accounts)
         #expect(navigation.accountsPath.count == 1)
         navigation.select(.accounts)

@@ -118,7 +118,9 @@ final class AppNavigation {
     var tab: AppTab = .today
     var sidebarSelection: SidebarItem? = .today {
         didSet {
-            if sidebarSelection != oldValue { accountsPath = NavigationPath() }
+            // The new design's Accounts tab keeps its own place.
+            guard sidebarSelection != oldValue, !(isNewDesign && layout == .tabs) else { return }
+            accountsPath = NavigationPath()
         }
     }
     /// The pages pushed over the accounts in the sidebar layout, *All
