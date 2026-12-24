@@ -16,6 +16,7 @@ import SwiftUI
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
 /// `budgetLine`, `budgetSplit`, `budgetSort` and `budgetChange`, its Budget;
+/// `files`, a bank's file it brings in;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
 /// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
@@ -86,6 +87,8 @@ struct ScreenLaunch {
         /// year, the transactions, one of them, splitting it, sorting, and
         /// changing it.
         case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetSort, budgetChange
+        /// The new design's bank files, with a made-up October to bring in.
+        case files
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
@@ -264,6 +267,10 @@ struct ScreenLaunch {
             if let last = library.months.values.filter({ !$0.lines.isEmpty }).map(\.month).max() {
                 navigation.budgetPath.append(BudgetPage.sort(last))
             }
+        case .files:
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent(ImportPreviewData.octoberFileName)
+            try? Data(ImportPreviewData.october.utf8).write(to: file)
+            navigation.startImport(file)
         case .budgetChange:
             navigation.showBudget()
             navigation.budgetPath.append(BudgetPage.change)

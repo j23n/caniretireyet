@@ -282,7 +282,7 @@ private struct ImportReadingFormatPickers: View {
 
 /// An orange ring around a picker whose guess is still to confirm, and
 /// what to do about it for VoiceOver.
-private struct ImportGuessRing: ViewModifier {
+struct ImportGuessRing: ViewModifier {
     let isShown: Bool
 
     func body(content: Content) -> some View {
@@ -397,7 +397,7 @@ struct ImportColumnUseMenu: View {
 
 /// The lines read and what the balance follows on from: a check in the
 /// positive color, or a warning.
-private struct ImportReadingStatusLine: View {
+struct ImportReadingStatusLine: View {
     let status: ImportReadingStatus
 
     var body: some View {

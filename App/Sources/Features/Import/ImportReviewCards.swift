@@ -100,7 +100,7 @@ private struct ImportReviewOpeningBalanceCard: View {
 }
 
 /// The balance typed in, used on Return or with *Use*.
-private struct ImportReviewOpeningBalanceField: View {
+struct ImportReviewOpeningBalanceField: View {
     let model: ImportController
     let asked: ImportReviewOpeningBalance
 
@@ -144,7 +144,7 @@ private struct ImportReviewOpeningBalanceField: View {
 /// A banner for each value of the library the files disagree with, with
 /// *Use the File's* or *Keep Mine*. Past three, the rest fold away, with a
 /// choice for all of them.
-private struct ImportReviewConflicts: View {
+struct ImportReviewConflicts: View {
     let model: ImportController
 
     @State private var showsAll = false
