@@ -51,7 +51,7 @@ Plus the glance: "how am I doing?" in a widget, or on Plan.
 
 The page, cards and text keep [the app's colors](#design-system). A category's color gives its block three: the surface (blue `#cbdbff`), the text on it (`#0f2c73`), and a solid step for bars and dots (`#3d6fe0`), each with a dark pair. They're color sets in the app (`Calm`, `BlockTint`), and `BlockColorTests` checks their contrast on Linux: text 4.5:1, bars and dots 3:1 on a card and on the page.
 
-**Blocks** (`BlockMap`; Glance's `Treemap` lays them out). The largest is at the top left. Each shows as much as fits: its emoji, name and value, without the name, or the emoji alone. Blocks that would be less than 44 pt wide or tall share one, which opens a menu of them.
+**Blocks** (`BlockMap`; Glance's `Treemap` lays them out). The largest is at the top left. Each shows as much as fits: its emoji, name and value, without the name, or the emoji alone. Blocks that would be less than 44 pt wide or tall share one, which opens a menu of them. When all of the small ones together would be less than that, the one they share is made that large, so a large block keeps its own beside them.
 
 - Cards have corners of 26 pt on the phone and 22 pt on the Mac. Screen titles are bold, 32 to 38 pt on the phone.
 - Touch targets are at least 44 pt.

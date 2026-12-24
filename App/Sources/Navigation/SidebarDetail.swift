@@ -33,6 +33,7 @@ struct SidebarDetail: View {
                 Group {
                     if item == .life { LifeAheadScreen() } else { IdeasScreen() }
                 }
+                .keepsMainPlanUpToDate()
                 .appDestinations()
             }
             .id(item)
@@ -74,6 +75,7 @@ extension View {
             .navigationDestination(for: PlanPage.self) { page in
                 Group {
                     switch page {
+                    // Keeps its own plan up to date.
                     case .whole(let id): PlanScreen(planID: id)
                     case .group(let id, let month): SpendingGroupScreen(group: id, month: month)
                     case .life: LifeAheadScreen()
@@ -88,6 +90,7 @@ extension View {
                     }
                 }
                 .clearsBars()
+                .keepsMainPlanUpToDate()
             }
             .navigationDestination(for: BudgetPage.self) { page in
                 Group {

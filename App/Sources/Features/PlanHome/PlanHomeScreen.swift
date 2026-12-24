@@ -41,13 +41,6 @@ private struct PlanHomeView: View {
         _session = State(initialValue: PlanSession(planID: planID, library: library, plans: plans))
     }
 
-    /// What decides whether the plan needs calculating.
-    private struct Calculation: Equatable {
-        var revision: Int
-        var isUpToDate: Bool
-        var isRunning: Bool
-    }
-
     var body: some View {
         let isUpToDate = session.baseIsUpToDate
         let plan = trials.plan(session.planID)
@@ -99,18 +92,7 @@ private struct PlanHomeView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
-        .task(id: Calculation(revision: library.revision, isUpToDate: isUpToDate, isRunning: session.isRunning)) {
-            // A moment's pause, so a burst of changes runs once.
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            await session.refresh()
-            guard !Task.isCancelled else { return }
-            if session.baseIsUpToDate {
-                await plans.findGroupTimes(of: session.planID)
-            } else {
-                session.calculateIfNeeded()
-            }
-        }
+        .keepsUpToDate(session)
     }
 
     // MARK: The day
