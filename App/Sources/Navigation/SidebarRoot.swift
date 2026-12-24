@@ -302,6 +302,20 @@ struct SidebarDetail: View {
                 PlanScreen(planID: item.plan)
                     .appDestinations()
             }
+        case .life, .ideas:
+            NavigationStack(path: $navigation.planPath) {
+                Group {
+                    if item == .life { LifeAheadScreen() } else { IdeasScreen() }
+                }
+                .appDestinations()
+            }
+            .id(item)
+        case .account(let id):
+            NavigationStack(path: $navigation.accountsPath) {
+                AccountPage(id: id)
+                    .appDestinations()
+            }
+            .id(id)
         case .months:
             NavigationStack {
                 MonthsScreen()

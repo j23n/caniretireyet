@@ -1149,7 +1149,7 @@ The glance: how am I doing, without opening the app. On the home screen of the i
 
 A new set of screens is being built beside the ones above. It appears only with *Try the new design* in Settings, a setting of the device that's off by default. Both designs read the same library. Until the new one is the default, the rest of this document describes the app as it is.
 
-**Places.** On the phone a floating bar holds three, with a round "+" beside it. Tapping the place that's open goes back to its first page. On the Mac and iPad they're the sidebar's first rows, with "+" at its foot.
+**Places.** On the phone a floating bar holds three, with a round "+" beside it. Tapping the place that's open goes back to its first page. On the Mac and iPad they're in [the sidebar](#the-mac-and-ipad), with "+" at its foot.
 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
 - **Budget:** a month, a year and a month's transactions.
@@ -1187,6 +1187,21 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 - While amounts are hidden, the blocks are all the same size and in the order given, in the list too, because their areas and an order by them give amounts away.
 
 **Only what the app knows.** It shows how far the date moved, and the largest of markets, saved and plan changed. It doesn't guess at reasons, such as why shares rose or whether a subscription is used.
+
+### The Mac and iPad
+
+**The sidebar** has Plan, *Life ahead*, *What if*, Budget and Accounts, then the open accounts, *On budget* and *Off budget*, each with its color and what it's worth, and *Bring In Files*. *Life ahead* and *What if* are there once there's a plan. An account's row opens its page. A page without a row keeps its place's selected.
+
+**Two columns.** Where the page beside the sidebar is at least 820 pt wide, these show two things side by side, and each scrolls on its own. In a narrower window they're one page, as on the phone.
+
+| Page | Left | Right |
+| --- | --- | --- |
+| Plan | The day, the blocks, your money and the pages | The suggestion, and [the group](#a-group-of-spending) chosen in the blocks, which has a border there |
+| Budget, a month | Where the money went | Against your budget, and what's paid every month |
+| Budget, transactions | The list | [The one chosen](#one-transaction). It stays there once it's saved, while the list has it |
+| Accounts | What you have now and the accounts | How it grew |
+
+The right side begins with the group with the largest budget, or the plan's first while amounts are hidden, and with the first transaction of the list. A year of the budget, *Life ahead* with its parts side by side, and *What if* with its tiles in a row take the whole width.
 
 ### The Plan screen
 

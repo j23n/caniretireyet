@@ -7,6 +7,8 @@ import Tracker
 /// (``TransactionScreen``).
 struct BudgetTransactionsView: View {
     let month: BudgetMonth
+    /// Whether the one chosen is beside the list (``BudgetTransactionBeside``).
+    var isBesideOne = false
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
@@ -18,8 +20,9 @@ struct BudgetTransactionsView: View {
 
     var body: some View {
         let words = self.words
-        let filter = words.shown(navigation.budgetPlace.filter, in: month)
-        let lines = words.found(navigation.budgetPlace.search, in: month.lines(filter))
+        let place = navigation.budgetPlace
+        let filter = words.shown(place.filter, in: month)
+        let lines = words.lines(place.filter, search: place.search, in: month)
         if month.lines.isEmpty {
             empty
         } else {
@@ -43,12 +46,18 @@ struct BudgetTransactionsView: View {
                     }
                     .buttonStyle(.calm(.main))
                 }
-                TransactionDays(lines: lines, words: words)
+                TransactionDays(lines: lines, words: words, choice: isBesideOne ? choice(in: lines) : nil)
             }
         }
         if month.lines.isEmpty || [.all, .notSorted].contains(filter), navigation.budgetPlace.search.isEmpty,
            let note = words.withoutLine(month.spentWithoutLine, currency: month.currency) {
             withoutLine(note)
+        }
+    }
+
+    private func choice(in lines: [BudgetLine]) -> TransactionChoice {
+        TransactionChoice(chosen: SideChoice.line(navigation.budgetPlace.line, in: lines)) {
+            navigation.budgetPlace.line = $0
         }
     }
 
@@ -136,6 +145,29 @@ struct BudgetTransactionsView: View {
     }
 }
 
+/// The transaction chosen in ``BudgetTransactionsView``, beside the list.
+struct BudgetTransactionBeside: View {
+    let month: BudgetMonth
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let words = TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)
+        let place = navigation.budgetPlace
+        if let key = SideChoice.line(place.line, in: words.lines(place.filter, search: place.search, in: month)) {
+            TransactionBeside(key: key).id(key)
+        }
+    }
+}
+
+/// Which transaction of a list is beside it, and what choosing another does.
+struct TransactionChoice {
+    let chosen: BankLineKey?
+    let choose: (BankLineKey) -> Void
+}
+
 /// A search for transactions, by the bank's text or their category.
 struct TransactionSearch: View {
     @Binding var text: String
@@ -177,6 +209,8 @@ struct TransactionDays: View {
     let words: TransactionWords
     /// Set for a list of several years, whose days then say theirs.
     var today: CalendarDate?
+    /// Set where the chosen one is beside the list.
+    var choice: TransactionChoice?
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Metrics.l) {
@@ -200,23 +234,40 @@ struct TransactionDays: View {
             .foregroundStyle(Palette.secondaryInk)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            TransactionRows(lines: day.lines, words: words)
+            TransactionRows(lines: day.lines, words: words, choice: choice)
         }
     }
 }
 
-/// A card of transactions, each opening its page.
+/// A card of transactions, each opening its page, or shown beside the list.
 struct TransactionRows: View {
     let lines: [BudgetLine]
     let words: TransactionWords
+    var choice: TransactionChoice?
 
     var body: some View {
         VStack(spacing: Metrics.xs) {
             ForEach(lines) { line in
-                NavigationLink(value: BudgetPage.transaction(line.id)) {
-                    TransactionRow(line: line, words: words)
+                if let choice {
+                    let isChosen = line.id == choice.chosen
+                    Button { choice.choose(line.id) } label: {
+                        TransactionRow(line: line, words: words)
+                            .background {
+                                if isChosen {
+                                    RoundedRectangle(cornerRadius: Calm.blockRadius, style: .continuous)
+                                        .fill(Calm.quiet)
+                                        .padding(.horizontal, -Metrics.s)
+                                }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(isChosen ? .isSelected : [])
+                } else {
+                    NavigationLink(value: BudgetPage.transaction(line.id)) {
+                        TransactionRow(line: line, words: words)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
             }
         }
         .calmCard()

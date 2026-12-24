@@ -60,6 +60,8 @@ struct Block: Identifiable, Hashable {
 struct BlockMap: View {
     let blocks: [Block]
     let height: CGFloat
+    /// The one whose page is beside the blocks, which gets a border.
+    let chosen: Block.ID?
     /// `nil` for blocks that open nothing.
     let open: ((Block) -> Void)?
 
@@ -68,9 +70,10 @@ struct BlockMap: View {
     @Environment(\.hidesPersonalData) private var hidesPersonalData
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(blocks: [Block], height: CGFloat, open: ((Block) -> Void)? = nil) {
+    init(blocks: [Block], height: CGFloat, chosen: Block.ID? = nil, open: ((Block) -> Void)? = nil) {
         self.blocks = blocks
         self.height = height
+        self.chosen = chosen
         self.open = open
     }
 
@@ -85,6 +88,7 @@ struct BlockMap: View {
                 map(in: proxy.size)
             }
             .frame(height: height)
+            .environment(\.chosenBlock, chosen)
         }
     }
 
@@ -182,6 +186,11 @@ private extension Treemap.Tile {
     var key: Int { indices.count == 1 ? indices[0] : -1 }
 }
 
+private extension EnvironmentValues {
+    /// The block of a ``BlockMap`` whose page is beside it.
+    @Entry var chosenBlock: Block.ID?
+}
+
 /// One tile: a block, or the small ones that share it.
 private struct BlockTile: View {
     let blocks: [Block]
@@ -189,13 +198,22 @@ private struct BlockTile: View {
     var sharedTint: BlockTint = .neutral
     let open: ((Block) -> Void)?
 
+    @Environment(\.chosenBlock) private var chosen
+
     var body: some View {
         if blocks.count == 1, let block = blocks.first {
             BlockButton(block: block, open: open) {
                 BlockFace(tint: block.tint) {
                     BlockContent(block: block)
                 }
+                .overlay {
+                    if block.id == chosen {
+                        RoundedRectangle(cornerRadius: Calm.blockRadius, style: .continuous)
+                            .strokeBorder(block.tint.solid, lineWidth: 3)
+                    }
+                }
             }
+            .accessibilityAddTraits(block.id == chosen ? .isSelected : [])
         } else {
             Menu {
                 ForEach(blocks) { block in

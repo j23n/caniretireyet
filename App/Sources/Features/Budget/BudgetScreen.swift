@@ -13,7 +13,6 @@ struct BudgetScreen: View {
     @Environment(TrialStore.self) private var trials
     @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
@@ -21,40 +20,54 @@ struct BudgetScreen: View {
     var body: some View {
         @Bindable var navigation = navigation
         let plan = saved.flatMap { trials.plan($0.id) }
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                VStack(alignment: .leading, spacing: 0) {
-                    if let saved { stopLink(saved) }
-                    switch navigation.budgetPlace.part {
-                    case .month, .transactions: monthTitle
-                    case .year: yearTitle
-                    }
-                }
-                Picker("Show", selection: $navigation.budgetPlace.part) {
-                    Text("Month").tag(BudgetPlace.Part.month)
-                    Text("Year").tag(BudgetPlace.Part.year)
-                    Text("Transactions").tag(BudgetPlace.Part.transactions)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
+        CalmPage(hasSide: hasSide(plan), widthAlone: navigation.budgetPlace.part == .year
+            ? Metrics.wideReadableWidth : Metrics.readableWidth) { isSplit in
+            VStack(alignment: .leading, spacing: 0) {
+                if let saved { stopLink(saved) }
                 switch navigation.budgetPlace.part {
-                case .month: BudgetMonthView(month: budgets.month(month), plan: plan)
-                case .year: if let year { BudgetYearView(year: year, years: budgets.years, plan: plan) }
-                case .transactions: BudgetTransactionsView(month: budgets.month(month))
+                case .month, .transactions: monthTitle
+                case .year: yearTitle
                 }
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            Picker("Show", selection: $navigation.budgetPlace.part) {
+                Text("Month").tag(BudgetPlace.Part.month)
+                Text("Year").tag(BudgetPlace.Part.year)
+                Text("Transactions").tag(BudgetPlace.Part.transactions)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            switch navigation.budgetPlace.part {
+            case .month:
+                BudgetMonthView(month: budgets.month(month), plan: plan, part: isSplit ? .whereItWent : .all)
+            case .year:
+                if let year { BudgetYearView(year: year, years: budgets.years, plan: plan) }
+            case .transactions:
+                BudgetTransactionsView(month: budgets.month(month), isBesideOne: isSplit)
+            }
+        } side: {
+            let month = budgets.month(self.month)
+            switch navigation.budgetPlace.part {
+            case .month: BudgetMonthView(month: month, plan: plan, part: .budget)
+            case .year: EmptyView()
+            case .transactions: BudgetTransactionBeside(month: month)
+            }
         }
-        .background(Palette.page)
         .navigationTitle("Budget")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
+        }
+    }
+
+    /// Whether the month has something for a column beside it: its budget,
+    /// or the transaction chosen.
+    private func hasSide(_ plan: PlanDocument?) -> Bool {
+        switch navigation.budgetPlace.part {
+        case .month: plan != nil && !budgets.month(month).isEmpty
+        case .year: false
+        case .transactions: !budgets.month(month).lines.isEmpty
         }
     }
 

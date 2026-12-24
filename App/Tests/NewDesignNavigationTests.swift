@@ -134,6 +134,47 @@ struct NewDesignNavigationTests {
         #expect(navigation.budgetPath.isEmpty)
     }
 
+    /// Life ahead, What if and each account have a row in the sidebar.
+    @Test func aRowsPageOpensOverIt() {
+        let navigation = navigation(.sidebar)
+        navigation.sidebarSelection = .ideas
+        navigation.push(PlanPage.somethingAhead)
+        #expect(navigation.planPath.count == 1 && navigation.accountsPath.isEmpty)
+        navigation.sidebarSelection = .account("directa")
+        #expect(navigation.planPath.isEmpty)
+        navigation.push(AccountsPage.holding("directa", "vwce"))
+        #expect(navigation.accountsPath.count == 1)
+    }
+
+    @Test func aRowWhosePageIsGoneGivesWay() {
+        let navigation = navigation(.sidebar)
+        let library = PreviewLibrary.library
+        navigation.sidebarSelection = .account("directa")
+        navigation.libraryChanged(library, today: "2026-11-30")
+        #expect(navigation.sidebarSelection == .account("directa"))
+        var without = library
+        without.accounts["directa"] = nil
+        without.plans = [:]
+        navigation.libraryChanged(without, today: "2026-11-30")
+        #expect(navigation.sidebarSelection == .accounts)
+        navigation.sidebarSelection = .life
+        navigation.libraryChanged(library, today: "2026-11-30")
+        #expect(navigation.sidebarSelection == .life)
+        navigation.libraryChanged(without, today: "2026-11-30")
+        #expect(navigation.sidebarSelection == .plans)
+    }
+
+    @Test func turningItOffLeavesNoRowBehind() {
+        let navigation = navigation(.sidebar)
+        navigation.sidebarSelection = .account("directa")
+        navigation.isNewDesign = false
+        #expect(navigation.sidebarSelection == .accounts)
+        navigation.isNewDesign = true
+        navigation.sidebarSelection = .ideas
+        navigation.isNewDesign = false
+        #expect(navigation.sidebarSelection == .plans)
+    }
+
     @Test func turningItOffLeavesNoTabBehind() {
         let navigation = navigation()
         navigation.showAccounts()

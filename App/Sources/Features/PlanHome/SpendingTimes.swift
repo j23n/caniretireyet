@@ -10,6 +10,8 @@ struct SpendingTimes: View {
     let results: PlanResults?
     /// Whether newer results are on their way.
     let isWorking: Bool
+    /// The group whose page is beside the blocks; `nil` opens a tapped one's.
+    var chosen: CategoryID?
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -26,8 +28,13 @@ struct SpendingTimes: View {
             let blocks = times ?? amounts
             if !blocks.isEmpty {
                 VStack(alignment: .leading, spacing: Metrics.s) {
-                    BlockMap(blocks: blocks, height: 380) { block in
-                        navigation.planPath.append(PlanPage.group(CategoryID(rawValue: block.id)))
+                    BlockMap(blocks: blocks, height: 380, chosen: chosen?.rawValue) { block in
+                        let group = CategoryID(rawValue: block.id)
+                        if chosen == nil {
+                            navigation.planPath.append(PlanPage.group(group))
+                        } else {
+                            navigation.planGroup = group
+                        }
                     }
                     Text(times == nil ? caption : "How much longer you work to pay for each.")
                         .font(.app(.callout))

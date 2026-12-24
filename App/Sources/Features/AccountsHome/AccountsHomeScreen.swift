@@ -7,37 +7,38 @@ import Tracker
 struct AccountsHomeScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
     var body: some View {
         @Bindable var navigation = navigation
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                if library.hasNoAccounts {
-                    empty
-                } else {
-                    let today = CalendarDate.today()
-                    let have = library.valuator.whatYouHave(on: today)
-                    header(have, today: today)
+        let today = CalendarDate.today()
+        let have = library.valuator.whatYouHave(on: today)
+        CalmPage(hasSide: !library.hasNoAccounts) { isSplit in
+            if library.hasNoAccounts {
+                empty
+            } else {
+                let part: AccountsPart = isSplit ? .now : navigation.accountsPart
+                header(have, part: part, today: today)
+                if !isSplit {
                     Picker("Show", selection: $navigation.accountsPart) {
                         Text("Now").tag(AccountsPart.now)
                         Text("Over time").tag(AccountsPart.overTime)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    switch navigation.accountsPart {
-                    case .now: AccountsNowView(have: have, today: today)
-                    case .overTime: HaveOverTimeView(have: have, today: today)
-                    }
+                }
+                switch part {
+                case .now: AccountsNowView(have: have, today: today)
+                case .overTime: HaveOverTimeView(have: have, today: today)
                 }
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+        } side: {
+            Text("Over time")
+                .font(.app(.title2).bold())
+                .foregroundStyle(Palette.ink)
+                .accessibilityAddTraits(.isHeader)
+            HaveOverTimeView(have: have, today: today)
         }
-        .background(Palette.page)
         .navigationTitle("Accounts")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -47,7 +48,7 @@ struct AccountsHomeScreen: View {
         }
     }
 
-    private func header(_ have: WhatYouHave, today: CalendarDate) -> some View {
+    private func header(_ have: WhatYouHave, part: AccountsPart, today: CalendarDate) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text("What you have")
                 .font(.app(.callout).weight(.semibold))
@@ -57,7 +58,7 @@ struct AccountsHomeScreen: View {
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            if let change = change(have, today: today) {
+            if let change = change(have, part: part, today: today) {
                 AmountSentenceText(change)
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
@@ -68,9 +69,9 @@ struct AccountsHomeScreen: View {
         .accessibilityAddTraits(.isHeader)
     }
 
-    private func change(_ have: WhatYouHave, today: CalendarDate) -> AmountSentence? {
+    private func change(_ have: WhatYouHave, part: AccountsPart, today: CalendarDate) -> AmountSentence? {
         let words = AccountsHomeWords(currency: library.baseCurrency, locale: locale), valuator = library.valuator
-        switch navigation.accountsPart {
+        switch part {
         case .now:
             guard let month = valuator.monthBefore(asOf: today) else { return nil }
             return words.change(have.total - valuator.whatYouHave(on: month.lastDay).total, since: month, today: today)
