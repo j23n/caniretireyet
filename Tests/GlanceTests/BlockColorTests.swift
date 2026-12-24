@@ -1,7 +1,7 @@
 import Foundation
 import Testing
 
-/// The app's colors (UI.md, "The design"), read from the app's
+/// The new design's colors (UI.md, "The new design"), read from the app's
 /// asset catalog: they can be told from what's behind them.
 struct BlockColorTests {
     private struct ColorSet: Decodable {

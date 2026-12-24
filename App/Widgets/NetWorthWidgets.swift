@@ -3,9 +3,9 @@ import Model
 import SwiftUI
 import WidgetKit
 
-// What you have today, as Accounts has it (UI.md, "Widgets"): the total, this
+// Net worth today, as Today has it (UI.md, "Widgets"): the total, this
 // year's change and the change at the latest check-in, with a year's line.
-// It opens Plan. While the device is locked, amounts draw as placeholders
+// It opens Today. While the device is locked, amounts draw as placeholders
 // (AmountRedaction.swift) and changes show in per cent; lock screen widgets
 // never show amounts.
 
@@ -17,8 +17,12 @@ struct NetWorthWords {
     var hidesAmounts: Bool
     /// The widget's day, which ``date`` names "today".
     var today: CalendarDate
+    /// Whether the app shows its new design, whose words these then are.
+    var isNewDesign = false
 
-    static let title = "What you have"
+    var title: String { Self.title(isNewDesign: isNewDesign) }
+
+    static func title(isNewDesign: Bool) -> String { isNewDesign ? "What you have" : "Net worth" }
 
     /// The total, `.privacySensitiveAmount()` where it shows.
     var total: String { money.amount(netWorth.total) }
@@ -60,13 +64,14 @@ struct NetWorthWords {
     }
 }
 
-/// The label "What you have", with a mark when the total misses values.
+/// The label "Net worth" or "What you have", with a mark when the total misses values.
 struct NetWorthLabel: View {
+    var title: String
     var netWorth: NetWorthGlance?
 
     var body: some View {
         HStack(spacing: 4) {
-            WidgetLabel(title: NetWorthWords.title, systemImage: "chart.line.uptrend.xyaxis")
+            WidgetLabel(title: title, systemImage: "chart.line.uptrend.xyaxis")
             if netWorth?.isComplete == false {
                 Image(systemName: "exclamationmark.circle")
                     .font(.caption2)
@@ -83,8 +88,8 @@ struct NetWorthWidget: Widget {
     static let kind = "NetWorth"
 
     var body: some WidgetConfiguration {
-        glance(kind: Self.kind, name: "What you have",
-               description: "Your accounts together, and how they changed.",
+        glance(kind: Self.kind, name: "Net worth",
+               description: "Your net worth at the latest check-in, and how it changed.",
                families: [.small, .medium, .large, .rectangular, .circular], link: .today) { entry, family in
             switch family {
             case .rectangular: NetWorthRectangular(entry: entry)
@@ -110,9 +115,10 @@ struct NetWorthCard<Content: View>: View {
         Group {
             if let snapshot = entry.snapshot, let netWorth = snapshot.netWorth {
                 content(NetWorthWords(netWorth: netWorth, money: WidgetMoney(currency: snapshot.currency, locale: locale),
-                                      hidesAmounts: redactionReasons.hidesAmounts, today: entry.today), snapshot)
+                                      hidesAmounts: redactionReasons.hidesAmounts, today: entry.today,
+                                      isNewDesign: entry.isNewDesign), snapshot)
             } else {
-                WidgetMessage(title: NetWorthWords.title,
+                WidgetMessage(title: NetWorthWords.title(isNewDesign: entry.isNewDesign),
                               systemImage: "chart.line.uptrend.xyaxis",
                               message: entry.snapshot == nil ? WidgetEmpty.noSnapshot : WidgetEmpty.noCheckIn)
             }
@@ -134,7 +140,7 @@ struct NetWorthSmall: View {
 
     private func content(_ words: NetWorthWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            NetWorthLabel(netWorth: words.netWorth)
+            NetWorthLabel(title: words.title, netWorth: words.netWorth)
             Text(verbatim: words.total)
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Palette.ink)
@@ -178,23 +184,23 @@ struct NetWorthSmall: View {
     }
 }
 
-/// The total and its changes beside the year's line, with the day you could
-/// stop underneath.
+/// The total and its changes beside the year's line, with the last Monday
+/// underneath.
 struct NetWorthMedium: View {
     var entry: GlanceEntry
     @Environment(\.locale) private var locale
 
     var body: some View {
         NetWorthCard(entry: entry) { words, _ in
-            content(words, stop: entry.stop(locale: locale))
+            content(words, lastMonday: entry.lastMondayWords(locale: locale))
         }
     }
 
-    private func content(_ words: NetWorthWords, stop: StopGlance?) -> some View {
+    private func content(_ words: NetWorthWords, lastMonday: LastMondayWords?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    NetWorthLabel(netWorth: words.netWorth)
+                    NetWorthLabel(title: words.title, netWorth: words.netWorth)
                     Text(verbatim: words.total)
                         .font(.system(size: 26, weight: .semibold))
                         .foregroundStyle(Palette.ink)
@@ -225,7 +231,11 @@ struct NetWorthMedium: View {
             Divider()
                 .overlay(Palette.gridline)
                 .padding(.vertical, 8)
-            StopLine(stop: stop)
+            if words.isNewDesign {
+                StopLine(stop: entry.stop(locale: locale))
+            } else {
+                LastMondayLine(words: lastMonday)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -250,22 +260,57 @@ struct DeltaLine: View {
     }
 }
 
-/// Everything at once: what you have with its year, and the day you could
-/// stop.
+/// "Last Monday 27 Mar 2051 · at 63", under net worth.
+struct LastMondayLine: View {
+    var words: LastMondayWords?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sun.horizon")
+                .foregroundStyle(Palette.yellowStroke)
+                .padding(.trailing, 1)
+            if let words {
+                if words.lastMonday != nil, let age = words.answer.earliestAge {
+                    Text("Last Monday")
+                        .foregroundStyle(Palette.secondaryInk)
+                    Text(verbatim: words.title)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Palette.ink)
+                    Text(verbatim: "· at \(age)")
+                        .foregroundStyle(Palette.secondaryInk)
+                } else {
+                    // "You could stop today", "Not yet", or "At 63" without a date.
+                    Text(verbatim: words.title)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Palette.ink)
+                }
+            } else {
+                Text("Your last Monday at work appears here.")
+                    .foregroundStyle(Palette.secondaryInk)
+            }
+        }
+        .font(.caption)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+    }
+}
+
+/// Everything at once: net worth with its year, and the last Monday with
+/// how it moved.
 struct NetWorthLarge: View {
     var entry: GlanceEntry
     @Environment(\.locale) private var locale
 
     var body: some View {
         NetWorthCard(entry: entry) { words, _ in
-            content(words, stop: entry.stop(locale: locale))
+            content(words, lastMonday: entry.lastMondayWords(locale: locale))
         }
     }
 
-    private func content(_ words: NetWorthWords, stop: StopGlance?) -> some View {
+    private func content(_ words: NetWorthWords, lastMonday: LastMondayWords?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                NetWorthLabel(netWorth: words.netWorth)
+                NetWorthLabel(title: words.title, netWorth: words.netWorth)
                 Spacer(minLength: 0)
                 Text(verbatim: words.date)
                     .font(.caption)
@@ -307,9 +352,51 @@ struct NetWorthLarge: View {
             Divider()
                 .overlay(Palette.gridline)
                 .padding(.vertical, 12)
-            StopSection(stop: stop)
+            if words.isNewDesign {
+                StopSection(stop: entry.stop(locale: locale))
+            } else {
+                LastMondaySection(words: lastMonday)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+}
+
+/// "Last Monday · 27 March 2051 · At 63, in 9 of 10 futures", and how it moved.
+struct LastMondaySection: View {
+    var words: LastMondayWords?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                WidgetLabel(title: "Last Monday", systemImage: "sun.horizon", iconColor: Palette.yellowStroke)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Palette.mutedInk)
+            }
+            if let words {
+                Text(verbatim: words.longTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 4)
+                Text(verbatim: words.ageAndFutures)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryInk)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 2)
+                LastMondayMoveText(words: words)
+                    .padding(.top, 6)
+            } else {
+                Text(verbatim: WidgetEmpty.noAnswer)
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryInk)
+                    .padding(.top, 4)
+            }
+        }
     }
 }
 
@@ -322,7 +409,7 @@ struct NetWorthRectangular: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text(verbatim: NetWorthWords.title)
+                Text(verbatim: NetWorthWords.title(isNewDesign: entry.isNewDesign))
                     .font(.headline)
                     .widgetAccentable()
                     // The title comes first: the chart takes the room left.

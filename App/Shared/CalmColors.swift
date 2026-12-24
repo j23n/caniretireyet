@@ -1,7 +1,7 @@
 import Model
 import SwiftUI
 
-/// The app's colors and shapes (UI.md, "The design"), next to
+/// The new design's colors and shapes (UI.md, "The new design"), next to
 /// ``Palette``'s page, card and text colors, which it shares. Each color
 /// has a light and a dark variant (`App/Resources/Assets.xcassets`;
 /// GlanceTests' `BlockColorTests` checks their contrast).

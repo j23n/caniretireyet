@@ -3,24 +3,38 @@ import Importer
 import Model
 import SwiftUI
 
-/// Settings, once the app is open: the Mac's window of its own waits for the
-/// lock too. Its `NavigationStack` takes the app's tint, `Calm.link`, because
-/// the pages it pushes take theirs from there and not from its first page.
+/// Settings, or the lock while the app waits for Face ID. The
+/// `NavigationStack` it's in takes `.designTint()`.
 struct SettingsRoot: View {
     @Environment(AppLock.self) private var lock
 
     var body: some View {
         Group {
+            // The Mac's window of its own waits for the lock too.
             if lock.isClosed {
                 LockedView(lock: lock)
             } else {
-                SettingsHomeScreen()
+                SettingsScreen()
             }
         }
     }
 }
 
-/// Settings (UI.md, "Settings"): what's switched
+extension View {
+    /// The tint of the design that shows, for what's outside `CalmRoot`: a
+    /// sheet, or the Mac's Settings window. Set it on the `NavigationStack`,
+    /// because the pages it pushes take their tint from there and not from
+    /// its first page.
+    func designTint() -> some View { modifier(DesignTint()) }
+}
+
+private struct DesignTint: ViewModifier {
+    func body(content: Content) -> some View {
+        content.tint(Palette.accent)
+    }
+}
+
+/// The new design's Settings (UI.md, "The Settings page"): what's switched
 /// most, then a row for each thing with what it's set to. The rows open
 /// pages of their own; the ones that belong to Budget or Plan go there.
 /// Present it inside a `NavigationStack`.
@@ -116,7 +130,7 @@ struct SettingsHomeScreen: View {
             isPersonal: true) {
             SettingsForm("You") { YouSection() }
         }
-        row("Plus", "⭐️", .orange, plus.hasPlus ? PlusWords.status(plus.access) : PlusWords.teaser,
+        row("Plus", "⭐️", .orange, plus.hasPlus ? PlusSection.status(plus.access) : PlusWords.teaser,
             isPersonal: plus.hasPlus) { PlusPage() }
     }
 
@@ -213,7 +227,7 @@ private struct SettingsSwitch: View {
     }
 }
 
-/// A page with some of the settings.
+/// A page with some of today's settings.
 private struct SettingsForm<Content: View>: View {
     let title: String
     let content: Content
@@ -230,6 +244,6 @@ private struct SettingsForm<Content: View>: View {
     }
 }
 
-#Preview("Settings") {
+#Preview("Settings, in the new design") {
     NavigationStack { SettingsHomeScreen() }.previewEnvironment()
 }

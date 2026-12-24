@@ -85,7 +85,7 @@ A goal, not built yet. A budget is what a group of spending, such as groceries, 
 - **Going over is information.** The app shows the amount and what it does to the date.
 - **Trying comes first.** A change to a budget or a plan shows its effect before it's kept.
 
-The screens are in [UI.md](UI.md#the-design).
+The screens are in [UI.md](UI.md#the-new-design).
 
 ### Later
 
@@ -184,17 +184,30 @@ How the app treats the files when two copies differ. History and headline files 
 
 ### App structure
 
-The iPhone has a bar with three places, and the Mac a sidebar. The iPad gets the sidebar layout for free. [UI.md](UI.md#the-design) describes the screens.
+The iPhone uses a tab bar and the Mac uses a sidebar. The iPad gets the sidebar layout for free.
 
-- **Plan.** The day you can stop, what each group of spending costs in working time, and the pages behind it: your life ahead, what if, picking a day, plans side by side, how sure, and how it's going. The whole plan (*Ahead*) is where its parts are changed.
-- **Budget.** A month's money by group against the plan's budget, its transactions, and the year. *So far* has the year against its baseline, the savings rate, and money in and out.
-- **Accounts.** What you have by part, now and over time, what needs you, and the accounts, with closed ones at the bottom. The account detail shows a value chart, the list of valuations, and actions to edit, close or reopen.
+- **Overview.** Shows:
+  - the main plan's answer to *Can I retire yet?*, first when there is one: the time to go as a headline, with a ring for how close you are to retiring today;
+  - net worth today, in a tile under the answer when there is one;
+  - a chart over time, stacked by category;
+  - the change since the last check-in, split into market and saved;
+  - the change this year, split the same way, with the savings rate when money in and out are recorded;
+  - breakdowns;
+  - accounts that haven't been updated recently;
+  - a *past and future* switch that continues the chart into the plan's projection;
+  - whether you're ahead of or behind the year's baseline, as Progress measures it, and whether you're past the coast point, in the *On track?* tile beside net worth;
+  - how close your plan assets are to what retiring today needs, taken from the active plan ([PLANNER.md](PLANNER.md#assets-needed-to-retire-today)), as the ring beside the answer.
+- **Accounts.** A grouped list, with closed accounts in a section at the bottom. The account detail shows a value chart, the list of valuations, and actions to edit, close or reopen.
 - **Check-in.** The main action. The steps are:
   1. Choose the date (default: today).
   2. Import the month's files. Each import is written with its own backup.
   3. Update the accounts whose values you type, if they changed.
   4. Look at the new total, the changes, and the accounts no file covered. Prices and FX rates are fetched for you.
   5. Save.
+- **Plan.** Three parts:
+  - *Plan*: the answer, then your life as a strip of chapters (working, retired before the pensions, with them), each with the money running through it and where it stands at its end, and the chosen chapter in words, with its settings, where the plan changes; the charts behind the answer fold away;
+  - *Progress*: whether you're on track, then year by year your money against what January expected and how the answer moved, and your actual numbers against baselines.
+  - *Trends*: how you've actually been doing over the whole history, from your own records: the savings rate, money in and out, what you saved against what markets added, how the earliest age moved, and each year graded in words against what its baseline planned.
 
   What-ifs are a sheet on iPhone and the inspector on the Mac. Plans can be duplicated as what-if scenarios. The screens are designed in [UI.md](UI.md).
 - **Settings.** Library location, price sources, notifications (a monthly note and a few yearly ones), app lock, and a description of the file format.

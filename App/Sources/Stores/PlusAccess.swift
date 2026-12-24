@@ -78,9 +78,9 @@ enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
     case morePlans
     /// The plan's levers, and *Save as Plan…* from them.
     case whatIf
-    /// *What if*: ideas to try in the plan.
+    /// The new design's *What if*: ideas to try in the plan.
     case ideas
-    /// *Pick your own date*.
+    /// The new design's *Pick your own date*.
     case pickDay
     /// *Export Calculations…*.
     case exportCalculations
@@ -101,7 +101,8 @@ enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// What it's called in a list; `nil` for one the list doesn't name.
+    /// What it's called in a list of the new design; `nil` for one that
+    /// only today's design has.
     var name: String? {
         switch self {
         case .morePlans: "plans side by side"
@@ -113,7 +114,7 @@ enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// What the app says is free and what isn't, from
+/// What the new design says is free and what isn't, from
 /// ``PlusFeature/free``.
 enum PlusWords {
     /// "The day you can stop, your budget, …"
@@ -140,17 +141,5 @@ enum PlusWords {
     private static func sentence(_ items: [String]) -> String {
         let list = Wording.list(items)
         return list.isEmpty ? list : list.prefix(1).uppercased() + list.dropFirst() + "."
-    }
-
-    /// "Lifetime", "Yearly, renews 3 Oct 2027", "Free month, until 3 Nov 2026", "Not yet";
-    /// "Yearly, renewal pending" in a Billing Grace Period, whose period has ended.
-    static func status(_ access: PlusAccess, at now: Date = .now) -> String {
-        switch access {
-        case .free: "Not yet"
-        case let .trial(end) where end <= now, let .yearly(end) where end <= now: "Yearly, renewal pending"
-        case let .trial(endsAt): "Free month, until \(endsAt.formatted(date: .abbreviated, time: .omitted))"
-        case let .yearly(renewsAt): "Yearly, renews \(renewsAt.formatted(date: .abbreviated, time: .omitted))"
-        case .lifetime: "Lifetime"
-        }
     }
 }

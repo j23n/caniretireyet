@@ -51,7 +51,7 @@ def pick_simulator(family: str) -> None:
 
 
 # ScreenLaunch's names for the screens, and the pictures'.
-US_SCREENS = {"plan": "plan", "budget": "budget", "accounts": "accounts", "ideas": "what-if", "lifeAhead": "life"}
+US_SCREENS = {"ahead": "plan", "budget": "budget", "accounts": "accounts", "ideas": "what-if", "lifeAhead": "life"}
 
 
 def simulator_screens(device: str, name: str, app: pathlib.Path, out: pathlib.Path) -> None:
@@ -68,7 +68,7 @@ def simulator_screens(device: str, name: str, app: pathlib.Path, out: pathlib.Pa
     try:
         for screen, picture in US_SCREENS.items():
             simctl("launch", "--terminate-running-process", device, bundle, "-screenLibrary", "us",
-                   "-screen", screen, "-AppleLanguages", "(en)", "-AppleLocale", "en_US")
+                   "-screen", screen, "-screenNewDesign", "-AppleLanguages", "(en)", "-AppleLocale", "en_US")
             path = out / f"{name}-us-{picture}.png"
             keep_when_still(lambda: simctl("io", device, "screenshot", str(path)), path)
             print(path.name, flush=True)

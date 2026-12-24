@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A page: one column, or two that scroll on their own
+/// A page of the new design: one column, or two that scroll on their own
 /// once the window has room for both (the Mac, and iPad with a sidebar).
 ///
 ///     CalmPage { isSplit in
@@ -45,7 +45,7 @@ struct CalmPage<Main: View, Side: View>: View {
     }
 }
 
-/// A page in one column, told whether it's wide enough
+/// A page of the new design in one column, told whether it's wide enough
 /// for things side by side.
 struct CalmWidePage<Content: View>: View {
     @ViewBuilder let content: (_ isWide: Bool) -> Content

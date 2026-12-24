@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// What the "+" opens, as a sheet (UI.md, "Adding"): a
+/// What the "+" of the new design opens, as a sheet (UI.md, "Adding"): a
 /// tile for each thing to add, and the month to finish.
 struct AddScreen: View {
     @Environment(LibraryStore.self) private var library

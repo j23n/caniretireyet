@@ -3,7 +3,7 @@ import Glance
 import Model
 import Storage
 
-/// What the settings say under each row
+/// What the new design's settings say under each row
 /// (``SettingsHomeScreen``).
 enum SettingsWords {
     /// When the monthly note comes: "On its last day", "3 days before it

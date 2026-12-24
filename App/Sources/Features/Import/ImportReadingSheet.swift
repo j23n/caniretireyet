@@ -118,7 +118,7 @@ struct ImportReadingSheet: View {
                 Button("Use") {
                     dismiss()
                 }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 20)

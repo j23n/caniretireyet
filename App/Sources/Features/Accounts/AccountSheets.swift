@@ -270,7 +270,7 @@ struct CloseAccountSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 } icon: {
                     Image(systemName: "info.circle")
-                        .foregroundStyle(Calm.link)
+                        .foregroundStyle(Palette.accent)
                 }
             }
             AccountsErrorSection(message: errorMessage)

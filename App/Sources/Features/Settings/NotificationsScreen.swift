@@ -2,14 +2,16 @@ import Glance
 import Model
 import SwiftUI
 
-/// Settings › Notes (UI.md, "Notifications"): the monthly note on a day and
-/// at a time you choose, and the yearly notes. This device only.
+/// Settings › Notifications, *Notes* in the new design (UI.md,
+/// "Notifications"): the monthly note on a
+/// day and at a time you choose, and the yearly notes. This device only.
 /// Each control changes the settings from its own setter, so opening the
 /// page changes nothing; turning a note on asks for permission first, and
 /// when notifications aren't allowed, nothing turns on and the page says so.
 struct NotificationsScreen: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
+    @Environment(AppNavigation.self) private var navigation
     @State private var notAllowed = false
 
     var body: some View {
@@ -51,7 +53,7 @@ struct NotificationsScreen: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("Notes")
+        .navigationTitle(navigation.isNewDesign ? "Notes" : "Notifications")
     }
 
     private func yearly(_ title: String, detail: String, _ keyPath: WritableKeyPath<NoteSettings, Bool>) -> some View {

@@ -5,7 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What Plan shows (UI.md, "The Plan screen").
+/// What the new design's Plan shows (UI.md, "The Plan screen").
 @MainActor
 struct PlanHomeTests {
     private let english = Locale(identifier: "en_US")

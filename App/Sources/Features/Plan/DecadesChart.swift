@@ -413,9 +413,9 @@ struct DecadesGeometry {
 
 /// The decades chart's plot (UI.md, "The plan"), drawn for its width: the
 /// gridlines with their amounts at the left, your money to now in ink,
-/// the futures from now (the typical one as a teal line, half of them in
+/// the futures from now (the typical one as a blue line, half of them in
 /// the darker band, 8 in 10 in the lighter one), a rule at *Now* ("Now,
-/// 38") and one at the day you stop in a teal label ("27 Mar 2051, at
+/// 38") and one at the day you stop in a blue label ("27 Mar 2051, at
 /// 63"), the ages along the bottom, and the plan's chapters as a band under
 /// them, each named where its name fits. The pointer, or a finger touched
 /// and held, reads the money there in a callout: your value, or the
@@ -500,7 +500,7 @@ struct DecadesPlot: View {
         }
     }
 
-    /// "Now, 38" beside its rule, and the day you stop in its teal label,
+    /// "Now, 38" beside its rule, and the day you stop in its blue label,
     /// kept clear of it and inside the plot.
     @ViewBuilder
     private func markerLabels(_ geometry: DecadesGeometry) -> some View {
@@ -529,7 +529,7 @@ struct DecadesPlot: View {
                 .fixedSize()
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(Calm.accent, in: Capsule())
+                .background(Palette.accent, in: Capsule())
                 .position(x: centre, y: 11)
         }
     }

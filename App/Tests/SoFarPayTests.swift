@@ -35,6 +35,6 @@ struct SoFarPayTests {
         let pay = try #require(period.pay)
         #expect(pay.spent == 33_000)
         #expect(pay.savedShare == period.rate)
-        #expect(PayLines.payLines(pay).map(\.amount) == [52_400, 5_200, -9_800, -33_000, 14_800])
+        #expect(TodayMoved.payLines(pay).map(\.amount) == [52_400, 5_200, -9_800, -33_000, 14_800])
     }
 }

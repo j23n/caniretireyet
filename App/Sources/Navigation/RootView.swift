@@ -4,13 +4,12 @@ import SwiftUI
 import SyncKitUI
 
 /// The app's root: launch, onboarding or the main navigation, which is a
-/// floating bar in compact width (iPhone) and a sidebar in regular width (iPad)
+/// tab bar in compact width (iPhone) and a sidebar in regular width (iPad)
 /// and on the Mac (UI.md, "Navigation"). Screens don't know which one
 /// they're in; they navigate through `AppNavigation`.
 struct RootView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
     @Environment(EncryptedSyncStore.self) private var encryptedSync
@@ -51,16 +50,18 @@ struct RootView: View {
             .modifier(LayoutFromSizeClass())
     }
 
-    /// A widget or a note was tapped: what you have and the day open Plan,
-    /// as the answer does, the check-in the check-in, *Your year* last year
-    /// on Budget, a month's budget Budget, and *Paid in cash* its page.
+    /// A widget or a note was tapped: net worth and the date open Today,
+    /// the answer the main plan, the check-in the check-in, *Your year* last
+    /// year on So far, a month's budget Budget or So far, and *Paid in cash*
+    /// its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
         switch link {
-        case .today, .plan: navigation.showPlan()
+        case .today: navigation.showToday()
+        case .plan: navigation.showPlan()
         case .checkIn: navigation.startCheckIn()
-        case .yourYear: navigation.showYear(CalendarDate.today().year - 1)
-        case .budget: navigation.showBudget()
+        case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
+        case .budget: if navigation.isNewDesign { navigation.showBudget() } else { navigation.showSoFar() }
         case .cash: navigation.payInCash()
         }
     }
@@ -91,13 +92,12 @@ struct RootView: View {
             // This device joined: what it had makes way once all of it is here.
             SyncArrivalView(model: encryptedSync.model)
                 .background(Palette.page)
-                .tint(Calm.link)
+                .designTint()
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join.
             LibraryOpeningView()
         } else if showsOnboarding {
             OnboardingScreen()
-                .tint(Calm.link)
         } else {
             switch library.phase {
             case .starting, .needsSetup:
@@ -105,7 +105,7 @@ struct RootView: View {
             case .failed(let message):
                 LibraryUnavailableView(message: message)
             case .ready:
-                CalmRoot()
+                mainNavigation
                     .modifier(AppPresentation())
             }
         }
@@ -123,6 +123,19 @@ struct RootView: View {
         case .ready: navigation.finishesOnboarding
         case .starting, .failed: false
         }
+    }
+
+    @ViewBuilder
+    private var mainNavigation: some View {
+        #if os(iOS)
+        if horizontalSizeClass == .compact {
+            TabRoot()
+        } else {
+            SidebarRoot()
+        }
+        #else
+        SidebarRoot()
+        #endif
     }
 }
 
@@ -183,7 +196,7 @@ private struct AppPresentation: ViewModifier {
             #if os(iOS)
             .fullScreenCover(isPresented: $navigation.isCheckInPresented) {
                 NavigationStack {
-                    MonthEndScreen()
+                    if navigation.isNewDesign { MonthEndScreen() } else { CheckInScreen() }
                 }
             }
             #endif
@@ -202,7 +215,7 @@ private struct AppSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        content.tint(Calm.link)
+        content.designTint()
     }
 
     @ViewBuilder private var content: some View {
@@ -221,7 +234,7 @@ private struct AppSheetView: View {
             }
         case .newAccount:
             NavigationStack {
-                AddAccountScreen()
+                if navigation.isNewDesign { AddAccountScreen() } else { NewAccountScreen() }
             }
         case .add:
             NavigationStack { AddScreen() }
@@ -230,7 +243,7 @@ private struct AppSheetView: View {
         case .importFile(let file):
             NavigationStack {
                 Group {
-                    FilesScreen(file: file)
+                    if navigation.isNewDesign { FilesScreen(file: file) } else { ImportScreen(file: file) }
                 }
                     // Sync or Files & backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.
@@ -270,7 +283,7 @@ private struct LibraryUnavailableView: View {
             Button("Try again") {
                 Task { await library.start() }
             }
-            .mainAction()
+            .buttonStyle(.borderedProminent)
             if library.openingFailedWithoutICloud {
                 Button("Start a New Library on This Device") {
                     Task { await library.useLibraryOnThisDevice() }

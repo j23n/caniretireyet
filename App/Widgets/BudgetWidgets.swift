@@ -3,7 +3,7 @@ import Model
 import SwiftUI
 import WidgetKit
 
-// A month's money (UI.md, "Widgets"): where it went, in
+// A month's money (UI.md, "Widgets of the new design"): where it went, in
 // blocks, and what's left of the budget. They open Budget. While the device
 // is locked the blocks are the same size, amounts draw as placeholders and
 // what's left shows in per cent; lock screen widgets never show amounts.

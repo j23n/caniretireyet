@@ -931,7 +931,7 @@ private struct AccountValuationListRow: View {
                 if conflict != nil {
                     Text("Choose")
                         .font(.app(.subheadline).weight(.semibold))
-                        .foregroundStyle(Calm.link)
+                        .foregroundStyle(Palette.accent)
                 } else if row.recordsMoneyInOut {
                     moneyInOut
                 } else {

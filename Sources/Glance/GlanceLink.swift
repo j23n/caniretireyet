@@ -3,7 +3,7 @@ import Foundation
 /// Where tapping a widget or a note goes in the app, as a URL the app opens
 /// (`caniretireyet://check-in`).
 public enum GlanceLink: String, Hashable, Sendable, CaseIterable {
-    /// Net worth and the answer: Plan.
+    /// Net worth and the answer: Today.
     case today
     /// The answer: the main plan.
     case plan
@@ -11,7 +11,7 @@ public enum GlanceLink: String, Hashable, Sendable, CaseIterable {
     case checkIn = "check-in"
     /// Your year: last year on So far (UI.md, "So far").
     case yourYear = "your-year"
-    /// A month's budget: Budget.
+    /// A month's budget: Budget, or in today's design So far.
     case budget
     /// What was paid in cash, to type.
     case cash = "paid-in-cash"
@@ -35,7 +35,7 @@ public enum GlanceLink: String, Hashable, Sendable, CaseIterable {
     }
 
     /// The link a stored name stands for: a URL's host, or a note's
-    /// `userInfo`. Widgets and notes made before it say `overview`.
+    /// `userInfo`. Widgets and notes from before Today say `overview`.
     public init?(stored name: String) {
         self.init(rawValue: name == "overview" ? Self.today.rawValue : name)
     }

@@ -138,7 +138,7 @@ struct AheadLifeSection: View {
         PlanAddMenu(model: model, plan: session.editablePlan, editing: $editing, onTargetMix: onTargetMix) {
             Text("Add")
                 .font(.app(.body))
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
                 .padding(.vertical, Metrics.s)
                 .contentShape(Rectangle())
         }
@@ -202,7 +202,7 @@ struct AheadLifeSection: View {
                         .padding(2)
                 case .stopWorking:
                     Circle()
-                        .fill(Calm.link)
+                        .fill(Palette.accent)
                         .frame(width: 12, height: 12)
                 case .end:
                     Circle()
@@ -379,7 +379,7 @@ struct AheadStopCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                         Text("You stop working")
                             .font(.app(.headline))
-                            .foregroundStyle(Calm.link)
+                            .foregroundStyle(Palette.accent)
                         Spacer(minLength: Metrics.s)
                         Image(systemName: "chevron.right")
                             .font(.app(.footnote).weight(.semibold))
@@ -419,11 +419,11 @@ struct AheadStopCard: View {
         }
         .padding(Metrics.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Calm.link.opacity(0.08),
+        .background(Palette.accent.opacity(0.08),
                     in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-                .strokeBorder(Calm.link.opacity(0.35), lineWidth: 1)
+                .strokeBorder(Palette.accent.opacity(0.35), lineWidth: 1)
         }
     }
 

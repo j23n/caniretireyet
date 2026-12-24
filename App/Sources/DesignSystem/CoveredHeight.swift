@@ -1,7 +1,7 @@
 import SwiftUI
 
 extension EnvironmentValues {
-    /// How much of a page's foot the app's frame covers with its
+    /// How much of a page's foot the new design's frame covers with its
     /// floating bars; 0 without any. The frame sets it around a
     /// `NavigationStack`, whose pages don't take over the safe area it gets
     /// from outside, so each page clears the bars itself (`clearsBars()`).

@@ -256,7 +256,7 @@ struct MonthLinesScreen: View {
         Button("Accept \(Wording.count(month.linesToCheck, "Suggestion"))") {
             acceptSuggestions(month)
         }
-        .mainAction()
+        .buttonStyle(.borderedProminent)
         .disabled(month.linesToCheck == 0 || !library.canEdit)
     }
 
@@ -269,7 +269,7 @@ struct MonthLinesScreen: View {
             Text("Accept \(Wording.count(month.linesToCheck, "Suggestion"))")
                 .frame(maxWidth: .infinity)
         }
-        .mainAction()
+        .buttonStyle(.borderedProminent)
         .controlSize(.large)
         .disabled(!library.canEdit)
         .padding(.horizontal, layout.gutter)
@@ -328,7 +328,7 @@ private struct MonthLinesList: View {
                     select(line)
                 } label: {
                     MonthLineRow(line: line, currency: account.currency, otherName: otherName(line))
-                        .background(line.key == selection ? Calm.link.opacity(0.12) : Color.clear)
+                        .background(line.key == selection ? Palette.accent.opacity(0.12) : Color.clear)
                 }
                 .buttonStyle(.plain)
                 Divider()
@@ -457,7 +457,7 @@ struct MonthLineChip: View {
         if line.isRemoved { return Palette.secondaryInk }
         switch line.statementClass {
         case .income, .interest: return Palette.positive
-        case .transfer: return Palette.blue
+        case .transfer: return Palette.accent
         case .tax: return Palette.violet
         default: return Palette.ink
         }
@@ -493,7 +493,7 @@ private struct MonthAddsUpBanner: View {
                        "Off by \(amount: off): the bank closes at \(amount: bank). A line may be missing, or listed twice.")
             }
         case .needsBalance:
-            banner(icon: "info.circle", color: Calm.link,
+            banner(icon: "info.circle", color: Palette.accent,
                    "Type the bank's balance on the last day to check the lines.")
         default:
             EmptyView()

@@ -1,7 +1,7 @@
 import Foundation
 import Model
 
-/// The day you could stop, as the widgets and notes say it. It
+/// The day you could stop, as the new design's widgets and notes say it. It
 /// is the day the Plan screen shows (``Model/RetirementAnswer/earliestMonday``),
 /// where ``LastMonday`` is worked out from the earliest age.
 public struct StopGlance: Hashable, Sendable {

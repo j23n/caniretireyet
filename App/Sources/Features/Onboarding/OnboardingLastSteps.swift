@@ -15,7 +15,7 @@ import SwiftUI
 ///   for what has no export, and on the iPhone and iPad that importing is
 ///   easiest on the Mac; *Import Files…* pushes the import on the tour's
 ///   stack.
-/// - *Decide later*: the estimates stay, and Plan's card says how to
+/// - *Decide later*: the estimates stay, and Today's card says how to
 ///   update them.
 struct OnboardingKeepUpStep: View {
     @Environment(OnboardingModel.self) private var model
@@ -54,7 +54,7 @@ struct OnboardingKeepUpStep: View {
             HStack(alignment: .top, spacing: Metrics.m) {
                 Image(systemName: isChosen ? "largecircle.fill.circle" : "circle")
                     .font(.app(.title3))
-                    .foregroundStyle(isChosen ? Calm.link : Palette.mutedInk)
+                    .foregroundStyle(isChosen ? Palette.accent : Palette.mutedInk)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Metrics.xs) {
                     Text(title)
@@ -67,7 +67,7 @@ struct OnboardingKeepUpStep: View {
                     if let gives {
                         Text(gives)
                             .font(.app(.footnote))
-                            .foregroundStyle(Calm.link)
+                            .foregroundStyle(Palette.accentDeep)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -79,7 +79,7 @@ struct OnboardingKeepUpStep: View {
         .onboardingCard()
         .overlay {
             RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-                .strokeBorder(isChosen ? Calm.link : .clear, lineWidth: 2)
+                .strokeBorder(isChosen ? Palette.accent : .clear, lineWidth: 2)
         }
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
@@ -191,7 +191,7 @@ enum OnboardingKeepUpText {
 /// Reminders: the monthly note, shown with your own answer before
 /// it's turned on, and *Your year*; the widget, suggested once; and the
 /// disclaimer in a line, with the whole text a tap away. *Start* turns on
-/// the notes ticked and opens Plan.
+/// the notes ticked and opens Today.
 struct OnboardingNotesStep: View {
     @Environment(OnboardingModel.self) private var model
     @Environment(WidgetStore.self) private var widgets
@@ -247,7 +247,7 @@ struct OnboardingNotesStep: View {
                 .font(.app(.title3))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(Calm.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Palette.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
@@ -276,7 +276,7 @@ struct OnboardingNotesStep: View {
         HStack(alignment: .top, spacing: Metrics.m) {
             Image(systemName: "rectangle.on.rectangle")
                 .font(.app(.title2))
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.xs) {
@@ -303,7 +303,7 @@ struct OnboardingNotesStep: View {
 }
 
 /// *Start*: turns on the notes ticked (asking to allow notifications), and
-/// opens Plan.
+/// opens Today.
 struct OnboardingStartButton: View {
     @Environment(OnboardingModel.self) private var model
     @Environment(AppNavigation.self) private var navigation
@@ -312,7 +312,7 @@ struct OnboardingStartButton: View {
 
     var body: some View {
         Button("Start") { start() }
-            .mainAction()
+            .buttonStyle(.borderedProminent)
             .keyboardShortcut(.defaultAction)
     }
 
@@ -321,7 +321,7 @@ struct OnboardingStartButton: View {
             let settings = NoteSettings(monthly: model.monthlyNote, yourYear: model.yourYearNote)
             Task { await notes.apply(settings) }
         }
-        navigation.showPlan()
+        navigation.showToday()
         navigation.finishesOnboarding = false
     }
 }

@@ -3,7 +3,7 @@ import Model
 import Observation
 import Planner
 
-/// The change being tried (UI.md, "The design", "A
+/// The change being tried in the new design (UI.md, "The new design", "A
 /// change is a trial first"): a plan with a change that isn't saved, and
 /// what it does to the day you could stop. The bar on every screen shows it
 /// (``TrialBar``), with *Undo* and *Keep*; nothing is saved until *Keep*.

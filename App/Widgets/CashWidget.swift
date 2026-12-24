@@ -4,7 +4,7 @@ import SwiftUI
 import WidgetKit
 
 /// A way to type what was paid in cash, before it's forgotten (UI.md,
-/// "Widgets"). It shows nothing of yours.
+/// "Widgets of the new design"). It shows nothing of yours.
 struct CashWidget: Widget {
     static let kind = "PaidInCash"
 

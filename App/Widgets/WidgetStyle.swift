@@ -91,7 +91,7 @@ struct WidgetMessage: View {
 /// The words for the empty states.
 enum WidgetEmpty {
     static let noSnapshot = "Open Last Monday to see this here."
-    static let noCheckIn = "What you have appears here after your first check-in."
+    static let noCheckIn = "Your net worth appears here after your first check-in."
     static let noMonth = "Your month appears here once there's a transaction in it."
     static let noBudget = "Set a budget, and what's left of it shows here."
     static let noAnswer = "Your main plan's answer appears here after your next check-in, or once you calculate it."

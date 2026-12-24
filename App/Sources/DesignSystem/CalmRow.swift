@@ -1,8 +1,8 @@
 import Model
 import SwiftUI
 
-/// A row that opens something: an emoji on its color, a
-/// title and what's behind it (UI.md, "The design").
+/// A row of the new design that opens something: an emoji on its color, a
+/// title and what's behind it (UI.md, "The new design").
 ///
 ///     CalmRow("Your life ahead", emoji: "🛤️", detail: "17 years of work") { … }
 struct CalmRow: View {
@@ -77,31 +77,8 @@ struct EmojiDisc: View {
     }
 }
 
-/// A card with a title over what it holds.
-struct CalmCard<Content: View>: View {
-    let title: String
-    let content: Content
-
-    init(_ title: String, @ViewBuilder content: () -> Content) {
-        self.title = title
-        self.content = content()
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.m) {
-            Text(verbatim: title)
-                .font(.app(.headline))
-                .foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-            content
-        }
-        .calmCard()
-    }
-}
-
 extension View {
-    /// A card: its padding, width and corners.
+    /// A card of the new design: its padding, width and corners.
     func calmCard() -> some View {
         padding(Metrics.l)
             .frame(maxWidth: .infinity, alignment: .leading)

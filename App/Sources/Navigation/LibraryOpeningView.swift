@@ -108,7 +108,7 @@ struct LibraryOpeningContent: View {
                     Text("Try Again")
                         .frame(maxWidth: .infinity)
                 }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 Button(action: keepWaiting) {
                     Text("Keep Waiting")
                         .frame(maxWidth: .infinity)

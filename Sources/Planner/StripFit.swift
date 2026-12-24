@@ -1,6 +1,6 @@
 import Foundation
 
-/// The money a strip's shared scale is fitted to (UI.md, "A year's card"): the
+/// The money a strip's shared scale is fitted to (UI.md, "The strips"): the
 /// plan's chapters and Progress's years are cards side by side whose graph
 /// runs on from card to card, so the scale fits that one graph between the
 /// screen's edges, whichever cards it spans. A card partly on screen counts

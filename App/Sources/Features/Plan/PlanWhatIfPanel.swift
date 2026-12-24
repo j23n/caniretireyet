@@ -55,7 +55,7 @@ struct PlanLeverRows: View {
                 Spacer(minLength: Metrics.s)
                 value(slider, model: model)
                     .font(.app(.subheadline).weight(.semibold))
-                    .foregroundStyle(model.isChanged(slider) ? Calm.link : Palette.ink)
+                    .foregroundStyle(model.isChanged(slider) ? Palette.accent : Palette.ink)
                     .lineLimit(1)
                     .fixedSize()
             }
@@ -142,7 +142,7 @@ struct PlanLeverButtons: View {
                         .frame(maxWidth: .infinity)
                         .privacySensitiveInFeedback()
                 }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .disabled(!session.canEdit)
                 Button {
                     plus.unlock(.morePlans) { isNaming = true }

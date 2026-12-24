@@ -46,7 +46,7 @@ struct SyncCheckInSheet: View {
 
     private var useButton: some View {
         Button(action: save) { SyncSheetButtonLabel("Use These Balances") }
-            .mainAction()
+            .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .keyboardShortcut(.defaultAction)
             .disabled(isSaving || !library.canEdit)
@@ -173,8 +173,8 @@ struct SyncCheckInSheet: View {
                     .minimumScaleFactor(0.7)
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .padding(.horizontal, Metrics.s)
-                    .background(isOn ? Calm.link.opacity(0.08) : Palette.card, in: shape)
-                    .overlay { shape.strokeBorder(isOn ? Calm.link : Palette.border, lineWidth: 2) }
+                    .background(isOn ? Palette.accent.opacity(0.08) : Palette.card, in: shape)
+                    .overlay { shape.strokeBorder(isOn ? Palette.accent : Palette.border, lineWidth: 2) }
                     .contentShape(shape)
             }
             .buttonStyle(.plain)

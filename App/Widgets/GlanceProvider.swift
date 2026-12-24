@@ -24,12 +24,12 @@ struct GlanceProvider: TimelineProvider {
     static let days = 7
 
     func placeholder(in context: Context) -> GlanceEntry {
-        GlanceEntry(date: .now, snapshot: .placeholder())
+        GlanceEntry(date: .now, snapshot: Self.madeUp())
     }
 
     /// The widget gallery shows made-up numbers, never yours.
     func getSnapshot(in context: Context, completion: @escaping (GlanceEntry) -> Void) {
-        completion(GlanceEntry(date: .now, snapshot: context.isPreview ? .placeholder() : Self.stored()))
+        completion(GlanceEntry(date: .now, snapshot: context.isPreview ? Self.madeUp() : Self.stored()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
@@ -42,6 +42,12 @@ struct GlanceProvider: TimelineProvider {
             + midnights.map { GlanceEntry(date: $0, snapshot: snapshot) }
         let next = midnights.last ?? now.addingTimeInterval(86_400)
         completion(Timeline(entries: entries, policy: .after(next)))
+    }
+
+    /// Made-up numbers, in the design the app shows: the new one until the
+    /// app has written a snapshot.
+    static func madeUp() -> GlanceSnapshot {
+        GlanceSnapshot.placeholder()
     }
 
     /// The snapshot in the App Group's container, if the app has written one.

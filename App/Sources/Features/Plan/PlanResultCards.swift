@@ -8,6 +8,7 @@ import Tracker
 // key numbers and the assumptions; and the run's banners and status the
 // Plan view shows above them.
 
+
 /// What stops the plan from answering, above the answer: the plan can't
 /// run, a change wasn't saved.
 struct PlanResultsBanners: View {
@@ -80,10 +81,25 @@ struct PlanResultWarnings: View {
            let url = URL(string: "\(Self.accountScheme)://\(account.rawValue)") {
             var link = AttributedString("Set one…")
             link.link = url
-            link.foregroundColor = Calm.link
+            link.foregroundColor = navigation.isNewDesign ? Calm.link : Palette.accent
             text += AttributedString(" ") + link
         }
         return text
+    }
+}
+
+/// The run in progress, in a card: the one part of the results that reads
+/// the progress, so the rest doesn't redraw with each update.
+struct PlanRunProgressCard: View {
+    let session: PlanSession
+
+    var body: some View {
+        if let progress = session.runProgress {
+            Card {
+                PlanRunProgressView(progress: progress, isCheckIn: session.isCheckInRun,
+                                    onCancel: session.state.canCancel ? { session.cancel() } : nil)
+            }
+        }
     }
 }
 

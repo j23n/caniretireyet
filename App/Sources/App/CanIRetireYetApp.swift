@@ -70,7 +70,7 @@ struct CanIRetireYetApp: App {
             NavigationStack {
                 SettingsRoot()
             }
-            .tint(Calm.link)
+            .designTint()
             .appEnvironment(model)
             .environment(session)
             .frame(minWidth: 480, idealWidth: 560, minHeight: 420, idealHeight: 620)

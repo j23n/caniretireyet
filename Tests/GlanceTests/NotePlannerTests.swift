@@ -41,18 +41,19 @@ struct NotePlannerMonthlyTests {
         let first = try #require(notes.first)
         #expect(first.kind == .monthly)
         #expect(first.time == NoteTime(date: "2026-10-31", hour: 19, minute: 0))
-        #expect(first.title == "Finish October")
+        #expect(first.title == "October check-in")
         #expect(first.body == "You could retire at 54, 2 years sooner than in January. "
             + "5 years of spending is 80% there. Import October's files to see where you stand.")
         #expect(first.link == .checkIn)
         #expect(first.showsChart)
     }
 
-    /// An answer with a day says it instead of the age.
-    @Test func theMonthlyNoteSaysTheDate() throws {
+    /// The new design finishes months and says a date.
+    @Test func theNewDesignsNoteSaysTheDate() throws {
         var answer = answer(age: 54, readiness: 0.58)
         answer.earliestMonday = "2042-03-10"
-        let snapshot = snapshot(checkIns: year, answer: answer)
+        var snapshot = snapshot(checkIns: year, answer: answer)
+        snapshot.usesNewDesign = true
         let first = try #require(NotePlanner.notes(for: snapshot, settings: .standard, now: now, locale: english).first)
         #expect(first.title == "Finish October")
         #expect(first.body.hasPrefix("You can stop on \(GlanceText.lastMonday("2042-03-10", locale: english)), "
@@ -70,9 +71,9 @@ struct NotePlannerMonthlyTests {
         let first = try #require(notes.first)
         #expect(first.time.date == "2026-11-05")
         #expect(first.kind == .monthly)
-        #expect(first.title == "Finish October")
+        #expect(first.title == "October check-in")
         #expect(first.body.hasSuffix("Import October's files to see where you stand."))
-        #expect(notes.dropFirst().first?.title == "Finish November")
+        #expect(notes.dropFirst().first?.title == "November check-in")
     }
 
     @Test func anAnswerThatDidNotMoveSaysSo() throws {
@@ -100,14 +101,14 @@ struct NotePlannerMonthlyTests {
         // The last check-in was August's: September is owed.
         let october = try #require(notes.first)
         #expect(october.kind == .catchUp)
-        #expect(october.title == "Finish October")
+        #expect(october.title == "October check-in")
         #expect(october.body == "At your August check-in you could retire at 54. "
             + "Catch up by importing September's and October's files together.")
         #expect(notes[1].kind == .catchUp)
         #expect(notes[1].body.hasSuffix("importing September's, October's and November's files together."))
         // Three months missed: every third month from December.
         #expect(notes[2].kind == .quarterly)
-        #expect(notes[2].title == "Finish December")
+        #expect(notes[2].title == "December check-in")
         #expect(notes[2].body == "At your August check-in you could retire at 54. "
             + "The months since then import together, whenever it suits you.")
         #expect(notes.dropFirst(2).map(\.time.date)
@@ -142,7 +143,7 @@ struct NotePlannerMonthlyTests {
         let notes = NotePlanner.notes(for: snapshot(checkIns: early, answer: answer(age: 54, readiness: 0.6)),
                                       settings: .standard, now: NoteTime(date: "2026-10-29", hour: 9, minute: 0),
                                       locale: english)
-        #expect(notes.first?.title == "Finish November")
+        #expect(notes.first?.title == "November check-in")
     }
 
     @Test func onlyTurningANoteOnAsksForPermission() {
@@ -165,7 +166,7 @@ struct NotePlannerMonthlyTests {
                                       settings: settings, now: now, locale: english)
         // A check-in on 15 October is still September's, which is done.
         #expect(notes.first?.time == NoteTime(date: "2026-11-15", hour: 8, minute: 30))
-        #expect(notes.first?.title == "Finish October")
+        #expect(notes.first?.title == "October check-in")
         #expect(settings.date(in: "2027-02") == "2027-02-15")
         settings.day = 31
         #expect(settings.date(in: "2027-02") == "2027-02-28")
@@ -188,9 +189,9 @@ struct NotePlannerMonthlyTests {
             .filter { $0.kind == .monthly || $0.kind == .catchUp }
         let first = try #require(notes.first)
         #expect(first.time.date == "2026-10-25")
-        #expect(first.title == "Finish October")
+        #expect(first.title == "October check-in")
         #expect(notes.dropFirst().first?.time.date == "2026-11-24")
-        #expect(notes.dropFirst().first?.title == "Finish November")
+        #expect(notes.dropFirst().first?.title == "November check-in")
     }
 
     @Test func offMeansNone() {
@@ -230,7 +231,7 @@ struct NotePlannerYearlyTests {
         #expect(note.body == "Import December's files, then see how your 2026 went.")
     }
 
-    @Test func theBirthdayWithoutADaySaysTheAge() throws {
+    @Test func theBirthdaySaysHowFarAwayRetiringIs() throws {
         let note = try #require(notes(snapshot(checkIns: year, answer: answer(age: 54, readiness: 0.58)))[.birthday])
         #expect(note.time == NoteTime(date: "2026-10-20", hour: 10, minute: 0))
         #expect(note.title == "39 today")
@@ -238,10 +239,11 @@ struct NotePlannerYearlyTests {
             + "in 9 of 10 futures.")
     }
 
-    @Test func theBirthdaySaysTheDate() throws {
+    @Test func theNewDesignsBirthdaySaysTheDate() throws {
         var answer = answer(age: 54, readiness: 0.58)
         answer.earliestMonday = "2042-03-10"
-        let snapshot = snapshot(checkIns: year, answer: answer)
+        var snapshot = snapshot(checkIns: year, answer: answer)
+        snapshot.usesNewDesign = true
         let note = try #require(notes(snapshot)[.birthday])
         #expect(note.body == "You can stop on \(GlanceText.lastMonday("2042-03-10", locale: english)), "
             + "about 15 years away.")

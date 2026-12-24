@@ -29,7 +29,7 @@ The library stays a folder of plain JSON files on each device, the local library
 
 `SyncReview` sorts what two devices changed at once. It asks about the numbers a person types most: balances, a month's totals, and a plan's amounts and ages. Everything else is settled or worked out. The app shows a value all the same, the one that counts until the person chooses.
 
-| Asked, on Accounts and the Sync page | Settled, and listed on the Sync page for 30 days |
+| Asked, on Today and the Sync page | Settled, and listed on the Sync page for 30 days |
 | --- | --- |
 | Two typed balances, or two typed totals for a month. Two or more accounts with different balances on one date are one question: the check-in was done twice. | A month imported on two devices whose lines add up. A balance that the lines confirm isn't asked about. |
 | Two amounts or ages in a plan. | Names, notes, colors, trades, what an account holds (its positions), and the plan's and accounts' other settings, a plan's years and phases included: the later one counts. A line's kind and category: the confirmed one counts. |

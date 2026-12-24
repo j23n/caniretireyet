@@ -73,7 +73,7 @@ struct SyncChoiceBanner: View {
     }
 }
 
-/// A question's row on the Sync page; on Accounts it's an `AttentionItem`.
+/// A question's row on the Sync page; on Today it's a `TodayAttentionItem`.
 struct SyncQuestionRow: View {
     let question: SyncQuestion
     let open: @MainActor () -> Void
@@ -99,7 +99,7 @@ struct SyncQuestionRow: View {
                 Spacer(minLength: Metrics.s)
                 Text(text.action(question))
                     .fontWeight(.semibold)
-                    .foregroundStyle(Calm.link)
+                    .foregroundStyle(Palette.accent)
             }
             .contentShape(Rectangle())
         }
@@ -224,7 +224,7 @@ struct SyncNotesSheet: View {
             }
         } buttons: {
             Button(action: save) { SyncSheetButtonLabel("Use This Note") }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!library.canEdit)

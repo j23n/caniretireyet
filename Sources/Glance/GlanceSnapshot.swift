@@ -34,10 +34,14 @@ public struct GlanceSnapshot: Hashable, Sendable, Codable {
     /// The latest month's money and budget; `nil` before there's one, and in
     /// a snapshot written before it was added.
     public var budget: BudgetGlance?
+    /// Whether the app shows its new design, whose look and words the
+    /// widgets and notes then take. `nil`, in a snapshot written before it
+    /// was added, is no.
+    public var usesNewDesign: Bool?
 
     public init(currency: CurrencyCode, netWorth: NetWorthGlance?, allocation: [AllocationSlice],
                 retirement: RetirementGlance?, checkIn: CheckInGlance, milestone: MilestoneGlance? = nil,
-                journey: JourneyGlance? = nil, budget: BudgetGlance? = nil) {
+                journey: JourneyGlance? = nil, budget: BudgetGlance? = nil, usesNewDesign: Bool? = nil) {
         self.currency = currency
         self.netWorth = netWorth
         self.allocation = allocation
@@ -46,6 +50,7 @@ public struct GlanceSnapshot: Hashable, Sendable, Codable {
         self.milestone = milestone
         self.journey = journey
         self.budget = budget
+        self.usesNewDesign = usesNewDesign
     }
 }
 

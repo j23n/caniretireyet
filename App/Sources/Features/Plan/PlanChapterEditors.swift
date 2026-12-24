@@ -140,7 +140,7 @@ struct PlanChapterAddMenu: View {
         } label: {
             Text("Add to This Chapter")
                 .font(.app(.body))
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
                 .background(Palette.card, in: Capsule())

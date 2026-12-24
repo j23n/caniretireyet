@@ -5,7 +5,7 @@ import Model
 import Storage
 import Testing
 
-/// What the settings and the Plus page say.
+/// What the new design's settings and its Plus page say.
 struct SettingsWordsTests {
     @Test func whenTheReminderComes() {
         func words(_ day: Int) -> String { SettingsWords.reminder(NoteSettings(monthly: true, day: day)) }

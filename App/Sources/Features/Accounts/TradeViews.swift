@@ -15,7 +15,7 @@ struct TradeTypeIcon: View {
 
     var body: some View {
         Image(systemName: TradeTypeDisplay.systemImage(type))
-            .foregroundStyle(Calm.link)
+            .foregroundStyle(Palette.accent)
             .frame(width: 24)
             .accessibilityHidden(true)
     }
@@ -405,7 +405,7 @@ private struct TradeTableTypeCell: View {
     var body: some View {
         HStack(spacing: Metrics.xs) {
             Image(systemName: TradeTypeDisplay.systemImage(item.type))
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
             Text(verbatim: TradeTypeDisplay.name(item.type))
             if item.hasIssue {
                 Image(systemName: "exclamationmark.triangle")

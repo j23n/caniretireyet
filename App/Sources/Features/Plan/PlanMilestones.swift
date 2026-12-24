@@ -95,7 +95,7 @@ struct PlanMilestoneText {
     }
 
     /// What a milestone of a kind is, as a tile's heading over its name
-    /// (*Milestones*): "Your plan passes" over "500.000 €", "Saved"
+    /// (*Coming up* on Today): "Your plan passes" over "500.000 €", "Saved"
     /// over "10 years of spending".
     static func kindName(_ kind: Milestone.Kind) -> String {
         switch PlanMilestoneKind(kind) {

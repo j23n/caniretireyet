@@ -4,7 +4,7 @@ import Observation
 import Planner
 import Tracker
 
-/// The budget's months for the screens (UI.md, "The
+/// The budget's months for the new design's screens (UI.md, "The new
 /// design"): what came in and what went out (`BudgetMonth`), worked out
 /// once for each state of the library.
 @Observable @MainActor

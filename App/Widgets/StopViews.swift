@@ -2,18 +2,23 @@ import Glance
 import SwiftUI
 import WidgetKit
 
-// The day you could stop (UI.md, "Widgets"): what *Last Monday* shows, and
-// what *What you have* says under the total.
+// The day you could stop, in the new design's look and words: what *Last
+// Monday* shows, and what *Net worth* says under the total, while the app
+// shows its new design (UI.md, "Widgets of the new design").
 
 extension GlanceEntry {
+    /// Whether the app shows its new design, as it does until it has
+    /// written a snapshot that says otherwise.
+    var isNewDesign: Bool { snapshot?.usesNewDesign == true }
+
+    /// The design's accent, for a fill with white text on it.
+    var accent: Color { isNewDesign ? Calm.accent : Palette.accent }
+
+    /// The design's accent for words, icons and bars on a card.
+    var link: Color { isNewDesign ? Calm.link : Palette.accent }
+
     /// The day you could stop; `nil` before the main plan has an answer.
     func stop(locale: Locale) -> StopGlance? { snapshot?.stop(on: today, locale: locale) }
-
-    /// Why there's no day: the app hasn't written a snapshot, or the main
-    /// plan has no answer yet.
-    var noStop: String {
-        snapshot == nil ? WidgetEmpty.noSnapshot : WidgetEmpty.noAnswer
-    }
 }
 
 /// On teal: "🌴 You can stop on 21 March 2044", with the wait where there's
@@ -45,7 +50,7 @@ struct StopCard: View {
                         .minimumScaleFactor(0.8)
                 }
             } else {
-                Text(verbatim: entry.noStop)
+                Text(verbatim: entry.lastMondayEmpty)
                     .font(.caption)
                     .minimumScaleFactor(0.8)
             }

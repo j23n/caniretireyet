@@ -118,7 +118,7 @@ struct ImportStatementDone: View {
                     Text("Done")
                         .frame(maxWidth: .infinity)
                 }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 HStack(spacing: Metrics.xl) {
                     if receipt.canUndo {
@@ -139,7 +139,7 @@ struct ImportStatementDone: View {
                 }
                 Button("Open So Far", action: openSoFar)
                 Button("Done", action: done)
-                    .mainAction()
+                    .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
             }
             .controlSize(.large)
@@ -164,7 +164,7 @@ struct ImportStatementDone: View {
         } else {
             model.startOver()
         }
-        navigation.showYear()
+        navigation.showSoFar()
     }
 }
 
