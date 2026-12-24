@@ -135,6 +135,24 @@ struct SpendingLineTests {
 
     // MARK: - The month's budget
 
+    /// Each category's part of the group's lines, those spent that month.
+    @Test func aGroupsBudgetDividesBetweenItsCategories() {
+        var home = Self.line("home", 2400, 1200)
+        home.categories = ["energy": 1000, "internet": 600]
+        var mortgage = Self.line("mortgage", 9600, 9600, until: "2027-06-16")
+        mortgage.group = "home"
+        mortgage.categories = ["rent": 9600]
+        let plan = Self.worker([home, mortgage])
+        func parts(_ month: YearMonth) -> [CategoryID: Decimal] {
+            plan.monthBudget(ofCategoriesIn: "home", for: month, birthDate: "1966-01-01")
+        }
+        #expect(parts("2027-06") == ["energy": d("83.33"), "internet": 50, "rent": 800])
+        #expect(parts("2027-07") == ["energy": d("83.33"), "internet": 50])
+        // They divide the spending until work stops.
+        #expect(parts("2028-01").isEmpty)
+        #expect(plan.monthBudget(ofCategoriesIn: "groceries", for: "2027-06", birthDate: nil).isEmpty)
+    }
+
     @Test func aMonthsBudgetIsATwelfthOfTheLines() throws {
         var mortgage = Self.line("mortgage", 9600, 9600, until: "2027-06-16")
         mortgage.group = "home"

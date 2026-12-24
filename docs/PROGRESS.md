@@ -237,6 +237,8 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 - **Not sorted** (`BudgetMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
 - **Unrecorded:** an account whose balance changed without lines or typed totals is named (`BudgetMonth.unrecorded`), since nothing says whether the money was spent or moved.
 - **A closed month keeps its budget.** The main plan's headline of the check-in that closed it holds the month's `budget`: what each group got, what was left for everything else, and the accounts that were on budget (`MonthBudget`, `Library.closedBudget(for:)`). It comes from the plan's [spending lines](PLANNER.md#spending-lines), and a plan without them keeps none, nor does the first check-in, which closes no month. Changing the plan or switching an account later doesn't change it, and neither does working the answer out again (`Library.record(_:for:)`).
+- **Against its budget** (`BudgetMonth.uses(of:)`): each group with a budget, and everything else together, which is the groups without one, what's not sorted and what the budget has for no group. They add up to what was spent and to the budget. A group's categories stand against the parts its lines give them (`PlanDocument.monthBudget(ofCategoriesIn:for:birthDate:)`).
+- **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept, each group's spending month by month, and what was kept as a share of what came in. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
 
 ### Credit cards
 
