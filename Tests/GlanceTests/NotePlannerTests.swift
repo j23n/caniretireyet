@@ -48,6 +48,18 @@ struct NotePlannerMonthlyTests {
         #expect(first.showsChart)
     }
 
+    /// The new design finishes months and says a date.
+    @Test func theNewDesignsNoteSaysTheDate() throws {
+        var answer = answer(age: 54, readiness: 0.58)
+        answer.earliestMonday = "2042-03-10"
+        var snapshot = snapshot(checkIns: year, answer: answer)
+        snapshot.usesNewDesign = true
+        let first = try #require(NotePlanner.notes(for: snapshot, settings: .standard, now: now, locale: english).first)
+        #expect(first.title == "Finish October")
+        #expect(first.body.hasPrefix("You can stop on \(GlanceText.lastMonday("2042-03-10", locale: english)), "
+            + "2 years sooner than in January."))
+    }
+
     @Test func aNoteEarlyInTheMonthAsksForTheMonthBefore() throws {
         var settings = NoteSettings.standard
         settings.day = 5
@@ -225,6 +237,16 @@ struct NotePlannerYearlyTests {
         #expect(note.title == "39 today")
         #expect(note.body == "Your last Monday is about 15 years away: you could retire at 54, in March 2042, "
             + "in 9 of 10 futures.")
+    }
+
+    @Test func theNewDesignsBirthdaySaysTheDate() throws {
+        var answer = answer(age: 54, readiness: 0.58)
+        answer.earliestMonday = "2042-03-10"
+        var snapshot = snapshot(checkIns: year, answer: answer)
+        snapshot.usesNewDesign = true
+        let note = try #require(notes(snapshot)[.birthday])
+        #expect(note.body == "You can stop on \(GlanceText.lastMonday("2042-03-10", locale: english)), "
+            + "about 15 years away.")
     }
 
     @Test func theRecordsAnniversaryTellsHowFarYouCame() throws {
