@@ -71,6 +71,29 @@ struct TreemapTests {
         #expect(Treemap.tiles([2_300, 12], in: CGSize(width: 80, height: 80), spacing: 6, smallest: 44).count == 1)
     }
 
+    /// A tile drawn larger than its amount never passes a larger amount's:
+    /// the small payments share one at its true size before any grows.
+    @Test func aSmallerAmountNeverHasALargerTile() {
+        let many: [[Double]] = [[1_850, 116, 95, 80, 40, 14], [2_300, 15, 12, 9], [900, 850, 30, 20, 1],
+                                [500, 60, 50, 40, 30, 20, 10, 5, 2, 1], [1_000, 3], [400, 390, 380, 2]]
+        let widths: [Double] = [160, 220, 361, 520, 700]
+        for amounts in many {
+            for (width, height) in widths.flatMap({ width in [110.0, 160, 220, 300].map { (width, $0) } }) {
+                let size = CGSize(width: width, height: height)
+                let tiles = Treemap.tiles(amounts, in: size, spacing: 6, smallest: 44)
+                #expect(tiles.flatMap(\.indices).sorted() == Array(amounts.indices))
+                let alone = tiles.filter { $0.indices.count == 1 }
+                    .map { (amount: amounts[$0.indices[0]], area: Self.area($0.frame, spacing: 6)) }
+                for small in alone {
+                    for large in alone where large.amount > small.amount {
+                        #expect(small.area <= large.area * 1.001, "\(amounts) in \(width) × \(height)")
+                    }
+                }
+                #expect(tiles.count > 1)
+            }
+        }
+    }
+
     @Test func nothingToShow() {
         #expect(Treemap.tiles([], in: Self.size, spacing: 6, smallest: 44).isEmpty)
         #expect(Treemap.tiles([0, -5, .nan], in: Self.size, spacing: 6, smallest: 44).isEmpty)
