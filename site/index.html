@@ -20,7 +20,7 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
 #money a{color:#1D4FA0}
 /* The app's screenshots: an iPhone's in a frame, a Mac window as it is. */
 .phone{box-sizing:border-box;display:block;width:360px;max-width:100%;height:auto;margin:0 auto;padding:10px;border-radius:52px;background:#050D1C;box-shadow:0 30px 70px rgba(0,0,0,.35)}
-.window{display:block;width:1000px;max-width:100%;height:auto;border-radius:14px;box-shadow:0 30px 80px rgba(11,29,58,.28)}
+.window{display:block;width:1000px;max-width:100%;height:auto;filter:drop-shadow(0 24px 32px rgba(11,29,58,.28))}
 .narrow-only{display:none}
 @media (max-width: 720px){.window{display:none}.narrow-only{display:block}}
 </style>
@@ -46,8 +46,8 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
     <div style="position: relative; z-index: 2; max-width: 1200px; margin: 0 auto; padding: 48px 0 180px; display: flex; flex-wrap: wrap; align-items: center; gap: 48px">
       <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
         <p style="margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.04em; color: #CFE0F7">Your last Monday at work</p>
-        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(64px, 10vw, 150px); line-height: 0.9; letter-spacing: -0.03em; color: #FFFFFF">April 9<br><span style="color: #FFE08A">2040</span></h1>
-        <p style="margin: 8px 0 0; font-size: 22px; color: #E4EDFA; max-width: 34ch">At 52, in 9 of 10 futures. About 13 years from now.</p>
+        <h1 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(50px, 10vw, 150px); line-height: 0.9; letter-spacing: -0.03em; color: #FFFFFF">February&nbsp;13<br><span style="color: #FFE08A">2040</span></h1>
+        <p style="margin: 8px 0 0; font-size: 22px; color: #E4EDFA; max-width: 34ch">At 51, in 9 of 10 futures. About 13 years from now.</p>
         <p style="margin: 0; font-size: 18px; color: #DCE7F7; max-width: 50ch">Last Monday answers one question: when can you stop working? It turns your accounts, your spending and your plans into a date, and moves that date a little every month.</p>
         <div style="display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px">
           <a href="[TestFlight link]" style="background: #FFE08A; color: #0B1D3A; text-decoration: none; font-weight: 600; padding: 15px 26px; border-radius: 999px">Join the beta on TestFlight</a>
@@ -56,7 +56,7 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
         <p style="margin: 0; font-size: 14px; color: #E4EDFA">For iPhone, iPad and Mac, on iOS 26 and macOS 26.</p>
       </div>
       <div style="flex: 0 1 360px; margin: 0 auto">
-        <img class="phone" src="images/iphone-us-today.webp" width="340" height="739" alt="The Today screen on iPhone: your last Monday at work is April 9, 2040, at 52 in 9 of 10 futures, with your net worth and your savings rate">
+        <img class="phone" src="images/iphone-us-plan.webp" width="340" height="739" alt="Plan on iPhone: the day you can stop, and how much longer you work for each part of your spending">
       </div>
     </div>
 
@@ -70,31 +70,31 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
     <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
       <div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
         <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">Five minutes a month, and the date moves.</h2>
-        <p style="margin: 0; color: #B4C6E2; font-size: 19px">Each month you check in with what you have. The plan runs again, and your date comes back sooner, later or the same.</p>
+        <p style="margin: 0; color: #B4C6E2; font-size: 19px">Each month you bring in what happened. The plan runs again, and your date comes back sooner, later or the same.</p>
       </div>
       <div style="display: flex; flex-wrap: wrap; gap: 40px; justify-content: space-between">
         <figure style="flex: 1 1 300px; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
           <img class="phone" src="images/iphone-us-accounts.webp" width="340" height="739" alt="The accounts on iPhone: checking, savings, a brokerage account, a Roth IRA and a 401(k), each with its balance" loading="lazy">
           <figcaption style="display: flex; flex-direction: column; gap: 8px">
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">1 · Check in</span>
-            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Drop in this month's statements</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">1 · Accounts</span>
+            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Drop in the month's files</span>
             <span style="color: #B4C6E2">Import the CSV files from your bank and broker, and type a balance for the house or the 401(k). Prices fill themselves in.</span>
           </figcaption>
         </figure>
         <figure style="flex: 1 1 300px; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
-          <img class="phone" src="images/iphone-us-so-far.webp" width="340" height="739" alt="The So far screen on iPhone: how 2026 is going against the plan, and net worth month by month" loading="lazy">
+          <img class="phone" src="images/iphone-us-what-if.webp" width="340" height="739" alt="What if on iPhone: ideas to try, each with how much sooner or later you could stop" loading="lazy">
           <figcaption style="display: flex; flex-direction: column; gap: 8px">
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">2 · So far</span>
-            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">See the year against your plan</span>
-            <span style="color: #B4C6E2">Your money through the year, against what you planned in January: what you saved, what markets added, and the milestones you passed.</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">2 · What if</span>
+            <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Try a change before you make it</span>
+            <span style="color: #B4C6E2">Spend less, earn more, move somewhere cheaper. Each idea shows the date it would give you, and nothing changes until you keep it.</span>
           </figcaption>
         </figure>
         <figure style="flex: 1 1 300px; max-width: 360px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
-          <img class="phone" src="images/iphone-us-ahead.webp" width="340" height="739" alt="The Ahead screen on iPhone: the plan's last Monday, and your money through the years ahead" loading="lazy">
+          <img class="phone" src="images/iphone-us-life.webp" width="340" height="739" alt="Your life ahead on iPhone: the years until you stop and after, each part with its money" loading="lazy">
           <figcaption style="display: flex; flex-direction: column; gap: 8px">
-            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">3 · Ahead</span>
+            <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #FFE08A">3 · Life ahead</span>
             <span style="font-size: 20px; font-weight: 600; color: #FFFFFF">Plan the life, not a spreadsheet</span>
-            <span style="color: #B4C6E2">Full time, part time, a bridge to Social Security: each chapter with its money. Try a change and watch the date move.</span>
+            <span style="color: #B4C6E2">Work pays, then your savings, then Social Security helps: each part of your life with its money.</span>
           </figcaption>
         </figure>
       </div>
@@ -107,17 +107,17 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
         <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
           <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #2A63B8">New in the beta</span>
           <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">See where the money went.</h2>
-          <p style="margin: 0; color: #3D4F6E; font-size: 19px; max-width: 56ch">Your bank statements already say where each dollar went. Last Monday sorts each line into a category, and draws what came in, what you saved, what you spent and the tax, for the year, a month or the last 12 months.</p>
+          <p style="margin: 0; color: #3D4F6E; font-size: 19px; max-width: 56ch">Your bank statements already say where each dollar went. Last Monday sorts each line into a category, and shows each group of your spending as a block as large as its amount, next to the budget you gave it. Plan says how much longer you work to pay for it.</p>
         </div>
         <ul style="flex: 0 1 380px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 16px; color: #24344F">
           <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Categories suggested as each statement imports</li>
-          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Each category's months and its top places</li>
-          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Your savings rate, month by month and year by year</li>
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>A budget for each group, and what is left of it</li>
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>What you kept, month by month and over the year</li>
         </ul>
       </div>
       <div style="display: flex; justify-content: center">
-        <img class="phone narrow-only" src="images/iphone-us-spending.webp" width="340" height="739" alt="Where your money went on iPhone: what came in during 2026, and what you saved, spent and paid in tax" loading="lazy">
-        <img class="window" src="images/mac-us-spending.webp" width="1000" height="634" alt="Where your money went on the Mac: what came in during 2026, and what you saved, spent and paid in tax, by category" loading="lazy">
+        <img class="phone narrow-only" src="images/iphone-us-budget.webp" width="340" height="739" alt="Budget on iPhone: where a month's money went, in blocks, and what was kept" loading="lazy">
+        <img class="window" src="images/mac-us-budget.webp" width="1000" height="634" alt="Budget on the Mac: where a month's money went, in blocks, what was kept, and what is left of each budget" loading="lazy">
       </div>
     </div>
   </section>
@@ -126,12 +126,10 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
     <div style="max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
       <div style="display: flex; flex-wrap: wrap; gap: 40px; align-items: center; justify-content: space-between">
         <h2 style="flex: 1 1 420px; min-width: 0; margin: 0; max-width: 760px; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">Only your devices can read it.</h2>
-        <div aria-label="Small widget showing the date April 9, 2040" role="img" style="flex: 0 0 170px; height: 170px; border-radius: 28px; overflow: hidden; position: relative; background: linear-gradient(180deg, #0F2A55 0%, #2A63B8 62%, #F1B75C 92%); padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; font-family: -apple-system, system-ui, sans-serif; color: #FFFFFF">
-          <span style="font-size: 11px; color: #DCE7F7">Last Monday</span>
-          <span style="font-size: 26px; font-weight: 800; line-height: 1.05">Apr 9</span>
-          <span style="font-size: 26px; font-weight: 800; line-height: 1.05; color: #FFE08A">2040</span>
-          <span style="font-size: 11px; color: #E4EDFA">At 52 · 9 of 10</span>
-          <svg aria-hidden="true" viewBox="0 0 170 40" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 40px"><circle cx="70" cy="38" r="16" fill="#F5B82E"></circle><path d="M0 34 L40 28 L70 31 L105 20 L135 24 L170 12 L170 40 L0 40 Z" fill="#0B1D3A"></path></svg>
+        <div aria-label="Small widget: you can stop on February 13, 2040" role="img" style="flex: 0 0 170px; height: 170px; border-radius: 28px; background: #0C6F78; padding: 16px; box-sizing: border-box; display: flex; flex-direction: column; font-family: -apple-system, system-ui, sans-serif; color: #FFFFFF">
+          <span style="font-size: 34px; line-height: 1.1">🌴</span>
+          <span style="margin-top: auto; font-size: 15px; font-weight: 600; opacity: 0.9">You can stop on</span>
+          <span style="font-size: 22px; font-weight: 700; line-height: 1.2">February 13, 2040</span>
         </div>
       </div>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px">
@@ -145,7 +143,7 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px">
           <h3 style="margin: 0; font-size: 20px; font-weight: 600; color: #FFFFFF">Amounts out of sight</h3>
-          <p style="margin: 0; color: #B4C6E2">One tap hides every amount, and the widgets hide them on a locked phone. The date and the shapes of the charts stay.</p>
+          <p style="margin: 0; color: #B4C6E2">One tap hides every amount, and the widgets hide them on a locked phone. The date and the shapes of the charts stay. The app can also ask for your face each time it opens.</p>
         </div>
       </div>
       <div style="display: flex; flex-direction: column; gap: 16px; padding-top: 48px; border-top: 1px solid #22406F">
