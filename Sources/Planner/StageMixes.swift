@@ -23,13 +23,19 @@ public struct StageMixes: Hashable, Sendable {
     }
 
     /// The mix of `portfolio` in `stage`: until you stop the one in force
-    /// now, today's without one; after, the one from retirement, else the same.
+    /// now, today's without one; after, the one from retirement, else the
+    /// one in force at the age you stop.
     public func mix(of portfolio: PlanPortfolio, _ stage: PlanSpending.Stage) -> AssetMix {
         if stage == .retired, let step = Self.retirementStep(in: portfolio) {
             return portfolio.targetMixByAge[step].mix
         }
+        return byAge(portfolio, at: stage == .working ? currentAge : max(currentAge, stopAge))
+    }
+
+    /// The mix in force at `age` when nothing changes at retirement.
+    private func byAge(_ portfolio: PlanPortfolio, at age: Int) -> AssetMix {
         var portfolio = portfolio
-        portfolio.foldTargetMixSteps(passedBy: currentAge)
+        portfolio.foldTargetMixSteps(passedBy: age)
         return portfolio.targetMix ?? today
     }
 
@@ -65,13 +71,14 @@ public struct StageMixes: Hashable, Sendable {
                 portfolio.targetMix = mix
             }
         case .retired:
+            let follows = byAge(portfolio, at: max(currentAge, stopAge))
             if let step = Self.retirementStep(in: portfolio) {
                 portfolio.targetMixByAge[step].mix = mix
                 // Its own mix goes when it's the same as before, unless the plan had one.
-                if Self.retirementStep(in: saved) == nil, mix == self.mix(of: portfolio, .working) {
+                if Self.retirementStep(in: saved) == nil, mix == follows {
                     portfolio.targetMixByAge.remove(at: step)
                 }
-            } else if mix != self.mix(of: portfolio, .working) {
+            } else if mix != follows {
                 let steps = portfolio.targetMixByAge
                 let index = steps.firstIndex { ($0.fromAge.age ?? 0) > stopAge } ?? steps.endIndex
                 portfolio.targetMixByAge.insert(TargetMixStep(fromAge: .retirement, mix: mix), at: index)
@@ -114,13 +121,15 @@ extension StartingMix {
 
 extension Planner {
     /// A bad year of a mix of assets, rebalanced every year: one in twenty
-    /// is this bad or worse, after inflation. Zero without volatility.
+    /// is this bad or worse, after inflation. Without volatility every year
+    /// is the mix's mean.
     public static func badYear(of mix: [AssetClass: Double], assumptions: PlanAssumptions) -> Double {
         let classes = mix.filter { $0.value > 0 }.keys.sorted()
         guard !classes.isEmpty else { return 0 }
         var issues: [PlanIssue] = []
         let model = ReturnModel(assumptions: assumptions, heldClasses: classes, issues: &issues)
-        return ReturnModel.badYear(of: classes.map { mix[$0] ?? 0 }, expected: model.expected,
-                                   covariances: model.covariances) ?? 0
+        let values = classes.map { mix[$0] ?? 0 }, total = values.reduce(0, +)
+        return ReturnModel.badYear(of: values, expected: model.expected, covariances: model.covariances)
+            ?? zip(values, model.expected).reduce(0) { $0 + $1.0 / total * $1.1 }
     }
 }

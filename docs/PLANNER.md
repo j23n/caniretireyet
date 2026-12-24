@@ -274,7 +274,7 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 ### Shares until you stop and after
 
-`StageMixes` reads and sets the shares of a plan's target mix for two stages. Until you stop it's the mix in force today, or what the money you can draw holds. After, it's the change from retirement on, or the same. Setting the shares keeps the other classes' proportions of the saved plan, in whole percentages, with bonds when there's nothing else. A mix for after is a change `fromAge: "retirement"`, placed after the plan's changes at ages up to the one you stop at, and it goes when it's the same as before. `Planner.badYear(of:assumptions:)` is the return one year in twenty is at or below, by the approximation of [the typical year](#target-mix).
+`StageMixes` reads and sets the shares of a plan's target mix for two stages. Until you stop it's the mix in force today, or what the money you can draw holds. After, it's the change from retirement on, or the mix in force at the age you stop: the same, unless the plan changes it at an age before. Setting the shares keeps the other classes' proportions of the saved plan, in whole percentages, with bonds when there's nothing else. A mix for after is a change `fromAge: "retirement"`, placed after the plan's changes at ages up to the one you stop at, and it goes when it's the same as before. `Planner.badYear(of:assumptions:)` is the return one year in twenty is at or below, by the approximation of [the typical year](#target-mix).
 
 ### What you usually spend
 

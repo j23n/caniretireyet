@@ -88,8 +88,9 @@ public struct StopDayHistory: Hashable, Sendable {
         return first == last ? entries.first : first
     }
 
-    /// A month's move on a chart, in weeks from the first entry's day: from
-    /// where the day was to where it went. Later is up.
+    /// A month's move on a chart, in weeks from where the first one starts:
+    /// from where the day was to where it went. Later is up. A month that
+    /// can't be compared with the one before moves nothing.
     public struct Move: Hashable, Sendable, Identifiable {
         public var month: YearMonth
         public var from: Int
@@ -115,6 +116,8 @@ public struct StopDayHistory: Hashable, Sendable {
 
     private static func weeks(from before: StopDay, on first: CalendarDate, to after: StopDay,
                               on last: CalendarDate) -> Int? {
+        // Today is a later day each month, which isn't a move.
+        guard before != .now || after != .now else { return 0 }
         func day(_ stop: StopDay, _ now: CalendarDate) -> CalendarDate? { stop == .now ? now : stop.date }
         guard let from = day(before, first), let to = day(after, last) else { return nil }
         return Int((Double(from.days(to: to)) / 7).rounded())
