@@ -121,7 +121,7 @@ On Progress, a year without its own automatic baseline is measured against the l
 
 ### Deleting a baseline
 
-Any baseline can be deleted, with *Delete Baseline…* under *Actual vs baseline* on Progress ([UI.md](UI.md#the-year)): one saved by mistake, a trial past baseline, or one that shouldn't measure a year any more. Deleting removes its file and nothing else: the plan's other baselines and its headlines stay. Its file is backed up first (`delete-baseline`), so it can be restored from *Sync & backups*.
+Any baseline can be deleted, with *Delete Baseline…* under *Actual vs baseline* on Progress ([UI.md](UI.md#the-year)): one saved by mistake, a trial past baseline, or one that shouldn't measure a year any more. Deleting removes its file and nothing else: the plan's other baselines and its headlines stay. Its file is backed up first (`delete-baseline`), so it can be restored from *Files & backups*.
 
 The years measured against it are then measured as above among the baselines left: against another past baseline that covers them, or against none ("No January baseline"). The confirmation says which. An automatic baseline is saved at a check-in of the main plan whose year has none. So deleting the baseline for the year the next check-in is suggested for (this year, or last year in January's first 7 days, when the check-in is dated 31 December) means that check-in saves a new one, starting then, unless that year has another automatic baseline. An earlier year's won't come back.
 

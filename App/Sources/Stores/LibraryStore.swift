@@ -50,7 +50,7 @@ final class LibraryStore {
 
     /// Something a save found on disk and couldn't simply write over: a file
     /// changed elsewhere that it replaced (after a copy) or kept, or a file
-    /// that couldn't be read. For the Sync screen and the banners.
+    /// that couldn't be read. For Files & backups and the banners.
     struct SaveNotice: Hashable, Sendable, Identifiable {
         var issue: SaveIssue
         /// When the save happened.

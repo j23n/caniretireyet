@@ -1,7 +1,7 @@
 import Foundation
 import Storage
 
-/// A sync conflict that was resolved, for the Sync screen and the Overview's
+/// A sync conflict that was resolved, for Files & backups and the Overview's
 /// "Needs attention".
 public struct ConflictResolution: Hashable, Sendable, Identifiable {
     /// The file's path relative to the library folder.

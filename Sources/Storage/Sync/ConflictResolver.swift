@@ -21,7 +21,7 @@ public struct ConflictVersion: Sendable {
 public struct MergeResult: Sendable {
     /// The merged file's contents.
     public var value: Data
-    /// A short description of what was merged, for the Sync screen.
+    /// A short description of what was merged, for Files & backups.
     public var summary: String
     /// Records taken from a version other than the newest.
     public var recordsAdded: Int

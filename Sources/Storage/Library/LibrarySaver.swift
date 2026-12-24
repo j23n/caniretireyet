@@ -17,7 +17,7 @@ public struct SaveReport: Hashable, Sendable {
     /// library doesn't: reload them.
     public var reloadPaths: [String]
     /// What the save found on disk that it couldn't simply write over, for
-    /// the Sync screen.
+    /// Files & backups.
     public var issues: [SaveIssue]
 
     public init(written: [String] = [], deleted: [String] = [], backups: [Backup] = [], reloadPaths: [String] = [],
