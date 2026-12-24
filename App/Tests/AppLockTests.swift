@@ -43,6 +43,21 @@ struct AppLockTests {
         }
     }
 
+    /// The switcher's own setting covers the app, and on iPhone and iPad so
+    /// does the lock. The Mac has no app switcher to hide from.
+    @Test(arguments: [(false, false), (true, false), (false, true), (true, true)])
+    func itCoversTheAppInTheSwitcher(hides: Bool, asks: Bool) async throws {
+        try await withPreferences(asks: asks) { preferences in
+            preferences.hideInAppSwitcher = hides
+            let lock = AppLock(preferences: preferences) { _ in .refused }
+            #if os(iOS)
+            #expect(lock.coversInAppSwitcher == (hides || asks))
+            #else
+            #expect(lock.coversInAppSwitcher == hides)
+            #endif
+        }
+    }
+
     /// After a "no" only *Open* asks again: the question itself makes the
     /// app inactive and active.
     @Test func itAsksOnceOnItsOwn() async throws {
