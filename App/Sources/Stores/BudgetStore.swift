@@ -74,7 +74,8 @@ final class BudgetStore {
             all.append(month)
             month = month.next
         }
-        let years = Dictionary(grouping: months(all), by: \.month.year).map { BudgetYear(year: $0.key, months: $0.value) }
+        let years = Dictionary(grouping: months(all), by: \.month.year)
+            .map { BudgetYear(year: $0.key, months: $0.value) }
             .sorted { $0.year < $1.year }
         return years.filter { !$0.isEmpty || $0.year == range.upperBound.year }
     }

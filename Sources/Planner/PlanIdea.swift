@@ -234,7 +234,8 @@ private struct IdeaMaker {
 
     /// Makes one phase again of two that differ only in the days they run,
     /// where the idea divided them: the second starts on one of `days`. Two
-    /// that the plan had apart stay apart.
+    /// that the plan had apart stay apart, unless they meet on such a day:
+    /// as one phase they pay the same.
     private func join(_ work: inout [WorkPhase], on days: Set<CalendarDate>) {
         var index = 0
         while index < work.count {
