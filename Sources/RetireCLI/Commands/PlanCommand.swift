@@ -90,9 +90,13 @@ struct PlanCommand: RetireSubcommand {
 
         var report = PlanReport(result: result, fast: fast)
         if years { report.years = PlanReport.YearRow.rows(result.medianPath.years) }
+        report.wantsGroups = groups
         if groups, let stop = result.answer.earliestMonday {
             report.groups = try await Planner.groupTimes(of: document, library: loaded.library, stop: stop,
                                                          options: plannerOptions)
+            report.groupNames = Dictionary(uniqueKeysWithValues: document.spending.groups.map {
+                ($0, loaded.library.settings.category($0).name)
+            })
         }
         if let label = saveBaseline?.trimmingCharacters(in: .whitespacesAndNewlines) {
             report.savedBaseline = try Self.save(result, label: label, loaded: loaded, on: context.today)
@@ -157,10 +161,14 @@ struct PlanReport: CommandReport {
     let result: PlanResult
     /// Whether the plan ran with `--fast`.
     let fast: Bool
+    /// Whether it ran with `--groups`.
+    var wantsGroups = false
     /// The median run's years, with `--years`.
     var years: [YearRow]?
     /// When you could stop without each group of spending, with `--groups`.
     var groups: [GroupTime]?
+    /// The groups' names, by ID.
+    var groupNames: [CategoryID: String] = [:]
     /// The path of the baseline saved with `--save-baseline`.
     var savedBaseline: String?
 
@@ -347,12 +355,17 @@ struct PlanReport: CommandReport {
                 + "withdrawals from pre-tax accounts. The first year "
                 + "is the part after the check-in.")
         }
-        if let groups, !groups.isEmpty {
+        if groups?.isEmpty ?? wantsGroups {
+            lines.append("")
+            lines.append(answer.earliestMonday != nil ? "The plan has no spending lines to work out a time for."
+                : answer.canRetireNow ? "No group costs you any more work: you can stop today."
+                : "There's no time for a group, since no day works out.")
+        } else if let groups {
             lines.append("")
             lines.append("How much longer you work to pay for each group (each on its own, so they don't add up)")
             var table = TextTable([.left("Group"), .right("Longer"), .left("Without it")])
             for time in groups {
-                table.add([time.group.rawValue, weeks(of: time).map(Self.length(ofWeeks:)) ?? "",
+                table.add([groupNames[time.group] ?? time.group.rawValue, weeks(of: time).map(Self.length(ofWeeks:)) ?? "",
                            Self.dayText(time.without)])
             }
             lines += table.lines()

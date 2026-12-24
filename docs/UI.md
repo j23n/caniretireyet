@@ -1164,17 +1164,19 @@ A new set of screens is being built beside the ones above. It appears only with 
 
 **Look.** Calm screens for everyday work, and blocks for overviews. A block is a tile in a treemap: its area is the amount and its color is the group.
 
-| Color | Light |
-| --- | --- |
-| Page, card | `#f3f3f7`, white |
-| Text, secondary text | `#16171b`, `#5c5e68` |
-| Accent, and links on the page | `#0c6f78` |
-| Links on a card | `#0c7c86` |
-| Quiet button: fill, text | `#e2f2f3`, `#0a5d65` |
-| Over budget | `#a33b00` |
+| Color | Light | Dark |
+| --- | --- | --- |
+| Accent: the main button, the money you keep, with white text | `#0c6f78` | `#0c6f78` |
+| Links, and lines in charts | `#0a747e` | `#5cc6d0` |
+| Quiet button: fill, text | `#e2f2f3`, `#0a5d65` | `#12363a`, `#a9e4ea` |
+| Over budget | `#a33b00` | `#ffb48a` |
+
+The page, cards and text keep [the app's colors](#design-system). A category's color gives its block three: the surface (blue `#cbdbff`), the text on it (`#0f2c73`), and a solid step for bars and dots (`#3d6fe0`), each with a dark pair. They're color sets in the app (`Calm`, `BlockTint`), and `BlockColorTests` checks their contrast on Linux: text 4.5:1, bars and dots 3:1 on a card and on the page.
+
+**Blocks** (`BlockMap`; Glance's `Treemap` lays them out). The largest is at the top left. Each shows as much as fits: its emoji, name and value, without the name, or the emoji alone. Blocks that would be less than 44 pt wide or tall share one, which opens a menu of them.
 
 - Cards have corners of 26 pt on the phone and 22 pt on the Mac. Screen titles are bold, 32 to 38 pt on the phone.
-- Every color gets a dark pair when the design's colors are built. Text has a contrast of at least 4.5:1, and touch targets are at least 44 pt.
+- Touch targets are at least 44 pt.
 - iPad uses the Mac's layout at a regular width and the phone's at a compact one.
 - At the largest text sizes a list takes the treemap's place. Each block has a VoiceOver label: "Groceries, 565 € of 520 €, over by 45 €".
 - While amounts are hidden, the blocks are all the same size, because their areas give amounts away.

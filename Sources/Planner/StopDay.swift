@@ -2,7 +2,7 @@ import Foundation
 import Model
 
 /// When you could stop work (PLANNER.md, "Comparing plans").
-public enum StopDay: Hashable, Sendable, Codable {
+public enum StopDay: Hashable, Sendable {
     /// Today: stopping on the plan's start date reaches the confidence level.
     case now
     /// The first Monday that reaches it.
