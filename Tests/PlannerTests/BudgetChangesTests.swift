@@ -103,6 +103,8 @@ struct BudgetChangesTests {
         #expect(spending.lines == Self.saved.lines)
         spending.setRest(8_400)
         #expect(spending == Self.saved)
+        spending.setRest(6_000, .retired)
+        #expect(spending.rest(.working) == 8_400 && spending.rest(.retired) == 6_000)
     }
 
     /// A new budget says what a part of everything else is for.
@@ -113,6 +115,9 @@ struct BudgetChangesTests {
                                                         categories: ["doctor": 360]))
         #expect(spending.working == Self.saved.working && spending.retired == Self.saved.retired)
         #expect(spending.rest(.working) == 7_800)
+        var stopped = Self.saved
+        stopped.addBudget(of: "health", usual: 50, categories: ["doctor": 30], .retired)
+        #expect(stopped.lines.last == PlanSpendingLine(id: "health", working: 600, retired: 600))
         // More than is left adds to the total.
         spending.addBudget(of: "travel", usual: 700)
         #expect(spending.rest(.working) == 0 && spending.working == Self.saved.working + 600)

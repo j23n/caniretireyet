@@ -90,25 +90,34 @@ extension PlanSpending {
     }
 
     /// Gives `group` a budget of what's usually spent on it, `usual` a month
-    /// with `categories` of it, out of what no line is for. The total goes
-    /// up only by what that can't give. After you stop it's the same share
-    /// of what no line is for then. Does nothing to a group with a budget.
-    public mutating func addBudget(of group: CategoryID, usual: Decimal, categories: [CategoryID: Decimal] = [:]) {
+    /// in `stage` with `categories` of it, out of what no line is for. The
+    /// total goes up only by what that can't give. In the other stage it's
+    /// the same share of what no line is for then. Does nothing to a group
+    /// with a budget.
+    public mutating func addBudget(of group: CategoryID, usual: Decimal, categories: [CategoryID: Decimal] = [:],
+                                   _ stage: Stage = .working) {
         guard budgetLines(of: group).isEmpty, usual > 0 else { return }
-        let rest = (working: self.rest(.working), retired: self.rest(.retired))
-        let amount = usual * 12
-        let after = rest.working > 0 ? (amount * rest.retired / rest.working).rounded(scale: 2) : amount
-        var line = PlanSpendingLine(id: freeID(for: group), working: amount, retired: after,
-                                    categories: categories.mapValues { $0 * 12 })
+        let other: Stage = stage == .working ? .retired : .working
+        let rest = (now: self.rest(stage), other: self.rest(other))
+        var line = PlanSpendingLine(id: freeID(for: group), working: 0, retired: 0)
+        line[stage] = usual * 12
+        line[other] = rest.now > 0 ? (usual * 12 * rest.other / rest.now).rounded(scale: 2) : usual * 12
+        // The categories divide the spending until you stop.
+        if stage == .working { line.categories = categories.mapValues { $0 * 12 } }
         if line.effectiveGroup != group { line.group = group }
         lines.append(line)
-        working += max(0, amount - rest.working)
-        retired += max(0, after - rest.retired)
+        self[stage] += max(0, line[stage] - rest.now)
+        self[other] += max(0, line[other] - rest.other)
     }
 
     /// Sets what no line is for ("Everything else"), and moves the total by
-    /// as much. After you stop goes along while the two are the same.
-    public mutating func setRest(_ amount: Decimal) {
+    /// as much. What it is after you stop goes along with a change until
+    /// then while the two are the same.
+    public mutating func setRest(_ amount: Decimal, _ stage: Stage = .working) {
+        guard stage == .working else {
+            retired = max(0, retired + max(0, amount) - rest(.retired))
+            return
+        }
         let change = max(0, amount) - rest(.working)
         if rest(.working) == rest(.retired) { retired = max(0, retired + change) }
         working = max(0, working + change)

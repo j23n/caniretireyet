@@ -128,6 +128,18 @@ struct ScreenshotTests {
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true)
     }
 
+    /// Changing the budget: groceries 30 a month less.
+    @Test func newDesignBudgetChange() async throws {
+        try await keep("new-budget-change", .example, .budgetChange, newDesign: true, settle: .seconds(8),
+                       prepare: { model in
+            model.trials.change("base") { plan in
+                let saved = plan.spending
+                plan.spending.setBudget(saved.amount(of: "groceries", .working) - 360, of: "groceries", from: saved)
+            }
+            #expect(model.trials.trial != nil)
+        })
+    }
+
     /// Budget with amounts hidden: blocks of one size, bars without a length.
     @Test func newDesignBudgetWithAmountsHidden() async throws {
         try await keep("new-budget-hidden", .example, .budget, hidesAmounts: true, newDesign: true)

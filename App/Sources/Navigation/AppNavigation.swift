@@ -129,6 +129,8 @@ struct BudgetPlace: Hashable, Sendable {
 
 /// A page pushed on the new design's Budget.
 enum BudgetPage: Hashable, Sendable {
+    /// Changing the plan's budgets.
+    case change
     /// Today's So far: the savings rate and the year against the plan.
     case soFar
 }

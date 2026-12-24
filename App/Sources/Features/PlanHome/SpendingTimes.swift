@@ -13,13 +13,14 @@ struct SpendingTimes: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
-    @Environment(TrialStore.self) private var trials
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
 
     var body: some View {
         if plan.spending.lines.isEmpty {
-            if let habits = budgets.spendingHabits { offer(habits) }
+            if budgets.spendingHabits != nil {
+                DivideBudgetCard(plan: plan, title: "What does each thing cost you in time?")
+            }
         } else {
             let times = times
             let blocks = times ?? amounts
@@ -65,28 +66,5 @@ struct SpendingTimes: View {
             return Block(library.settings.category(group, in: plan.spending), area: monthly.doubleValue,
                          value: .amount(monthly))
         }
-    }
-
-    /// Divides the plan's total by what's usually spent, which leaves the
-    /// date as it is.
-    private func offer(_ habits: SpendingHabits) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.m) {
-            Text("What does each thing cost you in time?")
-                .font(.app(.headline))
-                .foregroundStyle(Palette.ink)
-            Text(verbatim: "Your plan has one total for all your spending. Divide it by what you spent in "
-                + "\(Wording.count(habits.months.count, "month")), and see how much longer you work for each group. "
-                + "The date stays the same.")
-                .font(.app(.callout))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Divide It") {
-                let groups = library.settings.categoryGroups
-                trials.change(plan.id) { $0.spending.addLines(from: habits) { groups[$0] ?? $0 } }
-            }
-            .buttonStyle(.calm(.quiet))
-            .disabled(!library.canEdit)
-        }
-        .calmCard()
     }
 }

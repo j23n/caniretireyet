@@ -29,8 +29,9 @@ struct BudgetMonthView: View {
             })
             if let uses {
                 againstBudget(uses)
-            } else if plan != nil {
-                noBudget
+            } else if let plan {
+                // A plan with one total for all its spending.
+                DivideBudgetCard(plan: plan, title: "No group has a budget yet")
             }
         }
     }
@@ -151,11 +152,18 @@ struct BudgetMonthView: View {
 
     private func againstBudget(_ uses: BudgetMonth.Uses) -> some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
-            Text(verbatim: BudgetScreenWords.heading(keepsBudget: budgets.keepsBudget(month.month),
-                                                     isLatest: month.month >= budgets.latestMonth))
-                .font(.app(.title2).bold())
-                .foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
+            HStack(spacing: Metrics.s) {
+                Text(verbatim: BudgetScreenWords.heading(keepsBudget: budgets.keepsBudget(month.month),
+                                                         isLatest: month.month >= budgets.latestMonth))
+                    .font(.app(.title2).bold())
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: Metrics.s)
+                Button("Change") { navigation.budgetPath.append(BudgetPage.change) }
+                    .buttonStyle(.calm(.quiet))
+                    .accessibilityLabel("Change your budget")
+            }
             VStack(alignment: .leading, spacing: Metrics.s) {
                 ForEach(ordered(uses.groups)) { group in
                     row(group)
@@ -206,18 +214,5 @@ struct BudgetMonthView: View {
                 }
             }
         }
-    }
-
-    /// For a plan with one total for all its spending.
-    private var noBudget: some View {
-        VStack(alignment: .leading, spacing: Metrics.m) {
-            Text("Your plan has one total for all your spending, so no group has a budget yet.")
-                .font(.app(.callout))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("Divide It in Plan") { navigation.showPlan() }
-                .buttonStyle(.calm(.quiet))
-        }
-        .calmCard()
     }
 }

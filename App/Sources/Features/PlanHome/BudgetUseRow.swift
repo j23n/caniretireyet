@@ -83,7 +83,7 @@ struct BudgetBar: View {
     }
 }
 
-/// How spending stands against a budget, in words.
+/// How spending stands against a budget, and the lines on top of one, in words.
 enum BudgetWords {
     /// "45 € over", "18 € left", "on budget".
     static func standing(_ use: BudgetUse, currency: CurrencyCode, locale: Locale = .current) -> AmountSentence {
@@ -93,6 +93,19 @@ enum BudgetWords {
         case .left(let amount): "\(amount: text(amount)) left"
         case .over(let amount): "\(amount: text(amount)) over"
         }
+    }
+
+    /// "Mortgage: 780 € a month until 31 Jan 2045", a line on top of a
+    /// group's budget. `name` is the group's, for a line without its own.
+    static func dated(_ line: PlanSpendingLine, _ stage: PlanSpending.Stage = .working, name: String,
+                      currency: CurrencyCode, locale: Locale = .current) -> AmountSentence {
+        let amount = AmountFormat.amount(line[stage] / 12, currency: currency, locale: locale)
+        var sentence: AmountSentence = "\(line.name ?? name): \(amount: amount) a month"
+        if let from = line.from { sentence.append(words: " from \(AmountFormat.mediumDate(from, locale: locale))") }
+        if let until = line.until {
+            sentence.append(words: " until \(AmountFormat.mediumDate(until, locale: locale))")
+        }
+        return sentence
     }
 
     static func color(_ use: BudgetUse) -> Color {

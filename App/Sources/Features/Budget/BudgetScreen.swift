@@ -181,15 +181,28 @@ struct BudgetTiles: View {
 
     @ViewBuilder
     private var tiles: some View {
-        tile("Came in", cameIn, surface: Palette.card, ink: Palette.ink, label: Palette.secondaryInk)
-        tile("Went out", wentOut, surface: Palette.card, ink: Palette.ink, label: Palette.secondaryInk)
+        BudgetTile(title: "Came in", amount: cameIn, surface: Palette.card, ink: Palette.ink,
+                   label: Palette.secondaryInk)
+        BudgetTile(title: "Went out", amount: wentOut, surface: Palette.card, ink: Palette.ink,
+                   label: Palette.secondaryInk)
         let tint = kept < 0 ? BlockTint(.orange) : .kept
-        tile(BudgetScreenWords.keptLabel(kept), abs(kept), surface: tint.surface, ink: tint.ink, label: tint.ink)
+        BudgetTile(title: AmountSentence(BudgetScreenWords.keptLabel(kept)), amount: abs(kept), surface: tint.surface,
+                   ink: tint.ink, label: tint.ink)
     }
+}
 
-    private func tile(_ title: String, _ amount: Decimal, surface: Color, ink: Color, label: Color) -> some View {
+/// A large amount under what it is, on a tile.
+struct BudgetTile: View {
+    let title: AmountSentence
+    let amount: Decimal
+    let surface: Color
+    let ink: Color
+    /// The title's color.
+    let label: Color
+
+    var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: title)
+            AmountSentenceText(title)
                 .font(.app(.subheadline))
                 .foregroundStyle(label)
                 .lineLimit(1)

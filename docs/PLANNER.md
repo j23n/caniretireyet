@@ -283,6 +283,17 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 - **Dividing a plan's total** (`PlanSpending.addLines(from:groupOf:)`). A plan without spending lines gets one for each group, with its categories. The totals stay, so no result changes. When you usually spend more than the total, the lines are scaled down to it, and what they leave of it is for everything else. In retirement each keeps its share of the total.
 - **Finding a budget that isn't used** (`spareBudget(_:)`): the group with the most left in a usual month, when that's at least a twentieth of its budget and a hundredth of all spending. A group with nothing spent on it, or with lines that start or end, is left out. `countOn(_:)` lowers its budget to what you usually spend, and in retirement in proportion.
 
+### Changing a budget
+
+`PlanSpending` changes its lines without dates a step at a time, against the saved plan's: 10 a month, or 20 above 600, and the step nearest the saved amount is that amount, so going back gives the saved plan again.
+
+- **A group** (`setBudget(_:of:from:)`) keeps the proportions between its lines and their categories. **A category** (`setBudget(_:of:in:from:)`), or the part of a group that no category has, moves the group's budget by as much. In both the total goes along, so everything else stays.
+- **The spending in retirement** goes along while the two are the same. Once they differ it stays.
+- **A new budget** (`addBudget(of:usual:categories:_:)`) says what a part of everything else is for. The total goes up only when there isn't that much left.
+- **Everything else** (`setRest(_:_:)`) moves the total alone.
+
+`expensesAhead(in:birthDate:today:)` lists the events that cost something after today, the soonest first, each with its amount divided by the months until then. That's to show what it comes to: the plan pays it at once, from the savings.
+
 ### Trying a change
 
 A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
