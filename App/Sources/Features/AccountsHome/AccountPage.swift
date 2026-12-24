@@ -3,8 +3,8 @@ import SwiftUI
 import Tracker
 
 /// One account in the new design (UI.md, "An account's page"): what it's
-/// worth, whether it's on budget, its latest transactions, and the way to
-/// bring it up to date.
+/// worth, whether it's on budget, its latest transactions or what it holds,
+/// and the way to bring it up to date.
 struct AccountPage: View {
     let id: AccountID
 
@@ -57,7 +57,9 @@ private struct AccountPageContent: View {
         if let stale = item.stale { self.stale(stale) }
         budget
         let lines = library.valuator.lines(of: account.id, latest: 6, in: library.library)
-        if lines.isEmpty {
+        if account.recordsTrades {
+            AccountHoldings(account: account, date: item.date)
+        } else if lines.isEmpty {
             AccountMonthsCard(values: library.valuator.monthValues(of: account.id, through: item.date, count: 12,
                                                                    in: .account),
                               currency: account.currency, tint: tint)
@@ -188,13 +190,13 @@ private struct AccountPageContent: View {
         let label = Text(verbatim: step.title).frame(maxWidth: .infinity)
         return Group {
             switch step {
-            case .holdings: NavigationLink(value: AccountsPage.details(account.id)) { label }
+            case .trade: NavigationLink(value: AccountsPage.trade(account.id, nil)) { label }
             case .typeBalance: NavigationLink(value: AccountsPage.balance(account.id)) { label }
             case .file: Button { navigation.startImport() } label: { label }
             }
         }
         .buttonStyle(.calm(.main))
-        .disabled(step != .holdings && !library.canEdit)
+        .disabled(!library.canEdit)
     }
 }
 

@@ -201,6 +201,8 @@ struct BudgetTile: View {
     let ink: Color
     /// The title's color.
     let label: Color
+    /// The amount's currency; `nil` for the library's.
+    var currency: CurrencyCode?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -209,7 +211,7 @@ struct BudgetTile: View {
                 .foregroundStyle(label)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-            AmountText(amount, tabular: false, animatesChanges: true)
+            AmountText(amount, currency: currency, tabular: false, animatesChanges: true)
                 .font(.app(.title3).bold())
                 .foregroundStyle(ink)
                 .lineLimit(1)

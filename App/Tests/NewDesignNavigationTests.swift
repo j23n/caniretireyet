@@ -49,6 +49,21 @@ struct NewDesignNavigationTests {
         #expect(navigation.accountsPart == .now)
     }
 
+    /// A page that isn't a link opens over the place that shows.
+    @Test(arguments: [NavigationLayout.tabs, .sidebar])
+    func aPagePushedOpensOverThePlaceThatShows(_ layout: NavigationLayout) {
+        let navigation = navigation(layout)
+        navigation.showAccounts()
+        navigation.push(AccountsPage.trade("directa", nil))
+        #expect(navigation.accountsPath.count == 1 && navigation.planPath.isEmpty)
+        navigation.showBudget()
+        navigation.push(AccountsPage.holding("directa", "vwce"))
+        #expect(navigation.budgetPath.count == 1)
+        navigation.showPlan()
+        navigation.push(AccountsPage.details("directa"))
+        #expect(navigation.planPath.count == 1)
+    }
+
     @Test(arguments: [NavigationLayout.tabs, .sidebar])
     func aPageOfThePlanOpensOverPlan(_ layout: NavigationLayout) {
         let navigation = navigation(layout)
