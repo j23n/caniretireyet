@@ -21,7 +21,7 @@ import Tracker
 /// Everything is `Sendable`, and `run` does its work off the main actor.
 public enum Planner {
     /// The engine's version, recorded in headlines and baselines.
-    public static let engineVersion = "2.3.0"
+    public static let engineVersion = "2.4.0"
 
     /// The plan's problems without running it. Errors would stop a run.
     public static func validate(plan: PlanDocument, library: Library,
@@ -93,6 +93,7 @@ public enum Planner {
         progress?.plan(runs: model.runs, ages: ages.count + refinement,
                        solvesSpending: options.solveSustainableSpending,
                        solvesAssetsNeeded: options.solveAssetsNeeded,
+                       mondayRuns: options.solveEarliestMonday ? options.mondayRuns : 0,
                        agesWithout: changes.count + (pace == nil ? 0 : 1))
         progress?.begin(.earliestAge, total: ages.count, per: model.runs, expected: ages.count + refinement,
                         ages: ages[0]...ages[ages.count - 1])
@@ -144,6 +145,12 @@ public enum Planner {
             assetsNeeded = try await engine.assetsNeeded(age: current, startAssets: startValue,
                                                          successToday: successNow, progress: progress)
         }
+        try Task.checkCancellation()
+        var monday: CalendarDate?
+        if options.solveEarliestMonday, let earliest, earliest > current {
+            monday = try await earliestMonday(model: model, near: earliest, maxAge: maxAge, runs: options.mondayRuns,
+                                              progress: progress)
+        }
         var agesWithout: [AgeWithout] = []
         if !changes.isEmpty || pace != nil {
             // Less to live on never makes an earlier age work, so each search
@@ -190,7 +197,7 @@ public enum Planner {
         let answer = PlanAnswer(
             confidence: model.confidence, currentAge: current,
             successIfRetiringNow: successNow, earliestAge: earliest,
-            earliestDate: earliest.map { model.retirementDate(forAge: $0) }, targetAge: target,
+            earliestDate: earliest.map { model.retirementDate(forAge: $0) }, earliestMonday: monday, targetAge: target,
             successAtTarget: target.flatMap { rates[$0] }, sustainableSpending: sustainable,
             assetsNeeded: assetsNeeded, agesWithout: agesWithout)
 
@@ -218,6 +225,19 @@ public enum Planner {
             latestCheckIn: library.latestCheckInDate)
         progress?.finish()
         return (result, model)
+    }
+
+    // MARK: The earliest Monday
+
+    /// The first Monday on which stopping work reaches the confidence level,
+    /// near the birthday at `age` (``Engine/earliestMonday(near:maxAge:progress:)``),
+    /// with `runs` runs of the plan's own seed.
+    static func earliestMonday(model: PlanModel, near age: Int, maxAge: Int, runs: Int,
+                               progress: ProgressReporter? = nil) async throws -> CalendarDate? {
+        // Both ends of a year of Mondays, then halving it.
+        progress?.begin(.earliestMonday, total: 2 + 6)
+        let engine = try await Engine.make(model: model, ages: [], maxAge: model.currentAge, runs: runs)
+        return try await engine.earliestMonday(near: age, maxAge: maxAge, progress: progress)
     }
 
     // MARK: Ages without

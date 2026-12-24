@@ -26,6 +26,9 @@ public struct PlannerProgress: Hashable, Sendable {
         /// bisection. Counted in steps (amounts tried); the total is an
         /// estimate that can grow.
         case assetsNeeded
+        /// Searching for the first Monday you could stop on
+        /// (``PlannerOptions/solveEarliestMonday``).
+        case earliestMonday
         /// The earliest age saving nothing more (the coast age) and without
         /// each uncertain windfall, each by bisection over ages. Counted in
         /// steps (ages tried); the total is an estimate that can grow.
@@ -74,6 +77,8 @@ public struct PlannerProgress: Hashable, Sendable {
             return "Sustainable spending: step \(counted)"
         case .assetsNeeded:
             return "Needed to retire today: step \(counted)"
+        case .earliestMonday:
+            return "The first Monday: step \(counted)"
         case .agesWithout:
             return "Coast age and windfalls: step \(counted)"
         case .summarising:
@@ -122,7 +127,8 @@ final class ProgressReporter: @unchecked Sendable {
 
     /// Sets the phases' shares of the bar from the work each is expected to
     /// take, in runs simulated. Call before the first phase.
-    func plan(runs: Int, ages: Int, solvesSpending: Bool, solvesAssetsNeeded: Bool = false, agesWithout: Int = 0) {
+    func plan(runs: Int, ages: Int, solvesSpending: Bool, solvesAssetsNeeded: Bool = false, mondayRuns: Int = 0,
+              agesWithout: Int = 0) {
         lock.withLock {
             self.runs = max(1, runs)
             let perAge = Double(self.runs)
@@ -130,12 +136,14 @@ final class ProgressReporter: @unchecked Sendable {
             // runs of one age in detail take about as long as one age of
             // the scan, the spending bisection about five, the search for
             // the assets needed today about four, the summary a tenth; each
-            // age without something, about six ages of the scan.
+            // age without something, about six ages of the scan. The first
+            // Monday takes about four times its own runs.
             weights = [
                 .earliestAge: Double(max(1, ages)) * perAge,
                 .simulating: perAge,
                 .sustainableSpending: solvesSpending ? 5 * perAge : 0,
                 .assetsNeeded: solvesAssetsNeeded ? 4 * perAge : 0,
+                .earliestMonday: 4 * Double(max(0, mondayRuns)),
                 .agesWithout: Double(max(0, agesWithout)) * 6 * perAge,
                 .summarising: 0.1 * perAge,
             ]

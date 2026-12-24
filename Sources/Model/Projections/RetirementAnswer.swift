@@ -11,6 +11,10 @@ public struct RetirementAnswer: Hashable, Sendable {
     public var earliestAge: Int?
     /// When that is: the birthday that age is reached on, e.g. 12 April 2042.
     public var earliestDate: CalendarDate?
+    /// The first Monday on which stopping work reaches the confidence level
+    /// (PLANNER.md, "The earliest Monday"). `nil` when you can stop today,
+    /// and for a quick answer or one recorded before it existed.
+    public var earliestMonday: CalendarDate?
     /// The plan's target retirement age, if it names one; `nil` in a recorded answer.
     public var targetAge: Int?
     /// The chance of success at the target age.
@@ -36,13 +40,15 @@ public struct RetirementAnswer: Hashable, Sendable {
     /// For an answer recorded at a check-in: the check-in's date.
     public var recordedOn: CalendarDate?
 
-    public init(confidence: Double, earliestAge: Int? = nil, earliestDate: CalendarDate? = nil, targetAge: Int? = nil,
+    public init(confidence: Double, earliestAge: Int? = nil, earliestDate: CalendarDate? = nil,
+                earliestMonday: CalendarDate? = nil, targetAge: Int? = nil,
                 successAtTarget: Double? = nil, successToday: Double? = nil, sustainableSpending: Decimal? = nil,
                 readiness: Double? = nil, readinessIsLowerBound: Bool = false, needsMoreThanSearched: Bool = false,
                 canRetireNow: Bool = false, recordedOn: CalendarDate? = nil) {
         self.confidence = confidence
         self.earliestAge = earliestAge
         self.earliestDate = earliestDate
+        self.earliestMonday = earliestMonday
         self.targetAge = targetAge
         self.successAtTarget = successAtTarget
         self.successToday = successToday
@@ -61,7 +67,7 @@ public struct RetirementAnswer: Hashable, Sendable {
     /// down (``Readiness/rounded(_:)``), is 1 or more.
     public init(recorded headline: Headline, birthDate: CalendarDate?, defaultConfidence: Double = 0.9) {
         self.init(confidence: headline.confidence?.doubleValue ?? defaultConfidence,
-                  earliestAge: headline.earliestAge,
+                  earliestAge: headline.earliestAge, earliestMonday: headline.earliestMonday,
                   successAtTarget: headline.successAtTarget?.doubleValue,
                   readiness: headline.readiness?.doubleValue, recordedOn: headline.date)
         if let age = headline.earliestAge, let birthDate {
@@ -80,7 +86,8 @@ public struct RetirementAnswer: Hashable, Sendable {
 
 extension RetirementAnswer: Codable {
     enum CodingKeys: String, CodingKey {
-        case confidence, earliestAge, earliestDate, targetAge, successAtTarget, successToday, sustainableSpending
+        case confidence, earliestAge, earliestDate, earliestMonday, targetAge
+        case successAtTarget, successToday, sustainableSpending
         case readiness, readinessIsLowerBound, needsMoreThanSearched, canRetireNow, recordedOn
     }
 
@@ -89,6 +96,7 @@ extension RetirementAnswer: Codable {
         confidence = try c.decode(Double.self, forKey: .confidence)
         earliestAge = try c.decodeIfPresent(Int.self, forKey: .earliestAge)
         earliestDate = try c.decodeIfPresent(CalendarDate.self, forKey: .earliestDate)
+        earliestMonday = try c.decodeIfPresent(CalendarDate.self, forKey: .earliestMonday)
         targetAge = try c.decodeIfPresent(Int.self, forKey: .targetAge)
         successAtTarget = try c.decodeIfPresent(Double.self, forKey: .successAtTarget)
         successToday = try c.decodeIfPresent(Double.self, forKey: .successToday)
@@ -105,6 +113,7 @@ extension RetirementAnswer: Codable {
         try c.encode(confidence, forKey: .confidence)
         try c.encodeIfPresent(earliestAge, forKey: .earliestAge)
         try c.encodeIfPresent(earliestDate, forKey: .earliestDate)
+        try c.encodeIfPresent(earliestMonday, forKey: .earliestMonday)
         try c.encodeIfPresent(targetAge, forKey: .targetAge)
         try c.encodeIfPresent(successAtTarget, forKey: .successAtTarget)
         try c.encodeIfPresent(successToday, forKey: .successToday)

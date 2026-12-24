@@ -38,6 +38,12 @@ public struct PlannerOptions: Hashable, Sendable {
     /// (``PlanAnswer/assetsNeeded``, default on). It simulates today's age
     /// with about ten amounts of extra money in the accessible buckets.
     public var solveAssetsNeeded: Bool
+    /// Whether to search for the first Monday you could stop on
+    /// (``PlanAnswer/earliestMonday``, default off), with 10,000 runs
+    /// whatever ``mode`` says.
+    public var solveEarliestMonday: Bool
+    /// The runs that search uses; fewer in tests.
+    var mondayRuns = Engine.mondayRuns
     /// Whether to search for the coast age, the earliest age without saving
     /// any more (``PlanAnswer/agesWithout``, default off).
     public var solveCoastAge: Bool
@@ -56,14 +62,16 @@ public struct PlannerOptions: Hashable, Sendable {
 
     /// Options for a run; the defaults give the full Results screen.
     public init(mode: Mode = .full, ageScan: AgeScan = .full, focusAge: Int? = nil, maxRetirementAge: Int = 75,
-                solveSustainableSpending: Bool = true, solveAssetsNeeded: Bool = true, solveCoastAge: Bool = false,
-                solveWithoutWindfalls: Bool = false, solvePaceAge: Bool = false, today: CalendarDate? = nil) {
+                solveSustainableSpending: Bool = true, solveAssetsNeeded: Bool = true, solveEarliestMonday: Bool = false,
+                solveCoastAge: Bool = false, solveWithoutWindfalls: Bool = false, solvePaceAge: Bool = false,
+                today: CalendarDate? = nil) {
         self.mode = mode
         self.ageScan = ageScan
         self.focusAge = focusAge
         self.maxRetirementAge = maxRetirementAge
         self.solveSustainableSpending = solveSustainableSpending
         self.solveAssetsNeeded = solveAssetsNeeded
+        self.solveEarliestMonday = solveEarliestMonday
         self.solveCoastAge = solveCoastAge
         self.solveWithoutWindfalls = solveWithoutWindfalls
         self.solvePaceAge = solvePaceAge

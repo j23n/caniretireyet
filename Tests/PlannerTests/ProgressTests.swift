@@ -69,7 +69,9 @@ struct ProgressTests {
     }
 
     @Test func thePhasesComeInOrderWithTheirOwnCounts() async throws {
-        let options = PlannerOptions(maxRetirementAge: 70, solveSustainableSpending: true, solveCoastAge: true)
+        var options = PlannerOptions(maxRetirementAge: 70, solveSustainableSpending: true, solveEarliestMonday: true,
+                                     solveCoastAge: true)
+        options.mondayRuns = 120
         let (result, updates) = try await everyUpdate(plan(), options: options)
         let phases = PlannerProgress.Phase.allCases
 

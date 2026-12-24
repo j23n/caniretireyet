@@ -21,9 +21,9 @@ struct ReturnModelTests {
     }
 
     @Test func streamsAreReproducibleAndIndependent() {
-        var a = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets, index: 5)
-        var b = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets, index: 5)
-        var c = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets, index: 6)
+        var a = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets(year: 2026), index: 5)
+        var b = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets(year: 2026), index: 5)
+        var c = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets(year: 2026), index: 6)
         var d = Xoshiro256StarStar(seed: 1, stream: RandomStream.events, index: 5)
         let first = (0..<4).map { _ in a.next() }
         #expect(first == (0..<4).map { _ in b.next() })
@@ -81,6 +81,21 @@ struct ReturnModelTests {
         let (equityMean, bondsMean) = (mean(equity), mean(bonds))
         let covariance = zip(equity, bonds).reduce(0) { $0 + ($1.0 - equityMean) * ($1.1 - bondsMean) } / count
         #expect(abs(covariance / (sd(equity) * sd(bonds)) - 0.3) < 0.03)
+    }
+
+    /// A check-in after a New Year starts the plan a year later: each run
+    /// keeps the years it had.
+    @Test func aCalendarYearKeepsItsDraws() {
+        var issues: [PlanIssue] = []
+        let model = ReturnModel(assumptions: PlanAssumptions(), heldClasses: [.equity, .bonds], issues: &issues)
+        let before = MarketScenarios(model: model, fractions: [1, 1, 1], firstYear: 2026, runs: 20, seed: 3,
+                                     eventProbabilities: [])
+        let after = MarketScenarios(model: model, fractions: [1, 1], firstYear: 2027, runs: 20, seed: 3,
+                                    eventProbabilities: [])
+        for run in 0..<20 {
+            #expect(before.factors[(run * 6 + 2)..<(run * 6 + 6)] == after.factors[(run * 4)..<(run * 4 + 4)])
+        }
+        #expect(Set(before.factors).count == before.factors.count)
     }
 
     @Test func zeroVolatilityDrawsAreTheExpectedReturn() {

@@ -130,7 +130,8 @@ struct KnownKeysTests {
         (HeadlineFile(headlines: []), HeadlineFile.knownKeys),
         (MonthBudget(month: "2026-09", amounts: ["groceries": 520], rest: 90, accounts: ["a"]), MonthBudget.knownKeys),
         (Headline(date: "2026-09-30", budget: MonthBudget(month: "2026-09", amounts: [:], accounts: []), coastAge: 61,
-                  confidence: d("0.9"), earliestAge: 54, engine: "1", paceAge: 57, planHash: "h", readiness: d("0.58"), successAtTarget: d("0.8")),
+                  confidence: d("0.9"), earliestAge: 54, earliestMonday: "2042-03-03", engine: "1", paceAge: 57, planHash: "h",
+                  readiness: d("0.58"), successAtTarget: d("0.8")),
          Headline.knownKeys),
     ] }
 

@@ -212,7 +212,9 @@ struct ReturnModel: Sendable {
 /// class, and which uncertain events happen in each run.
 ///
 /// Run `r` always draws from its own seeded streams, so the first 200 runs
-/// of a fast run are the first 200 runs of the full one.
+/// of a fast run are the first 200 runs of the full one. Each calendar year
+/// has a stream of its own, so a run keeps its future when the plan starts
+/// a year later: a new year doesn't move the answer by luck.
 struct MarketScenarios: Sendable {
     let runs: Int
     let years: Int
@@ -235,7 +237,9 @@ struct MarketScenarios: Sendable {
     /// The deterministic run's events: those with a probability of at least 50%.
     let expectedEvents: UInt64
 
-    init(model: ReturnModel, fractions: [Double], runs: Int, seed: UInt64, eventProbabilities: [Double]) {
+    /// - Parameter firstYear: the calendar year of the first of `fractions`.
+    init(model: ReturnModel, fractions: [Double], firstYear: Int = 0, runs: Int, seed: UInt64,
+         eventProbabilities: [Double]) {
         self.runs = runs
         years = fractions.count
         classes = model.classes.count
@@ -245,8 +249,9 @@ struct MarketScenarios: Sendable {
         var factors = [Double](repeating: 1, count: runs * years * classes)
         var z = [Double](repeating: 0, count: drawCount)
         for run in 0..<runs {
-            var sampler = NormalSampler(Xoshiro256StarStar(seed: seed, stream: RandomStream.markets, index: run))
             for year in 0..<years {
+                var sampler = NormalSampler(Xoshiro256StarStar(
+                    seed: seed, stream: RandomStream.markets(year: firstYear + year), index: run))
                 for k in 0..<drawCount { z[k] = sampler.next() }
                 let base = (run * years + year) * classes
                 for c in 0..<classes {

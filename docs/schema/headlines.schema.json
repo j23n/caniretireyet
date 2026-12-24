@@ -63,6 +63,10 @@
         },
         "confidence": { "$ref": "#/$defs/summary/properties/confidence" },
         "earliestAge": { "$ref": "#/$defs/summary/properties/earliestAge" },
+        "earliestMonday": {
+          "description": "The first Monday on which stopping work reaches the confidence level (PLANNER.md, The earliest Monday). Compare it only with a record of the same engine. Left out when you could stop then, when no day does, and in records made before it existed.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
         "successAtTarget": { "$ref": "#/$defs/summary/properties/successAtTarget" },
         "readiness": { "$ref": "#/$defs/summary/properties/readiness" },
         "engine": {

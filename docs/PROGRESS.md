@@ -131,7 +131,7 @@ The years measured against it are then measured as above among the baselines lef
 {
   "accounts": ["conto-fineco", "directa", "fondo-pensione", "gold-coins", "ledger-wallet"],
   "created": "2026-01-05",
-  "engine": "2.3.0",
+  "engine": "2.4.0",
   "headline": { "confidence": "0.9", "earliestAge": 54, "successAtTarget": "0.83" },
   "kind": "yearly",
   "label": "Start of 2026",
@@ -152,13 +152,13 @@ The years measured against it are then measured as above among the baselines lef
 ```json
 {
   "headlines": [
-    { "date": "2026-09-30", "earliestAge": 54, "engine": "2.3.0", "planHash": "5c1f…", "readiness": "0.07",
-      "successAtTarget": "0.86" }
+    { "date": "2026-09-30", "earliestAge": 54, "earliestMonday": "2042-03-03", "engine": "2.4.0",
+      "planHash": "5c1f…", "readiness": "0.07", "successAtTarget": "0.86" }
   ]
 }
 ```
 
-`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
+`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `earliestMonday` (optional) is the first Monday you could have stopped on ([PLANNER.md](PLANNER.md#the-earliest-monday)); how far it moved between two check-ins can be said only when both have the same `engine`. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except `earliestMonday` and these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
 
 ## Data this needs from day one
 

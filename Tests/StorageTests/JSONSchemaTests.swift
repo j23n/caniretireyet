@@ -287,7 +287,8 @@ import TestSupport
             {
               "headlines": [
                 {
-                  "confidence": "0.9", "date": "2026-09-30", "earliestAge": 54, "engine": "1.2.0",
+                  "confidence": "0.9", "date": "2026-09-30", "earliestAge": 54,
+                  "earliestMonday": "2042-03-03", "engine": "1.2.0",
                   "planHash": "5c1f", "readiness": "0.07", "successAtTarget": "0.86"
                 }
               ]

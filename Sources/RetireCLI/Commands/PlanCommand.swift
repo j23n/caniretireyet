@@ -66,6 +66,7 @@ struct PlanCommand: RetireSubcommand {
         if saveBaseline != nil { try loaded.checkWritable() }
         let document = try Self.plan(plan.map { PlanID($0) }, in: loaded.library)
         var plannerOptions = fast ? PlannerOptions.fast() : PlannerOptions()
+        plannerOptions.solveEarliestMonday = !fast
         // The start date when the library has no check-in yet.
         plannerOptions.today = context.today
         let console = context.console
@@ -285,6 +286,7 @@ struct PlanReport: CommandReport {
     func lines() -> [String] {
         let answer = result.answer
         var lines = ["Plan \(result.plan.id): \(result.plan.name)", runText, "", headlineText]
+        if let monday = answer.earliestMonday { lines.append("The first Monday you could stop on is \(monday).") }
         if let target = answer.targetAge, let success = answer.successAtTarget {
             lines.append("At your target age, \(target), the chance of success is \(Self.percent(success)).")
         }
@@ -375,7 +377,8 @@ struct PlanReport: CommandReport {
             plan: result.plan.id.rawValue, name: result.plan.name, currency: currency.rawValue, headline: headlineText,
             canRetireToday: answer.canRetireNow, confidence: answer.confidence,
             successToday: answer.successIfRetiringNow, earliestAge: answer.earliestAge,
-            earliestYear: answer.earliestDate?.year, targetAge: answer.targetAge,
+            earliestYear: answer.earliestDate?.year, earliestMonday: answer.earliestMonday?.description,
+            targetAge: answer.targetAge,
             successAtTarget: answer.successAtTarget,
             successByAge: result.successCurve.map {
                 JSON.Age(age: $0.age, year: $0.retirementDate.year, success: $0.success)
@@ -450,6 +453,7 @@ struct PlanReport: CommandReport {
         var successToday: Double
         var earliestAge: Int?
         var earliestYear: Int?
+        var earliestMonday: String?
         var targetAge: Int?
         var successAtTarget: Double?
         var successByAge: [Age]
