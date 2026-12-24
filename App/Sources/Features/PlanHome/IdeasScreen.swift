@@ -11,7 +11,7 @@ struct IdeasScreen: View {
     @Environment(TrialStore.self) private var trials
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
-    @State private var effects: [PlanIdea: TrialEffect] = [:]
+    @State private var effects: [PlanIdea: Found] = [:]
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
 
@@ -22,12 +22,19 @@ struct IdeasScreen: View {
         var day: StopDay?
     }
 
+    /// An idea's effect, and what it was worked out from.
+    private struct Found {
+        var effect: TrialEffect
+        var basis: Basis
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
                 if let saved, let plan = trials.plan(saved.id) {
                     let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
                     let options = options(plan)
+                    let basis = Basis(plan: plan, revision: library.revision, day: shown.isWorking ? nil : shown.day)
                     StopDayBadge(shown: shown)
                     if library.settings.person?.birthDate == nil {
                         BirthDateNote()
@@ -35,13 +42,10 @@ struct IdeasScreen: View {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 158, maximum: 260), spacing: Metrics.s)],
                                   spacing: Metrics.s) {
                             ForEach(options) { option in
-                                tile(option, plan: saved.id)
+                                tile(option, plan: saved.id, basis: basis)
                             }
                         }
-                        .task(id: Basis(plan: plan, revision: library.revision,
-                                        day: shown.isWorking ? nil : shown.day)) {
-                            await find(options, day: shown.isWorking ? nil : shown.day)
-                        }
+                        .task(id: basis) { await find(options, basis: basis) }
                         Button("Something Else…") { navigation.planPath.append(PlanPage.somethingAhead) }
                             .buttonStyle(.calm(.quiet))
                             .disabled(!library.canEdit)
@@ -74,11 +78,13 @@ struct IdeasScreen: View {
         return plan.ideas(start: plan.startDate(in: library.library, today: library.asOfDate), birthDate: birthDate)
     }
 
-    private func tile(_ option: PlanIdea.Option, plan: PlanID) -> some View {
-        Button {
+    private func tile(_ option: PlanIdea.Option, plan: PlanID, basis: Basis) -> some View {
+        let found = effects[option.idea]
+        return Button {
             trials.change(plan) { $0 = option.isIn ? option.without : option.with }
         } label: {
-            IdeaTile(option: option, effect: effects[option.idea], currency: library.settings.baseCurrency)
+            IdeaTile(option: option, effect: found?.effect, isOld: found.map { $0.basis != basis } ?? false,
+                     currency: library.settings.baseCurrency)
         }
         .buttonStyle(.plain)
         .disabled(!library.canEdit)
@@ -88,8 +94,8 @@ struct IdeasScreen: View {
 
     /// The day with each idea, one after the other, once the plan's own is
     /// known: for an idea that's in, that's the day with it.
-    private func find(_ options: [PlanIdea.Option], day: StopDay?) async {
-        guard let day else { return }
+    private func find(_ options: [PlanIdea.Option], basis: Basis) async {
+        guard let day = basis.day else { return }
         let snapshot = library.library
         let planner = PlannerOptions(today: library.asOfDate)
         for option in options {
@@ -99,7 +105,8 @@ struct IdeasScreen: View {
             guard !Task.isCancelled else { return }
             // From without the idea to with it, whichever the plan has now.
             effects[option.idea] = found.map {
-                option.isIn ? TrialEffect(before: $0.after, after: $0.before, start: $0.start) : $0
+                Found(effect: option.isIn ? TrialEffect(before: $0.after, after: $0.before, start: $0.start) : $0,
+                      basis: basis)
             }
         }
     }
@@ -109,6 +116,8 @@ struct IdeasScreen: View {
 private struct IdeaTile: View {
     let option: PlanIdea.Option
     let effect: TrialEffect?
+    /// Whether the effect is from before the plan's latest change.
+    let isOld: Bool
     let currency: CurrencyCode
 
     @Environment(\.locale) private var locale
@@ -140,6 +149,7 @@ private struct IdeaTile: View {
                 Text(verbatim: effect.map { IdeaWords.moved($0, locale: locale) } ?? "Working it out")
                     .font(.app(.footnote).weight(.semibold))
             }
+            .opacity(isOld ? 0.5 : 1)
             .privacySensitiveInFeedback()
         }
         .multilineTextAlignment(.leading)

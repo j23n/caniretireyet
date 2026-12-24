@@ -13,6 +13,8 @@ struct PickDayScreen: View {
     /// The age picked, once it has been.
     @State private var age: Int?
     @State private var ways: WaysToStop?
+    /// What ``ways`` was worked out from.
+    @State private var found: Basis?
 
     /// What the ways are worked out from.
     private struct Basis: Equatable {
@@ -55,6 +57,7 @@ struct PickDayScreen: View {
         let planned = shown.day?.date.map { birthDate.wholeYears(to: $0) } ?? shown.age
         let picked = min(max(age ?? (planned ?? ages.upperBound) - 5, ages.lowerBound), ages.upperBound)
         let day = Planner.monday(atAge: picked, birthDate: birthDate, start: start)
+        let basis = Basis(plan: plan, revision: library.revision, day: day)
         StopDayBadge(shown: shown)
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: "Stop at \(picked)")
@@ -72,12 +75,12 @@ struct PickDayScreen: View {
                    range: Double(ages.lowerBound)...Double(ages.upperBound), step: 1) { age = Int($0) }
             .privacySensitiveInFeedback()
             .calmCard()
-            .task(id: Basis(plan: plan, revision: library.revision, day: day)) { await find(plan, day: day) }
+            .task(id: basis) { await find(basis) }
         if let ways {
             ForEach(PickDayWords.cards(ways)) { card in
                 WayCard(card: card)
             }
-            .opacity(ways.day == day ? 1 : 0.5)
+            .opacity(found == basis ? 1 : 0.5)
         } else {
             HStack(spacing: Metrics.s) {
                 ProgressView().controlSize(.small)
@@ -89,13 +92,14 @@ struct PickDayScreen: View {
     }
 
     /// Waits a moment, so a slider being dragged doesn't start a search at every age.
-    private func find(_ plan: PlanDocument, day: CalendarDate) async {
+    private func find(_ basis: Basis) async {
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled else { return }
-        let found = try? await Planner.waysToStop(on: day, plan: plan, library: library.library,
-                                                  options: PlannerOptions(today: library.asOfDate))
-        guard !Task.isCancelled, let found else { return }
-        ways = found
+        let result = try? await Planner.waysToStop(on: basis.day, plan: basis.plan, library: library.library,
+                                                   options: PlannerOptions(today: library.asOfDate))
+        guard !Task.isCancelled, let result else { return }
+        ways = result
+        found = basis
     }
 }
 
