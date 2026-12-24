@@ -114,7 +114,8 @@ struct LastMondayMoveText: View {
 // MARK: - Last Monday
 
 /// Your last Monday at work: on the app icon's dusk (small), with how it
-/// moved (medium), and on the lock screen. It keeps the kind of the
+/// moved (medium), and on the lock screen. While the app shows its new
+/// design it's the day you could stop, on teal. It keeps the kind of the
 /// countdown it replaces, so placed widgets become this one.
 struct LastMondayWidget: Widget {
     static let kind = "RetireIn"
@@ -123,11 +124,19 @@ struct LastMondayWidget: Widget {
         glance(kind: Self.kind, name: "Last Monday",
                description: "Your last Monday at work, as your main plan works it out.",
                families: [.small, .medium, .inline, .rectangular], link: .today) { entry, family in
-            switch family {
-            case .inline: LastMondayInline(entry: entry)
-            case .rectangular: LastMondayRectangular(entry: entry)
-            case .medium: LastMondayMedium(entry: entry)
-            default: LastMondaySmall(entry: entry)
+            if entry.isNewDesign {
+                switch family {
+                case .inline: StopInline(entry: entry)
+                case .rectangular: StopRectangular(entry: entry)
+                default: StopCard(entry: entry, isWide: family == .medium)
+                }
+            } else {
+                switch family {
+                case .inline: LastMondayInline(entry: entry)
+                case .rectangular: LastMondayRectangular(entry: entry)
+                case .medium: LastMondayMedium(entry: entry)
+                default: LastMondaySmall(entry: entry)
+                }
             }
         }
     }

@@ -42,12 +42,7 @@ struct AddScreen: View {
             }
         }
         .navigationDestination(for: AddChoice.self) { AddAccountChoiceScreen(choice: $0) }
-        .navigationDestination(for: AddCashPage.self) { page in
-            switch page {
-            case .pay(let id): CashPaymentScreen(id: id) { dismiss() }
-            case .newWallet: AddWalletAndPayScreen { dismiss() }
-            }
-        }
+        .navigationDestination(for: AddCashPage.self) { AddCashPageScreen(page: $0) { dismiss() } }
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 640)
         #endif
@@ -101,9 +96,51 @@ struct AddScreen: View {
     }
 }
 
+/// *Paid in cash* on its own, as a sheet: the page of the one wallet there
+/// is, a new one's, or first which wallet it was.
+struct AddCashScreen: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    /// The wallets when it opened: one made here goes on where it is.
+    @State private var wallets: [AccountID]?
+
+    var body: some View {
+        let wallets = wallets ?? AddChoice.cash.accounts(in: library.library, on: .today()).map(\.id)
+        Group {
+            if wallets.count > 1 {
+                AddAccountChoiceScreen(choice: .cash)
+            } else {
+                AddCashPageScreen(page: wallets.first.map { .pay($0) } ?? .newWallet) { dismiss() }
+            }
+        }
+        .onAppear { self.wallets = wallets }
+        .navigationDestination(for: AddCashPage.self) { AddCashPageScreen(page: $0) { dismiss() } }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 640)
+        #endif
+    }
+}
+
 /// Where *Paid in cash* leads, inside the sheet.
 private enum AddCashPage: Hashable {
     case pay(AccountID), newWallet
+}
+
+private struct AddCashPageScreen: View {
+    let page: AddCashPage
+    let close: () -> Void
+
+    var body: some View {
+        switch page {
+        case .pay(let id): CashPaymentScreen(id: id, close: close)
+        case .newWallet: AddWalletAndPayScreen(close: close)
+        }
+    }
 }
 
 /// A wallet to pay from, made first, and then what was paid.

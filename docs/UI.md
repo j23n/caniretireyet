@@ -1129,7 +1129,7 @@ Today's glance, made to be used elsewhere too: tiles sized on the home screen's 
 
 ## Widgets
 
-The glance: how am I doing, without opening the app. On the home screen of the iPhone and iPad, the iPhone's lock screen, and the Mac's desktop and Notification Center. Tapping one opens the app where it belongs: *Last Monday* and *Net worth* on Today, *Check-in* on the check-in, *Next milestone* on the main plan.
+The glance: how am I doing, without opening the app. On the home screen of the iPhone and iPad, the iPhone's lock screen, and the Mac's desktop and Notification Center. Tapping one opens the app where it belongs: *Last Monday* and *Net worth* on Today, *Check-in* on the check-in, *Next milestone* on the main plan. The new design has [more of them](#widgets-of-the-new-design).
 
 | Widget | Sizes | What it shows |
 | --- | --- | --- |
@@ -1156,7 +1156,7 @@ A new set of screens is being built beside the ones above. It appears only with 
 - **Accounts:** what you have, now and over time, on budget and off budget.
 - **"+":** [what to add](#adding), and finishing a month that has ended. A dot marks it while a month waits.
 
-What opens Today in today's design, a widget or a note, opens Plan. What opens So far opens Budget's year.
+What opens Today in today's design, [a widget](#widgets-of-the-new-design) or a note, opens Plan. What opens So far opens Budget's year.
 
 **The answer is a date,** a Monday: "You can stop on 21 March 2044. In 17 years, at 55".
 
@@ -1202,6 +1202,20 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 | Accounts | What you have now and the accounts | How it grew |
 
 The right side begins with the group with the largest budget, or the plan's first while amounts are hidden, and with the first transaction of the list. A year of the budget, *Life ahead* with its parts side by side, and *What if* with its tiles in a row take the whole width.
+
+### Widgets of the new design
+
+| Widget | Sizes | What it shows |
+| --- | --- | --- |
+| **Your month** | medium, large | The month, the days to go, and where its money went in [blocks](#the-new-design), with what you kept. Blocks too small to read share one |
+| **Left in the budget** | medium; lock screen rectangular and circular | "Left in December · 8 days to go", and three groups, each with a bar and what's left or over: those over their budget, then those with the smallest share of it left. A group that's about on budget, such as rent, comes last. On the lock screen the first of them in per cent ("36% left"), or the share left of the whole budget as a ring |
+| **Paid in cash** | small; lock screen circular | "Paid something in cash?". It shows nothing of yours |
+
+- **The month** is the latest one with something in it, as Budget opens on. Once it's over there are no days to go.
+- **Tapping** *Your month* and *Left in the budget* opens Budget (So far, in today's design). *Paid in cash* opens [its page](#paid-in-cash) as a sheet: at once with one wallet, else first which wallet, or a new one.
+- **Today's widgets change with the design,** and keep their place. *Last Monday* sits on teal: "🌴 You can stop on 21 March 2044", the medium one with "In 17 years, at 55". *Net worth* is "What you have", with that date under it. *Check-in* is "Finish the month", and once it's due "Finish December".
+- **Locked:** the blocks are all the same size, and what's left shows in per cent. The lock screen never shows an amount.
+- **The notes** say the date too: "Finish December", "You can stop on 21 March 2044, 2 years sooner than in January.", and on your birthday "You can stop on 21 March 2044, about 17 years away."
 
 ### The Plan screen
 

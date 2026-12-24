@@ -17,6 +17,12 @@ struct NetWorthWords {
     var hidesAmounts: Bool
     /// The widget's day, which ``date`` names "today".
     var today: CalendarDate
+    /// Whether the app shows its new design, whose words these then are.
+    var isNewDesign = false
+
+    var title: String { Self.title(isNewDesign: isNewDesign) }
+
+    static func title(isNewDesign: Bool) -> String { isNewDesign ? "What you have" : "Net worth" }
 
     /// The total, `.privacySensitiveAmount()` where it shows.
     var total: String { money.amount(netWorth.total) }
@@ -58,13 +64,14 @@ struct NetWorthWords {
     }
 }
 
-/// The label "Net worth", with a mark when the total misses values.
+/// The label "Net worth" or "What you have", with a mark when the total misses values.
 struct NetWorthLabel: View {
+    var title: String
     var netWorth: NetWorthGlance?
 
     var body: some View {
         HStack(spacing: 4) {
-            WidgetLabel(title: "Net worth", systemImage: "chart.line.uptrend.xyaxis")
+            WidgetLabel(title: title, systemImage: "chart.line.uptrend.xyaxis")
             if netWorth?.isComplete == false {
                 Image(systemName: "exclamationmark.circle")
                     .font(.caption2)
@@ -108,9 +115,11 @@ struct NetWorthCard<Content: View>: View {
         Group {
             if let snapshot = entry.snapshot, let netWorth = snapshot.netWorth {
                 content(NetWorthWords(netWorth: netWorth, money: WidgetMoney(currency: snapshot.currency, locale: locale),
-                                      hidesAmounts: redactionReasons.hidesAmounts, today: entry.today), snapshot)
+                                      hidesAmounts: redactionReasons.hidesAmounts, today: entry.today,
+                                      isNewDesign: entry.isNewDesign), snapshot)
             } else {
-                WidgetMessage(title: "Net worth", systemImage: "chart.line.uptrend.xyaxis",
+                WidgetMessage(title: NetWorthWords.title(isNewDesign: entry.isNewDesign),
+                              systemImage: "chart.line.uptrend.xyaxis",
                               message: entry.snapshot == nil ? WidgetEmpty.noSnapshot : WidgetEmpty.noCheckIn)
             }
         }
@@ -131,7 +140,7 @@ struct NetWorthSmall: View {
 
     private func content(_ words: NetWorthWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            NetWorthLabel(netWorth: words.netWorth)
+            NetWorthLabel(title: words.title, netWorth: words.netWorth)
             Text(verbatim: words.total)
                 .font(.system(size: 26, weight: .semibold))
                 .foregroundStyle(Palette.ink)
@@ -191,7 +200,7 @@ struct NetWorthMedium: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top, spacing: 14) {
                 VStack(alignment: .leading, spacing: 0) {
-                    NetWorthLabel(netWorth: words.netWorth)
+                    NetWorthLabel(title: words.title, netWorth: words.netWorth)
                     Text(verbatim: words.total)
                         .font(.system(size: 26, weight: .semibold))
                         .foregroundStyle(Palette.ink)
@@ -222,7 +231,11 @@ struct NetWorthMedium: View {
             Divider()
                 .overlay(Palette.gridline)
                 .padding(.vertical, 8)
-            LastMondayLine(words: lastMonday)
+            if words.isNewDesign {
+                StopLine(stop: entry.stop(locale: locale))
+            } else {
+                LastMondayLine(words: lastMonday)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -297,7 +310,7 @@ struct NetWorthLarge: View {
     private func content(_ words: NetWorthWords, lastMonday: LastMondayWords?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                NetWorthLabel(netWorth: words.netWorth)
+                NetWorthLabel(title: words.title, netWorth: words.netWorth)
                 Spacer(minLength: 0)
                 Text(verbatim: words.date)
                     .font(.caption)
@@ -339,7 +352,11 @@ struct NetWorthLarge: View {
             Divider()
                 .overlay(Palette.gridline)
                 .padding(.vertical, 12)
-            LastMondaySection(words: lastMonday)
+            if words.isNewDesign {
+                StopSection(stop: entry.stop(locale: locale))
+            } else {
+                LastMondaySection(words: lastMonday)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
@@ -392,7 +409,7 @@ struct NetWorthRectangular: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
-                Text("Net worth")
+                Text(verbatim: NetWorthWords.title(isNewDesign: entry.isNewDesign))
                     .font(.headline)
                     .widgetAccentable()
                 Spacer(minLength: 0)

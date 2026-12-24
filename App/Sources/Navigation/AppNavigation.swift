@@ -58,6 +58,8 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     case newAccount
     /// What the "+" of the new design adds.
     case add
+    /// What was paid in cash, from the widget for it.
+    case cash
     /// An import, optionally of a file dropped on the window (⌘⇧I). On the
     /// Mac and iPad the import is a sidebar page instead.
     case importFile(URL?)
@@ -67,6 +69,7 @@ enum AppSheet: Hashable, Sendable, Identifiable {
         case .settings: "settings"
         case .newAccount: "newAccount"
         case .add: "add"
+        case .cash: "cash"
         case .importFile(let url): "import \(url?.absoluteString ?? "")"
         }
     }
@@ -483,6 +486,12 @@ final class AppNavigation {
         if waitsForCheckIn(then: { $0.showPlanPage(page) }) { return }
         showPlan()
         planPath.append(page)
+    }
+
+    /// Opens what was paid in cash, to type.
+    func payInCash() {
+        if waitsForCheckIn(then: { $0.payInCash() }) { return }
+        sheet = .cash
     }
 
     func showSettings() {
