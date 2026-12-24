@@ -63,6 +63,15 @@ struct ImportScreen: View {
         _sheetModel = State(initialValue: ImportController(checkIn: date))
     }
 
+    /// These steps over an import that ``FilesScreen`` started: another
+    /// kind of file, or everything a bank's changes. *Cancel* and *Done*
+    /// call `close`.
+    init(continuing model: ImportController, close: @escaping () -> Void) {
+        file = nil
+        self.close = close
+        _sheetModel = State(initialValue: model)
+    }
+
     /// The import on screen: with tabs (iPhone) the screen is a sheet with
     /// its own, and so is a screen with `close`; with a sidebar it's a page
     /// that keeps its import.
@@ -112,7 +121,7 @@ struct ImportScreen: View {
                 switch result {
                 case .success(let urls):
                     guard !urls.isEmpty else { return }
-                    Task { await add(urls) }
+                    Task { await model.add(urls, as: kindBeforeFiles) }
                 case .failure(let error):
                     model.errorMessage = error.localizedDescription
                 }
@@ -194,7 +203,7 @@ struct ImportScreen: View {
 
     private var stepContent: some View {
         ImportStepContent(model: model, chooseFile: { isChoosingFile = true },
-                          openFiles: { urls in Task { await add(urls) } },
+                          openFiles: { urls in Task { await model.add(urls, as: kindBeforeFiles) } },
                           kindBeforeFiles: $kindBeforeFiles)
     }
 
@@ -232,68 +241,8 @@ struct ImportScreen: View {
         guard file != takenFile else { return }
         takenFile = file
         guard let file else { return }
-        await open([file])
+        await model.open([file])
         navigation.clearPendingImport(file)
-    }
-
-    /// Starts over with one file, or several bank statements to import
-    /// together. A file of several that can't be read is said so; the
-    /// others open.
-    private func open(_ urls: [URL]) async {
-        let model = self.model
-        let (files, failures) = await read(urls)
-        if let file = files.first, files.count == 1 {
-            model.open(file.data, fileName: file.name)
-        } else if !files.isEmpty {
-            model.open(files: files)
-        } else if urls.count == 1, let failure = failures.first {
-            model.openFailed(fileName: failure.name, message: failure.message)
-            return
-        }
-        report(failures)
-    }
-
-    /// Adds files chosen with *Add Files…* or dropped: bank statements join
-    /// those listed, and a broker's transactions are read one file at a
-    /// time. With nothing open, or another kind of file, they're opened as
-    /// the Files step's switch says.
-    private func add(_ urls: [URL]) async {
-        let model = self.model
-        let (files, failures) = await read(urls)
-        if !files.isEmpty {
-            if model.flow.step != .done, let kind = model.flow.filesKind {
-                model.errorMessage = nil
-                model.flow.add(files: files, as: kind)
-            } else {
-                model.open(files: files)
-                if kindBeforeFiles == .brokerage, model.flow.filesKind == .statements {
-                    model.flow.setFilesKind(.brokerage)
-                }
-            }
-        }
-        report(failures)
-    }
-
-    /// The files' bytes, and why the others couldn't be read.
-    private func read(_ urls: [URL]) async -> (files: [(name: String, data: Data)],
-                                               failures: [(name: String, message: String)]) {
-        var files: [(name: String, data: Data)] = []
-        var failures: [(name: String, message: String)] = []
-        for url in urls {
-            do {
-                let data = try await ImportFileReader.read(url)
-                files.append((url.lastPathComponent, data))
-            } catch {
-                failures.append((url.lastPathComponent, error.localizedDescription))
-            }
-        }
-        return (files, failures)
-    }
-
-    private func report(_ failures: [(name: String, message: String)]) {
-        guard !failures.isEmpty else { return }
-        model.errorMessage = (failures.count == 1 ? "A file couldn't be opened. " : "Some files couldn't be opened. ")
-            + failures.map { "\($0.name): \($0.message)" }.joined(separator: " ")
     }
 }
 

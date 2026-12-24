@@ -250,7 +250,9 @@ private struct AppSheetView: View {
             }
         case .importFile(let file):
             NavigationStack {
-                ImportScreen(file: file)
+                Group {
+                    if navigation.isNewDesign { FilesScreen(file: file) } else { ImportScreen(file: file) }
+                }
                     // Sync & backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.
                     .navigationDestination(isPresented: $navigation.showsSyncInSheet) {

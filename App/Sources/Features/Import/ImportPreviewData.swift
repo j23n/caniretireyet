@@ -59,6 +59,32 @@ enum ImportPreviewData {
 
     static let statementFileName = "conto-movimenti-ottobre.csv"
 
+    /// A month of the preview library's current account, as its bank writes
+    /// it, for ``FilesScreen``: the saved profile reads it. A few shops are
+    /// new.
+    static let october = """
+        FinecoBank;;;;
+        Movimenti del conto;;;;
+        Dal 01/10/2026 al 31/10/2026;;;;
+        Data operazione;Data valuta;Entrate;Uscite;Descrizione
+        01/10/2026;01/10/2026;;98,20;Enel Energia bolletta settembre
+        02/10/2026;02/10/2026;;650,00;Rata mutuo casa ottobre
+        03/10/2026;03/10/2026;;91,30;Esselunga Milano
+        04/10/2026;04/10/2026;;500,00;Giroconto a Conto deposito
+        06/10/2026;06/10/2026;;34,00;Luca 06/10
+        08/10/2026;08/10/2026;;80,00;Studio Ferri
+        10/10/2026;10/10/2026;;1.250,00;Asilo nido ottobre
+        11/10/2026;11/10/2026;;52,40;Ristorante Da Gino
+        14/10/2026;14/10/2026;;27,90;Bottega Linden
+        17/10/2026;17/10/2026;;88,75;Esselunga Milano
+        20/10/2026;20/10/2026;;18,50;Farmacia Comunale
+        24/10/2026;24/10/2026;;64,00;Amazon EU
+        27/10/2026;27/10/2026;3.400,00;;Stipendio ACME Srl ottobre
+        29/10/2026;29/10/2026;;12,00;Luca 29/10
+        """
+
+    static let octoberFileName = "movimenti-ottobre.csv"
+
     /// An import of ``sheet`` (or ``trades``, into the preview library's
     /// first account that records trades, or ``statement``, into its first
     /// cash account) against `library`, on `step` (Done needs the import

@@ -309,7 +309,11 @@ struct SidebarDetail: View {
             }
         case .importData:
             NavigationStack {
-                ImportScreen(file: navigation.pendingImport)
+                if navigation.isNewDesign {
+                    FilesScreen(file: navigation.pendingImport)
+                } else {
+                    ImportScreen(file: navigation.pendingImport)
+                }
             }
         case .instruments:
             NavigationStack {

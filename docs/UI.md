@@ -1237,6 +1237,20 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 - **A note**, *Remove* for one that's there twice, and *All 3 from Esselunga this month*.
 - *Save* keeps it all at once. While nothing is changed on a new one it's *Looks Right*, which checks it.
 
+### Files from the bank
+
+What *Bring In Files* opens: a sheet on the phone, a page on the Mac and iPad that keeps its import. Files are chosen, or dropped on it, one or many. Nothing is saved until the main button is tapped.
+
+- **On top** the bank and the file, and "33 lines, and 5 need you".
+- **A mosaic** of the lines by day, each a small tile in its group's color. One to sort has a "?", and one the library has already is empty. A long file shows its latest 66.
+- **What needs an answer first**, only when something does: which account a file is of, a file that can be read in more than one way, the balance before its first line, a value that isn't the one you entered, days two files both cover or none does, rows that can't be read.
+- **What becomes of the lines**, each with a count: to sort (the latest three shops and how many more), sorted already, came in, moved between your accounts, something else (tax, one-offs, what the budget leaves out), and already here, which are left out. They're counted as the month's budget counts them.
+- **A card for each file:** its account, its days, how the account was found and its last line as it's read. *Change* opens its columns, its days and its account, or leaves it out.
+- **Bring In 33 Lines** saves them. The page then says "33 lines are in", with *Undo*, and its main button is *Sort the 5*, which opens [sorting](#sorting) on the latest month. With nothing to sort it's *Done*.
+- *Everything It Changes…* opens [today's Review](#import-mac-first) of the same files. A spreadsheet or a broker's transactions go through today's steps too.
+
+**Which column is which?** is a sheet: each column with its first value and what it holds (Day, Shop, Details, Amount, Money In, Money Out, Balance or Skip), whether every line can be read, and how days and amounts are written. The next file from the bank is read the same way. *Cancel* puts everything back.
+
 ### Sorting
 
 What *Not sorted* on a month opens, and *Sort the 5* above its list: the month's spending without a category, one at a time.
@@ -1256,7 +1270,7 @@ For a shop that sells more than one thing. The bank's amount stays; only what it
 - **Two blocks** in their groups' colors, as wide as their amounts, or the same while amounts are hidden.
 - **The first part** is typed, or moved with the slider in round steps. The rest is the second part's.
 - **What each is for:** any group or category. It starts with the transaction's own and what the month spent the most on in another group.
-- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category. A file can have a line with more than two parts; the page says that all but the first become the rest.
+- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category. A file can have a line with more than two parts; the page says that all but the first go to the second part.
 - **In a month's transactions** it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
 
 ### Changing the budget

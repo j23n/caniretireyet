@@ -55,7 +55,7 @@ struct SplitDraft: Hashable, Sendable {
 
     /// What becomes of the parts beyond two.
     var note: String? {
-        count > 2 ? "It has \(count) parts now. This page makes two, so all but the first become the rest." : nil
+        count > 2 ? "It has \(count) parts now. This page makes two, so all but the first go to the second part." : nil
     }
 
     /// How much of the width the first part's block has: never so little
