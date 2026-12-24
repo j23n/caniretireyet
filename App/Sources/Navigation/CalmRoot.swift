@@ -280,7 +280,7 @@ private struct CalmSidebar: View {
         } detail: {
             SidebarDetail(navigation: navigation, item: navigation.sidebarSelection ?? .plans)
                 .font(.app(.body))
-                .floatingBars(padding: Metrics.m) { TrialBar() }
+                .environment(\.pagesFloatTrialBar, true)
         }
         .onChange(of: library.revision, initial: true) {
             navigation.libraryChanged(library.library, today: .today())
