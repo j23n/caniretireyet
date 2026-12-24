@@ -112,7 +112,7 @@ enum PlanInterpreter {
             }
             work.append(WorkSpec(id: "work-\(index)", label: label, from: phase.from, until: until,
                                  net: net, realGrowth: phase.realGrowth?.doubleValue ?? 0,
-                                 baseYear: max(phase.from.year, startDate.year)))
+                                 baseYear: max(phase.from.year, phase.netIncomeYear ?? startDate.year)))
         }
         for (earlier, later) in plan.overlappingWork {
             error("planner.workOverlap",

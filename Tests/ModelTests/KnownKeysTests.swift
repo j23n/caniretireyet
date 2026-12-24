@@ -42,7 +42,7 @@ struct KnownKeysTests {
     private static let plan = PlanDocument(
         id: "base", name: "Base", retirement: PlanRetirement(age: .age(55)), endAge: 95,
         tax: PlanTax(investmentRate: d("0.26"), wealthRate: d("0.002"), wealthAllowance: 50_000),
-        work: [WorkPhase(name: "Employee", from: "2026-01-01", until: .retirement, netIncome: 40_000,
+        work: [WorkPhase(name: "Employee", from: "2026-01-01", until: .retirement, netIncome: 40_000, netIncomeYear: 2026,
                          realGrowth: d("0.01"))],
         spending: PlanSpending(working: 36000, retired: 36000, lines: [spendingLine], phases: [SpendingPhase(fromAge: 75, factor: d("0.9"))],
                                flexible: FlexibleSpending(enabled: true, cut: d("0.15"), floor: d("0.75"),

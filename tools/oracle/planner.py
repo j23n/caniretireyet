@@ -290,8 +290,8 @@ class Simulation:
             share = frame.share(first, self.work_last_day(phase))
             if share <= 0:
                 continue
-            # The pay is the phase's first year's, or the start's year when it began before.
-            base = max(first.year, self.start.year)
+            # The pay is that of its year, without one the start's, or of the phase's first when later.
+            base = max(first.year, phase.get("netIncomeYear") or self.start.year)
             growth = (1 + number(phase.get("realGrowth"))) ** max(0, frame.year - base)
             total += number(phase.get("netIncome")) * growth * share
         return total

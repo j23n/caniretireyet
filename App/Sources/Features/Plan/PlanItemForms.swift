@@ -151,6 +151,12 @@ struct PlanWorkPhaseForm: View {
     let issues: [PlanIssue]
     @Environment(\.baseCurrency) private var currency
 
+    /// The pay as it is this year.
+    private var pay: Binding<Decimal?> {
+        let year = CalendarDate.today().year
+        return Binding(get: { phase.pay(in: year) }, set: { phase.setPay($0, in: year) })
+    }
+
     var body: some View {
         Section("Work") {
             FormTextField(title: "Name", text: $phase.name.orEmpty, prompt: "Work")
@@ -163,7 +169,7 @@ struct PlanWorkPhaseForm: View {
             }
         }
         Section {
-            PlanNumberRow("Take-home pay", value: $phase.netIncome.perMonth, unit: "/month")
+            PlanNumberRow("Take-home pay", value: pay.perMonth, unit: "/month")
             PlanNumberRow("Real growth", value: $phase.realGrowth, kind: .percent, unit: "%/yr", prompt: "0")
         } header: {
             Text("Income")

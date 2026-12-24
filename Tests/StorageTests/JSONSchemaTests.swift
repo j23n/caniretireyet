@@ -230,7 +230,7 @@ import TestSupport
                 "working": "36000"
               },
               "tax": { "investmentRate": "0.26", "wealthAllowance": "5000", "wealthRate": "0.002" },
-              "work": [{ "from": "2026-01-01", "name": "Employee", "netIncome": "40000", "realGrowth": "0.01", "until": "retirement" }]
+              "work": [{ "from": "2026-01-01", "name": "Employee", "netIncome": "40000", "netIncomeYear": 2026, "realGrowth": "0.01", "until": "retirement" }]
             }
             """, against: "plan.schema.json")
     }

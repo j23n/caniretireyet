@@ -81,7 +81,7 @@ public enum Planner {
         let refinement = options.ageScan == .headline ? min(3, max(0, maxAge - current + 1 - ages.count)) : 0
         // Each change with the plan it makes (PLANNER.md, "Ages without").
         var changes: [(change: AgeWithout.Change, plan: PlanDocument)] = []
-        if options.solveCoastAge { changes.append((AgeWithout.Change.saving, coasting(plan))) }
+        if options.solveCoastAge { changes.append((AgeWithout.Change.saving, coasting(plan, from: model.startDate))) }
         if options.solveWithoutWindfalls {
             for index in uncertainWindfalls(plan) {
                 changes.append((AgeWithout.Change.windfall(index: index), Self.plan(plan, withoutWindfall: index)))
@@ -278,10 +278,11 @@ public enum Planner {
     }
 
     /// `plan` saving nothing more (``AgeWithout/Change/saving``): each work
-    /// phase paying at most the spending while working, without growth, and
+    /// phase paying at most the spending while working, without growth from
+    /// `startDate` on, and
     /// no contributions. A phase in which a spending line starts or ends is
     /// split there, so the pay follows the spending.
-    static func coasting(_ plan: PlanDocument) -> PlanDocument {
+    static func coasting(_ plan: PlanDocument, from startDate: CalendarDate) -> PlanDocument {
         var plan = plan
         let changes = Set(plan.spending.lines.flatMap { [$0.from, $0.until?.adding(days: 1)] }.compactMap { $0 })
             .sorted()
@@ -293,7 +294,8 @@ public enum Planner {
                 var part = phase
                 part.from = start
                 if index + 1 < starts.count { part.until = .date(starts[index + 1].adding(days: -1)) }
-                part.netIncome = phase.netIncome.map { min($0, plan.spending.total(.working, on: start)) }
+                part.netIncome = phase.pay(in: startDate.year).map { min($0, plan.spending.total(.working, on: start)) }
+                part.netIncomeYear = nil
                 part.realGrowth = nil
                 return part
             }

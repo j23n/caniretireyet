@@ -107,6 +107,10 @@
           "description": "What reaches your account in a year, after income tax and social contributions. Required for the plan to run (error planner.noNetIncome); plans migrated from a gross amount lack it until it's entered.",
           "$ref": "common.schema.json#/$defs/decimal"
         },
+        "netIncomeYear": {
+          "description": "The calendar year netIncome was the pay in: realGrowth raises it each year after. Default: the year of the check-in the plan starts from. A year before the phase starts counts as the phase's first.",
+          "type": "integer"
+        },
         "realGrowth": {
           "description": "Yearly growth of the income above inflation, as a fraction. Default 0.",
           "$ref": "common.schema.json#/$defs/decimal"

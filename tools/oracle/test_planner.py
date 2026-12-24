@@ -199,6 +199,13 @@ def spending_lines(document: dict) -> dict:
     return document
 
 
+def pay_year(document: dict) -> dict:
+    """A pay entered two years before the start has grown since; one for a later phase hasn't."""
+    document["work"][0] |= {"from": "2023-01-01", "netIncomeYear": 2024, "realGrowth": "0.03"}
+    document["work"][1] |= {"netIncomeYear": 2025, "realGrowth": "0.02"}
+    return document
+
+
 def yields(document: dict) -> dict:
     document["assumptions"]["returns"]["equity"]["incomeYield"] = "0.02"
     document["assumptions"]["returns"]["bonds"]["incomeYield"] = "0.03"
@@ -277,6 +284,7 @@ def with_account(name: str, change) -> callable:
 VARIANTS = [
     ("flexible", flexible, []),
     ("spending-lines", spending_lines, []),
+    ("pay-year", pay_year, []),
     ("yields", yields, []),
     ("events", events, []),
     ("contributions", contributions, []),

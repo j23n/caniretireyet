@@ -73,7 +73,8 @@ struct PlanInputsReport: CommandReport {
         if plan.work.isEmpty { lines.append("  None.") }
         for (index, phase) in plan.work.enumerated() {
             let amount = phase.netIncome.map { Format.amount($0, places: 0) } ?? "? (enter the income after tax)"
-            let growth = phase.realGrowth.map { ", growing \(Format.percent($0)) a year" } ?? ""
+            let since = phase.netIncomeYear.map { " since \($0)" } ?? ""
+            let growth = phase.realGrowth.map { ", growing \(Format.percent($0)) a year\(since)" } ?? ""
             lines.append("  \(index + 1). \(plan.workName(index)) · \(amount) from \(phase.from) until "
                 + "\(Self.until(phase.until))\(growth)")
         }
@@ -243,6 +244,7 @@ struct PlanInputsReport: CommandReport {
              work: plan.work.enumerated().map { index, phase in
                  JSON.Work(number: index + 1, name: phase.name, from: phase.from.description,
                            until: Self.until(phase.until), netIncome: phase.netIncome?.fileString,
+                           netIncomeYear: phase.netIncomeYear,
                            realGrowth: phase.realGrowth?.fileString)
              },
              pensions: plan.pensions.enumerated().map { index, pension in
@@ -311,6 +313,7 @@ struct PlanInputsReport: CommandReport {
             var from: String
             var until: String
             var netIncome: String?
+            var netIncomeYear: Int?
             var realGrowth: String?
         }
 

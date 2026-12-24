@@ -84,7 +84,7 @@ struct WorkSpec: Sendable {
     let from: CalendarDate
     /// The last day, or `nil` for "until retirement".
     let until: CalendarDate?
-    /// Net income per year, in the phase's first simulated year.
+    /// Net income per year, in ``baseYear``.
     let net: Double
     let realGrowth: Double
     /// The year `net` is for.

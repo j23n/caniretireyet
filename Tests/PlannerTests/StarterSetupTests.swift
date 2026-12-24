@@ -207,7 +207,8 @@ struct StarterSetupTests {
         StarterSetup.complete(&plan, with: answers, asOf: today)
         #expect(plan.spending.working == d("31200"))
         #expect(plan.spending.retired == d("31200"))
-        #expect(plan.work == [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: d("40800"))])
+        #expect(plan.work == [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: d("40800"),
+                                       netIncomeYear: 2026)])
         #expect(plan.pensions == [PlanPension(name: "State pension", fromAge: 67, perYear: d("17400"))])
         #expect(plan.tax.investmentRate == d("0.26375"))
         #expect(plan.retirement.age == .earliest)

@@ -101,7 +101,7 @@ extension PlanChapterStory {
         switch chapter.kind {
         case .working(let index) where plan.work.indices.contains(index):
             let phase = plan.work[index]
-            if let net = phase.netIncome {
+            if let net = phase.pay(in: model.start.year) {
                 let spend = plan.spending.working
                 var sentence: [Run] = [.text("You take home "), .value(words.monthly(net)),
                                        .text(" a month and spend "), .value(words.monthly(spend))]
@@ -274,7 +274,9 @@ extension PlanChapterStory {
         let plan = model.plan
         switch chapter.kind {
         case .working(let index):
-            guard plan.work.indices.contains(index), let net = plan.work[index].netIncome else { return nil }
+            guard plan.work.indices.contains(index), let net = plan.work[index].pay(in: model.start.year) else {
+                return nil
+            }
             let spend = plan.spending.working
             let pay = words.monthlyValue(net)
             let spent = words.monthlyValue(spend)

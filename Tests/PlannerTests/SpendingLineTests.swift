@@ -125,11 +125,12 @@ struct SpendingLineTests {
     /// Saving nothing more follows the spending: the pay drops when the loan
     /// ends, so nothing is saved after it either.
     @Test func coastingFollowsALineThatEnds() {
-        let plan = Planner.coasting(Self.worker([Self.line("loan", 6000, 6000, until: "2027-06-30")]))
+        let plan = Planner.coasting(Self.worker([Self.line("loan", 6000, 6000, until: "2027-06-30")]),
+                                    from: "2025-12-31")
         #expect(plan.work.map(\.from) == ["2020-01-01", "2027-07-01"])
         #expect(plan.work.map(\.until) == [.date("2027-06-30"), .retirement])
         #expect(plan.work.map(\.netIncome) == [26_000, 20_000])
-        #expect(Planner.coasting(Self.worker()).work.map(\.netIncome) == [20_000])
+        #expect(Planner.coasting(Self.worker(), from: "2025-12-31").work.map(\.netIncome) == [20_000])
     }
 
     // MARK: - The month's budget
