@@ -954,9 +954,10 @@ After an answer a banner says what counts, with *Undo*, until it's dismissed or 
 The app is a free download with a paid tier, Plus, bought in the app with StoreKit 2.
 
 - **Free:** tracking, check-ins, import, widgets, and one plan with its answer, and So far (each year against the yearly baselines check-ins save).
-- **Plus:** more plans (*New Plan* and *Duplicate* when there's a plan already, and *Save as a New Plan…*), the levers, and *Export Calculations…*. In the new design also *What if* and *Pick your own date*; budgets and *Something ahead* are free. `PlusFeature` is the one place that says so: a case for each feature, and `free` for those that need no Plus after all. Without Plus the levers rest at the plan's values, with *Move the Levers…*.
+- **Plus:** more plans (*New Plan* and *Duplicate* when there's a plan already, and *Save as a New Plan…*), the levers, and *Export Calculations…*. In the new design also *What if* and *Pick your own date*; budgets and *Something ahead* are free. `PlusFeature` is the one place that says so: a case for each feature, and `free` for those that need no Plus after all. The new design's page lists what's free and what isn't from it (`PlusWords`). Without Plus the levers rest at the plan's values, with *Move the Levers…*.
 - **Products:** *Yearly*, an auto-renewing subscription (about 35 EUR/USD) with the first month free for new subscribers, and *Lifetime*, a one-time purchase (about 100 EUR/USD). The trial is a month because the app's rhythm is the monthly check-in: a month lets you see Plus work once before you pay. The prices are the App Store's, in your storefront's currency.
 - **The paywall** opens only from an action that needs Plus, or from Settings' *Get Plus…*; never at first launch or during the tour. Its title names what was asked for ("The levers come with Plus"), then what's free, what Plus adds (a line each), *Yearly* ("First month free, then 34,99 € a year", or "34,99 € a year" once you've had the month, asked again each time it opens) and *Lifetime* ("99,99 € once"), that the subscription renews until cancelled and that your plans and files stay yours either way, and *Restore Purchases*. *Not Now* closes it. Once Plus is bought, restored or approved, it closes and what was asked for goes on (the levers move, the plan is made).
+- **In the new design** the paywall and *Plus* in Settings are one page (`PlusPage`): "Free for good", "With Plus", the two prices beside each other to choose from, and *Get Plus*.
 - **Who has Plus** is one answer (`PlusStore`, from `Transaction.currentEntitlements`): the lifetime purchase, or the yearly subscription, its free month included, for as long as the App Store lists it. That includes a Billing Grace Period, while the App Store retries a renewal after the period has ended; Settings then says "Yearly, renewal pending". A refund ends it. Screens never ask StoreKit themselves.
 - **When Plus ends,** every plan and file made with it stays: plans can still be opened, edited and calculated. Only Plus's actions open the paywall again.
 - **Files stay free.** Nothing in the library's files depends on Plus, and the CLI has every feature.
@@ -1332,6 +1333,22 @@ The new design's [check-in](#check-in): the same dates, prices and saving, on tw
 - **How the day moved** each month, as on [How it's going](#how-its-going).
 - **What stood out:** the group furthest over its budget, the one with the most left, and the milestones reached since the last check-in. Within a twentieth of a budget nothing stands out.
 - An earlier month says that the day stays as it is. Without a plan it says what one would add.
+
+### The Settings page
+
+What the gear opens in the new design, and the Settings window on the Mac. The same [settings](#settings), with the ones changed most on top.
+
+- **Switches:** *Hide amounts*, and *Remind me when a month ends*, the [monthly note](#notifications) with its day.
+- **Yours:** *Your devices* ([Sync & backups](#the-sync-screen)), *Categories and rules* ([below](#categories-and-rules)), *Paid every month* ([its page](#paid-every-month) in Budget), *You and your currency*, and [*Plus*](#plus). Each says what it's set to: "34 categories in 9 groups, 3 rules".
+- **How it works:** *Notes*, *Prices* (with the days after which a value is old) and *Privacy*.
+- **Getting your data out:** *Export as spreadsheets* (*Export as CSV…*), *Show the working* (*Export Calculations…*, which opens the plan) and *Go back to an earlier day*: the library's backups, each with what it was made before. Going back asks first, and copies the files as they are now.
+- **The new design** switches back to today's, and **About** has the version, the licenses and what's in the library's files.
+
+### Categories and rules
+
+- **A card for each group** in its color, with its categories. Tapping a name opens its page: its name, its emoji, whether it's offered when sorting, and a group's color, which its categories share. It's saved when you leave. **+** adds a category to the group, and *New Group* a group.
+- **Hidden** ones are listed apart. A hidden group hides its categories too. What's in them stays there.
+- **Rules:** what *Always do this* remembered, by the words it looks for ([IMPORT.md](IMPORT.md#bank-statements)). The same rule of several accounts is one. A rule's page sorts the next transactions into another category, or forgets the rule. The transactions you have stay as they are.
 
 ### Changing the budget
 

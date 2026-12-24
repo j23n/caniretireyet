@@ -233,7 +233,7 @@ private struct AppSheetView: View {
         switch sheet {
         case .settings:
             NavigationStack {
-                SettingsScreen()
+                SettingsRoot()
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") { dismiss() }

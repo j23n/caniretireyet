@@ -17,7 +17,7 @@ import SwiftUI
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
 /// `budgetLine`, `budgetSplit`, `budgetSort`, `budgetChange` and
 /// `budgetRegular`, its Budget; `monthSorted` and `monthClosed`, the end
-/// of a month after `checkIn`;
+/// of a month after `checkIn`; `settings`, Settings in a sheet;
 /// `add`, what its "+" adds; `paidInCash` and `countCash`, a wallet's two
 /// pages; `files`, a bank's file it brings in;
 /// `soFar`; `spending`, So far at
@@ -119,6 +119,8 @@ struct ScreenLaunch {
         /// The new design's September once it's sorted, and what October's
         /// check-in changed.
         case monthSorted, monthClosed
+        /// Settings, in its sheet.
+        case settings
 
         /// The account whose details the screen shows; `nil` for the others.
         var account: AccountID? {
@@ -350,6 +352,8 @@ struct ScreenLaunch {
             // Both layouts', as above.
             navigation.isCheckInPresented = true
             navigation.sidebarSelection = .checkIn
+        case .settings:
+            navigation.showSettings()
         case .monthClosed:
             CheckInPreviewData.fill(model)
             Task {

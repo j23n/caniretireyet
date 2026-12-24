@@ -158,6 +158,7 @@ struct PlanContentView: View {
         guard let route = navigation.planRoute, planID == route.plan ?? library.settings.mainPlan else { return }
         navigation.planRoute = nil
         routeSheet = route.sheet
+        if route.exportsCalculations { exportCalculations() }
     }
 
     // MARK: Layouts

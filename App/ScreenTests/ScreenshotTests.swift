@@ -1,3 +1,4 @@
+import Model
 import Planner
 import SwiftUI
 import Testing
@@ -163,6 +164,23 @@ struct ScreenshotTests {
     /// transactions.
     @Test func newDesignRegularPayments() async throws {
         try await keep("new-budget-regular", .us, .budgetRegular, newDesign: true)
+    }
+
+    /// The new design's settings, categories and Plus. Settings is in a
+    /// sheet or a window of its own, so the pages are drawn by themselves.
+    @Test func newDesignSettings() async throws {
+        func keep(_ page: some View, _ name: String, hasPlus: Bool = true) async throws {
+            var launch = ScreenLaunch(.example, screen: .settings, calculates: false)
+            launch.usesNewDesign = true
+            launch.hasPlus = hasPlus
+            let model = launch.model()
+            await model.start()
+            try await ScreenCapture.keep(NavigationStack { page }.appEnvironment(model), named: name) { true }
+        }
+        try await keep(SettingsHomeScreen(), "new-settings")
+        try await keep(CategoriesPage(), "new-categories")
+        try await keep(CategoryPage(category: LibrarySettings().category("groceries")), "new-category")
+        try await keep(PlusPage(), "new-plus", hasPlus: false)
     }
 
     /// What October changed, once its day is worked out.

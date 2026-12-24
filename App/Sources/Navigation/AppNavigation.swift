@@ -87,6 +87,8 @@ struct PlanRoute: Hashable, Sendable {
     /// The plan that takes it; `nil` is the main plan.
     var plan: PlanID?
     var sheet: Sheet?
+    /// Whether it opens *Export Calculations…*.
+    var exportsCalculations = false
 }
 
 /// A page pushed on the new design's Plan.
@@ -463,6 +465,17 @@ final class AppNavigation {
     func showSettings() {
         showsSyncInSheet = false
         sheet = .settings
+    }
+
+    /// Closes Settings, then goes on with `next`, a place of the app. On the
+    /// Mac Settings is a window of its own, which stays.
+    func closeSettings(then next: @escaping @MainActor @Sendable (AppNavigation) -> Void) {
+        guard sheet == .settings else { return next(self) }
+        sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            next(self)
+        }
     }
 
     func newAccount() {

@@ -14,16 +14,12 @@ import SwiftUI
 /// "You" is saved in the library (`library.json`); everything else belongs
 /// to this device. Present it inside a `NavigationStack`.
 ///
-/// In Debug and TestFlight builds, tapping the version seven times shows the
-/// Test profiles section (``TestProfilesSection``), which stays while a
-/// profile is open or until it's hidden. Previews have no session.
+/// In the new design it's ``SettingsHomeScreen`` (``SettingsRoot``).
 struct SettingsScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(EncryptedSyncStore.self) private var encryptedSync
     @Environment(AppSession.self) private var session: AppSession?
     @State private var csvExport: LibraryCSVExport?
-    /// Taps on the version so far, toward showing the Test profiles section.
-    @State private var versionTaps = 0
 
     init() {}
 
@@ -57,26 +53,46 @@ struct SettingsScreen: View {
             #if FEEDBACK
             FeedbackSection()
             #endif
-            if let session, let profiles = session.profiles, profiles.isAvailable,
-               profiles.isRevealed || profiles.active != nil {
-                TestProfilesSection(session: session, profiles: profiles)
-            }
-            Section {
-                LabeledContent("Version", value: Self.version)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: countVersionTap)
-                LabeledContent("Library format", value: "\(library.settings.schemaVersion)")
-                NavigationLink("Acknowledgments") { AcknowledgmentsScreen() }
-            } header: {
-                Text("About")
-            } footer: {
-                Text(AboutText.about)
-            }
+            TestProfilesSettings()
+            AboutSection()
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
         .sheet(item: $csvExport) { LibraryCSVExportSheet(export: $0) }
         .task { await session?.profiles?.checkAvailability() }
+    }
+
+    private var syncSummary: String {
+        switch encryptedSync.state {
+        case .on, .catchingUp: "Synced between your devices through iCloud, end-to-end encrypted."
+        case .removed: "This device was removed from sync, so its library is only here."
+        case .off: "This device's library doesn't sync yet."
+        case .unavailable: "iCloud Drive isn't available, so your library is only on this device. It syncs once iCloud Drive is on."
+        }
+    }
+}
+
+/// The version, the library's format and the licenses. In Debug and
+/// TestFlight builds, tapping the version seven times shows the Test
+/// profiles section (``TestProfilesSettings``).
+struct AboutSection: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(AppSession.self) private var session: AppSession?
+    /// Taps on the version so far, toward showing the Test profiles section.
+    @State private var versionTaps = 0
+
+    var body: some View {
+        Section {
+            LabeledContent("Version", value: Self.version)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: countVersionTap)
+            LabeledContent("Library format", value: "\(library.settings.schemaVersion)")
+            NavigationLink("Acknowledgments") { AcknowledgmentsScreen() }
+        } header: {
+            Text("About")
+        } footer: {
+            Text(AboutText.about)
+        }
     }
 
     /// The seventh tap on the version shows the Test profiles section, where
@@ -90,15 +106,6 @@ struct SettingsScreen: View {
         }
     }
 
-    private var syncSummary: String {
-        switch encryptedSync.state {
-        case .on, .catchingUp: "Synced between your devices through iCloud, end-to-end encrypted."
-        case .removed: "This device was removed from sync, so its library is only here."
-        case .off: "This device's library doesn't sync yet."
-        case .unavailable: "iCloud Drive isn't available, so your library is only on this device. It syncs once iCloud Drive is on."
-        }
-    }
-
     private static var version: String {
         let info = Bundle.main.infoDictionary
         let short = info?["CFBundleShortVersionString"] as? String ?? "?"
@@ -107,8 +114,21 @@ struct SettingsScreen: View {
     }
 }
 
+/// Test profiles, while they show: until they're hidden, and while one is
+/// open. Previews have no session.
+struct TestProfilesSettings: View {
+    @Environment(AppSession.self) private var session: AppSession?
+
+    var body: some View {
+        if let session, let profiles = session.profiles, profiles.isAvailable,
+           profiles.isRevealed || profiles.active != nil {
+            TestProfilesSection(session: session, profiles: profiles)
+        }
+    }
+}
+
 /// *Try the new design* (UI.md, "The new design"), a setting of this device.
-private struct NewDesignSection: View {
+struct NewDesignSection: View {
     @Environment(AppPreferences.self) private var preferences
 
     var body: some View {
@@ -130,7 +150,7 @@ private struct NewDesignSection: View {
 /// Each control writes its own field from its binding's setter, only when
 /// you change it (`YouSettings`): opening Settings writes nothing, and a
 /// birth date or country that isn't set stays "Not set".
-private struct YouSection: View {
+struct YouSection: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
     /// The name as typed; `nil` until the field is edited.
@@ -268,7 +288,7 @@ private struct YouSection: View {
 }
 
 /// Where prices come from, and fetching at check-in.
-private struct PricesSection: View {
+struct PricesSection: View {
     @Environment(AppPreferences.self) private var preferences
 
     var body: some View {
@@ -294,7 +314,7 @@ private struct PricesSection: View {
 /// account's latest value is listed under *Needs attention*, this device
 /// only (`AppPreferences.stalenessThreshold`). A longer one suits typing
 /// your balances every few months.
-private struct CheckInSection: View {
+struct CheckInSection: View {
     @Environment(AppPreferences.self) private var preferences
 
     var body: some View {
@@ -353,7 +373,7 @@ private struct NotesSection: View {
 }
 
 /// Hiding amounts.
-private struct PrivacySection: View {
+struct PrivacySection: View {
     @Environment(AppPreferences.self) private var preferences
 
     var body: some View {
@@ -385,7 +405,7 @@ private struct PrivacySection: View {
 #if FEEDBACK
 /// Sending feedback from the app, in Debug builds (`Feedback.swift`): on or off, the gestures,
 /// the token and what's waiting to be sent. Previews have no feedback center.
-private struct FeedbackSection: View {
+struct FeedbackSection: View {
     @Environment(FeedbackCenter.self) private var feedback: FeedbackCenter?
 
     var body: some View {
@@ -398,7 +418,7 @@ private struct FeedbackSection: View {
 
 /// What the library folder is and how its files are organised: the README
 /// the app writes into it.
-private struct LibraryFilesHelp: View {
+struct LibraryFilesHelp: View {
     var body: some View {
         ScrollView {
             Text(LibraryFolder.readme)

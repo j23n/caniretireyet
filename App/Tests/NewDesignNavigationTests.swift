@@ -197,4 +197,13 @@ struct NewDesignNavigationTests {
         status = CheckInStatus(lastCheckIn: nil, nextCheckIn: "2026-11-30", daysUntilDue: 0, isDue: true)
         #expect(CalmWords.checkIn(status, locale: english) == "Check In Now" && !CalmWords.finishesMonth(status))
     }
+
+    /// On the Mac Settings is a window, so there's no sheet to wait for.
+    @Test func settingsGoesOnToAPlaceOfTheApp() {
+        let navigation = AppNavigation()
+        navigation.isNewDesign = true
+        navigation.closeSettings { $0.showPlan(at: PlanRoute(exportsCalculations: true)) }
+        #expect(navigation.sheet == nil && navigation.planPath.count == 1)
+        #expect(navigation.planRoute?.exportsCalculations == true)
+    }
 }
