@@ -344,8 +344,13 @@ extension Valuator {
     /// to other. A tax bill paid in the days is out of saved then, as the
     /// savings rate counts it. For the Overview's bars and the check-in's.
     public func savedSplit(of report: ChangeReport) -> ValueChange {
+        savedSplit(of: report, byAccount: saved(after: report.from, through: report.to).byAccount)
+    }
+
+    /// The same from what each account saved in `report`'s days.
+    func savedSplit(of report: ChangeReport, byAccount: [AccountID: Decimal]) -> ValueChange {
         var change = report.total
-        let saved = saved(after: report.from, through: report.to).byAccount.values.reduce(Decimal(0), +)
+        let saved = byAccount.values.reduce(Decimal(0), +)
         change.other += change.saved - saved
         change.saved = saved
         return change

@@ -115,12 +115,12 @@ extension Valuator {
     /// by then.
     public func growthThisYear(asOf date: CalendarDate) -> YearGrowth? {
         guard let report = changeThisYear(asOf: date) else { return nil }
-        let split = savedSplit(of: report)
+        let byAccount = saved(after: report.from, through: report.to).byAccount
+        let split = savedSplit(of: report, byAccount: byAccount)
         let loans = report.accounts.filter { change in
             [.loan, .mortgage].contains(accounts[change.account]?.kind) && change.change.start < 0
         }
         // From the stretches `split` adds up, so that the two agree. A year that borrows more has paid nothing off.
-        let byAccount = saved(after: report.from, through: report.to).byAccount
         let paid = max(0, loans.reduce(Decimal(0)) { $0 + (byAccount[$1.account] ?? 0) })
         return YearGrowth(from: report.from, saved: split.saved - paid, loansPaid: paid, markets: split.market,
                           other: split.other + split.lost)
