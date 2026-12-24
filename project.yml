@@ -1,7 +1,8 @@
 # XcodeGen spec for the Last Monday app (iPhone, iPad and Mac), at the
-# repository's root, so `xcodegen` here (or `make project`) writes the project:
+# repository's root, so `xcodegen` here writes the project, after a fresh
+# clone and after every pull:
 #
-#   brew install xcodegen
+#   git pull
 #   xcodegen
 #   open CanIRetireYet.xcodeproj
 #
@@ -10,10 +11,11 @@
 #
 # ┌──────────────────────────────────────────────────────────────────────────┐
 # │ BEFORE YOU RUN IT ON YOUR OWN DEVICES:                                     │
-# │ 1. Put your Apple Developer team ID in Signing.xcconfig at the root (git   │
-# │    ignores it; make signing TEAM=ABCDE12345 writes it). The bundle id is   │
-# │    j23n's, com.j23n.caniretireyet; under another team, put your own there  │
-# │    too:                                                                    │
+# │ 1. Once per Mac, put your Apple Developer team ID in your shell's profile: │
+# │      export J23N_TEAM=ABCDE12345                                           │
+# │    xcodegen writes it into Signing.xcconfig at the root (git ignores it)   │
+# │    where that file is missing. The bundle id is j23n's,                    │
+# │    com.j23n.caniretireyet; under another team, put your own in that file:  │
 # │      APP_BUNDLE_IDENTIFIER = com.<yourdomain>.caniretireyet                │
 # │    The iCloud container (iCloud.<bundle id>), the widgets' bundle id       │
 # │    (<bundle id>.widgets) and the App Group they share with the app         │
@@ -28,6 +30,9 @@ name: CanIRetireYet
 
 options:
   bundleIdPrefix: com.j23n
+  # Your team from J23N_TEAM, when this clone has no Signing.xcconfig yet
+  # (j23n/apple-ci README.md, "Signing").
+  preGenCommand: make --no-print-directory signing-default
   createIntermediateGroups: true
   deploymentTarget:
     iOS: "26.0"
