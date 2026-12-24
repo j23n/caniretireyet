@@ -79,7 +79,8 @@ private struct SomethingAheadForm: View {
         sliders
         Button {
             let item = item
-            trials.change(plan.id) { item.add(to: &$0, start: start) }
+            let settings = library.settings
+            trials.change(plan.id) { item.add(to: &$0, start: start, settings: settings) }
             navigation.planPath = NavigationPath()
         } label: {
             Text("Try It in Your Plan").frame(maxWidth: .infinity)
@@ -205,7 +206,7 @@ private struct SomethingAheadForm: View {
         try? await Task.sleep(for: .milliseconds(200))
         guard !Task.isCancelled else { return }
         var trial = PlanTrial(basis.plan)
-        basis.item.add(to: &trial.draft, start: start)
+        basis.item.add(to: &trial.draft, start: start, settings: library.settings)
         let result = try? await Planner.effect(of: trial, library: library.library, before: day,
                                                options: PlannerOptions(today: library.asOfDate))
         guard !Task.isCancelled else { return }

@@ -304,12 +304,12 @@ A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the 
 | An inheritance | Two years' spending while working, ten years after the start |
 
 - **In the plan,** they're what you could have entered yourself: a line with dates, other income, an event, and work phases split where the pay changes, which grow on as before. Nothing else marks them, so an idea is found again by its line's `id` or its name; a phase carries it after its own ("Employee, Four-day week").
-- **Taking one out** leaves the plan as it was without it, whatever else was put in before or after, and joins the phases again.
-- **An idea about pay** is offered only where there's work to change: nobody without work in 2028 gets a four-day week from then, and a year off has to be a whole year of one phase.
+- **Taking one out** leaves the plan as it was without it, whatever else was put in before or after and whichever check-in the plan starts from by then, and joins the phases again.
+- **An idea about pay** is offered only where there's work to change: nobody without work in 2028 gets a four-day week from then, and a year off has to be a whole year of one phase that started before it.
 
 ### Something ahead
 
-`SomethingAhead` is one thing you'll pay for: once in a year, which goes into `events`, or every month from a year on, which goes into `spending.lines` on top of the totals, with a name and an emoji. In the year the plan starts in, an event gets December as its `month`, so it's still ahead.
+`SomethingAhead` is one thing you'll pay for: once in a year, which goes into `events`, or every month from a year on, which goes into `spending.lines` on top of the totals, with a name and an emoji. The line's `id` is none of the library's categories, or it would count as spending on that one. In the year the plan starts in, an event gets December as its `month`, so it's still ahead.
 
 ### Picking a day
 

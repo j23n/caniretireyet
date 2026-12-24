@@ -59,19 +59,59 @@ struct PlanIdeaTests {
             WorkPhase(from: "2024-01-01", until: .date("2029-06-30"), netIncome: 38_123, realGrowth: d("0.017")),
             WorkPhase(name: "Own work", from: "2029-07-01", until: .retirement, netIncome: 45_678, netIncomeYear: 2026),
         ])
-        var random = SystemRandomNumberGenerator()
-        for _ in 0..<40 {
+        let orders = Self.orders(PlanIdea.allCases)
+        #expect(orders.count == 720)
+        // Each order in, with another one out, so both go through them all.
+        for (added, removed) in zip(orders, orders.dropFirst(311) + orders.prefix(311)) {
             var plan = saved
-            for idea in PlanIdea.allCases.shuffled(using: &random) {
-                plan = try Self.option(idea, in: plan).with
-                #expect(plan.overlappingWork.isEmpty)
-            }
-            for idea in PlanIdea.allCases.shuffled(using: &random) {
+            for idea in added { plan = try Self.option(idea, in: plan).with }
+            #expect(plan.overlappingWork.isEmpty)
+            for idea in removed {
                 let option = try Self.option(idea, in: plan)
                 #expect(option.isIn && option.with == plan)
                 plan = option.without
             }
-            #expect(plan == saved)
+            #expect(plan == saved, "in: \(added), out: \(removed)")
+        }
+    }
+
+    private static func orders(_ ideas: [PlanIdea]) -> [[PlanIdea]] {
+        guard !ideas.isEmpty else { return [[]] }
+        return ideas.indices.flatMap { index in
+            var rest = ideas
+            let first = rest.remove(at: index)
+            return orders(rest).map { [first] + $0 }
+        }
+    }
+
+    /// The year off could be taken from work that starts with it, or from
+    /// work that ends with it: taken out, only the second is as it was.
+    @Test func aYearOffNeedsWorkBeforeIt() throws {
+        let own = WorkPhase(name: "Own work", from: "2031-01-01", until: .retirement, netIncome: 50_000)
+        let before = WorkPhase(from: "2024-01-01", until: .date("2030-12-31"), netIncome: 40_000)
+        for work in [[own], [before, own]] {
+            let ideas = Self.plan(work).ideas(start: Self.start, birthDate: Self.birthDate).map(\.idea)
+            #expect(!ideas.contains(.yearOff))
+        }
+        let ends = Self.plan([
+            WorkPhase(from: "2024-01-01", until: .date("2031-12-31"), netIncome: 40_000),
+            WorkPhase(name: "Own work", from: "2032-01-01", until: .retirement, netIncome: 50_000),
+        ])
+        #expect(try Self.option(.yearOff, in: Self.option(.yearOff, in: ends).with).without == ends)
+    }
+
+    /// Pay without a year is what the plan starts with, and the plan starts
+    /// later after each check-in.
+    @Test(arguments: [PlanIdea.shorterWeek, .betterPay, .yearOff])
+    func takenOutAfterLaterCheckIns(_ idea: PlanIdea) throws {
+        let saved = Self.plan([
+            WorkPhase(name: "Employee", from: "2024-01-01", until: .retirement, netIncome: 40_000,
+                      realGrowth: d("0.01")),
+        ])
+        let with = try Self.option(idea, in: saved).with
+        for start: CalendarDate in ["2027-01-31", "2028-03-31", "2032-06-30"] {
+            let option = try #require(with.ideas(start: start, birthDate: Self.birthDate).first { $0.idea == idea })
+            #expect(option.isIn && option.without == saved, "\(start)")
         }
     }
 
@@ -128,12 +168,14 @@ struct PlanIdeaTests {
 
 /// Something ahead (PLANNER.md): once is an event, every month a line.
 struct SomethingAheadTests {
+    static let settings = LibrarySettings(baseCurrency: "EUR")
+
     @Test func onceIsAnEvent() {
         var plan = PlanIdeaTests.plan()
         SomethingAhead(name: "A small boat", emoji: "⛵️", rhythm: .once, amount: 12_000, year: 2034)
-            .add(to: &plan, start: PlanIdeaTests.start)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: Self.settings)
         SomethingAhead(name: "A ring", rhythm: .once, amount: 900, year: 2026)
-            .add(to: &plan, start: PlanIdeaTests.start)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: Self.settings)
         #expect(plan.events == [
             PlanEvent(name: "A small boat", timing: .year(2034), amount: -12_000, emoji: "⛵️"),
             PlanEvent(name: "A ring", timing: .year(2026), amount: -900, month: 12),
@@ -143,8 +185,8 @@ struct SomethingAheadTests {
     @Test func everyMonthIsALineOnTop() {
         var plan = PlanIdeaTests.plan()
         let dog = SomethingAhead(name: "A dog", emoji: "🐕", rhythm: .monthly, amount: 90, year: 2028)
-        dog.add(to: &plan, start: PlanIdeaTests.start)
-        dog.add(to: &plan, start: "2028-03-31")
+        dog.add(to: &plan, start: PlanIdeaTests.start, settings: Self.settings)
+        dog.add(to: &plan, start: "2028-03-31", settings: Self.settings)
         #expect(plan.spending.lines == [
             PlanSpendingLine(id: "a-dog", name: "A dog", emoji: "🐕", working: 1080, retired: 1080,
                              from: "2028-01-01"),
@@ -152,6 +194,16 @@ struct SomethingAheadTests {
                              from: "2028-04-01"),
         ])
         #expect(plan.spending.working == 33_000)
+    }
+
+    /// A line named like a group of the library isn't one of the group's.
+    @Test func aNameLikeAGroupsStaysApart() throws {
+        var plan = PlanIdeaTests.plan()
+        SomethingAhead(name: "Travel", emoji: "🛶", rhythm: .monthly, amount: 90, year: 2028)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: Self.settings)
+        let group = try #require(plan.spending.lines.first?.effectiveGroup)
+        #expect(group == "travel-2")
+        #expect(Self.settings.category(group, in: plan.spending).emoji == "🛶")
     }
 
     @Test func theYearsAreThePlans() {

@@ -33,8 +33,10 @@ public struct SomethingAhead: Hashable, Sendable {
         return first...max(first, birthDate.year + plan.effectiveEndAge - 1)
     }
 
-    /// Puts it into `plan`, which starts on `start`.
-    public func add(to plan: inout PlanDocument, start: CalendarDate) {
+    /// Puts it into `plan`, which starts on `start`. A line of its own gets
+    /// an ID that none of the library's categories (`settings`) has, or it
+    /// would count as spending on that one.
+    public func add(to plan: inout PlanDocument, start: CalendarDate, settings: LibrarySettings) {
         let isThisYear = year <= start.year
         switch rhythm {
         case .once:
@@ -42,7 +44,8 @@ public struct SomethingAhead: Hashable, Sendable {
             plan.events.append(PlanEvent(name: name, timing: .year(year), amount: -amount,
                                          month: isThisYear ? 12 : nil, emoji: emoji))
         case .monthly:
-            let id = Slug.unique(Slug.make(from: name), among: plan.spending.lines.map(\.id.rawValue))
+            let taken = plan.spending.lines.map(\.id.rawValue) + settings.allCategories.map(\.id.rawValue)
+            let id = Slug.unique(Slug.make(from: name), among: taken)
             let from = isThisYear ? start.adding(days: 1) : CalendarDate(year: year, month: 1, day: 1) ?? start
             plan.spending.lines.append(PlanSpendingLine(id: SpendingLineID(rawValue: id), name: name, emoji: emoji,
                                                         working: amount * 12, retired: amount * 12, from: from))

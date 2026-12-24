@@ -41,7 +41,9 @@ struct PlanChangesTests {
         let birthDate = try #require(model.library.settings.person?.birthDate)
         func option(_ idea: PlanIdea) throws -> PlanIdea.Option {
             let plan = try #require(trials.plan("base"))
-            return try #require(plan.ideas(start: model.library.asOfDate, birthDate: birthDate)
+            return try #require(plan
+                .ideas(start: plan.startDate(in: model.library.library, today: model.library.asOfDate),
+                       birthDate: birthDate)
                 .first { $0.idea == idea })
         }
         for idea in PlanIdea.allCases {
