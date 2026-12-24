@@ -90,6 +90,8 @@ struct RegularPaymentTests {
         }
         let found = Self.payments(monthly + yearly)
         #expect(found.monthly.map(\.amount) == [Decimal(299) / 100])
+        // The yearly one, 12 days before a monthly one, doesn't end it.
+        #expect(found.monthly.first?.lines.count == 23)
         #expect(found.yearly.map(\.amount) == [Decimal(2999) / 100])
         #expect(found.yearly.first?.lines.count == 2)
     }
@@ -118,7 +120,8 @@ struct RegularPaymentTests {
         }
         #expect(Self.payments(months).monthly.map(\.name) == ["Asilo nido"])
         #expect(Payee(Self.line("2026-01-01", 1, "Caffè Più · 12/01 · carta 99"))?.name == "Caffè Più")
-        #expect(Payee(Self.line("2026-01-01", 1, "caffe piu"))?.key == Payee(Self.line("2026-01-01", 1, "Caffè PIÙ"))?.key)
+        func key(_ text: String) -> String? { Payee(Self.line("2026-01-01", 1, text))?.key }
+        #expect(key("caffe piu") == key("Caffè PIÙ"))
         #expect(Payee(Self.line("2026-01-01", 1, "12/01 4411")) == nil)
         #expect(Payee(Self.line("2026-01-01", 1, "")) == nil)
     }
