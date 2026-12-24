@@ -220,7 +220,7 @@ struct AccountsScreen: View {
             } label: {
                 Label("Reopen", systemImage: "arrow.uturn.backward")
             }
-            .tint(Palette.accent)
+            .tint(Calm.accent)
         }
         #endif
         .contextMenu {
@@ -255,7 +255,7 @@ struct AccountsScreen: View {
                 Text("Add your first account to start tracking your net worth.")
             } actions: {
                 Button("Add account") { navigation.newAccount() }
-                    .buttonStyle(.borderedProminent)
+                    .mainAction()
             }
         } else if list.isEmpty && !query.isEmpty {
             ContentUnavailableView.search(text: query)

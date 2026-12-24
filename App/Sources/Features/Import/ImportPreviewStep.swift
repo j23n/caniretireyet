@@ -277,7 +277,7 @@ private struct ImportGridHeader: View {
                 .foregroundStyle(isImported ? Palette.ink : Palette.mutedInk)
             Text(use)
                 .font(.app(.caption2))
-                .foregroundStyle(isImported ? Palette.accent : Palette.mutedInk)
+                .foregroundStyle(isImported ? Calm.link : Palette.mutedInk)
         }
         .lineLimit(1)
         .privacySensitiveInFeedback()

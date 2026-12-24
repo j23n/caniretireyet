@@ -144,7 +144,7 @@ struct BrokerageMonthScreen: View {
                 Text("Add Trade")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .mainAction()
             .controlSize(.large)
             .disabled(!library.canEdit)
             .padding(.horizontal, layout.gutter)
@@ -314,12 +314,12 @@ private struct BrokerageDepositCard: View {
                     .foregroundStyle(Palette.critical)
             }
             Button(line.amount < 0 ? "Add as Deposit" : "Add as Withdrawal") { add() }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .disabled(!library.canEdit)
         }
         .padding(Metrics.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Palette.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: Metrics.cardRadius))
+        .background(Calm.link.opacity(0.08), in: RoundedRectangle(cornerRadius: Metrics.cardRadius))
     }
 
     private var sentence: AmountSentence {

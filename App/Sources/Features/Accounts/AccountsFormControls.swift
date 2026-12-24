@@ -93,7 +93,7 @@ struct AccountsFootnote: View {
                 .fixedSize(horizontal: false, vertical: true)
         } icon: {
             Image(systemName: systemImage)
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
         }
         .font(.app(.footnote))
         .foregroundStyle(Palette.secondaryInk)

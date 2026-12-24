@@ -76,7 +76,7 @@ struct MonthImportSheet: View {
                     .foregroundStyle(Palette.secondaryInk)
                     .privacySensitiveInFeedback()
                 Button("Choose a CSV File…") { choosesFile = true }
-                    .buttonStyle(.borderedProminent)
+                    .mainAction()
                     .disabled(!library.canEdit)
             }
             .padding(Metrics.xl)
@@ -164,7 +164,7 @@ struct MonthImportSheet: View {
                     dismiss()
                     continueToLines()
                 }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
             }
         }
         .padding(Metrics.xl)

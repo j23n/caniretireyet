@@ -14,7 +14,8 @@ import SwiftUI
 ///   use ``stroke(for:)``: in light mode orange, aqua, yellow and magenta
 ///   have a darker step of the same hue there, so every mark reaches 3:1 on
 ///   the card and on the page. Washes keep the lighter step (``color(for:)``).
-/// - **Everything else** is one hue, ``accent`` (blue), with labels.
+/// - **Everything else** in a chart is one hue, ``accent`` (blue), with labels.
+///   Buttons, links and selections are teal (``Calm``).
 /// - **Actual history** is drawn in ``ink``, never a series colour.
 /// - **Changes** use ``positive`` and ``negative`` text (``change(_:)``),
 ///   always with a sign and an arrow (see `DeltaText`); **status** colours

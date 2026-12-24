@@ -109,7 +109,7 @@ struct PlanMenu: View {
             if isMain {
                 Image(systemName: "star.fill")
                     .font(.app(.caption2))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Calm.link)
                     .accessibilityLabel("Main plan")
             }
             Text(name)

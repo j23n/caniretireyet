@@ -99,7 +99,7 @@ struct SyncQuestionRow: View {
                 Spacer(minLength: Metrics.s)
                 Text(text.action(question))
                     .fontWeight(.semibold)
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Calm.link)
             }
             .contentShape(Rectangle())
         }
@@ -224,7 +224,7 @@ struct SyncNotesSheet: View {
             }
         } buttons: {
             Button(action: save) { SyncSheetButtonLabel("Use This Note") }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!library.canEdit)

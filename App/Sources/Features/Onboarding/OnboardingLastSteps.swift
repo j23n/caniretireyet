@@ -54,7 +54,7 @@ struct OnboardingKeepUpStep: View {
             HStack(alignment: .top, spacing: Metrics.m) {
                 Image(systemName: isChosen ? "largecircle.fill.circle" : "circle")
                     .font(.app(.title3))
-                    .foregroundStyle(isChosen ? Palette.accent : Palette.mutedInk)
+                    .foregroundStyle(isChosen ? Calm.link : Palette.mutedInk)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Metrics.xs) {
                     Text(title)
@@ -67,7 +67,7 @@ struct OnboardingKeepUpStep: View {
                     if let gives {
                         Text(gives)
                             .font(.app(.footnote))
-                            .foregroundStyle(Palette.accentDeep)
+                            .foregroundStyle(Calm.link)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -79,7 +79,7 @@ struct OnboardingKeepUpStep: View {
         .onboardingCard()
         .overlay {
             RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-                .strokeBorder(isChosen ? Palette.accent : .clear, lineWidth: 2)
+                .strokeBorder(isChosen ? Calm.link : .clear, lineWidth: 2)
         }
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
     }
@@ -247,7 +247,7 @@ struct OnboardingNotesStep: View {
                 .font(.app(.title3))
                 .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(Palette.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(Calm.accent, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
@@ -276,7 +276,7 @@ struct OnboardingNotesStep: View {
         HStack(alignment: .top, spacing: Metrics.m) {
             Image(systemName: "rectangle.on.rectangle")
                 .font(.app(.title2))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.xs) {
@@ -312,7 +312,7 @@ struct OnboardingStartButton: View {
 
     var body: some View {
         Button("Start") { start() }
-            .buttonStyle(.borderedProminent)
+            .mainAction()
             .keyboardShortcut(.defaultAction)
     }
 

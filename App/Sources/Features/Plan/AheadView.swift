@@ -342,7 +342,7 @@ struct AheadAnswerCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                     Text(session.hasWhatIf ? "Your last Monday, with the levers" : "Your last Monday")
                         .font(.app(.subheadline))
-                        .foregroundStyle(session.hasWhatIf ? Palette.accent : Palette.secondaryInk)
+                        .foregroundStyle(session.hasWhatIf ? Calm.link : Palette.secondaryInk)
                         .lineLimit(1)
                     Spacer(minLength: Metrics.s)
                     if session.isRunningWhatIf {
@@ -421,8 +421,7 @@ struct AheadAnswerCard: View {
                             .font(.app(.subheadline).weight(.semibold))
                             .padding(.horizontal, Metrics.xs)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(session.hasWhatIf ? Palette.accent : Palette.accent.opacity(0.85))
+                    .mainAction()
                     .accessibilityHint("Shows the levers that move your date")
                 }
                 if let gap {

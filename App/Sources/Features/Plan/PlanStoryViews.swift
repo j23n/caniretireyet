@@ -194,7 +194,7 @@ struct PlanChapterBadge: View {
             .monospacedDigit()
             .foregroundStyle(Color.white)
             .frame(width: 24, height: 24)
-            .background(isSelected ? Palette.accent : PlanChapterColors.color(style), in: Circle())
+            .background(isSelected ? Calm.accent : PlanChapterColors.color(style), in: Circle())
             .accessibilityHidden(true)
     }
 }

@@ -126,12 +126,12 @@ struct CheckInDatePanel: View {
             if picked == option.date {
                 Image(systemName: "checkmark")
                     .font(.app(.body).weight(.semibold))
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Calm.link)
                     .accessibilityLabel("Picked")
             } else if option.isSaved {
                 Text(option.isOff ? "Fix" : "Edit")
                     .font(.app(.subheadline).weight(.semibold))
-                    .foregroundStyle(option.isOff ? Palette.warning : Palette.accent)
+                    .foregroundStyle(option.isOff ? Palette.warning : Calm.link)
             }
         }
         .padding(.vertical, 2)

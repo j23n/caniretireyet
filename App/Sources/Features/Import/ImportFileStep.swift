@@ -198,7 +198,7 @@ struct ImportChoiceRow: View {
         Button(action: action) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(isSelected ? Palette.accent : Palette.mutedInk)
+                    .foregroundStyle(isSelected ? Calm.link : Palette.mutedInk)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
@@ -227,7 +227,7 @@ private struct ImportDropZone: View {
         VStack(spacing: Metrics.m) {
             Image(systemName: fileName == nil ? "square.and.arrow.down" : "doc.text")
                 .font(.system(size: 34, weight: .light))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
                 .accessibilityHidden(true)
             Text(fileName ?? (kind == .brokerage ? "Drop brokerage transactions here" : "Drop statements here"))
                 .font(.app(.headline))
@@ -242,7 +242,7 @@ private struct ImportDropZone: View {
         .padding(.horizontal, Metrics.l)
         .background {
             RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-                .strokeBorder(isTargeted ? Palette.accent : Palette.border,
+                .strokeBorder(isTargeted ? Calm.link : Palette.border,
                               style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: [6, 4]))
         }
     }

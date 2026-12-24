@@ -247,7 +247,7 @@ struct PlanSectionCard<Content: View>: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
             Image(systemName: section.systemImage)
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
                 .frame(width: 20)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {

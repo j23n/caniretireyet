@@ -111,7 +111,7 @@ struct PlanYearChartCard: View {
         } label: {
             Image(systemName: later ? "chevron.right" : "chevron.left")
                 .font(.app(.body).weight(.semibold))
-                .foregroundStyle(enabled ? Palette.accent : Palette.mutedInk.opacity(0.5))
+                .foregroundStyle(enabled ? Calm.link : Palette.mutedInk.opacity(0.5))
                 .frame(width: 36, height: 36)
                 .background(Palette.page, in: Circle())
                 .contentShape(Circle())

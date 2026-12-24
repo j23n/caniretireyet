@@ -97,6 +97,7 @@ struct RootView: View {
             LibraryOpeningView()
         } else if showsOnboarding {
             OnboardingScreen()
+                .tint(Calm.link)
         } else {
             switch library.phase {
             case .starting, .needsSetup:
@@ -269,7 +270,7 @@ private struct LibraryUnavailableView: View {
             Button("Try again") {
                 Task { await library.start() }
             }
-            .buttonStyle(.borderedProminent)
+            .mainAction()
             if library.openingFailedWithoutICloud {
                 Button("Start a New Library on This Device") {
                     Task { await library.useLibraryOnThisDevice() }

@@ -45,7 +45,7 @@ struct SymbolCandidateRow: View {
             Spacer(minLength: 0)
             if isChosen {
                 Image(systemName: "checkmark")
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Calm.link)
                     .accessibilityHidden(true)
             }
         }
@@ -271,7 +271,7 @@ struct PriceSourceFinderSheet: View {
                         Spacer(minLength: 0)
                         if search.chosen == nil {
                             Image(systemName: "checkmark")
-                                .foregroundStyle(Palette.accent)
+                                .foregroundStyle(Calm.link)
                                 .accessibilityHidden(true)
                         }
                     }

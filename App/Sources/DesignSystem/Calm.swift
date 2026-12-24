@@ -32,6 +32,15 @@ extension ButtonStyle where Self == CalmButtonStyle {
     static func calm(_ kind: CalmButtonStyle.Kind) -> CalmButtonStyle { CalmButtonStyle(kind: kind) }
 }
 
+extension View {
+    /// The system's prominent button for a screen's one main action: white
+    /// on the accent in light and dark, where the tint of links around it
+    /// is too light for white text in dark mode.
+    func mainAction() -> some View {
+        buttonStyle(.borderedProminent).tint(Calm.accent)
+    }
+}
+
 #Preview("Buttons") {
     VStack(spacing: Metrics.m) {
         Button("Finish November") {}.buttonStyle(.calm(.main))

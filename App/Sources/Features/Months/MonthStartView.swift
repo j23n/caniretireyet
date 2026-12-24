@@ -55,7 +55,7 @@ struct MonthStartView: View {
                 VStack(alignment: .leading, spacing: Metrics.xs) {
                     Text(title)
                         .font(.app(.headline))
-                        .foregroundStyle(Palette.accent)
+                        .foregroundStyle(Calm.link)
                     Text(detail)
                         .font(.app(.subheadline))
                         .foregroundStyle(Palette.secondaryInk)
