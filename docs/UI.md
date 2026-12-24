@@ -1190,7 +1190,7 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 
 ### The Mac and iPad
 
-**The sidebar** has Plan, *Life ahead*, *What if*, Budget and Accounts, then the open accounts, *On budget* and *Off budget*, each with its color and what it's worth, and *Bring In Files*. *Life ahead* and *What if* are there once there's a plan. An account's row opens its page. While a page without a row is open, such as a closed account's, none is selected.
+**The sidebar** has Plan, *Life ahead*, *What if*, Budget and Accounts, then the open accounts, *On budget* and *Off budget*, each with its color and what it's worth, and *Bring In Files*. *Life ahead* and *What if* are there once there's a plan. An account's row opens its page. A page opened from Plan or Accounts stays under that row, with a way back; opened from its own row it has none. On the Mac the window's title is the page's. While a page without a row is open, such as a closed account's, none is selected.
 
 **Two columns.** Where the page beside the sidebar is at least 820 pt wide, these show two things side by side, and each scrolls on its own. In a narrower window they're one page, as on the phone.
 
@@ -1245,7 +1245,7 @@ Tapping a block opens the group's page.
 
 - **How long you work for it**, on the group's color: "23 months. Without it you could stop on 16 September 2041." With another budget being tried the time follows it, and the day at the top is the one with the change.
 - **Two budgets a month to drag**, until you stop and after that, in steps of 10. They change the group's lines without dates in proportion. A line that starts or ends, such as a mortgage, stands under them and stays.
-- **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget".
+- **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget", and the bar shows nothing over it.
 - **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions, each opening its page. *All 12 Transactions* shows the group's in Budget. A closed month is held against the budget it closed with, and shows no budgets for its categories once the plan's budget for the group is another one.
 - Opened from Budget it shows the month that was up there. With no plan, or a plan with one total, it shows the spending alone.
 

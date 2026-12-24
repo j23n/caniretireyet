@@ -263,7 +263,10 @@ private struct CalmSidebar: View {
                     row("Bring In Files", AppSymbol.importData, .importData)
                 }
             }
+            // On the Mac a window has one title, and it's the page's.
+            #if os(iOS)
             .navigationTitle("Last Monday")
+            #endif
             .navigationSplitViewColumnWidth(min: 220, ideal: 270)
             .calmToolbar()
             .safeAreaInset(edge: .bottom) {
