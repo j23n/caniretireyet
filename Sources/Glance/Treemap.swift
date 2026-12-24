@@ -38,21 +38,44 @@ public enum Treemap {
     /// The tiles of `amounts` in a map of `size`, `spacing` apart. Amounts
     /// of zero and below have none. When a tile would be narrower or lower
     /// than `smallest`, the smallest amounts share one, as few as it takes.
+    /// Where even that one would be too small, it's as large as it has to be
+    /// and the others give up the room, so a large amount keeps its own tile
+    /// beside small ones.
     public static func tiles(_ amounts: [Double], in size: CGSize, spacing: Double, smallest: Double) -> [Tile] {
         let order = amounts.indices.filter { amounts[$0] > 0 && amounts[$0].isFinite }
             .sorted { (amounts[$1], $0) < (amounts[$0], $1) }
         guard !order.isEmpty, size.width > 0, size.height > 0 else { return [] }
-        for own in stride(from: order.count, through: 1, by: -1) where own != order.count - 1 {
+        for own in stride(from: order.count, through: 1, by: -1) {
             var parts = order.prefix(own).map { [$0] }
             if own < order.count { parts.append(Array(order.dropFirst(own))) }
-            // The shared tile can be larger than some of the others.
-            let sums = parts.map { $0.reduce(0) { $0 + amounts[$1] } }
-            let sorted = parts.indices.sorted { (sums[$1], $0) < (sums[$0], $1) }
-            let frames = frames(sorted.map { sums[$0] }, in: size, spacing: spacing)
-            guard frames.allSatisfy({ min($0.width, $0.height) >= smallest }) else { continue }
-            return zip(sorted, frames).map { Tile(indices: parts[$0], frame: $1) }
+            var sums = parts.map { $0.reduce(0) { $0 + amounts[$1] } }
+            var sizes = [sums[sums.count - 1]]
+            if own < order.count {
+                sizes += Self.sizes(above: sizes[0], beside: sums.dropLast().reduce(0, +), in: size,
+                                    spacing: spacing, smallest: smallest)
+            }
+            for last in sizes {
+                sums[sums.count - 1] = last
+                // The shared tile can be larger than some of the others.
+                let sorted = parts.indices.sorted { (sums[$1], $0) < (sums[$0], $1) }
+                let frames = frames(sorted.map { sums[$0] }, in: size, spacing: spacing)
+                guard frames.allSatisfy({ min($0.width, $0.height) >= smallest }) else { continue }
+                return zip(sorted, frames).map { Tile(indices: parts[$0], frame: $1) }
+            }
         }
         return [Tile(indices: order, frame: CGRect(origin: .zero, size: size))]
+    }
+
+    /// What to draw the shared tile as when its own `amount` is too little:
+    /// from a square of `smallest` up to as much as the `others` have.
+    private static func sizes(above amount: Double, beside others: Double, in size: CGSize, spacing: Double,
+                              smallest: Double) -> [Double] {
+        let map = Double((size.width + spacing) * (size.height + spacing))
+        let least = max((smallest + spacing) * (smallest + spacing) / map, 0.001)
+        return sequence(first: least) { $0 * 1.1 }
+            .prefix { $0 <= 0.5 }
+            .map { share in others * share / (1 - share) }
+            .filter { $0 > amount }
     }
 
     /// The tiles of each group's amounts inside the group's own tile:
