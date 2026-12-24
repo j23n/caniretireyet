@@ -95,6 +95,8 @@ struct OnboardingScreen: View {
                 .frame(maxWidth: showsEstimate ? 900 : 560, alignment: .leading)
                 .frame(maxWidth: .infinity)
             }
+            // A page of its own for each step, so it opens at its top.
+            .id(model.step)
             .scrollBounceBehavior(.basedOnSize)
             .background(Palette.page)
             .safeAreaInset(edge: .top, spacing: 0) { stepCount }
