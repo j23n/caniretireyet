@@ -1,4 +1,5 @@
 import Foundation
+import Glance
 import Model
 import Testing
 @testable import CanIRetireYet
@@ -246,5 +247,31 @@ struct NewDesignNavigationTests {
         navigation.closeSettings { $0.showPlan(at: PlanRoute(exportsCalculations: true)) }
         #expect(navigation.sheet == nil && navigation.planPath.count == 1)
         #expect(navigation.planRoute?.exportsCalculations == true)
+    }
+
+    /// The widget for it opens it over whatever shows, but not over an open
+    /// month that isn't saved yet.
+    @Test func paidInCashOpensOverTheApp() {
+        let navigation = navigation()
+        navigation.payInCash()
+        #expect(navigation.sheet == .cash)
+        navigation.sheet = nil
+        navigation.startCheckIn()
+        navigation.payInCash()
+        #expect(navigation.sheet == nil && navigation.isCheckInPresented)
+    }
+
+    /// The widgets show the month Budget opens on, against its budget, in
+    /// the design the app shows.
+    @Test func theWidgetsFollowTheBudgetAndTheDesign() throws {
+        let model = AppModel.preview(defaults: "new-design-widgets-tests")
+        #expect(try #require(model.widgets.snapshot()).usesNewDesign == model.preferences.usesNewDesign)
+        let inputs = model.widgets.inputs
+        model.preferences.usesNewDesign.toggle()
+        defer { model.preferences.usesNewDesign.toggle() }
+        #expect(model.widgets.inputs != inputs)
+        let budget = try #require(try #require(model.widgets.snapshot()).budget)
+        let month = model.budgets.month(model.budgets.latestMonth)
+        #expect(budget.month == month.month && budget.kept == month.kept && budget.spent == month.spent)
     }
 }
