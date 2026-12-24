@@ -15,7 +15,7 @@ import SwiftUI
 /// of the main plan's groceries, and `lifeAhead`, `laterMonth`, `plans`,
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
-/// `budgetLine` and `budgetChange`, its Budget;
+/// `budgetLine`, `budgetSplit` and `budgetChange`, its Budget;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
 /// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
@@ -84,7 +84,7 @@ struct ScreenLaunch {
         case lifeAhead, laterMonth, plans, howSure, mix, ideas, somethingAhead, pickDay, going
         /// The new design's Budget: the latest month, with every category, the
         /// year, the transactions, one of them, and changing it.
-        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetChange
+        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetChange
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
@@ -241,11 +241,12 @@ struct ScreenLaunch {
         case .budgetCategories: navigation.showBudget(BudgetPlace(showsCategories: true))
         case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
         case .budgetLines: navigation.showBudget(BudgetPlace(part: .transactions))
-        case .budgetLine:
+        case .budgetLine, .budgetSplit:
             navigation.showBudget(BudgetPlace(part: .transactions))
             let lines = library.months.values.flatMap(\.lines).filter { $0.category == "shopping" }
             if let last = lines.max(by: { $0.key < $1.key }) {
                 navigation.budgetPath.append(BudgetPage.transaction(last.key))
+                if screen == .budgetSplit { navigation.budgetPath.append(BudgetPage.split(last.key)) }
             }
         case .budgetChange:
             navigation.showBudget()

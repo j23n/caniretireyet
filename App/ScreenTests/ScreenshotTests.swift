@@ -120,17 +120,17 @@ struct ScreenshotTests {
     }
 
     /// The new design's Budget (a month, every category, the year, the
-    /// transactions and one of them), and its
+    /// transactions, one of them and splitting it), and its
     /// Accounts, now and over time, with one account, typing a balance,
     /// adding one, an account with trades, a holding and a trade.
     @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .budgetLines, .budgetLine,
-                      .accounts, .accountsOverTime, .cashAccount, .typedBalance, .addAccount,
+                      .budgetSplit, .accounts, .accountsOverTime, .cashAccount, .typedBalance, .addAccount,
                       .tradesAccount, .holding, .addTrade])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
         let names: [ScreenLaunch.Screen: String] = [.budgetCategories: "budget-categories",
                                                     .budgetYear: "budget-year",
                                                     .budgetLines: "budget-lines",
-                                                    .budgetLine: "budget-line",
+                                                    .budgetLine: "budget-line", .budgetSplit: "budget-split",
                                                     .accountsOverTime: "accounts-over-time",
                                                     .cashAccount: "account", .typedBalance: "balance",
                                                     .addAccount: "account-kinds",

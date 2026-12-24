@@ -169,8 +169,13 @@ struct MonthLineEdit: Hashable, Sendable {
     var statementClass: StatementClass
     /// For money moved: the other account.
     var other: AccountID?
-    /// For spending: its category, if any.
-    var category: CategoryID?
+    /// For spending: its category, if any. Choosing another puts all of a
+    /// split line there.
+    var category: CategoryID? {
+        didSet { if category != oldValue { parts = [] } }
+    }
+    /// For spending split over categories: how much goes to each.
+    var parts: [LinePart]
     var note: String
     /// Give the same to the month's other lines with ``phrase``.
     var appliesToSimilar = false
@@ -183,6 +188,7 @@ struct MonthLineEdit: Hashable, Sendable {
         statementClass = line.statementClass
         other = line.otherAccount
         category = line.category
+        parts = line.countedParts
         note = line.note ?? ""
         phrase = line.suggestedPhrase
     }
@@ -234,7 +240,8 @@ struct MonthLineEdit: Hashable, Sendable {
     func changedLines(_ line: BankLine, after from: CalendarDate?, through: CalendarDate, library: Library)
         -> [BankLine] {
         var lines = [line]
-        if appliesToSimilar {
+        // How one was split says nothing about the others.
+        if appliesToSimilar, parts.isEmpty {
             lines += library.lines(of: line.account, matching: phrase, after: from, through: through)
                 .filter { $0.key != line.key && !$0.isConfirmed }
         }
@@ -246,6 +253,10 @@ struct MonthLineEdit: Hashable, Sendable {
             // A payment to a mortgage can name a category too, which stays with it.
             changed.category = statementClass == .spending ? category
                 : similar.statementClass == statementClass ? similar.category : nil
+            if statementClass != similar.statementClass || changed.category != similar.category { changed.parts = nil }
+            if similar.key == line.key, statementClass == .spending {
+                if parts.isEmpty { changed.parts = nil } else { changed.split(into: parts) }
+            }
             changed.confirmed = true
             if similar.key == line.key { changed.note = trimmed.isEmpty ? nil : trimmed }
             return changed
@@ -272,7 +283,7 @@ struct MonthLineEdit: Hashable, Sendable {
     func apply(to line: BankLine, after from: CalendarDate?, through: CalendarDate, library: inout Library) {
         let lines = changedLines(line, after: from, through: through, library: library)
         library.save(lines)
-        if remembers, !phrase.trimmingCharacters(in: .whitespaces).isEmpty {
+        if remembers, parts.isEmpty, !phrase.trimmingCharacters(in: .whitespaces).isEmpty {
             library.rememberStatementRule(statementClass, other: other, category: category, for: phrase,
                                           account: line.account)
         }
