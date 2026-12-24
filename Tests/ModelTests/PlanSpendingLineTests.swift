@@ -16,7 +16,7 @@ struct PlanSpendingLineTests {
 
     @Test func aLineKeepsItsKeys() throws {
         let text = #"""
-            {"categories":{"rent":"4800"},"from":"2027-01-01","group":"home","id":"flat","name":"Flat","retired":"0",\#
+            {"categories":{"rent":"4800"},"emoji":"🏢","from":"2027-01-01","group":"home","id":"flat","name":"Flat","retired":"0",\#
             "until":"2030-12-31","working":"7200.5"}
             """#
         let line = try JSONDecoder().decode(PlanSpendingLine.self, from: Data(text.utf8))
@@ -30,6 +30,18 @@ struct PlanSpendingLineTests {
         #expect(String(decoding: try encoder.encode(Self.groceries), as: UTF8.self)
             == #"{"id":"groceries","retired":"5000","working":"6000"}"#)
         #expect(Self.groceries.effectiveGroup == "groceries")
+    }
+
+    /// A line apart from the library's groups is shown with its own name and emoji.
+    @Test func aLineApartHasItsOwnNameAndEmoji() {
+        let settings = LibrarySettings(baseCurrency: .eur)
+        let dog = PlanSpendingLine(id: "dog", name: "A dog", emoji: "🐕", working: 1200, retired: 1200,
+                                   from: "2027-01-01")
+        let spending = Self.spending([Self.groceries, Self.mortgage, dog])
+        #expect(settings.category("dog", in: spending).name == "A dog")
+        #expect(settings.category("dog", in: spending).effectiveEmoji == "🐕")
+        #expect(settings.category("home", in: spending) == settings.category("home"))
+        #expect(settings.category("boat", in: spending) == .unlisted("boat"))
     }
 
     @Test func theRestIsTheTotalLessTheLinesWithoutDates() {

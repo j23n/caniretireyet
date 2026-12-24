@@ -157,6 +157,7 @@
           "$ref": "common.schema.json#/$defs/slug"
         },
         "name": { "description": "Default: the group's name.", "type": "string" },
+        "emoji": { "description": "The emoji it's shown with. Default: the group's.", "type": "string" },
         "group": {
           "description": "The group of categories it's part of. Default: the one with its id.",
           "$ref": "common.schema.json#/$defs/slug"
@@ -284,7 +285,8 @@
         "probability": {
           "description": "The chance it happens, default \"1\". Each Monte Carlo run draws whether it does; the deterministic run includes it from 0.5.",
           "$ref": "common.schema.json#/$defs/decimal"
-        }
+        },
+        "emoji": { "description": "The emoji it's shown with.", "type": "string" }
       }
     },
     "portfolio": {

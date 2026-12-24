@@ -25,6 +25,7 @@ private struct PlanHomeView: View {
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(AppNavigation.self) private var navigation
+    @Environment(PlusStore.self) private var plus
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -158,7 +159,13 @@ private struct PlanHomeView: View {
             CalmRow("Your life ahead", emoji: "🛤️", detail: life(plan)) {
                 navigation.planPath.append(PlanPage.whole(nil))
             }
-            CalmRow("How sure", emoji: "🎯", detail: sure(plan)) {
+            CalmRow("Pick your own date", emoji: "🎯", detail: AmountSentence(pickWords)) {
+                plus.unlock(.pickDay) { navigation.showPlanPage(.pickDay) }
+            }
+            CalmRow("What if", emoji: "🔮", detail: "A shorter week, a child, a year off") {
+                plus.unlock(.ideas) { navigation.showPlanPage(.ideas) }
+            }
+            CalmRow("How sure", emoji: "🎲", detail: sure(plan)) {
                 navigation.planPath.append(PlanPage.howSure)
             }
             let before = GoingWords.before(plans.dayHistory(of: plan.id), locale: locale)
@@ -167,6 +174,11 @@ private struct PlanHomeView: View {
             }
         }
         .calmCard()
+    }
+
+    /// "What stopping earlier would take", until the plan could stop today.
+    private var pickWords: String {
+        shown.day == .now ? "What stopping later would give you" : "What stopping earlier would take"
     }
 
     /// "The day has to work in 90 of 100 futures".

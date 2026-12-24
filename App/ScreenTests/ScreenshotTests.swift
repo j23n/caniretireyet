@@ -136,13 +136,13 @@ struct ScreenshotTests {
         })
     }
 
-    /// The new design's other pages of the plan. How sure works out its
-    /// futures once the plan is calculated.
-    @Test(arguments: [ScreenLaunch.Screen.howSure, .mix, .going])
+    /// The new design's other pages of the plan. Some work out their futures
+    /// once the plan is calculated.
+    @Test(arguments: [ScreenLaunch.Screen.howSure, .mix, .ideas, .somethingAhead, .pickDay, .going])
     func newDesignPlanPages(_ screen: ScreenLaunch.Screen) async throws {
-        let names: [ScreenLaunch.Screen: String] = [.howSure: "sure"]
+        let names: [ScreenLaunch.Screen: String] = [.howSure: "sure", .somethingAhead: "ahead", .pickDay: "pick"]
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true,
-                       settle: screen == .howSure ? .seconds(12) : .seconds(2))
+                       settle: screen == .mix || screen == .going ? .seconds(2) : .seconds(12))
     }
 
     /// Plan with amounts hidden: blocks of one size.

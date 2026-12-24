@@ -98,6 +98,13 @@ struct PlusAccessTests {
         #expect(ran == 1)
     }
 
+    /// What comes with Plus, all of it in one place.
+    @Test(arguments: PlusFeature.allCases)
+    func aFeatureNeedsPlusUnlessItsFree(_ feature: PlusFeature) {
+        #expect(PlusStore(access: .lifetime).has(feature))
+        #expect(PlusStore(access: .free).has(feature) == PlusFeature.free.contains(feature))
+    }
+
     @Test func theYearlyPriceSaysTheFreeMonth() {
         #expect(PlusPaywall.yearlyDetail(.sample) == "First month free, then 34,99 € a year")
         let used = PlusPrices(yearly: "34,99 €", lifetime: "99,99 €")

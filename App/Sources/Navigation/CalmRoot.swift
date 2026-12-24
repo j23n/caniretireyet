@@ -222,7 +222,7 @@ private struct CalmAddMenu<Content: View>: View {
             Button("Bring In Files…", systemImage: AppSymbol.importData) { navigation.startImport() }
                 .disabled(!library.canEdit)
             Button("Something Ahead…", systemImage: "calendar.badge.plus") {
-                navigation.showPlan(at: PlanRoute(sheet: .newEvent))
+                navigation.showPlanPage(.somethingAhead)
             }
             .disabled(!library.canEdit || library.sortedPlans.isEmpty)
             Button("New Account…", systemImage: "plus.rectangle.on.rectangle") { navigation.newAccount() }

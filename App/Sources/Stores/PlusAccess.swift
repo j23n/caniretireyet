@@ -69,14 +69,23 @@ enum PlusAccess: Equatable, Sendable {
     }
 }
 
-/// What Plus adds that an action asked for: the paywall opens on it.
-enum PlusFeature: String, Identifiable, Sendable {
+/// What Plus adds that an action asked for: the paywall opens on it. What
+/// isn't a case here is free for everyone, and so are the ones in ``free``:
+/// this is the one place that says what comes with Plus.
+enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
     /// *New Plan* or *Duplicate* when there's a plan already.
     case morePlans
     /// The plan's levers, and *Save as Plan…* from them.
     case whatIf
+    /// The new design's *What if*: ideas to try in the plan.
+    case ideas
+    /// The new design's *Pick your own date*.
+    case pickDay
     /// *Export Calculations…*.
     case exportCalculations
+
+    /// The ones that need no Plus after all.
+    static let free: Set<PlusFeature> = []
 
     var id: String { rawValue }
 
@@ -85,6 +94,8 @@ enum PlusFeature: String, Identifiable, Sendable {
         switch self {
         case .morePlans: "More plans come with Plus"
         case .whatIf: "The levers come with Plus"
+        case .ideas: "What if comes with Plus"
+        case .pickDay: "Picking your own date comes with Plus"
         case .exportCalculations: "Export Calculations comes with Plus"
         }
     }

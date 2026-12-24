@@ -334,6 +334,9 @@ extension View {
             case .group(let id): SpendingGroupScreen(group: id)
             case .howSure: HowSureScreen()
             case .mix: MixScreen()
+            case .ideas: IdeasScreen()
+            case .somethingAhead: SomethingAheadScreen()
+            case .pickDay: PickDayScreen()
             case .going: GoingScreen()
             }
         }

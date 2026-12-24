@@ -170,6 +170,11 @@ enum AmountFormat {
         date.dateValue.formatted(.dateTime.day().month(.abbreviated).year().locale(locale))
     }
 
+    /// `Dec 2045`.
+    static func monthAndYear(_ date: CalendarDate, locale: Locale = .current) -> String {
+        date.dateValue.formatted(.dateTime.month(.abbreviated).year().locale(locale))
+    }
+
     /// `October` (the month's name).
     static func monthName(_ date: CalendarDate, locale: Locale = .current) -> String {
         date.dateValue.formatted(.dateTime.month(.wide).locale(locale))

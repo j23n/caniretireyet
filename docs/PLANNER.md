@@ -116,7 +116,7 @@ Without pre-tax accounts there's one group, and the sale is the familiar sold = 
   ],
   "events": [
     { "name": "Inheritance", "age": 62, "amount": "150000", "probability": "0.8" },
-    { "name": "New car", "year": 2031, "amount": "-25000" }
+    { "name": "New car", "emoji": "🚗", "year": 2031, "amount": "-25000" }
   ],
   "portfolio": {
     "start": "latest-check-in", "unrealizedGainShare": "0.2",
@@ -154,7 +154,7 @@ Every field, its default and allowed range, and the error or warning a value out
 - **A line with a `from` or an `until` is on top of the totals** while it's spent: childcare for three years, or a mortgage that ends in 2045. It costs its `working` amount on the days before work stops and its `retired` one after, by the days of the year it's spent on. Phase factors and flexible spending leave it as it is, since a mortgage payment doesn't shrink with age or with the markets. The guardrails count it in what's drawn.
 - **On a date,** a plan spends `PlanSpending.total(_:on:)`: the total and the lines with dates spent then. The savings rate while working, the crossover, the coast age and the plan at the pace use it. The sustainable spending and the milestones are about `retired`, without the lines with dates.
 - **Changing a line** moves the totals by as much (`PlanSpending.set(_:)`), so everything else stays as it is, and giving a line an end takes it out of the totals. To say what a part of the totals is for, a line is added without changing them.
-- **A line** is known by its `id`: its group's, or its own with the `group` it's part of, so a group can have a line that ends beside one that doesn't. `categories` says how `working` divides between the group's categories.
+- **A line** is known by its `id`: its group's, or its own with the `group` it's part of, so a group can have a line that ends beside one that doesn't. `categories` says how `working` divides between the group's categories. A line apart from the library's groups can have a `name` and an `emoji` of its own, which its group is then shown with (`LibrarySettings.category(_:in:)`).
 - **A debt the plan counts** is paid off at the start (`planner.debtIncluded`), so its payments don't belong in the plan's spending: leave the debt out of the plan, or its payments.
 - **Between devices,** changes to different lines both stay, and of two lines added with the same `id` the later one is dropped. When two devices each change a line, both changes stay, but the totals each of them wrote differ, and the app asks which one is right.
 
@@ -290,6 +290,27 @@ A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the 
 - **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("30 Mondays sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
 - **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by the first they have of an ID, a name, an account, a first day or age, and a year; two of the same, such as two events of one name, by their order. The totals of spending follow the lines of both: what no line is for is merged on its own. When something the trial changed is gone, such as a spending line, the trial ends.
 
+### What if
+
+`PlanDocument.ideas(start:birthDate:)` puts six things many people wonder about into a plan, one at a time (`PlanIdea`), so that the plan with and without each can be compared as any two plans are. The amounts are examples in proportion to the plan, to change once they're in.
+
+| Idea | What it changes |
+| --- | --- |
+| Four-day week | 20% less pay from the second New Year after the start |
+| Another child | 15% of the spending while working on top, for 18 years from the second New Year; offered until 50 |
+| A year off | No pay in the fifth year after the start |
+| Rent out a room | 15% of the spending while working as other income, for 15 years from now |
+| A better-paid job | 10% more pay from the next New Year |
+| An inheritance | Two years' spending while working, ten years after the start |
+
+- **In the plan,** they're what you could have entered yourself: a line with dates, other income, an event, and work phases split where the pay changes, which grow on as before. Nothing else marks them, so an idea is found again by its line's `id` or its name; a phase carries it after its own ("Employee, Four-day week").
+- **Taking one out** leaves the plan as it was without it, whatever else was put in before or after and whichever check-in the plan starts from by then, and joins the phases again.
+- **An idea about pay** is offered only where there's work to change: nobody without work in 2028 gets a four-day week from then, and a year off has to be a whole year of one phase that started before it.
+
+### Something ahead
+
+`SomethingAhead` is one thing you'll pay for: once in a year, which goes into `events`, or every month from a year on, which goes into `spending.lines` on top of the totals, with a name and an emoji. The line's `id` is none of the library's categories, or it would count as spending on that one. In the year the plan starts in, an event gets December as its `month`, so it's still ahead.
+
 ### Picking a day
 
 `Planner.waysToStop(on:plan:library:)` answers "what would stopping at 50 take?" (`WaysToStop`; `retire plan date 50`). An age stands for the first Monday from that birthday. It gives the chance when nothing else changes, and then:
@@ -370,6 +391,8 @@ How much you've actually been saving, for a plan that goes on at that pace. The 
 - **The earliest Monday** (`EarliestMondayTests`): stopping on a birthday is the plan at that age, the Monday found reaches the level and the one before misses it, it's near the earliest age, stopping work by the day worked out by hand, no Monday when you can stop now or never can, and the runs that weren't simulated say the same as simulating them, on plans that settle them and plans that don't, and nothing else in the answer changes.
 - **Comparing plans** (`StopDayTests`): the day is the one a full run finds from wherever the search starts, today and never, a group's time worked out by hand, a group with a line that ends, and every group of the example library.
 - **Trying a change** (`PlanTrialTests`): the effect of a change and of none, today and never, and a trial moved onto another change: other values, the same value, lines and their totals, lists with items added and taken away, and something gone.
+- **What if** (`PlanIdeaTests`): what each idea changes, that taking them out in any order leaves the plan as it was, where they're offered, and that each moves the example library's day the right way.
+- **Something ahead** (`SomethingAheadTests`): an event, a line on top, and the years to pick from.
 - **Picking a day** (`WaysToStopTests`): the amounts worked out by hand, each enough and one step less not, with flexible spending too, and the days without some of them.
 - **Ages without** (`AgesWithoutTests`): saving nothing more caps pay and stops contributions, the plan at the pace saves the pace, the coast age, the age without a windfall and the pace age (later and earlier than the plan's) each match a full scan of the changed plan, nothing without an earliest age or a pace, and the bisection's steps.
 - **Saving pace** (`SavingPaceTests`, in TrackerTests): an unusual month above and below, fewer months scaled to a year, what a check-in saved spread over its days, a payment every quarter, a one-off in or out among regular payments, an account carried forward from its yearly value, money moved between plan assets, today's money, the range, and an account without what was saved into it.

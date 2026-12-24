@@ -47,6 +47,16 @@ struct NewDesignNavigationTests {
     }
 
     @Test(arguments: [NavigationLayout.tabs, .sidebar])
+    func aPageOfThePlanOpensOverPlan(_ layout: NavigationLayout) {
+        let navigation = navigation(layout)
+        navigation.showAccounts()
+        navigation.showPlanPage(.somethingAhead)
+        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans && navigation.planPath.count == 1)
+        navigation.showPlanPage(.pickDay)
+        #expect(navigation.planPath.count == 1)
+    }
+
+    @Test(arguments: [NavigationLayout.tabs, .sidebar])
     func anotherPlanOrASheetOpensOverPlan(_ layout: NavigationLayout) {
         let navigation = navigation(layout)
         navigation.showPlan()

@@ -954,7 +954,7 @@ After an answer a banner says what counts, with *Undo*, until it's dismissed or 
 The app is a free download with a paid tier, Plus, bought in the app with StoreKit 2.
 
 - **Free:** tracking, check-ins, import, widgets, and one plan with its answer, and So far (each year against the yearly baselines check-ins save).
-- **Plus:** more plans (*New Plan* and *Duplicate* when there's a plan already, and *Save as a New Plan…*), the levers, and *Export Calculations…*. Without Plus the levers rest at the plan's values, with *Move the Levers…*.
+- **Plus:** more plans (*New Plan* and *Duplicate* when there's a plan already, and *Save as a New Plan…*), the levers, and *Export Calculations…*. In the new design also *What if* and *Pick your own date*; budgets and *Something ahead* are free. `PlusFeature` is the one place that says so: a case for each feature, and `free` for those that need no Plus after all. Without Plus the levers rest at the plan's values, with *Move the Levers…*.
 - **Products:** *Yearly*, an auto-renewing subscription (about 35 EUR/USD) with the first month free for new subscribers, and *Lifetime*, a one-time purchase (about 100 EUR/USD). The trial is a month because the app's rhythm is the monthly check-in: a month lets you see Plus work once before you pay. The prices are the App Store's, in your storefront's currency.
 - **The paywall** opens only from an action that needs Plus, or from Settings' *Get Plus…*; never at first launch or during the tour. Its title names what was asked for ("The levers come with Plus"), then what's free, what Plus adds (a line each), *Yearly* ("First month free, then 34,99 € a year", or "34,99 € a year" once you've had the month, asked again each time it opens) and *Lifetime* ("99,99 € once"), that the subscription renews until cancelled and that your plans and files stay yours either way, and *Restore Purchases*. *Not Now* closes it. Once Plus is bought, restored or approved, it closes and what was asked for goes on (the levers move, the plan is made).
 - **Who has Plus** is one answer (`PlusStore`, from `Transaction.currentEntitlements`): the lifetime purchase, or the yearly subscription, its free month included, for as long as the App Store lists it. That includes a Billing Grace Period, while the App Store retries a renewal after the period has ended; Settings then says "Yearly, renewal pending". A refund ends it. Screens never ask StoreKit themselves.
@@ -1194,7 +1194,7 @@ It shows the main plan, or the first one, and calculates it on its own, as Ahead
 - **What spending costs in time.** A block for each group of the plan's [spending lines](PLANNER.md#spending-lines): how much longer you work to pay for it, "4.8 yr". The times come a few seconds after the day, and are kept with the plan's results on the device. Until then, and when there's no day, the blocks show the groups' budgets a month. The times don't add up, so there's no total. A plan with one total and no lines offers *Divide It*: lines from what you usually spend, tried like any change, that leave the date as it is.
 - **One suggestion**, when a group usually costs clearly less than its budget: "Travel runs 60 € a month under budget. Count on it and stop 12 Mondays sooner." *Use It* tries it. It needs three months of sorted spending (PLANNER.md, "What you usually spend"), and doesn't show while something is being tried.
 - **Your money** until the plan's end, in the middle one of the futures, with a mark on the day you stop and what you'd have then.
-- **Your life ahead** opens today's Ahead for the plan. So does everything in the app that opens another plan or a sheet of a plan. **How sure** and **How it's going** open the pages below.
+- **Your life ahead** opens today's Ahead for the plan. So does everything in the app that opens another plan or a sheet of a plan. **Pick your own date**, **What if**, **How sure** and **How it's going** open the pages below; the first two come with [Plus](#plus).
 
 ### A group of spending
 
@@ -1204,6 +1204,30 @@ Tapping a block opens the group's page.
 - **Two budgets a month to drag**, until you stop and after that, in steps of 10. They change the group's lines without dates in proportion. A line that starts or ends, such as a mortgage, stands under them and stays.
 - **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget".
 - **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions. A closed month is held against the budget it closed with.
+
+### What if
+
+Six things many people wonder about, as tiles: a four-day week, another child, a year off, renting out a room, a better-paid job, an inheritance ([PLANNER.md](PLANNER.md#what-if)). Each says what it changes ("from 2028, 20% less pay"), the month you could stop with it, large, and how far that is from without it ("3.2 years later"). The days come one after the other, a second or so each.
+
+- Tapping a tile tries it, on top of what's being tried already. It then has a border and says *In*, and tapping it again takes it out. A plan saved with an idea shows it as in, with the plan's own amounts.
+- An idea that doesn't fit isn't there: one about pay without work to come, or another child after 50.
+- *Something Else…* opens the page below.
+
+### Something ahead
+
+One thing you'll pay for, from What if or the "+". The top says what it does to the day: "11 Mondays later. You'd stop on 6 June 2044."
+
+- **What it is:** one of ten emojis, and a name. Until you type one it has the emoji's, such as "A small boat".
+- **Once or every month**, how much, and the year, with your age then. Both amounts start in proportion to the plan's spending; once goes to about five years of it.
+- **Try It in Your Plan** makes it the change being tried and goes back to Plan. Nothing is in the plan before that. It goes in as a one-off event or as a spending line on top of the budgets, and keeps its emoji.
+
+### Pick your own date
+
+The age you'd like to stop at, and what that takes ([PLANNER.md](PLANNER.md#picking-a-day)). It starts five years sooner than the plan: "Stop at 50, in 2038, sooner than 2044".
+
+- **When it isn't sure enough**, each way on its own, as a card: spend less a month, for good; bring in more a month until then; have more today; or change nothing, with the futures it works in. One that can't be enough isn't there.
+- **When it is**, how much more a month you could spend, for good.
+- It follows the change being tried, and changes nothing itself.
 
 ### How sure
 

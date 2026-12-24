@@ -50,7 +50,7 @@ struct SpendingTimes: View {
               let stop = results.headline.earliestMonday else { return nil }
         let blocks = found.compactMap { time -> Block? in
             guard let weeks = time.weeks(until: stop, from: results.start.date), weeks > 0 else { return nil }
-            return Block(library.settings.category(time.group), area: Double(weeks), value: .words(
+            return Block(library.settings.category(time.group, in: plan.spending), area: Double(weeks), value: .words(
                 short: StopWords.length(ofWeeks: weeks, short: true, locale: locale),
                 full: StopWords.length(ofWeeks: weeks, locale: locale)))
         }
@@ -62,7 +62,8 @@ struct SpendingTimes: View {
             let monthly = plan.spending.lines.filter { $0.effectiveGroup == group && $0.isInForce(on: .today()) }
                 .reduce(Decimal(0)) { $0 + $1.working } / 12
             guard monthly > 0 else { return nil }
-            return Block(library.settings.category(group), area: monthly.doubleValue, value: .amount(monthly))
+            return Block(library.settings.category(group, in: plan.spending), area: monthly.doubleValue,
+                         value: .amount(monthly))
         }
     }
 

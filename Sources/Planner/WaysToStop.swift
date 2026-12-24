@@ -24,6 +24,17 @@ public struct WaysToStop: Hashable, Sendable {
     public var earnMore: Decimal?
     /// When it doesn't: how much more to have today, once.
     public var moreToday: Decimal?
+
+    public init(day: CalendarDate, chance: Double, works: Bool, spendMore: Decimal? = nil,
+                spendLess: Decimal? = nil, earnMore: Decimal? = nil, moreToday: Decimal? = nil) {
+        self.day = day
+        self.chance = chance
+        self.works = works
+        self.spendMore = spendMore
+        self.spendLess = spendLess
+        self.earnMore = earnMore
+        self.moreToday = moreToday
+    }
 }
 
 extension PlanSpending {

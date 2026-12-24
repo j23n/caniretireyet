@@ -37,7 +37,7 @@ struct KnownKeysTests {
     }
 
     private static let spendingLine = PlanSpendingLine(
-        id: "flat", name: "Flat", group: "home", working: 7200, retired: 0, from: "2027-01-01", until: "2030-12-31",
+        id: "flat", name: "Flat", emoji: "🏢", group: "home", working: 7200, retired: 0, from: "2027-01-01", until: "2030-12-31",
         categories: ["rent": 6000])
     private static let plan = PlanDocument(
         id: "base", name: "Base", retirement: PlanRetirement(age: .age(55)), endAge: 95,
@@ -145,7 +145,7 @@ struct KnownKeysTests {
 
     @Test func eventKeysCoverBothTimings() throws {
         let byAge = try JSONValue(encoding: PlanEvent(name: "a", timing: .age(1), amount: 1, probability: 1))
-        let byYear = try JSONValue(encoding: PlanEvent(name: "a", timing: .year(2030), amount: 1, month: 3))
+        let byYear = try JSONValue(encoding: PlanEvent(name: "a", timing: .year(2030), amount: 1, month: 3, emoji: "🚗"))
         let keys = Set(byAge.objectValue!.keys).union(byYear.objectValue!.keys)
         #expect(keys == PlanEvent.knownKeys)
     }

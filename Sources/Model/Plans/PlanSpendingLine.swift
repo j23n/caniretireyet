@@ -14,6 +14,8 @@ public struct PlanSpendingLine: Hashable, Sendable, Identifiable, KnownKeysProvi
     public var id: SpendingLineID
     /// Its own name. `nil`: the group's.
     public var name: String?
+    /// The emoji it's shown with. `nil`: its group's.
+    public var emoji: String?
     /// The group of categories it's part of. `nil`: the one with its ID.
     public var group: CategoryID?
     /// A year's amount while working.
@@ -27,11 +29,12 @@ public struct PlanSpendingLine: Hashable, Sendable, Identifiable, KnownKeysProvi
     /// How ``working`` divides between the group's categories, a year.
     public var categories: [CategoryID: Decimal]
 
-    public init(id: SpendingLineID, name: String? = nil, group: CategoryID? = nil, working: Decimal,
-                retired: Decimal, from: CalendarDate? = nil, until: CalendarDate? = nil,
+    public init(id: SpendingLineID, name: String? = nil, emoji: String? = nil, group: CategoryID? = nil,
+                working: Decimal, retired: Decimal, from: CalendarDate? = nil, until: CalendarDate? = nil,
                 categories: [CategoryID: Decimal] = [:]) {
         self.id = id
         self.name = name
+        self.emoji = emoji
         self.group = group
         self.working = working
         self.retired = retired
@@ -55,7 +58,7 @@ public struct PlanSpendingLine: Hashable, Sendable, Identifiable, KnownKeysProvi
 
 extension PlanSpendingLine: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, name, group, working, retired, from, until, categories
+        case id, name, emoji, group, working, retired, from, until, categories
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -64,6 +67,7 @@ extension PlanSpendingLine: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(SpendingLineID.self, forKey: .id)
         name = try c.decodeIfPresent(String.self, forKey: .name)
+        emoji = try c.decodeIfPresent(String.self, forKey: .emoji)
         group = try c.decodeIfPresent(CategoryID.self, forKey: .group)
         working = try c.decodeDecimal(forKey: .working)
         retired = try c.decodeDecimal(forKey: .retired)
@@ -81,6 +85,7 @@ extension PlanSpendingLine: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(id, forKey: .id)
         try c.encodeIfPresent(name, forKey: .name)
+        try c.encodeIfPresent(emoji, forKey: .emoji)
         try c.encodeIfPresent(group, forKey: .group)
         try c.encodeDecimal(working, forKey: .working)
         try c.encodeDecimal(retired, forKey: .retired)
