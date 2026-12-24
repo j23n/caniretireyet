@@ -24,6 +24,16 @@
   "retirement": { "age": "earliest" },
   "simulation": { "confidence": "0.9", "runs": 2000, "seed": 1 },
   "spending": {
+    "lines": [
+      { "id": "home", "retired": "24000", "working": "27600" },
+      { "id": "groceries", "retired": "7400", "working": "7400" },
+      { "id": "bills", "retired": "3600", "working": "3600" },
+      { "id": "travel", "retired": "6000", "working": "3600" },
+      { "id": "shopping", "retired": "2600", "working": "2800" },
+      { "id": "transport", "retired": "1200", "working": "1900" },
+      { "id": "eating-out", "retired": "2200", "working": "1800" },
+      { "id": "health", "retired": "3000", "working": "600" }
+    ],
     "phases": [{ "factor": "0.9", "fromAge": 75 }, { "factor": "0.8", "fromAge": 85 }],
     "retired": "50000",
     "working": "52000"

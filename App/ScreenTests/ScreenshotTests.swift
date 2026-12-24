@@ -92,14 +92,15 @@ struct ScreenshotTests {
     }
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the
-    /// website and the App Store: Today, So far, where the year's money
-    /// went, Ahead, and the accounts.
-    @Test(arguments: [ScreenLaunch.Screen.today, .soFar, .spending, .ahead, .accounts])
+    /// website and the App Store: Plan with what each group costs in time,
+    /// Budget, the accounts, what if, and the life ahead.
+    @Test(arguments: [ScreenLaunch.Screen.ahead, .budget, .accounts, .ideas, .lifeAhead])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
-        let names: [ScreenLaunch.Screen: String] = [.today: "today", .soFar: "so-far", .ahead: "ahead",
-                                                    .accounts: "accounts"]
-        try await keep("us-" + (names[screen] ?? screen.rawValue), .us, screen,
-                       settle: screen == .spending ? .seconds(4) : .seconds(2))
+        let names: [ScreenLaunch.Screen: String] = [.ahead: "plan", .ideas: "what-if", .lifeAhead: "life"]
+        try await keep("us-" + (names[screen] ?? screen.rawValue), .us, screen, newDesign: true,
+                       settle: screen == .ideas ? .seconds(12) : .seconds(2), isReady: { model in
+            screen != .ahead || model.plans.results(of: "base")?.groupTimes != nil
+        })
     }
 
     /// First launch, with no library: each step of the tour, with made-up
