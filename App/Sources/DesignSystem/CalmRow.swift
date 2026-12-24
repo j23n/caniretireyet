@@ -23,31 +23,43 @@ struct CalmRow: View {
 
     var body: some View {
         Button(action: open) {
-            HStack(spacing: Metrics.m) {
-                EmojiDisc(emoji: emoji, tint: tint)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title)
-                        .font(.app(.body).weight(.semibold))
-                        .foregroundStyle(Palette.ink)
-                    if let detail {
-                        AmountSentenceText(detail)
-                            .font(.app(.subheadline))
-                            .foregroundStyle(Palette.secondaryInk)
-                    }
-                }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: Metrics.s)
-                Image(systemName: "chevron.forward")
-                    .font(.app(.footnote).weight(.semibold))
-                    .foregroundStyle(Palette.mutedInk)
-                    .accessibilityHidden(true)
-            }
-            .padding(.vertical, Metrics.s)
-            .frame(minHeight: Calm.touchTarget)
-            .contentShape(Rectangle())
+            CalmRowLabel(title: title, emoji: emoji, tint: tint, detail: detail)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// What a ``CalmRow`` looks like, for a row that's a link to a value.
+struct CalmRowLabel: View {
+    let title: String
+    let emoji: String
+    var tint: BlockTint = .neutral
+    var detail: AmountSentence?
+
+    var body: some View {
+        HStack(spacing: Metrics.m) {
+            EmojiDisc(emoji: emoji, tint: tint)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                    .font(.app(.body).weight(.semibold))
+                    .foregroundStyle(Palette.ink)
+                if let detail {
+                    AmountSentenceText(detail)
+                        .font(.app(.subheadline))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Metrics.s)
+            Image(systemName: "chevron.forward")
+                .font(.app(.footnote).weight(.semibold))
+                .foregroundStyle(Palette.mutedInk)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, Metrics.s)
+        .frame(minHeight: Calm.touchTarget)
+        .contentShape(Rectangle())
     }
 }
 

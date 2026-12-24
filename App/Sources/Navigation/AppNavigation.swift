@@ -149,6 +149,12 @@ enum AccountsPart: Hashable, Sendable {
 enum AccountsPage: Hashable, Sendable {
     /// The accounts of one part of what you have.
     case part(HavePart)
+    /// Everything about an account: today's page for it.
+    case details(AccountID)
+    /// All of an account's transactions.
+    case transactions(AccountID)
+    /// Typing what an account is worth.
+    case balance(AccountID)
     /// Today's instruments and their prices.
     case prices
 }

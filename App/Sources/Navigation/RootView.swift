@@ -246,7 +246,7 @@ private struct AppSheetView: View {
             }
         case .newAccount:
             NavigationStack {
-                NewAccountScreen()
+                if navigation.isNewDesign { AddAccountScreen() } else { NewAccountScreen() }
             }
         case .importFile(let file):
             NavigationStack {

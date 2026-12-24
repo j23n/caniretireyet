@@ -18,7 +18,8 @@ import SwiftUI
 /// `budgetLine` and `budgetChange`, its Budget;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
-/// `accountsOverTime`, the new design's over time;
+/// `accountsOverTime`, `typedBalance` and `addAccount`, the new design's
+/// over time, the home's balance to type and a new account's kinds;
 /// `tradesAccount` or `cashAccount`, an account's
 /// details; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
@@ -88,6 +89,9 @@ struct ScreenLaunch {
         case accounts
         /// The new design's Accounts over time.
         case accountsOverTime
+        /// The new design's page to type the home's value, and its sheet to
+        /// add an account.
+        case typedBalance, addAccount
         /// Directa's details: a trades account's holdings, trades and statements.
         case tradesAccount
         /// Conto Fineco's details: a current account's values with money in,
@@ -262,6 +266,15 @@ struct ScreenLaunch {
             navigation.tab = .accounts
             navigation.sidebarSelection = .accounts
             navigation.accountsPart = .overTime
+        case .typedBalance:
+            navigation.tab = .accounts
+            navigation.sidebarSelection = .accounts
+            navigation.accountsPath.append(AccountID("casa"))
+            navigation.accountsPath.append(AccountsPage.balance("casa"))
+        case .addAccount:
+            navigation.tab = .accounts
+            navigation.sidebarSelection = .accounts
+            navigation.newAccount()
         case .tradesAccount, .cashAccount:
             // Both layouts', as above.
             if let account = screen.account {

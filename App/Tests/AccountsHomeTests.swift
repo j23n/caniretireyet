@@ -42,6 +42,12 @@ struct AccountsHomeTests {
         #expect(words.owed(0) == nil)
     }
 
+    @Test func aPartBelowZeroIsNamed() {
+        let words = AccountsHomeWords(currency: .eur, locale: Locale(identifier: "en_US"))
+        let have = Valuator(library: Self.library()).whatYouHave(on: "2026-08-31")
+        #expect(words.belowZero(have).map(\.text) == ["Cash: €500 below zero, which is taken off too."])
+    }
+
     @Test func eachKindsLook() {
         #expect(AccountsHomeWords.name(.home, homeHasMortgage: true) == "Home, your part")
         #expect(AccountsHomeWords.emoji(.cash as AccountKind) == "💳")

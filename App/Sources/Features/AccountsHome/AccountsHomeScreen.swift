@@ -161,6 +161,7 @@ private struct AccountsNowView: View {
     private func notes(_ words: AccountsHomeWords) -> [AmountSentence] {
         let plan = library.sortedPlans.isEmpty ? nil : library.valuator.total(on: today, in: .planAssets).total
         return [plan.flatMap { words.paysForLife($0, of: have.total) }, words.owed(have.owed)].compactMap { $0 }
+            + words.belowZero(have)
     }
 
     // MARK: Accounts
@@ -240,22 +241,13 @@ struct AccountsPartScreen: View {
         }
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
-                VStack(alignment: .leading, spacing: Metrics.xs) {
-                    Text(verbatim: AccountsHomeWords.emoji(part))
-                        .font(.app(.largeTitle))
-                        .accessibilityHidden(true)
-                    Text(verbatim: AccountsHomeWords.name(part, homeHasMortgage: have.homeHasMortgage))
-                        .font(.app(.title3).weight(.semibold))
+                AccountHeader(emoji: AccountsHomeWords.emoji(part), tint: tint,
+                              title: AccountsHomeWords.name(part, homeHasMortgage: have.homeHasMortgage)) {
                     AmountText(have.parts[part] ?? 0, tabular: false)
                         .font(.app(.largeTitle).bold())
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 }
-                .foregroundStyle(tint.ink)
-                .padding(Metrics.l)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous))
-                .accessibilityElement(children: .combine)
                 AccountRows(items: items, today: today)
             }
             .padding(.horizontal, layout.gutter)

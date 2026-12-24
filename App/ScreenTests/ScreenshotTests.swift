@@ -121,15 +121,18 @@ struct ScreenshotTests {
 
     /// The new design's Budget (a month, every category, the year, the
     /// transactions and one of them), and its
-    /// Accounts, now and over time.
+    /// Accounts, now and over time, with one account, typing a balance and
+    /// adding one.
     @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .budgetLines, .budgetLine,
-                      .accounts, .accountsOverTime])
+                      .accounts, .accountsOverTime, .cashAccount, .typedBalance, .addAccount])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
         let names: [ScreenLaunch.Screen: String] = [.budgetCategories: "budget-categories",
                                                     .budgetYear: "budget-year",
                                                     .budgetLines: "budget-lines",
                                                     .budgetLine: "budget-line",
-                                                    .accountsOverTime: "accounts-over-time"]
+                                                    .accountsOverTime: "accounts-over-time",
+                                                    .cashAccount: "account", .typedBalance: "balance",
+                                                    .addAccount: "account-kinds"]
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true)
     }
 

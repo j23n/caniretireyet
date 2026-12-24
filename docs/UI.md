@@ -1263,11 +1263,39 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 
 "What you have" is net worth today, with how much more or less that is than at the end of the month before the latest values': "3.652 € more than in October".
 
-- **Now: a block for each part** (Tracker's `WhatYouHave`): the home less its mortgages ("Home, your part"), belongings, investments, pension, gold, crypto, and cash less what's owed on cards. A part with one account opens it, and others list theirs. Under the blocks is how much of it the plans count on ("186.550 € of it can pay for a life without work"), and what's owed on loans, which no block takes off.
+- **Now: a block for each part** (Tracker's `WhatYouHave`): the home less its mortgages ("Home, your part"), belongings, investments, pension, gold, crypto, and cash less what's owed on cards. A part with one account opens it, and others list theirs. Under the blocks is how much of it the plans count on ("186.550 € of it can pay for a life without work"), and what's owed on loans, which no block takes off. A part that owes more than it has, such as cards above cash, has no block and is named there too.
 - **On budget, then off budget,** each with its total and what that means ([ACCOUNTS.md](ACCOUNTS.md#on-and-off-budget)). A row is an account's emoji, name, institution, value, and its change since the same month's end. A clock marks a value that's too old. Closed accounts fold away under them.
 - **How it's spread, prices, money in and out** open today's pages.
 - **Over time:** the parts one on top of the other over the last ten years, each month's end or every third one's in a longer history. Under the chart are what each part has and its change in a year. A part that owes more than it has takes no height.
 - **What changed this year:** what you saved, what markets did, what was paid off on loans and mortgages, and everything else, such as belongings' lost value. They add up to net worth's change since 31 December.
+
+### An account's page
+
+What tapping an account opens in the new design (`AccountPage`).
+
+- **On its color:** the emoji, the name, what it's worth in its own currency, the same in the library's when that's another one, and its change since the month before: "32 € more to pay than in October" for a debt. A closed account says when it closed. A stale one says under the card when its last value is from.
+- **On budget**, a switch, for an account that keeps bank transactions (`AccountKind.keepsBankLines`). Under it is what that means: "What goes in and out counts toward your month", or "It counts toward what you have and your date. Money you move here counts as kept." Other accounts say only what they count toward. Closed months stay as they were.
+- **Its six latest transactions**, whatever their month, and *All 7 Transactions*: a page of theirs by day, with a search. An account without any shows its last twelve months as bars instead, the latest one solid.
+- **One main button:** *See What's in It* for an account with trades, *Type the Balance* for one whose values are typed, else *Add a File…*. A closed account has none.
+- **Everything about it** opens today's details ([Accounts](#accounts)): every value, editing, closing and deleting.
+
+### Typing a balance
+
+*Type the Balance* on an account's page. It saves the same value as *Update Value…* ([ACCOUNTS.md](ACCOUNTS.md#typed-values)).
+
+- **The balance** (*Still to pay* for a debt) and what moved since the last value, each in a field with a slider under it. The field takes any amount, and the slider is for a rough one: an eighth of the last balance either way, in round steps.
+- **The top** shows the balance as it's typed, and how it differs from the last one.
+- **What that leaves:** "So the markets did +260 €". For savings it's what moved between your accounts.
+- **The day**, today to start with. It says when saving replaces a value or moves the opening date.
+- **The last twelve months** as bars, with what's typed as the last.
+
+### Adding an account
+
+*New Account…* in the "+" of the new design, as a sheet.
+
+- **What are you adding?** Nine tiles, each with whether it's on budget: everyday, savings, a card, shares and funds, a pension fund, a home, a loan, gold, crypto. *Something Else…* opens the whole form ([Accounts](#accounts)), and *Start from a File…* the import.
+- **Then its name, bank, currency and what it's worth.** Without a name it gets its kind's, such as "Savings". A loan asks whether it's on the home, which makes it a mortgage. Savings, a pension fund, a home and a loan start with a typed value, and shares, gold and crypto with their files; either can be switched.
+- *Add It* saves the account with its first value and opens its page.
 
 ### What if
 
