@@ -4,8 +4,8 @@ import SwiftUI
 import Tracker
 
 /// Budget in the new design (UI.md, "The Budget screen"): where a month's
-/// money went and how it stands against the plan's budgets, or a year with
-/// its months next to each other. Its budgets are the main plan's, or the
+/// money went and how it stands against the plan's budgets, a year with its
+/// months next to each other, or a month's transactions. Its budgets are the main plan's, or the
 /// first one's, with the change being tried.
 struct BudgetScreen: View {
     @Environment(LibraryStore.self) private var library
@@ -26,19 +26,21 @@ struct BudgetScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let saved { stopLink(saved) }
                     switch navigation.budgetPlace.part {
-                    case .month: monthTitle
+                    case .month, .transactions: monthTitle
                     case .year: yearTitle
                     }
                 }
                 Picker("Show", selection: $navigation.budgetPlace.part) {
                     Text("Month").tag(BudgetPlace.Part.month)
                     Text("Year").tag(BudgetPlace.Part.year)
+                    Text("Transactions").tag(BudgetPlace.Part.transactions)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 switch navigation.budgetPlace.part {
                 case .month: BudgetMonthView(month: budgets.month(month), plan: plan)
                 case .year: if let year { BudgetYearView(year: year, years: budgets.years, plan: plan) }
+                case .transactions: BudgetTransactionsView(month: budgets.month(month))
                 }
             }
             .padding(.horizontal, layout.gutter)

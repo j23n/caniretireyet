@@ -351,6 +351,7 @@ extension View {
         .navigationDestination(for: BudgetPage.self) { page in
             switch page {
             case .change: ChangeBudgetScreen()
+            case .transaction(let key): TransactionScreen(key: key)
             case .soFar: SoFarScreen()
             }
         }

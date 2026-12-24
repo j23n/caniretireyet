@@ -16,6 +16,7 @@ struct SpendingGroupScreen: View {
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(BudgetStore.self) private var budgets
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
@@ -196,19 +197,34 @@ struct SpendingGroupScreen: View {
             GroupMonthsChart(months: budgets.months(12, through: month.month), group: group, budget: budget,
                              tint: tint)
             ForEach(lines.prefix(5), id: \.line.key) { line in
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
-                    Text(verbatim: AmountFormat.shortDate(line.line.date, locale: locale))
-                        .foregroundStyle(Palette.secondaryInk)
-                    Text(verbatim: line.line.text.isEmpty ? "No text" : line.line.text)
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                    Spacer(minLength: Metrics.s)
-                    AmountText(line.spent, precision: .cents)
-                        .foregroundStyle(Palette.ink)
+                NavigationLink(value: BudgetPage.transaction(line.line.key)) {
+                    HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
+                        Text(verbatim: AmountFormat.shortDate(line.line.date, locale: locale))
+                            .foregroundStyle(Palette.secondaryInk)
+                        Text(verbatim: TransactionWords.title(of: line.line))
+                            .foregroundStyle(Palette.ink)
+                            .lineLimit(1)
+                        Spacer(minLength: Metrics.s)
+                        AmountText(line.spent, precision: .cents)
+                            .foregroundStyle(Palette.ink)
+                    }
+                    .font(.app(.callout))
+                    .privacySensitiveInFeedback()
+                    .frame(minHeight: Calm.touchTarget)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .combine)
                 }
-                .font(.app(.callout))
-                .privacySensitiveInFeedback()
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+            }
+            if lines.count > 5 {
+                Button {
+                    navigation.showBudget(BudgetPlace(part: .transactions, month: month.month,
+                                                      showsCategories: navigation.budgetPlace.showsCategories,
+                                                      filter: .category(group)))
+                } label: {
+                    Text(verbatim: "All \(lines.count) Transactions")
+                }
+                .buttonStyle(.calm(.quiet))
             }
         }
         .calmCard()

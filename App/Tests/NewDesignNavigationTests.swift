@@ -102,6 +102,10 @@ struct NewDesignNavigationTests {
         #expect(navigation.budgetPath.isEmpty && navigation.budgetPlace.month == "2026-03")
         navigation.select(.budget)
         #expect(navigation.budgetPlace == BudgetPlace(showsCategories: true))
+        // The transactions' filter and search go too.
+        navigation.showBudget(BudgetPlace(part: .transactions, filter: .notSorted, search: "bakery"))
+        navigation.select(.budget)
+        #expect(navigation.budgetPlace == BudgetPlace())
     }
 
     @Test func anotherPlaceInTheSidebarClosesBudgetsPages() {

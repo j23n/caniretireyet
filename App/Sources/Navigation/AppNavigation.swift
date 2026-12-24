@@ -115,7 +115,7 @@ enum PlanPage: Hashable, Sendable {
 /// What the new design's Budget shows: a month or a year.
 struct BudgetPlace: Hashable, Sendable {
     enum Part: Hashable, Sendable {
-        case month, year
+        case month, year, transactions
     }
 
     var part: Part = .month
@@ -125,12 +125,17 @@ struct BudgetPlace: Hashable, Sendable {
     var year: Int?
     /// Whether a month shows every category, not only the groups.
     var showsCategories = false
+    /// Which of a month's transactions show, and what's searched for.
+    var filter: BudgetLineFilter = .all
+    var search = ""
 }
 
 /// A page pushed on the new design's Budget.
 enum BudgetPage: Hashable, Sendable {
     /// Changing the plan's budgets.
     case change
+    /// One transaction.
+    case transaction(BankLineKey)
     /// Today's So far: the savings rate and the year against the plan.
     case soFar
 }

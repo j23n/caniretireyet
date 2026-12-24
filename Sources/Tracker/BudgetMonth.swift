@@ -41,6 +41,9 @@ public struct BudgetMonth: Hashable, Sendable {
     public var oneOffs: Decimal
     /// The spending lines dated in the month, by group and category.
     public var spending: CategorySpending
+    /// Every line of the accounts counted that's dated in the month, the
+    /// removed ones too, with what it counts as. Newest first.
+    public var lines: [BudgetLine]
     /// What balances changed by beyond what the lines explain: below zero,
     /// money left without a line.
     public var unexplained: Decimal
@@ -182,7 +185,11 @@ extension Valuator {
         let (counted, cards) = (records.accounts, records.cards)
         var sums = BudgetSums(counted: Set(counted.map(\.id)))
         for account in counted {
+            let lines = records.lines[account.id]?[month] ?? []
             if account.kind == .creditCard && !cards.counts(account.id, in: month) {
+                sums.budgetLines += lines.map {
+                    BudgetLine(line: $0, kind: $0.isRemoved ? .removed : .notCounted, spent: 0)
+                }
                 if account.isOpen(onAnyDayFrom: month.firstDay, through: month.lastDay) {
                     if cards.settles(account.id, in: month) {
                         sums.cardsWaiting.append(account.id)
@@ -192,12 +199,20 @@ extension Valuator {
                 }
                 continue
             }
-            for line in records.lines[account.id]?[month] ?? [] where !line.isRemoved {
-                guard let quote = fx.quote(from: account.currency, to: baseCurrency, on: line.date) else {
-                    sums.unconverted.insert(account.id)
+            for line in lines {
+                guard !line.isRemoved else {
+                    sums.budgetLines.append(BudgetLine(line: line, kind: .removed, spent: 0))
                     continue
                 }
-                add(line, of: account, at: quote, cards: cards, to: &sums)
+                guard let quote = fx.quote(from: account.currency, to: baseCurrency, on: line.date) else {
+                    sums.unconverted.insert(account.id)
+                    sums.budgetLines.append(BudgetLine(line: line, kind: .notCounted, spent: 0))
+                    continue
+                }
+                let kind = add(line, of: account, at: quote, cards: cards, to: &sums)
+                let isSpent = if case .spent = kind { true } else { false }
+                sums.budgetLines.append(BudgetLine(line: line, kind: kind,
+                                                   spent: isSpent ? quote.convert(-line.amount) : 0))
             }
             addValues(of: account, records.stretches[account.id] ?? [], month: month, cards: cards, to: &sums)
         }
@@ -210,41 +225,56 @@ extension Valuator {
             recordedIn: sums.cameIn, recordedSpent: sums.spent, tax: sums.tax, oneOffs: sums.oneOffs,
             spending: CategorySpending(lines: sums.lines, unconverted: sums.unconverted.sorted(),
                                        groups: library.settings.categoryGroups),
-            unexplained: sums.unexplained, moves: moves, unconverted: sums.unconverted.sorted(),
+            lines: sums.budgetLines.sorted { $1.line.key < $0.line.key }, unexplained: sums.unexplained,
+            moves: moves, unconverted: sums.unconverted.sorted(),
             unrecorded: sums.unrecorded.sorted(), cardsByPayment: sums.cardsByPayment,
             cardsWaiting: sums.cardsWaiting)
     }
 
-    /// Adds one line of the month.
+    /// Adds one line of the month, and says what it counts as.
     private func add(_ line: BankLine, of account: Account, at quote: FXQuote, cards: CardLines,
-                     to sums: inout BudgetSums) {
+                     to sums: inout BudgetSums) -> BudgetLine.Kind {
         let isMove = line.statementClass == .transfer || line.statementClass == .spending
         let other = (cards.payments[line.key] ?? line.otherAccount).flatMap { accounts[$0] }
         // The card's own lines are the spending, so paying it is a move between accounts on budget.
-        if isMove, let other, cards.settles(other.id, in: line.date.yearMonth) { return }
+        if isMove, let other, cards.settles(other.id, in: line.date.yearMonth) { return .moved(other.id) }
         let amount = quote.convert(-line.amount)
         if isMove, let kind = other?.kind, kind.isLiability && (amount > 0 || kind == .creditCard) {
             // Paying a debt off is what the month's money went to. Money a loan brings in isn't came in, so
             // it's a move, like money taken from savings; what a card sends back was spent before.
+            let category = line.category ?? (kind == .mortgage ? "rent" : nil)
             sums.spent += amount
-            sums.lines.append(.init(line: line, spent: amount,
-                                    category: line.category ?? (kind == .mortgage ? "rent" : nil)))
-            return
+            sums.lines.append(.init(line: line, spent: amount, category: category))
+            return .spent(category)
         }
         if line.statementClass == .transfer {
-            if cards.received.contains(line.key) { return }
+            if cards.received.contains(line.key) { return .moved(line.otherAccount) }
             if let other = line.otherAccount, sums.counted.contains(other) {
                 sums.within[other, default: 0] += amount
             } else if other?.kind == .taxPot {
                 sums.tax += amount
+                return .tax
             } else {
                 sums.moves[line.otherAccount, default: 0] += amount
             }
-            return
+            return .moved(line.otherAccount)
         }
         sums.add(line.amounts(recordsInterest: false), of: account.kind, at: quote)
         if line.statementClass == .spending && account.kind != .taxPot {
             sums.lines.append(.init(line: line, spent: quote.convert(-line.amount)))
+        }
+        return switch line.statementClass {
+        case .income, .interest, .oneOff, .spending:
+            // What leaves a tax pot is tax, and money that leaves as income or a one-off is spent.
+            if account.kind == .taxPot {
+                line.statementClass == .oneOff && line.amount > 0 ? .oneOff : .tax
+            } else if line.statementClass == .spending || line.amount < 0 {
+                .spent(line.spendingCategory)
+            } else {
+                line.statementClass == .oneOff ? .oneOff : .cameIn
+            }
+        case .tax: .tax
+        default: .notCounted
         }
     }
 
@@ -319,6 +349,7 @@ private struct BudgetSums {
     /// to it: no line names the other side.
     var unnamed: [AccountID: Decimal] = [:]
     var lines: [CategorySpending.Line] = []
+    var budgetLines: [BudgetLine] = []
     var unconverted: Set<AccountID> = []
     var unrecorded: Set<AccountID> = []
     var cardsByPayment: [AccountID] = []

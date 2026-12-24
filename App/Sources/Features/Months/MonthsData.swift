@@ -187,6 +187,15 @@ struct MonthLineEdit: Hashable, Sendable {
         phrase = line.suggestedPhrase
     }
 
+    /// Both of the above, as the new design's page offers them.
+    var isForAll: Bool {
+        get { appliesToSimilar || remembers }
+        set {
+            appliesToSimilar = newValue
+            remembers = newValue
+        }
+    }
+
     /// The groups of categories the editor offers, as `settings` lists them,
     /// without the hidden ones but with `kept`, the line's own, wherever it's
     /// from.
@@ -218,9 +227,15 @@ struct MonthLineEdit: Hashable, Sendable {
     /// aren't confirmed, each confirmed with the class chosen, and for
     /// spending the category chosen.
     func changedLines(_ line: BankLine, in month: AccountMonth, library: Library) -> [BankLine] {
+        changedLines(line, after: month.from, through: month.through, library: library)
+    }
+
+    /// The same, with the similar lines after `from` through `through`.
+    func changedLines(_ line: BankLine, after from: CalendarDate?, through: CalendarDate, library: Library)
+        -> [BankLine] {
         var lines = [line]
         if appliesToSimilar {
-            lines += library.lines(of: line.account, matching: phrase, after: month.from, through: month.through)
+            lines += library.lines(of: line.account, matching: phrase, after: from, through: through)
                 .filter { $0.key != line.key && !$0.isConfirmed }
         }
         let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -228,7 +243,9 @@ struct MonthLineEdit: Hashable, Sendable {
             var changed = similar
             changed.statementClass = statementClass
             changed.otherAccount = otherAccount(of: similar, in: library)
-            changed.category = statementClass == .spending ? category : nil
+            // A payment to a mortgage can name a category too, which stays with it.
+            changed.category = statementClass == .spending ? category
+                : similar.statementClass == statementClass ? similar.category : nil
             changed.confirmed = true
             if similar.key == line.key { changed.note = trimmed.isEmpty ? nil : trimmed }
             return changed
@@ -248,7 +265,12 @@ struct MonthLineEdit: Hashable, Sendable {
     /// Saves it to `library`: the lines it changes, and with ``remembers``
     /// a rule in the account's profile.
     func apply(to line: BankLine, in month: AccountMonth, library: inout Library) {
-        let lines = changedLines(line, in: month, library: library)
+        apply(to: line, after: month.from, through: month.through, library: &library)
+    }
+
+    /// The same, with the similar lines after `from` through `through`.
+    func apply(to line: BankLine, after from: CalendarDate?, through: CalendarDate, library: inout Library) {
+        let lines = changedLines(line, after: from, through: through, library: library)
         library.save(lines)
         if remembers, !phrase.trimmingCharacters(in: .whitespaces).isEmpty {
             library.rememberStatementRule(statementClass, other: other, category: category, for: phrase,

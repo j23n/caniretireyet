@@ -1151,7 +1151,7 @@ A new set of screens is being built beside the ones above. It appears only with 
 **Places.** On the phone a floating bar holds three, with a round "+" beside it. Tapping the place that's open goes back to its first page. On the Mac and iPad they're the sidebar's first rows, with "+" at its foot.
 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
-- **Budget:** a month and a year. Transactions come next; until then a month's lines are in *Money In and Out*.
+- **Budget:** a month, a year and a month's transactions.
 - **Accounts:** what you have, on budget and off budget.
 - **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
 
@@ -1204,7 +1204,7 @@ Tapping a block opens the group's page.
 - **How long you work for it**, on the group's color: "23 months. Without it you could stop on 16 September 2041." With another budget being tried the time follows it, and the day at the top is the one with the change.
 - **Two budgets a month to drag**, until you stop and after that, in steps of 10. They change the group's lines without dates in proportion. A line that starts or ends, such as a mortgage, stands under them and stays.
 - **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget".
-- **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions. A closed month is held against the budget it closed with, and shows no budgets for its categories once the plan's budget for the group is another one.
+- **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions, each opening its page. *All 12 Transactions* shows the group's in Budget. A closed month is held against the budget it closed with, and shows no budgets for its categories once the plan's budget for the group is another one.
 - Opened from Budget it shows the month that was up there. With no plan, or a plan with one total, it shows the spending alone.
 
 ### The Budget screen
@@ -1212,10 +1212,29 @@ Tapping a block opens the group's page.
 Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It opens on the latest month with something to show, and arrows go back to the first one with a record of an account on budget. The day you could stop is over it and opens Plan.
 
 - **Came in, went out, kept**, as three tiles. When more went out, the third says "More out than in", in orange.
-- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, and *Not sorted* and *Tax* today's *Money In and Out*.
+- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, and *Not sorted* and *Tax* their transactions.
 - **What's missing** is said under the blocks: a card whose statement hasn't come, an account whose balance changed without a line, an amount that couldn't be converted, a one-off that isn't counted.
 - **Against your budget:** a row for each group with a budget, with what's left or over and a bar, and *Everything else*. With all categories shown, a group's categories stand under it. The budgets follow a change being tried; a closed month keeps its own. An earlier month without one is held "Against today's budget". *Change* opens the page below. A plan with one total offers to divide it by what you usually spend.
 - **A month with nothing recorded** offers to bring in files.
+
+### A month's transactions
+
+*Transactions* beside *Month* and *Year*: every line of the accounts on budget that's dated in the month, as the month counts it ([PROGRESS.md](PROGRESS.md#the-budget-month)), newest first.
+
+- **By day**, each with what was spent on it. A row is the bank's text, its category or what else it is ("Moved to Conto deposito", "Not counted"), and the amount. Money in has a plus.
+- **Search** finds the bank's text, a note, a category or a group.
+- **Chips:** all, new ones nobody has checked, not sorted, came in, each group, then tax, moved, not counted and removed, each while the month has some. A group's chip brings a second row with its categories. Tapping a chosen chip goes back.
+- **What no transaction says**, such as totals typed by hand, is under the list, with a way to today's *Money In and Out*.
+
+### One transaction
+
+- **On its category's color:** the day, the bank's text, the amount, the account and what it counts as. A card's purchase that the month doesn't count says why.
+- **The groups** as tiles, and under them the chosen one's categories. *New…* adds a group.
+- **What it is:** spending, income, tax, moved, a one-off, or interest where the account records it. Money in can be *Money back*, which lowers what its category spent. Moved asks which account.
+- **Always do this for Esselunga** changes the month's others with the same words that nobody has checked, and sorts the next ones brought in. It's off until it's turned on.
+- **Leave it out of my budget** counts it nowhere.
+- **A note**, *Remove* for one that's there twice, and *All 3 from Esselunga this month*.
+- *Save* keeps it all at once. While nothing is changed on a new one it's *Looks Right*, which checks it.
 
 ### Changing the budget
 
