@@ -632,6 +632,11 @@ struct MilestoneTests {
         #expect(plan.workingSavingsRate(on: "2026-09-30") == d("0.2"))
         // Self-employed from 2029, until retirement: 48.000, and the 5.000.
         #expect(plan.workingSavingsRate(on: "2040-06-30") == Decimal(17_000) / 53_000)
+        // A pay from an earlier year has grown since.
+        var raised = plan
+        raised.work[0].from = "2024-01-01"
+        raised.work[0].netIncomeYear = 2025
+        #expect(raised.workingSaving(on: "2026-09-30")?.pay == 45_400)
         // Before work starts: no work phase in force.
         #expect(plan.workingSavingsRate(on: "2025-12-31") == nil)
 

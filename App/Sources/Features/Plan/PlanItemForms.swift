@@ -145,6 +145,12 @@ struct PlanIssuesSection: View {
 
 // MARK: - Forms
 
+extension WorkPhase {
+    /// The yearly pay as it is this year, the same in the plan's rows, its
+    /// words and the form that changes it.
+    var payThisYear: Decimal? { pay(in: CalendarDate.today().year) }
+}
+
 /// A work phase: its name, dates, income after tax and its growth.
 struct PlanWorkPhaseForm: View {
     @Binding var phase: WorkPhase
@@ -153,8 +159,7 @@ struct PlanWorkPhaseForm: View {
 
     /// The pay as it is this year.
     private var pay: Binding<Decimal?> {
-        let year = CalendarDate.today().year
-        return Binding(get: { phase.pay(in: year) }, set: { phase.setPay($0, in: year) })
+        Binding(get: { phase.payThisYear }, set: { phase.setPay($0, in: CalendarDate.today().year) })
     }
 
     var body: some View {

@@ -223,6 +223,8 @@ struct PlanScreenMathTests {
                                realGrowth: d("0.02"))]
         let raised = PlanWhatIf(takeHomeChange: 100).applied(to: plan, start: "2026-06-30").work[0]
         #expect(raised.netIncome == 42_000 && raised.netIncomeYear == 2026)
+        #expect(PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(), start: "2026-06-30").planTakeHome
+            == [3_400])
         plan.work = [WorkPhase(from: "2020-01-01", until: .date("2024-12-31"), netIncome: 50_400)]
         #expect(!PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(), start: "2026-06-30")
             .isAvailable(.takeHome))

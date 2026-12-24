@@ -111,7 +111,7 @@ enum PlanEditing {
         let lastEnd = plan.work.compactMap { $0.until.date }.max()
         let from = lastEnd?.adding(days: 1) ?? asOf.adding(days: 1)
         return WorkPhase(from: from, until: .retirement, netIncome: share(of: plan, Decimal(4) / 3, fallback: 40_000),
-                         netIncomeYear: asOf.year)
+                         netIncomeYear: CalendarDate.today().year)
     }
 
     /// A pension from 67 whose amount after tax is still to fill in.

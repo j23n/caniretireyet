@@ -29,6 +29,14 @@ struct AgesWithoutTests {
         #expect(coast.work.map(\.netIncome) == [30_000])
         #expect(coast.work.map(\.realGrowth) == [nil])
         #expect(coast.contributions.isEmpty)
+        // Pay below spending when it was entered may have grown past it.
+        var grown = plan()
+        grown.work[0].from = "2020-01-01"
+        grown.work[0].netIncome = 28_000
+        grown.work[0].realGrowth = d("0.1")
+        grown.work[0].netIncomeYear = 2024
+        #expect(Planner.coasting(grown, from: "2025-12-31").work.map(\.netIncome) == [30_000])
+        #expect(Planner.coasting(grown, from: "2024-12-31").work.map(\.netIncome) == [28_000])
         // Pay already below spending stays as it is.
         var short = plan()
         short.work[0].netIncome = 25_000

@@ -73,7 +73,7 @@ struct PlanInputsReport: CommandReport {
         if plan.work.isEmpty { lines.append("  None.") }
         for (index, phase) in plan.work.enumerated() {
             let amount = phase.netIncome.map { Format.amount($0, places: 0) } ?? "? (enter the income after tax)"
-            let since = phase.netIncomeYear.map { " since \($0)" } ?? ""
+            let since = phase.netIncomeYear.map { " since \(max($0, phase.from.year))" } ?? ""
             let growth = phase.realGrowth.map { ", growing \(Format.percent($0)) a year\(since)" } ?? ""
             lines.append("  \(index + 1). \(plan.workName(index)) · \(amount) from \(phase.from) until "
                 + "\(Self.until(phase.until))\(growth)")
