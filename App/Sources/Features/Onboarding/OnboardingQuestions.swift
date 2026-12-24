@@ -7,6 +7,7 @@ import SwiftUI
 struct OnboardingYouStep: View {
     @Environment(OnboardingModel.self) private var model
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         @Bindable var model = model
@@ -25,6 +26,8 @@ struct OnboardingYouStep: View {
                 }
                 Divider()
                 VStack(alignment: .leading, spacing: Metrics.xs) {
+                    // The menus keep to one line: a longer name chosen later
+                    // would wrap in the space of the shorter one.
                     LabeledContent("Country") {
                         Picker("Country", selection: countryBinding) {
                             Text("Not set").tag(CountryCode?.none)
@@ -33,6 +36,7 @@ struct OnboardingYouStep: View {
                             }
                         }
                         .labelsHidden()
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                     }
                     LabeledContent("Currency") {
                         Picker("Currency", selection: $model.currency) {
@@ -41,6 +45,7 @@ struct OnboardingYouStep: View {
                             }
                         }
                         .labelsHidden()
+                        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                     }
                     Text(OnboardingText.countryLine(country: model.country, currency: model.currency, locale: locale))
                         .font(.app(.footnote))
