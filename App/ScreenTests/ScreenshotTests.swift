@@ -1,3 +1,4 @@
+import Planner
 import SwiftUI
 import Testing
 @testable import CanIRetireYet
@@ -118,6 +119,21 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
+    /// The new design's frame around today's screens: Plan, Budget and
+    /// Accounts.
+    @Test(arguments: [ScreenLaunch.Screen.ahead, .soFar, .accounts])
+    func newDesign(_ screen: ScreenLaunch.Screen) async throws {
+        let names: [ScreenLaunch.Screen: String] = [.ahead: "plan", .soFar: "budget"]
+        try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true)
+    }
+
+    /// The bar of a change being tried, over Budget: spending 1,200 a year less.
+    @Test func newDesignTrial() async throws {
+        try await keep("new-trial", .example, .soFar, newDesign: true, settle: .seconds(8)) { model in
+            model.trials.change("base") { $0.spending.add(-1_200) }
+        }
+    }
+
     /// The new design's blocks and buttons (``BlockSamples``): light, dark,
     /// with amounts hidden, and at a large text size, as a list.
     @Test func blocks() async throws {
@@ -147,11 +163,13 @@ struct ScreenshotTests {
     }
 
     private func keep(_ name: String, _ sample: ScreenLaunch.Sample, _ screen: ScreenLaunch.Screen,
-                      calculates: Bool = true, hidesAmounts: Bool = false,
-                      settle: Duration = .seconds(2)) async throws {
-        let launch = ScreenLaunch(sample, screen: screen, calculates: calculates, hidesAmounts: hidesAmounts)
+                      calculates: Bool = true, hidesAmounts: Bool = false, newDesign: Bool = false,
+                      settle: Duration = .seconds(2), prepare: (AppModel) -> Void = { _ in }) async throws {
+        var launch = ScreenLaunch(sample, screen: screen, calculates: calculates, hidesAmounts: hidesAmounts)
+        launch.usesNewDesign = newDesign
         let main = try #require(launch.library.settings.mainPlan)
         let model = launch.model()
+        prepare(model)
         try await ScreenCapture.keep(root(model), named: name, settle: settle) {
             !calculates || model.plans.results(of: main) != nil || model.plans.errors[main] != nil
         }

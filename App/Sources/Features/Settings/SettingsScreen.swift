@@ -52,6 +52,7 @@ struct SettingsScreen: View {
             }
             NotesSection()
             PrivacySection()
+            NewDesignSection()
             PlusSection()
             #if FEEDBACK
             FeedbackSection()
@@ -103,6 +104,23 @@ struct SettingsScreen: View {
         let short = info?["CFBundleShortVersionString"] as? String ?? "?"
         let build = info?["CFBundleVersion"] as? String ?? "?"
         return "\(short) (\(build))"
+    }
+}
+
+/// *Try the new design* (UI.md, "The new design"), a setting of this device.
+private struct NewDesignSection: View {
+    @Environment(AppPreferences.self) private var preferences
+
+    var body: some View {
+        @Bindable var preferences = preferences
+        Section {
+            Toggle("Try the new design", isOn: $preferences.usesNewDesign)
+        } header: {
+            Text("New design")
+        } footer: {
+            Text("Three places: your plan, your budget and your accounts. It's still being built, so some screens "
+                + "are today's. Your library stays the same, and you can switch back at any time.")
+        }
     }
 }
 

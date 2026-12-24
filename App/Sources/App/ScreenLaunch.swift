@@ -22,7 +22,8 @@ import SwiftUI
 /// `answer`, `records`, `keepUp` or `notes`), with made-up answers
 /// (``sampleAnswers``). `-screenLibrary dayOne` opens the library the tour
 /// leaves, on its first day. With
-/// `-screenHidesAmounts`, amounts are hidden, as with the eye button. The
+/// `-screenNewDesign`, it opens in the new design's frame (UI.md, "The new
+/// design"). With `-screenHidesAmounts`, amounts are hidden, as with the eye button. The
 /// person has Plus, without the App Store; with `-screenWithoutPlus` they
 /// don't, and Plus's actions open the paywall (UI.md, "Plus"), with made-up
 /// prices and nothing to buy. Debug builds only.
@@ -96,6 +97,8 @@ struct ScreenLaunch {
     var calculates: Bool
     /// Whether amounts are hidden, as with the eye button.
     var hidesAmounts: Bool
+    /// Whether the new design's frame shows.
+    var usesNewDesign = false
     /// The step of first launch to open on, with ``Sample/empty``; `nil`
     /// with a library.
     var onboardingStep: OnboardingStep?
@@ -146,6 +149,7 @@ struct ScreenLaunch {
                   calculates: !arguments.contains("-screenNoRun"),
                   hidesAmounts: arguments.contains("-screenHidesAmounts"))
         hasPlus = !arguments.contains("-screenWithoutPlus")
+        usesNewDesign = arguments.contains("-screenNewDesign")
     }
 
     /// Made-up answers to the tour's questions: some cash, investments
@@ -190,7 +194,9 @@ struct ScreenLaunch {
         let model = AppModel.preview(library, planEngine: PlannerPlanEngine(), defaults: suite,
                                      plus: hasPlus ? .lifetime : .free)
         model.preferences.hidesAmounts = hidesAmounts
+        model.preferences.usesNewDesign = usesNewDesign
         let navigation = model.navigation
+        navigation.isNewDesign = usesNewDesign
         let main = library.settings.mainPlan
         switch screen {
         case .today:
@@ -209,13 +215,13 @@ struct ScreenLaunch {
                                 at: PlanRoute(sheet: .targetMix))
         case .accounts:
             // Both layouts', since the root view sets the layout once it appears.
-            navigation.tab = .today
+            navigation.tab = usesNewDesign ? .accounts : .today
             navigation.todayPath.append(TodayPage.accounts)
             navigation.sidebarSelection = .accounts
         case .tradesAccount, .cashAccount:
             // Both layouts', as above.
             if let account = screen.account {
-                navigation.tab = .today
+                navigation.tab = usesNewDesign ? .accounts : .today
                 navigation.todayPath.append(TodayPage.accounts)
                 navigation.todayPath.append(account)
                 navigation.sidebarSelection = .accounts

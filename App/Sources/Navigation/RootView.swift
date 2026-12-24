@@ -46,6 +46,9 @@ struct RootView: View {
                 }
             }
             .modifier(LayoutFromSizeClass())
+            .onChange(of: preferences.usesNewDesign, initial: true) { _, isOn in
+                navigation.isNewDesign = isOn
+            }
     }
 
     /// A widget or a note was tapped: net worth and the date open Today,
@@ -129,6 +132,15 @@ struct RootView: View {
 
     @ViewBuilder
     private var mainNavigation: some View {
+        if preferences.usesNewDesign {
+            CalmRoot()
+        } else {
+            currentNavigation
+        }
+    }
+
+    @ViewBuilder
+    private var currentNavigation: some View {
         #if os(iOS)
         if horizontalSizeClass == .compact {
             TabRoot()
