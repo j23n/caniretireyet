@@ -181,6 +181,22 @@ struct ReturnModel: Sendable {
     /// `nil` when they're worth nothing, or the mix has no volatility: then
     /// each class grows at its own return.
     static func medianGrowth(of values: [Double], expected: [Double], covariances: [Double]) -> Double? {
+        moments(of: values, expected: expected, covariances: covariances).map { median(expected: $0, variance: $1) }
+    }
+
+    /// The return one year in twenty is at or below, by the same approximation.
+    static func badYear(of values: [Double], expected: [Double], covariances: [Double]) -> Double? {
+        moments(of: values, expected: expected, covariances: covariances).map { expected, variance in
+            guard expected > -1 else { return -1 }
+            let sd = log(1 + variance / ((1 + expected) * (1 + expected))).squareRoot()
+            return (1 + median(expected: expected, variance: variance)) * exp(-1.6449 * sd) - 1
+        }
+    }
+
+    /// The expected yearly return and variance of a mix of `values`
+    /// rebalanced every year; `nil` when they're worth nothing, or don't vary.
+    private static func moments(of values: [Double], expected: [Double], covariances: [Double])
+        -> (expected: Double, variance: Double)? {
         let count = values.count
         var total = 0.0
         for value in values { total += value }
@@ -195,7 +211,7 @@ struct ReturnModel: Sendable {
             }
         }
         guard variance > 0 else { return nil }
-        return median(expected: mean, variance: variance)
+        return (mean, variance)
     }
 
     /// The median of a log-normal yearly return with this expected (mean)

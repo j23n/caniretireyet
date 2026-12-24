@@ -69,6 +69,8 @@ final class PlanStore {
     /// A plan's years and milestones reached, worked out once for each
     /// state of the library (``planProgress(of:document:)``).
     @ObservationIgnored private let progressMemo = PlanProgressMemo()
+    /// How a plan's day moved (``dayHistory(of:)``).
+    @ObservationIgnored private let dayHistoryMemo = Memo<DayHistoryKey, StopDayHistory>()
     /// The check-in each plan's missing answer was last caught up for
     /// (``recordMissingCheckInAnswer(today:)``), so it's tried once.
     @ObservationIgnored private var caughtUpAnswers: [PlanID: CalendarDate] = [:]
@@ -429,6 +431,19 @@ final class PlanStore {
     /// *Your year* and the widgets' snapshot: it reads every check-in.
     func planProgress(of plan: PlanID, document: PlanDocument) -> PlanProgress {
         progressMemo.progress(of: plan, plan: document, library: library)
+    }
+
+    private struct DayHistoryKey: Equatable {
+        var plan: PlanID
+        var revision: Int
+    }
+
+    /// The day `plan` could stop as each month recorded it, worked out once
+    /// for each state of the library.
+    func dayHistory(of plan: PlanID) -> StopDayHistory {
+        dayHistoryMemo.value(for: DayHistoryKey(plan: plan, revision: library.revision)) {
+            StopDayHistory(library.library.headlines(for: plan), valuator: library.valuator)
+        }
     }
 
     /// The main plan's latest answer itself (``mainAnswer``).

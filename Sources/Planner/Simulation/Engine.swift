@@ -86,6 +86,24 @@ struct Engine: Sendable {
         return Array(settled.joined())
     }
 
+    /// Where each run fails with `schedule`, `nil` where it lasts, with the
+    /// plan's spending: the runs split across workers.
+    func failures(schedule: AgeSchedule) async throws -> [RunFailure?] {
+        let engine = self
+        let parts = try await parallelMap(Self.chunks(scenarios.runs)) { range -> [RunFailure?] in
+            var simulator = PathSimulator(model: engine.model, schedule: schedule, scenarios: engine.scenarios,
+                                          start: engine.model.portfolio)
+            var failures: [RunFailure?] = []
+            failures.reserveCapacity(range.count)
+            for run in range {
+                if run > range.lowerBound, (run - range.lowerBound) % Self.runsPerChunk == 0 { try await Self.pause() }
+                failures.append(simulator.run(run, spending: engine.model.spending.retired).failure)
+            }
+            return failures
+        }
+        return Array(parts.joined())
+    }
+
     /// Every run at one age, with year-end values (and, with flexible
     /// spending, the spending paid each year, run by run like the values;
     /// empty without it): split across workers. `progress` counts the runs

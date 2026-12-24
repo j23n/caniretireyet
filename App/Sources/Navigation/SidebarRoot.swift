@@ -332,6 +332,9 @@ extension View {
             switch page {
             case .whole(let id): PlanScreen(planID: id)
             case .group(let id): SpendingGroupScreen(group: id)
+            case .howSure: HowSureScreen()
+            case .mix: MixScreen()
+            case .going: GoingScreen()
             }
         }
         .navigationDestination(for: TodayPage.self) { page in

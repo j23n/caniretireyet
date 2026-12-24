@@ -107,6 +107,18 @@ public struct BudgetMonth: Hashable, Sendable {
     }
 }
 
+extension BudgetMonth {
+    /// The last month a check-in on `through` closes, when the one before
+    /// was on `from`: with its 16th between the two. `nil` when they're too
+    /// close together, such as a value recorded a few days later.
+    public static func closed(after from: CalendarDate, through: CalendarDate) -> YearMonth? {
+        months(after: from, through: through).last { month in
+            let middle = month.firstDay.adding(days: 15)
+            return middle > from && middle <= through
+        }
+    }
+}
+
 extension Library {
     /// The latest month closed by a check-in: with its 16th between two of
     /// them, so a value recorded early in a month doesn't close it. `nil`
@@ -114,11 +126,7 @@ extension Library {
     public var latestClosedMonth: YearMonth? {
         let dates = checkInDates
         for (before, last) in zip(dates, dates.dropFirst()).reversed() {
-            let closed = BudgetMonth.months(after: before, through: last).last { month in
-                let middle = month.firstDay.adding(days: 15)
-                return middle > before && middle <= last
-            }
-            if let closed { return closed }
+            if let closed = BudgetMonth.closed(after: before, through: last) { return closed }
         }
         return nil
     }

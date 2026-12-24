@@ -133,10 +133,12 @@ struct SpendingGroupScreen: View {
 
     private func slider(_ title: String, _ stage: PlanSpending.Stage, plan: PlanDocument, saved: PlanDocument)
         -> some View {
-        CalmSlider(title: title, amount: plan.spending.amount(of: group, stage) / 12,
-                   limit: CalmSlider.limit(for: saved.spending.amount(of: group, stage) / 12),
-                   tint: tint.solid) { amount in
-            trials.change(saved.id) { $0.spending.setAmount(amount * 12, of: group, stage, from: saved.spending) }
+        let before = saved.spending.amount(of: group, stage)
+        return CalmMonthlySlider(title: title, amount: plan.spending.amount(of: group, stage) / 12,
+                                 limit: CalmMonthlySlider.limit(for: before / 12), tint: tint.solid) { amount in
+            // The step nearest the saved budget is that budget, so dragging back ends the trial.
+            let yearly = amount > 0 && abs(amount * 12 - before) < 60 ? before : amount * 12
+            trials.change(saved.id) { $0.spending.setAmount(yearly, of: group, stage, from: saved.spending) }
         }
     }
 
