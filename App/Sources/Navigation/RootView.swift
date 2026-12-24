@@ -22,7 +22,7 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
-                if lock.coversInAppSwitcher && scenePhase != .active {
+                if lock.coversInAppSwitcher && !lock.isLocked && scenePhase != .active {
                     PrivacyCover()
                 }
             }
