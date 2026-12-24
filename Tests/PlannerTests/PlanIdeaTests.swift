@@ -31,6 +31,27 @@ struct PlanIdeaTests {
         ])
     }
 
+    @Test func whatIfTriesOneIdeaUnderTheLevers() throws {
+        let plan = Self.plan()
+        let model = PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(takeHomeChange: 100),
+                                    start: Self.start, birthDate: Self.birthDate)
+        var tried = PlanWhatIfModel(plan: plan, results: nil, whatIf: model.toggling(.yearOff), start: Self.start,
+                                    birthDate: Self.birthDate)
+        let yearOff = try Self.option(.yearOff, in: plan).with
+        #expect(tried.kept == PlanWhatIf(takeHomeChange: 100).applied(to: yearOff, start: Self.start))
+        // Another idea takes its place, and the same one goes.
+        #expect(tried.toggling(.child).idea == .child)
+        #expect(tried.toggling(.yearOff) == model.whatIf)
+        // One the plan has is taken out.
+        tried.plan = yearOff
+        tried.whatIf = PlanWhatIf(idea: .yearOff)
+        #expect(!tried.whatIf.isEmpty)
+        #expect(tried.kept == plan)
+        // Without a birth date there's none to try.
+        tried.birthDate = nil
+        #expect(tried.ideas.isEmpty && tried.kept == yearOff)
+    }
+
     @Test func aShorterWeekPaysLessFromItsFirstDay() throws {
         let work = try Self.option(.shorterWeek, in: Self.plan()).with.work
         #expect(work.map(\.from) == ["2024-01-01", "2028-01-01"])

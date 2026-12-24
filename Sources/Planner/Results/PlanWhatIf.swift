@@ -10,25 +10,35 @@ public struct PlanWhatIf: Hashable, Sendable {
     /// Take-home pay a month more (or less, below zero) in every work
     /// phase, in today's money.
     public var takeHomeChange: Decimal?
+    /// An idea put into the plan, or taken out of one that has it.
+    public var idea: PlanIdea?
 
-    public init(retirementAge: Int? = nil, retiredSpending: Decimal? = nil, takeHomeChange: Decimal? = nil) {
+    public init(retirementAge: Int? = nil, retiredSpending: Decimal? = nil, takeHomeChange: Decimal? = nil,
+                idea: PlanIdea? = nil) {
         self.retirementAge = retirementAge
         self.retiredSpending = retiredSpending
         self.takeHomeChange = takeHomeChange
+        self.idea = idea
     }
 
     public var isEmpty: Bool {
-        retirementAge == nil && retiredSpending == nil && takeHomeChange == nil
+        retirementAge == nil && retiredSpending == nil && takeHomeChange == nil && idea == nil
     }
 
-    /// `plan` with these changes: the retirement age, retirement spending
+    /// `plan` with these changes: the idea first, which needs `start` and
+    /// `birthDate`; then the retirement age, retirement spending
     /// (which its later phases spend a share of), and take-home pay, a
     /// month's change twelve times a year in each work phase with pay set,
     /// never below zero. Given the day the plan starts from
     /// (`PlanDocument.startDate(in:today:)`), phases that ended before it
     /// keep their pay.
-    public func applied(to plan: PlanDocument, start: CalendarDate? = nil) -> PlanDocument {
+    public func applied(to plan: PlanDocument, start: CalendarDate? = nil, birthDate: CalendarDate? = nil)
+        -> PlanDocument {
         var plan = plan
+        if let idea, let start, let birthDate,
+           let option = plan.ideas(start: start, birthDate: birthDate).first(where: { $0.idea == idea }) {
+            plan = option.isIn ? option.without : option.with
+        }
         if let retirementAge {
             plan.retirement.age = .age(retirementAge)
         }
