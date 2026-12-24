@@ -157,13 +157,20 @@ private struct PlanHomeView: View {
     private func pages(_ plan: PlanDocument) -> some View {
         VStack(spacing: 0) {
             CalmRow("Your life ahead", emoji: "🛤️", detail: life(plan)) {
-                navigation.planPath.append(PlanPage.whole(nil))
+                navigation.planPath.append(PlanPage.life)
+            }
+            CalmRow("A month once you stop", emoji: "🌴", detail: "What goes out, and who pays") {
+                navigation.planPath.append(PlanPage.laterMonth)
             }
             CalmRow("Pick your own date", emoji: "🎯", detail: AmountSentence(pickWords)) {
                 plus.unlock(.pickDay) { navigation.showPlanPage(.pickDay) }
             }
             CalmRow("What if", emoji: "🔮", detail: "A shorter week, a child, a year off") {
                 plus.unlock(.ideas) { navigation.showPlanPage(.ideas) }
+            }
+            CalmRow("Plans side by side", emoji: "🗂️",
+                    detail: AmountSentence(PlansWords.count(library.sortedPlans.count))) {
+                navigation.planPath.append(PlanPage.plans)
             }
             CalmRow("How sure", emoji: "🎲", detail: sure(plan)) {
                 navigation.planPath.append(PlanPage.howSure)

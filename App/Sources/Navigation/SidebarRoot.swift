@@ -332,6 +332,9 @@ extension View {
             switch page {
             case .whole(let id): PlanScreen(planID: id)
             case .group(let id): SpendingGroupScreen(group: id)
+            case .life: LifeAheadScreen()
+            case .laterMonth: LaterMonthScreen()
+            case .plans: PlansScreen()
             case .howSure: HowSureScreen()
             case .mix: MixScreen()
             case .ideas: IdeasScreen()

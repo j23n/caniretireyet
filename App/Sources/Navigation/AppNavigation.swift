@@ -92,6 +92,12 @@ enum PlanPage: Hashable, Sendable {
     case whole(PlanID?)
     /// One group of the main plan's spending.
     case group(CategoryID)
+    /// Who pays for your life, part by part, and what happens in each.
+    case life
+    /// A month at an age once you've stopped.
+    case laterMonth
+    /// Every plan with its day.
+    case plans
     /// The futures the day works in.
     case howSure
     /// Shares and bonds until you stop and after.

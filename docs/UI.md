@@ -1194,7 +1194,7 @@ It shows the main plan, or the first one, and calculates it on its own, as Ahead
 - **What spending costs in time.** A block for each group of the plan's [spending lines](PLANNER.md#spending-lines): how much longer you work to pay for it, "4.8 yr". The times come a few seconds after the day, and are kept with the plan's results on the device. Until then, and when there's no day, the blocks show the groups' budgets a month. The times don't add up, so there's no total. A plan with one total and no lines offers *Divide It*: lines from what you usually spend, tried like any change, that leave the date as it is.
 - **One suggestion**, when a group usually costs clearly less than its budget: "Travel runs 60 € a month under budget. Count on it and stop 12 Mondays sooner." *Use It* tries it. It needs three months of sorted spending (PLANNER.md, "What you usually spend"), and doesn't show while something is being tried.
 - **Your money** until the plan's end, in the middle one of the futures, with a mark on the day you stop and what you'd have then.
-- **Your life ahead** opens today's Ahead for the plan. So does everything in the app that opens another plan or a sheet of a plan. **Pick your own date**, **What if**, **How sure** and **How it's going** open the pages below; the first two come with [Plus](#plus).
+- **Your life ahead**, **A month once you stop**, **Pick your own date**, **What if**, **Plans side by side**, **How sure** and **How it's going** open the pages below. *Pick your own date* and *What if* come with [Plus](#plus). Everything in the app that opens another plan or a sheet of a plan opens today's Ahead for it.
 
 ### A group of spending
 
@@ -1220,6 +1220,30 @@ One thing you'll pay for, from What if or the "+". The top says what it does to 
 - **What it is:** one of ten emojis, and a name. Until you type one it has the emoji's, such as "A small boat".
 - **Once or every month**, how much, and the year, with your age then. Both amounts start in proportion to the plan's spending; once goes to about five years of it.
 - **Try It in Your Plan** makes it the change being tried and goes back to Plan. Nothing is in the plan before that. It goes in as a one-off event or as a spending line on top of the budgets, and keeps its emoji.
+
+### Your life ahead
+
+Who pays for your life, in up to three parts ([PLANNER.md](PLANNER.md#a-life-in-three-parts)): "Work pays · 17 years", "Your money pays · 12 years" and "Pensions help · 28 years", each a card in its color.
+
+- **A month of it as it starts:** "4.030 € comes in each month, 1.030 € of it is kept."
+- **What happens in it**, by date: an emoji, a name, what it does ("25.000 € once"), the year and your age then.
+- It follows the change being tried. *Everything in the Plan* opens today's Ahead, where each of these is edited.
+
+### A month once you stop
+
+"A month at 60. In 2048, 2.030 € goes out." A slider picks the age, from when you stop to the plan's end.
+
+- **Who pays:** a bar and a line for each of pensions, other income and your money.
+- **What it's for:** a block for each group, which opens the group's page. *Everything else* is what no line of the plan is for, and opens today's Ahead.
+- **What's left by then**, in a middling future and if markets go badly, which one in ten futures is worse than. It's from the plan's results, so it leaves out a change being tried, and says so.
+
+### Plans side by side
+
+A card for each plan, yours first with a border: the day you could stop, a strip of the three parts of the life it gives, each as wide as it's long, and "1.103 € kept a month, stops at 55".
+
+- **The day** is worked out when the page opens, one plan after the other, for those without one that's up to date. A plan that can't run says so, and opens to show why.
+- **Use This Plan** makes it the one every screen shows. While a change is tried it waits, since the change is to the plan you have.
+- Tapping a card opens today's Ahead for the plan, with its name, *Delete* and everything in it. **Copy Your Plan** makes another one to change. A second plan comes with [Plus](#plus).
 
 ### Pick your own date
 
