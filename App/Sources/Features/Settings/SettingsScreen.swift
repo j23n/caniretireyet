@@ -40,7 +40,7 @@ struct SettingsScreen: View {
             }
             YouSection()
             PricesSection()
-            CheckInSection()
+            CheckInSettingsSection()
             Section {
                 NavigationLink("Categories") { CategoriesScreen() }
             } header: {
@@ -314,7 +314,7 @@ struct PricesSection: View {
 /// account's latest value is listed under *Needs attention*, this device
 /// only (`AppPreferences.stalenessThreshold`). A longer one suits typing
 /// your balances every few months.
-struct CheckInSection: View {
+struct CheckInSettingsSection: View {
     @Environment(AppPreferences.self) private var preferences
 
     var body: some View {

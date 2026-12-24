@@ -179,7 +179,7 @@ struct ScreenshotTests {
         }
         try await keep(SettingsHomeScreen(), "new-settings")
         try await keep(CategoriesPage(), "new-categories")
-        try await keep(CategoryPage(category: LibrarySettings().category("groceries")), "new-category")
+        try await keep(CategoryEditorPage(category: LibrarySettings().category("groceries")), "new-category")
         try await keep(PlusPage(), "new-plus", hasPlus: false)
     }
 

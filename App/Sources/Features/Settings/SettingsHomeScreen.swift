@@ -106,7 +106,7 @@ struct SettingsHomeScreen: View {
         row("Prices", "📈", .teal, preferences.fetchPricesOnCheckIn ? "Fetched when a month ends" : "Only when you ask") {
             SettingsForm("Prices") {
                 PricesSection()
-                CheckInSection()
+                CheckInSettingsSection()
             }
         }
         row("Privacy", "🙈", nil, preferences.hideAmountsOnLaunch ? "Amounts are hidden when the app opens"

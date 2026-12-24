@@ -125,7 +125,7 @@ private struct CategoryGroupCard: View {
         VStack(alignment: .leading, spacing: Metrics.s) {
             HStack(spacing: 0) {
                 NavigationLink {
-                    CategoryPage(category: card.group)
+                    CategoryEditorPage(category: card.group)
                 } label: {
                     HStack(spacing: Metrics.s) {
                         Text(verbatim: card.group.effectiveEmoji)
@@ -173,7 +173,7 @@ private struct CategoryPill: View {
 
     var body: some View {
         NavigationLink {
-            CategoryPage(category: category)
+            CategoryEditorPage(category: category)
         } label: {
             HStack(spacing: Metrics.xs) {
                 Text(verbatim: category.effectiveEmoji).accessibilityHidden(true)
@@ -233,7 +233,7 @@ private struct RuleBadge: View {
 
 /// A group or a category: its name, its emoji, a group's color, and whether
 /// it's offered. Saved when you leave it.
-struct CategoryPage: View {
+struct CategoryEditorPage: View {
     @Environment(LibraryStore.self) private var library
     @State private var draft: SpendingCategory
     private let original: SpendingCategory
@@ -458,5 +458,5 @@ struct RulePage: View {
 }
 
 #Preview("A group") {
-    NavigationStack { CategoryPage(category: LibrarySettings().category("groceries")) }.previewEnvironment()
+    NavigationStack { CategoryEditorPage(category: LibrarySettings().category("groceries")) }.previewEnvironment()
 }
