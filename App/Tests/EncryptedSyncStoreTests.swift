@@ -112,6 +112,7 @@ struct EncryptedSyncStoreTests {
         #expect(mac.model.badge == 0)
         mac.library.keepInICloudDrive()
         #expect(mac.library.syncNotice == nil)
+        #expect(mac.notice == nil)
         #expect(mac.isInICloudDrive)
 
         try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)

@@ -41,13 +41,6 @@ private struct PlanHomeView: View {
         _session = State(initialValue: PlanSession(planID: planID, library: library, plans: plans))
     }
 
-    /// What decides whether the plan needs calculating.
-    private struct Calculation: Equatable {
-        var revision: Int
-        var isUpToDate: Bool
-        var isRunning: Bool
-    }
-
     var body: some View {
         let isUpToDate = session.baseIsUpToDate
         let plan = trials.plan(session.planID)
@@ -99,18 +92,7 @@ private struct PlanHomeView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
-        .task(id: Calculation(revision: library.revision, isUpToDate: isUpToDate, isRunning: session.isRunning)) {
-            // A moment's pause, so a burst of changes runs once.
-            try? await Task.sleep(for: .milliseconds(600))
-            guard !Task.isCancelled else { return }
-            await session.refresh()
-            guard !Task.isCancelled else { return }
-            if session.baseIsUpToDate {
-                await plans.findGroupTimes(of: session.planID)
-            } else {
-                session.calculateIfNeeded()
-            }
-        }
+        .keepsUpToDate(session)
     }
 
     // MARK: The day
@@ -222,10 +204,9 @@ private struct PlanHomeView: View {
     /// "17 years of work, then 40 of your own".
     private func life(_ plan: PlanDocument) -> AmountSentence? {
         guard case .monday(let date) = shown.day, let birthDate = library.settings.person?.birthDate else { return nil }
-        let work = CalendarDate.today().wholeYears(to: date)
-        let after = plan.effectiveEndAge - birthDate.wholeYears(to: date)
-        guard work > 0, after > 0 else { return nil }
-        return AmountSentence("\(Wording.count(work, "year")) of work, then \(after) of your own")
+        let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: date,
+                            birthDate: birthDate, today: library.asOfDate)
+        return LifeWords.years(life.stages).map { AmountSentence($0) }
     }
 }
 

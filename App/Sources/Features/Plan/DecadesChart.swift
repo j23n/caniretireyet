@@ -72,9 +72,12 @@ struct DecadesChart: View {
         }
         var retirement: Date?
         var retirementLabel: String?
-        if future, let results, let day = results.details.focus.retirementDate {
-            retirement = day.dateValue
-            retirementLabel = Self.stopLabel(day, age: results.details.focus.age, locale: locale)
+        var spokenRetirement: String?
+        if future, let results, let stop = results.stop(in: plan) {
+            retirement = stop.date.dateValue
+            retirementLabel = Self.stopLabel(stop.date, age: stop.age, isSet: !results.stopsAtTheEarliest(in: plan),
+                                             locale: locale)
+            spokenRetirement = Self.stopLabel(stop.date, age: stop.age, locale: locale)
         }
         var chapters: [DecadesPlotData.Chapter] = []
         if future, let model = PlanChaptersModel(
@@ -89,15 +92,17 @@ struct DecadesChart: View {
         }
         return DecadesPlotData(past: history.points, fan: history.projection, compared: compared?.portfolio ?? [],
                                now: now.dateValue, nowLabel: nowLabel, retirement: retirement,
-                               retirementLabel: retirementLabel, birthDate: birthDate, chapters: chapters,
-                               currency: library.baseCurrency,
+                               retirementLabel: retirementLabel, spokenRetirement: spokenRetirement,
+                               birthDate: birthDate, chapters: chapters, currency: library.baseCurrency,
                                title: history.scope == .planAssets ? "Money in the plan" : "Net worth")
     }
 
-    /// "27 Mar 2051, at 63": the last Monday at work before `day`, the day
-    /// the age is reached, so the chart says the same date as the card over it.
-    static func stopLabel(_ day: CalendarDate, age: Int, locale: Locale = .current) -> String {
-        "\(GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)), at \(age)"
+    /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age
+    /// then; "Stop at 55, 6 Apr 2043" for an age that's set or chosen,
+    /// which isn't the answer.
+    static func stopLabel(_ day: CalendarDate, age: Int, isSet: Bool = false, locale: Locale = .current) -> String {
+        let date = GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)
+        return isSet ? "Stop at \(age), \(date)" : "\(date), at \(age)"
     }
 
     /// Partial totals are drawn dashed: what they're missing, with *Fill In
@@ -158,8 +163,10 @@ struct DecadesPlotData {
     var nowLabel: String
     /// The day the plan's futures stop work; `nil` without one.
     var retirement: Date?
-    /// "27 Mar 2051, at 63".
+    /// "27 Mar 2051, at 63", or "Stop at 55, 6 Apr 2043" for a set age.
     var retirementLabel: String?
+    /// "27 Mar 2051, at 63" for both, for VoiceOver: "You stop on …".
+    var spokenRetirement: String?
     /// Labels the time axis by age; by year without it.
     var birthDate: CalendarDate?
     var chapters: [Chapter]
@@ -576,7 +583,7 @@ struct DecadesPlot: View {
             text += ", then the plan's futures to its end: the typical future, with half of them in a darker band "
                 + "and 8 in 10 in a lighter one"
         }
-        if let label = data.retirementLabel {
+        if let label = data.spokenRetirement {
             text += ". You stop on \(label)"
         }
         if !data.chapters.isEmpty {

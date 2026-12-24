@@ -16,6 +16,19 @@ struct LastMondayTests {
         #expect(midweek.date == "2051-04-03")
     }
 
+    @Test func isTheFirstMondayYouCouldStopOnWithYourAgeThen() throws {
+        func lastMonday(_ monday: CalendarDate) throws -> LastMonday {
+            try #require(LastMonday(RetirementAnswer(confidence: 0.9, earliestAge: 52, earliestDate: "2050-06-22",
+                                                     earliestMonday: monday)))
+        }
+        // Weeks before the birthday the earliest age is reached on.
+        #expect(try lastMonday("2050-04-18") == LastMonday(date: "2050-04-18", age: 51, confidence: 0.9))
+        #expect(try lastMonday("2050-06-27").age == 52)
+        // The exact search can find a birthday later than the scan's.
+        #expect(try lastMonday("2051-07-03").age == 53)
+        #expect(try lastMonday("2049-05-31").age == 50)
+    }
+
     @Test func noneWithoutAnAgeOrWhenYouCouldStopToday() {
         #expect(LastMonday(RetirementAnswer(confidence: 0.9)) == nil)
         #expect(LastMonday(RetirementAnswer(confidence: 0.9, earliestAge: 63)) == nil)

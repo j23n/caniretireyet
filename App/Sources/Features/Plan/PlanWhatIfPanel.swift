@@ -1,3 +1,4 @@
+import Glance
 import Model
 import Planner
 import SwiftUI
@@ -102,7 +103,8 @@ struct PlanLeverRows: View {
         switch slider {
         case .retirementAge:
             guard let age = model.planRetirementAge else { return "Once calculated, the plan's age." }
-            return model.planRetiresEarliest ? "As planned: as early as you can, now \(age)."
+            let earliest = model.results.flatMap { LastMonday($0.headline)?.age } ?? age
+            return model.planRetiresEarliest ? "As planned: as early as you can, now \(earliest)."
                 : AmountSentence("As planned: at \(age).")
         case .takeHome:
             let pay = model.planTakeHome

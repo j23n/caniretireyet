@@ -50,6 +50,50 @@ struct TreemapTests {
         }
     }
 
+    /// Rent beside small bills: the rent keeps its tile, and the bills share
+    /// one that's as large as it has to be.
+    @Test func aLargeAmountKeepsItsTileBesideSmallOnes() throws {
+        let sizes = [CGSize(width: 361, height: 220), CGSize(width: 220, height: 361), CGSize(width: 120, height: 96)]
+        for size in sizes {
+            let tiles = Treemap.tiles([12, 2_300, 9, 15], in: size, spacing: 6, smallest: 44)
+            #expect(tiles.map(\.indices) == [[1], [3, 0, 2]])
+            #expect(tiles.allSatisfy { min($0.frame.width, $0.frame.height) >= 44 })
+            let (large, shared) = (tiles[0].frame, tiles[1].frame)
+            #expect(Self.area(shared, spacing: 6) <= Self.area(large, spacing: 6) * 1.001)
+        }
+        // One small amount gets a tile of its own.
+        let two = Treemap.tiles([2_300, 12], in: Self.size, spacing: 6, smallest: 44)
+        #expect(two.map(\.indices) == [[0], [1]])
+        // Two large ones both keep theirs.
+        let three = Treemap.tiles([1_000, 4, 900, 3, 2], in: Self.size, spacing: 6, smallest: 44)
+        #expect(three.map(\.indices) == [[0], [2], [1, 3, 4]])
+        // Too small a map for two tiles is one.
+        #expect(Treemap.tiles([2_300, 12], in: CGSize(width: 80, height: 80), spacing: 6, smallest: 44).count == 1)
+    }
+
+    /// A tile drawn larger than its amount never passes a larger amount's:
+    /// the small payments share one at its true size before any grows.
+    @Test func aSmallerAmountNeverHasALargerTile() {
+        let many: [[Double]] = [[1_850, 116, 95, 80, 40, 14], [2_300, 15, 12, 9], [900, 850, 30, 20, 1],
+                                [500, 60, 50, 40, 30, 20, 10, 5, 2, 1], [1_000, 3], [400, 390, 380, 2]]
+        let widths: [Double] = [160, 220, 361, 520, 700]
+        for amounts in many {
+            for (width, height) in widths.flatMap({ width in [110.0, 160, 220, 300].map { (width, $0) } }) {
+                let size = CGSize(width: width, height: height)
+                let tiles = Treemap.tiles(amounts, in: size, spacing: 6, smallest: 44)
+                #expect(tiles.flatMap(\.indices).sorted() == Array(amounts.indices))
+                let alone = tiles.filter { $0.indices.count == 1 }
+                    .map { (amount: amounts[$0.indices[0]], area: Self.area($0.frame, spacing: 6)) }
+                for small in alone {
+                    for large in alone where large.amount > small.amount {
+                        #expect(small.area <= large.area * 1.001, "\(amounts) in \(width) × \(height)")
+                    }
+                }
+                #expect(tiles.count > 1)
+            }
+        }
+    }
+
     @Test func nothingToShow() {
         #expect(Treemap.tiles([], in: Self.size, spacing: 6, smallest: 44).isEmpty)
         #expect(Treemap.tiles([0, -5, .nan], in: Self.size, spacing: 6, smallest: 44).isEmpty)

@@ -31,8 +31,8 @@ extension PlanChaptersModel {
         guard all.indices.contains(index) else { return "" }
         let chapter = all[index]
         let next = all.indices.contains(index + 1) ? all[index + 1] : nil
-        let fromAge = index == 0 ? "Now" : "\(chapter.ages.lowerBound)"
-        let toAge = next.map { "\($0.ages.lowerBound)" } ?? "\(chapter.ages.upperBound)"
+        let fromAge = index == 0 ? "Now" : "\(startAge(ofChapterAt: index))"
+        let toAge = next == nil ? "\(chapter.ages.upperBound)" : "\(startAge(ofChapterAt: index + 1))"
         let toYear = next?.years.lowerBound ?? chapter.years.upperBound
         return "\(fromAge) to \(toAge) · \(chapter.years.lowerBound) to \(toYear)"
     }
@@ -42,9 +42,9 @@ extension PlanChaptersModel {
     func ages(ofChapterAt index: Int) -> String {
         let all = chapters.chapters
         guard all.indices.contains(index) else { return "" }
-        let from = index == 0 ? "now" : "\(all[index].ages.lowerBound)"
+        let from = index == 0 ? "now" : "\(startAge(ofChapterAt: index))"
         guard all.indices.contains(index + 1) else { return index == 0 ? "from now" : "\(from) on" }
-        return "\(from) to \(all[index + 1].ages.lowerBound)"
+        return "\(from) to \(startAge(ofChapterAt: index + 1))"
     }
 
     /// "41 to 55, 2029 to 2043": the ages and the years it runs between.
@@ -53,8 +53,8 @@ extension PlanChaptersModel {
         guard all.indices.contains(index) else { return "" }
         let chapter = all[index]
         let next = all.indices.contains(index + 1) ? all[index + 1] : nil
-        let fromAge = index == 0 ? "Now" : "\(chapter.ages.lowerBound)"
-        let toAge = next.map { "\($0.ages.lowerBound)" } ?? "\(chapter.ages.upperBound)"
+        let fromAge = index == 0 ? "Now" : "\(startAge(ofChapterAt: index))"
+        let toAge = next == nil ? "\(chapter.ages.upperBound)" : "\(startAge(ofChapterAt: index + 1))"
         let toYear = next?.years.lowerBound ?? chapter.years.upperBound
         return "\(fromAge) to \(toAge), \(chapter.years.lowerBound) to \(toYear)"
     }
@@ -122,7 +122,7 @@ extension PlanChaptersModel {
     var retirementNote: String {
         let passed = chapters.birthYear + retirementAge < start.year
         let when = passed ? "Work stops at the start: you're past \(retirementAge)."
-            : "Work stops at \(retirementAge), in \(retirementYear)."
+            : "Work stops at \(stopAge), in \(stopYear)."
         switch ageSource {
         case .chosen:
             return "The chapters and charts are for retiring at \(retirementAge), chosen under \"If you stopped at another age\"."
@@ -131,7 +131,7 @@ extension PlanChaptersModel {
         case .plan:
             return when
         case .results:
-            return "\(when) It's the earliest age the plan found."
+            return "\(when) It's the earliest the plan found."
         case .recorded:
             return "\(when) It's the earliest age recorded at your last check-in; calculate for today's."
         case .assumed:

@@ -216,6 +216,14 @@ struct OnboardingTests {
             == "No age works in 9 of 10 futures yet.")
     }
 
+    @Test func theAnswerIsTheDayThePlanScreenShows() throws {
+        let answer = RetirementAnswer(confidence: 0.9, earliestAge: 52, earliestDate: "2050-06-22",
+                                      earliestMonday: "2050-04-18")
+        let day = StopDayShown(answer).title(locale: english)
+        #expect(day != nil && OnboardingText.revealTitle(answer, locale: english) == day)
+        #expect(OnboardingText.revealLine(answer) == "At 51, in 9 of 10 futures.")
+    }
+
     @Test func theLeverSaysTheYearItWouldMakeIt() {
         let lever = OnboardingText.leverSentence(perMonth: 340, years: 2, lastMonday: "2052-05-13", currency: "EUR",
                                                  locale: english)

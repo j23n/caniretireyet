@@ -46,6 +46,51 @@ struct PlanScreenMathTests {
         }
     }
 
+    /// While the plan stops as early as it can, work stops on the answer's
+    /// Monday, before the birthday its age is reached on, and every age and
+    /// amount beside that day goes by it.
+    @Test func theChaptersNameTheAgeOnTheDayYouStop() throws {
+        var earliest = plan
+        earliest.retirement.age = .earliest
+        func model(monday: CalendarDate?, plan: PlanDocument, whatIfAge: Int? = nil) throws -> PlanChaptersModel {
+            let answer = RetirementAnswer(confidence: 0.9, earliestAge: 55, earliestDate: "2043-04-12",
+                                          earliestMonday: monday)
+            let results = PlanResults.made(start: today, answer: answer)
+            return try #require(PlanChaptersModel(plan: plan, library: library, results: results,
+                                                  whatIfAge: whatIfAge, today: today))
+        }
+        let early = try model(monday: "2042-11-10", plan: earliest)
+        let retired = try #require(early.chapters.chapters.firstIndex { $0.isRetired })
+        #expect(early.stopDay == "2042-11-10")
+        #expect(early.stopAge == 54)
+        #expect(early.stopYear == 2042)
+        #expect(early.retirementAge == 55)
+        #expect(early.startAge(ofChapterAt: retired) == 54)
+        #expect(early.agesAroundStop == (54, 55))
+        // On the birthday or after it, before results have a day, at an age
+        // set in the plan and at a lever's, it's the age itself.
+        for other in [try model(monday: "2043-04-13", plan: earliest), try model(monday: nil, plan: earliest),
+                      try model(monday: "2042-11-10", plan: plan),
+                      try model(monday: "2042-11-10", plan: earliest, whatIfAge: 55)] {
+            #expect(other.stopAge == 55)
+            #expect(other.stopYear == 2043)
+            #expect(other.startAge(ofChapterAt: retired) == 55)
+            #expect(other.agesAroundStop == (54, 56))
+        }
+    }
+
+    /// The money when you stop is the futures' at the nearest year's end.
+    @Test func theMoneyWhenYouStopIsTheNearestYearEnd() throws {
+        let points = (2041...2044).map { year in
+            FanPoint(date: PlanChaptersModel.lastDay(of: year).dateValue, p10: 1, p25: 2, p50: Double(year), p75: 4,
+                     p90: 5)
+        }
+        let results = PlanResults.made(start: today, portfolio: points)
+        #expect(results.money(nearest: "2043-04-12")?.p50 == 2042)
+        #expect(results.money(nearest: "2043-11-09")?.p50 == 2043)
+        #expect(PlanResults.made(start: today).money(nearest: "2043-04-12") == nil)
+    }
+
     @Test func theChaptersAreCutAtTheAgeChosenFirst() throws {
         #expect(try chapters().ageSource == .plan)
         #expect(try chapters().retirementAge == 55)

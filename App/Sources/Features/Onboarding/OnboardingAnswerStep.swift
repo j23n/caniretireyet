@@ -180,8 +180,8 @@ struct OnboardingAnswerStep: View {
             }
             if !fan.isEmpty || model.lever != nil {
                 VStack(alignment: .leading, spacing: Metrics.m) {
-                    if let results, !fan.isEmpty {
-                        FanChart(fan: fan, markers: results.markers.filter { $0.kind == .retirement })
+                    if let results, let plan = library.mainPlan, !fan.isEmpty {
+                        FanChart(fan: fan, markers: results.stopMarkers(in: plan))
                             .privacySensitiveInFeedback()
                     }
                     if let lever = model.lever {

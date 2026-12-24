@@ -2,12 +2,78 @@ import Foundation
 import Glance
 import Model
 import Planner
+import Tracker
 
 // The words and numbers of the plan's results (UI.md, "The plan"), from
 // `PlanResults`. Plain Swift, so it's tested without SwiftUI; amounts are
 // `AmountSentence`s, so they hide with the eye.
 
+extension PlanResults {
+    /// The day work stops in the futures drawn. While `plan` stops as early
+    /// as it can, it's the answer's own Monday, so the chart says the same
+    /// date as the card over it; at an age set by hand, the Monday on or
+    /// before its birthday.
+    func stop(in plan: PlanDocument) -> LastMonday? {
+        let focus = details.focus
+        if stopsAtTheEarliest(in: plan), let last = LastMonday(headline) { return last }
+        return focus.retirementDate.map {
+            LastMonday(date: $0.mondayOnOrBefore, age: focus.age, confidence: headline.confidence)
+        }
+    }
+
+    /// Whether the futures drawn stop as early as `plan` can, not at an age
+    /// that's set or chosen for the charts.
+    func stopsAtTheEarliest(in plan: PlanDocument) -> Bool {
+        plan.planRetiresEarliest && details.focus.age == headline.earliestAge
+    }
+
+    /// Whether the futures drawn stop as early as `plan` can, on the answer's
+    /// own Monday. Their figures are worked out for the birthday the
+    /// earliest age is reached on, so words beside them don't name an age.
+    func stopsOnTheAnswer(in plan: PlanDocument) -> Bool {
+        stopsAtTheEarliest(in: plan) && headline.earliestMonday != nil
+    }
+
+    /// The chart's marker for ``stop(in:)``, "Stop at 51".
+    func stopMarkers(in plan: PlanDocument) -> [ChartMarker] {
+        guard let stop = stop(in: plan) else { return [] }
+        return markers.filter { $0.kind == .retirement }.map { marker in
+            var marker = marker
+            marker.date = stop.date.dateValue
+            marker.label = "Stop at \(stop.age)"
+            return marker
+        }
+    }
+}
+
 enum PlanResultsText {
+    // MARK: The day
+
+    /// What the answer's day is called. With an age set, by hand or with a
+    /// lever, work stops then, and the answer is the earliest it could.
+    static func dayTitle(in plan: PlanDocument?, withLevers: Bool = false) -> String {
+        let isSet = plan.map { !$0.planRetiresEarliest } ?? false
+        if withLevers { return isSet ? "Earliest day, with the levers" : "Your last Monday, with the levers" }
+        return isSet ? "Earliest day you could stop" : "Your last Monday"
+    }
+
+    /// "Stopping on 11 April 2050, at 62: 8 in 10.", the day the chart has,
+    /// while `plan` has an age set; `nil` while it stops as early as it can,
+    /// or already has.
+    static func setAge(in plan: PlanDocument, results: PlanResults, locale: Locale = .current) -> String? {
+        guard !plan.planRetiresEarliest, let stop = results.stop(in: plan), stop.date > results.start.date,
+              let success = results.details.focus.success else { return nil }
+        return "Stopping on \(GlanceText.lastMonday(stop.date, locale: locale)), at \(stop.age): "
+            + "\(PlanTimelineText.tenths(success)) in 10."
+    }
+
+    /// Who a month's spending is for: "from 63", or "once you stop" while
+    /// the plan stops as early as it can.
+    static func spendingFrom(_ results: PlanResults, in plan: PlanDocument?) -> String? {
+        if let plan, results.stopsOnTheAnswer(in: plan) { return "once you stop" }
+        return (results.details.sustainableSpendingAge ?? results.headline.targetAge).map { "from \($0)" }
+    }
+
     // MARK: Headline
 
     /// "Yes." or "Not yet.".

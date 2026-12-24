@@ -53,6 +53,13 @@ public struct PlanChaptersModel: Sendable {
     public let plan: PlanDocument
     public let chapters: PlanChapters
     public let ageSource: AgeSource
+    /// The answer's own Monday, while the chapters are cut at the earliest
+    /// age the plan found (``AgeSource/results``). It can come months before
+    /// the birthday that age is reached on.
+    public let stopDay: CalendarDate?
+    /// The age on the day work stops: ``retirementAge``, or a year less when
+    /// ``stopDay`` comes before its birthday.
+    public let stopAge: Int
     /// The day the plan starts from: the latest check-in, or its own start date.
     public let start: CalendarDate
     /// By chapter index; empty without results.
@@ -86,6 +93,9 @@ public struct PlanChaptersModel: Sendable {
         self.plan = plan
         self.chapters = chapters
         ageSource = source
+        let headline = results?.headline
+        stopDay = source == .results && age == headline?.earliestAge ? headline?.earliestMonday : nil
+        stopAge = stopDay.map { birthDate.wholeYears(to: $0) } ?? age
         self.start = start
         outcomes = results.map { Self.outcomes(of: chapters, results: $0) } ?? [:]
         accountNames = library.accounts.mapValues(\.name)
@@ -126,6 +136,22 @@ public struct PlanChaptersModel: Sendable {
 
     /// The year work stops (the plan's first, when the age has passed).
     public var retirementYear: Int { chapters.retirementYear }
+
+    /// The year of the day work stops.
+    public var stopYear: Int { stopDay?.year ?? retirementYear }
+
+    /// The ages to stop at a step sooner and a step later: the birthdays
+    /// either side of ``stopDay``, or a year from ``retirementAge``.
+    public var agesAroundStop: (sooner: Int, later: Int) {
+        (stopAge < retirementAge ? stopAge : retirementAge - 1, stopAge + 1)
+    }
+
+    /// The age the chapter at `index` starts at: the first retired one at
+    /// ``stopAge``, the others at the age reached in their first year.
+    public func startAge(ofChapterAt index: Int) -> Int {
+        let chapter = chapters.chapters[index]
+        return chapter.items.contains(.retirement) && index > 0 ? stopAge : chapter.ages.lowerBound
+    }
 
     /// The index of the chapter `year` is in, or the nearest one.
     public func chapterIndex(nearest year: Int) -> Int? {

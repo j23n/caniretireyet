@@ -52,10 +52,7 @@ struct PlanMoneyCard: View {
 
     /// The point the day you stop is nearest to.
     private var stop: FanPoint? {
-        guard let date = results.headline.earliestMonday?.dateValue else { return nil }
-        return results.portfolio.min {
-            abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
-        }
+        results.headline.earliestMonday.flatMap { results.money(nearest: $0) }
     }
 
     private func chart(_ stop: FanPoint?) -> some View {

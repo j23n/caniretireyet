@@ -17,8 +17,20 @@ struct PlanDateMove: Hashable {
     /// The move from `base`'s last Monday to `changed`'s; `nil` when either
     /// has no date (you could stop today, or no age works out).
     init?(from base: RetirementAnswer, to changed: RetirementAnswer) {
+        let (base, changed) = Self.alike(base, changed)
         guard let before = LastMonday(base), let after = LastMonday(changed) else { return nil }
         months = (after.date.year - before.date.year) * 12 + after.date.month - before.date.month
+    }
+
+    /// The two answers with dates found the same way. A quick run doesn't
+    /// look for the exact Monday, so beside one both go by the birthday of
+    /// the earliest age.
+    static func alike(_ base: RetirementAnswer, _ changed: RetirementAnswer) -> (RetirementAnswer, RetirementAnswer) {
+        guard base.earliestMonday == nil || changed.earliestMonday == nil else { return (base, changed) }
+        var (base, changed) = (base, changed)
+        base.earliestMonday = nil
+        changed.earliestMonday = nil
+        return (base, changed)
     }
 
     var words: String {
@@ -87,17 +99,17 @@ struct PlanChangeSummary: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             if let changed, let plan = session.plan {
-                answer(changed, against: base)
+                answer(changed, plan: document ?? plan, against: base)
                     .opacity(isUpdating ? Metrics.dimmedOpacity : 1)
                 chart(plan: document ?? plan, results: changed, against: base)
                     .opacity(isUpdating ? Metrics.dimmedOpacity : 1)
-                tiles(changed, against: base)
+                tiles(changed, plan: document ?? plan, against: base)
                     .opacity(isUpdating ? Metrics.dimmedOpacity : 1)
             } else if error == nil, let base, let plan = session.plan {
-                answer(base, against: nil)
+                answer(base, plan: plan, against: nil)
                 chart(plan: plan, results: base, against: nil)
                     .opacity(isUpdating ? Metrics.dimmedOpacity : 1)
-                tiles(base, against: nil)
+                tiles(base, plan: plan, against: nil)
                     .opacity(isUpdating ? Metrics.dimmedOpacity : 1)
             } else if let error {
                 Label(error, systemImage: "exclamationmark.triangle")
@@ -138,13 +150,15 @@ struct PlanChangeSummary: View {
 
     /// The date `changed` gives, with how far it moved from `against` and
     /// what `against` said; without `against` (the plan as it is), the hint,
-    /// or that the change is being worked out.
-    private func answer(_ changed: PlanResults, against: PlanResults?) -> some View {
-        let headline = changed.headline
-        let move = against.flatMap { PlanDateMove(from: $0.headline, to: headline) }
+    /// or that the change is being worked out. With an age set in `plan`, the
+    /// day work stops then too, which is the one the chart has.
+    private func answer(_ changed: PlanResults, plan: PlanDocument, against: PlanResults?) -> some View {
+        let compared = against.map { PlanDateMove.alike($0.headline, changed.headline) }
+        let headline = compared?.1 ?? changed.headline
+        let move = compared.flatMap { PlanDateMove(from: $0.0, to: $0.1) }
         return VStack(alignment: .leading, spacing: Metrics.xs) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text("Your last Monday")
+                Text(PlanResultsText.dayTitle(in: plan))
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
                 Spacer(minLength: Metrics.s)
@@ -163,8 +177,15 @@ struct PlanChangeSummary: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .privacySensitiveInFeedback()
-            if let against {
-                Text(verbatim: "Was \(Self.dateAndAge(against.headline, locale: locale)).")
+            if let set = PlanResultsText.setAge(in: plan, results: changed, locale: locale) {
+                Text(verbatim: set)
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitiveInFeedback()
+            }
+            if let was = compared?.0 {
+                Text(verbatim: "Was \(Self.dateAndAge(was, locale: locale)).")
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -200,7 +221,7 @@ struct PlanChangeSummary: View {
 
     /// The tiles for `changed`, each with how it moved from `against` in a
     /// capsule; none without `against`.
-    private func tiles(_ changed: PlanResults, against: PlanResults?) -> some View {
+    private func tiles(_ changed: PlanResults, plan: PlanDocument, against: PlanResults?) -> some View {
         let focus = changed.details.focus
         let was = against?.details.focus
         let currency = session.currency
@@ -208,7 +229,8 @@ struct PlanChangeSummary: View {
             if let success = focus.success {
                 PlanChangeTile(tint: .sky, title: "How sure", emoji: "🎯",
                                figure: .text(PlanChangeTile.inTen(success)),
-                               caption: "stopping at \(focus.age)",
+                               caption: changed.stopsOnTheAnswer(in: plan) ? "stopping then"
+                                   : "stopping at \(focus.age)",
                                change: Self.success(of: against, at: focus.age).map {
                                    PlanChangeTile.Change.share(from: $0, to: success)
                                })
@@ -221,10 +243,10 @@ struct PlanChangeSummary: View {
                     .tileSize(.small)
             }
             if let spending = changed.headline.sustainableSpending {
-                let age = changed.details.sustainableSpendingAge ?? changed.headline.targetAge
+                let from = PlanResultsText.spendingFrom(changed, in: plan)
                 let before = against?.headline.sustainableSpending
                 PlanChangeTile(tint: .butter, title: "You could spend", emoji: "🛍️", figure: .amount(spending / 12),
-                               caption: "a month" + (age.map { " from \($0)" } ?? ""), currency: currency,
+                               caption: "a month" + (from.map { " \($0)" } ?? ""), currency: currency,
                                change: before.map { PlanChangeTile.Change.amount((spending - $0) / 12, good: true) })
                     .tileSize(.small)
             }

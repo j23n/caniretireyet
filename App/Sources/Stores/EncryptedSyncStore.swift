@@ -224,7 +224,7 @@ final class EncryptedSyncStore {
         return changes
     }
 
-    private var notice: SyncNotice? {
+    var notice: SyncNotice? {
         if plainLibraryMoved { return .joinNeeded }
         if model.isPaused { return .needsYou }
         return isInICloudDrive && !preferences.keepsLibraryInICloudDrive ? .isInICloudDrive : nil

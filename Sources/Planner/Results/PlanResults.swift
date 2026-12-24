@@ -136,6 +136,17 @@ public struct PlanResultDetails: Hashable, Sendable, Codable {
     }
 }
 
+extension PlanResults {
+    /// The futures' money at the year's end nearest to `day`: what's there
+    /// when you stop, on every screen.
+    public func money(nearest day: CalendarDate) -> FanPoint? {
+        let date = day.dateValue
+        return portfolio.min {
+            abs($0.date.timeIntervalSince(date)) < abs($1.date.timeIntervalSince(date))
+        }
+    }
+}
+
 /// The numbers that belong to one retirement age: the fan, paths and
 /// failures of the run are for it (`PlanResult.focusAge`).
 public struct PlanFocusDetails: Hashable, Sendable, Codable {
@@ -145,8 +156,7 @@ public struct PlanFocusDetails: Hashable, Sendable, Codable {
     public var retirementDate: CalendarDate?
     /// The chance of success at that age.
     public var success: Double?
-    /// Median plan assets at the end of the year you retire, and at the plan's end.
-    public var medianAtRetirement: Double?
+    /// Median plan assets at the plan's end.
     public var medianAtEnd: Double?
     /// All taxes in the median run, in today's money.
     public var lifetimeTaxes: Double
@@ -159,13 +169,12 @@ public struct PlanFocusDetails: Hashable, Sendable, Codable {
     /// chapter's failures are (UI.md, "The plan").
     public var failuresByAge: [AgeCount]
 
-    public init(age: Int, retirementDate: CalendarDate?, success: Double?, medianAtRetirement: Double?,
-                medianAtEnd: Double?, lifetimeTaxes: Double, monthlySaving: Decimal?, bridges: [PlanBridgeFailure],
+    public init(age: Int, retirementDate: CalendarDate?, success: Double?, medianAtEnd: Double?,
+                lifetimeTaxes: Double, monthlySaving: Decimal?, bridges: [PlanBridgeFailure],
                 failuresByAge: [AgeCount] = []) {
         self.age = age
         self.retirementDate = retirementDate
         self.success = success
-        self.medianAtRetirement = medianAtRetirement
         self.medianAtEnd = medianAtEnd
         self.lifetimeTaxes = lifetimeTaxes
         self.monthlySaving = monthlySaving
@@ -211,7 +220,6 @@ extension PlanResults {
             issues: result.issues,
             focus: PlanFocusDetails(
                 age: result.focusAge, retirementDate: focus?.retirementDate, success: focus?.success,
-                medianAtRetirement: result.fan.first { $0.age == result.focusAge }?.p50,
                 medianAtEnd: result.fan.last?.p50,
                 lifetimeTaxes: result.medianPath.years.reduce(0) { $0 + $1.totalTax },
                 monthlySaving: PlanResultsMapping.monthlySaving(result.expectedPath.years),
