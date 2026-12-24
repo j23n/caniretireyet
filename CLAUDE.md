@@ -40,7 +40,7 @@ make build                              # the app for the iOS Simulator and the 
 | Module | What it is | Depends on |
 | --- | --- | --- |
 | `Model` | The library's data model: every file type, decimals, dates, IDs, `Library`; the answer to "can I retire yet?" (`RetirementAnswer`) and its one readiness rounding (`Readiness`); the counts and lists every module writes in sentences (`Wording`). **Shared contract.** | — |
-| `Tracker` | Net-worth math: `Valuator` (values on a date), series, breakdowns, flows; trades (`TradeLedger`: holdings, average cost, gains; converting and editing); the CSV export (`CSVExport`); the charts' values and value scale (`ChartPoint`, `AmountScale`), the history chart (`HistoryChartData`, `HistoryRange`, `FutureHorizon`), Trends' money in and out (`PlanMoneyInOut`), and what you have by part, over time and in a year (`WhatYouHave`, `YearGrowth`) | Model |
+| `Tracker` | Net-worth math: `Valuator` (values on a date), series, breakdowns, flows; trades (`TradeLedger`: holdings, average cost, gains; converting and editing); the CSV export (`CSVExport`); the charts' values and value scale (`ChartPoint`, `AmountScale`), the history chart (`HistoryChartData`, `HistoryRange`, `FutureHorizon`), Trends' money in and out (`PlanMoneyInOut`), and what you have by part, over time, in a year and in a month (`WhatYouHave`, `HaveGrowth`) | Model |
 | `Storage` | Library folder ⇄ `Library`: JSON writer, validation, migrations, merging | Model |
 | `Importer` | CSV reading, format detection, column mapping, import profiles | Model |
 | `Prices` | Price, FX and inflation-index providers | Model |

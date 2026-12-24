@@ -53,6 +53,11 @@ extension BudgetMonth {
         public var category: CategoryID
         public var use: BudgetUse
 
+        public init(category: CategoryID, use: BudgetUse) {
+            self.category = category
+            self.use = use
+        }
+
         public var id: CategoryID { category }
     }
 

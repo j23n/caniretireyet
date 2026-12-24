@@ -67,12 +67,16 @@ public struct WhatYouHave: Hashable, Sendable {
     }
 }
 
-/// Where a year's growth came from (UI.md, "The Accounts screen").
-public struct YearGrowth: Hashable, Sendable {
-    /// The day it's counted from, 31 December.
+/// Where the growth of what you have came from, in a year (UI.md, "The
+/// Accounts screen") or since a check-in (UI.md, "The end of a month").
+public struct HaveGrowth: Hashable, Sendable {
+    /// The day it's counted from.
     public var from: CalendarDate
     /// What was put aside, without what went to loans.
     public var saved: Decimal
+    /// The part of ``saved`` that went into pension funds; below zero for
+    /// money taken out of them.
+    public var intoPension: Decimal
     /// By how much the loans and mortgages that were there on ``from`` went
     /// down.
     public var loansPaid: Decimal
@@ -80,6 +84,16 @@ public struct YearGrowth: Hashable, Sendable {
     /// What neither explains: belongings' lost value, and what accounts
     /// added since held already.
     public var other: Decimal
+
+    public init(from: CalendarDate, saved: Decimal, intoPension: Decimal, loansPaid: Decimal, markets: Decimal,
+                other: Decimal) {
+        self.from = from
+        self.saved = saved
+        self.intoPension = intoPension
+        self.loansPaid = loansPaid
+        self.markets = markets
+        self.other = other
+    }
 
     public var total: Decimal { saved + loansPaid + markets + other }
 }
@@ -113,16 +127,28 @@ extension Valuator {
 
     /// Where the growth since 31 December came from; `nil` without a value
     /// by then.
-    public func growthThisYear(asOf date: CalendarDate) -> YearGrowth? {
-        guard let report = changeThisYear(asOf: date) else { return nil }
+    public func growthThisYear(asOf date: CalendarDate) -> HaveGrowth? {
+        changeThisYear(asOf: date).map(growth)
+    }
+
+    /// Where the growth since the check-in before `date` came from; `nil`
+    /// for the first one.
+    public func growthSinceCheckIn(before date: CalendarDate) -> HaveGrowth? {
+        previousCheckIn(before: date).map { growth(change(from: $0, to: date)) }
+    }
+
+    private func growth(_ report: ChangeReport) -> HaveGrowth {
         let byAccount = saved(after: report.from, through: report.to).byAccount
         let split = savedSplit(of: report, byAccount: byAccount)
         let loans = report.accounts.filter { change in
             [.loan, .mortgage].contains(accounts[change.account]?.kind) && change.change.start < 0
         }
-        // From the stretches `split` adds up, so that the two agree. A year that borrows more has paid nothing off.
+        // From the stretches `split` adds up, so that the two agree. Borrowing more pays nothing off.
         let paid = max(0, loans.reduce(Decimal(0)) { $0 + (byAccount[$1.account] ?? 0) })
-        return YearGrowth(from: report.from, saved: split.saved - paid, loansPaid: paid, markets: split.market,
-                          other: split.other + split.lost)
+        let pension = byAccount.reduce(Decimal(0)) { sum, saved in
+            SavingsRate.pensionKinds.contains(accounts[saved.key]?.kind ?? .other) ? sum + saved.value : sum
+        }
+        return HaveGrowth(from: report.from, saved: split.saved - paid, intoPension: pension, loansPaid: paid,
+                          markets: split.market, other: split.other + split.lost)
     }
 }

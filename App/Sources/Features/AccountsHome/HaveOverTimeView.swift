@@ -83,7 +83,7 @@ struct HaveOverTimeView: View {
 
     // MARK: This year
 
-    private func growth(_ growth: YearGrowth) -> some View {
+    private func growth(_ growth: HaveGrowth) -> some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             LineOrStack(Text("What changed this year")
                 .font(.app(.title2).bold())
@@ -99,7 +99,7 @@ struct HaveOverTimeView: View {
 
 /// What was saved, what markets did, what was paid off and the rest.
 private struct GrowthTiles: View {
-    let growth: YearGrowth
+    let growth: HaveGrowth
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
