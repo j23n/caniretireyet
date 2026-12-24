@@ -75,7 +75,8 @@ struct SortScreen: View {
 
     private func card(_ line: BankLine, _ account: Account) -> some View {
         VStack(alignment: .leading, spacing: Metrics.s) {
-            LineOrStack(Text(verbatim: line.suggestedPhrase.isEmpty ? "No text" : line.suggestedPhrase)
+            LineOrStack(Text(verbatim: line.suggestedPhrase.isEmpty ? TransactionWords.title(of: line, in: words.accounts)
+                             : line.suggestedPhrase)
                             .fixedSize(horizontal: false, vertical: true),
                         TransactionAmount(amount: line.amount, currency: account.currency), spread: true)
                 .font(.app(.title2).bold())
@@ -268,7 +269,8 @@ private struct SuggestionTile: View {
 }
 
 /// The groups to choose from.
-private struct GroupTiles: View {
+/// The groups to choose from, four in a row.
+struct GroupTiles: View {
     let groups: [SpendingCategory]
     let choose: (CategoryID) -> Void
 

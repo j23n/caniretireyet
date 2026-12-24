@@ -89,6 +89,30 @@ enum PreviewLibrary {
         return copy
     }()
 
+    /// ``library`` with a wallet, counted a month and two months ago, what
+    /// was paid from it between, and cash taken out since.
+    static let withWallet: Library = {
+        var copy = PreviewLibrary.library
+        let today = CalendarDate.today()
+        copy.accounts[wallet] = Account(id: wallet, name: "Wallet", kind: .wallet, currency: "EUR",
+                                        opened: today.adding(days: -60), values: .typed)
+        copy.upsert(Valuation(account: wallet, date: today.adding(days: -60), balance: d("115"), source: .manual))
+        copy.upsert(Valuation(account: wallet, date: today.adding(days: -30), balance: d("15"), source: .manual))
+        let paid: [(Int, Int, CategoryID)] = [(-52, 45, "groceries"), (-44, 35, "eating-out"), (-38, 20, "shopping")]
+        copy.save(paid.map { days, amount, category in
+            BankLine(account: wallet, date: today.adding(days: days), id: BankLineID(rawValue: "cash\(-days)"),
+                     amount: Decimal(-amount), statementClass: .spending, category: category, confirmed: true,
+                     source: .manual)
+        })
+        copy.save([BankLine(account: "conto-fineco", date: today.adding(days: -20), id: "machine",
+                            amount: d("-120"), text: "Prelievo Bancomat", statementClass: .transfer,
+                            otherAccount: wallet, confirmed: true, source: .manual)])
+        return copy
+    }()
+
+    /// The wallet of ``withWallet``.
+    static let wallet: AccountID = "wallet"
+
     /// The dollar account of ``withForeignAccount``.
     static let foreignAccount: AccountID = "us-brokerage"
 

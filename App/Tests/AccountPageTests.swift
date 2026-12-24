@@ -46,6 +46,7 @@ struct AccountPageTests {
         #expect(AccountStep(account(.cash)) == .file)
         #expect(AccountStep(account(.property, values: .typed)) == .typeBalance)
         #expect(AccountStep(account(.property)) == .file)
+        #expect(AccountStep(account(.wallet, values: .typed)) == .count)
         var broker = account(.brokerage)
         broker.valuation = .trades
         #expect(AccountStep(broker) == .trade)

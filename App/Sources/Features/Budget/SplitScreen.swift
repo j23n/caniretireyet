@@ -102,7 +102,8 @@ private struct SplitEditor: View {
 
     private var title: some View {
         let amount = AmountFormat.amount(abs(line.amount), currency: currency, precision: .cents, locale: locale)
-        return AmountSentenceText("\(TransactionWords.title(of: line)) was \(amount: amount)")
+        let name = TransactionWords.title(of: line, in: library.library.accounts)
+        return AmountSentenceText("\(name) was \(amount: amount)")
             .font(.app(.title2).bold())
             .foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)

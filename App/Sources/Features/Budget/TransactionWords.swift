@@ -12,8 +12,12 @@ struct TransactionWords {
 
     // MARK: A transaction
 
-    /// The bank's text, on one line.
-    static func title(of line: BankLine) -> String { line.text.isEmpty ? "No text" : line.text }
+    /// The bank's text, on one line. Something paid from a wallet has none.
+    static func title(of line: BankLine, in accounts: [AccountID: Account]) -> String {
+        guard line.text.isEmpty else { return line.text }
+        guard accounts[line.account]?.kind == .wallet else { return "No text" }
+        return line.amount < 0 ? "Paid in cash" : "Cash"
+    }
 
     /// Under the text: its category, or what else it is. A split one names
     /// each, and says so where only a part of it is listed.

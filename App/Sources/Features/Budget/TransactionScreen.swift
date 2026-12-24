@@ -156,7 +156,7 @@ private struct TransactionEditor: View {
                 Text(verbatim: words.day(line.date))
                     .font(.app(.callout).weight(.semibold))
             }
-            Text(verbatim: TransactionWords.title(of: line))
+            Text(verbatim: TransactionWords.title(of: line, in: library.library.accounts))
                 .font(.app(.title3).weight(.semibold))
                 .fixedSize(horizontal: false, vertical: true)
             TransactionAmount(amount: line.amount, currency: account.currency, ink: tint.ink)
