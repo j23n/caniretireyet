@@ -57,7 +57,7 @@ extension PreviewBuilder {
         }
         var read = readStatementLines(dateColumn: dateColumn, dates: dates)
         guard !read.isEmpty else { return [:] }
-        if account.kind == .creditCard { signCardLines(&read) }
+        if account.kind == .creditCard { signCardLines(&read, of: account) }
         identify(&read, account: id)
         var lines = classify(read, account: account)
         markAsked(&lines, read: read, account: account)
@@ -162,23 +162,38 @@ extension PreviewBuilder {
     /// purchase and what's owed below zero, paying the card above it
     /// (docs/IMPORT.md, "Credit cards"). Many cards' files write purchases
     /// as positive amounts, and most of a card's lines are purchases, so
-    /// when more lines say so than not, every amount is turned around.
+    /// when more lines say so than not, every amount is turned around. When
+    /// as many do as don't, the bank lines that paid the card decide.
     /// Money in and out in columns of their own say it already. The
     /// balances follow from the lines, or else a positive one is a debt, as
     /// ``Model/LiabilitySign/auto`` reads it anywhere. `asWritten` keeps
-    /// everything as the file has it.
-    private func signCardLines(_ read: inout [ReadLine]) {
-        guard (profile.defaults.liabilitySign ?? .auto) != .asWritten else { return }
-        if bindings.columns.values.contains(where: { profile.columns[$0].field == .amount }) {
-            let turned = read.reduce(0) { votes, line in
+    /// the column it's set for, or both, as the file has them.
+    private func signCardLines(_ read: inout [ReadLine], of card: Account) {
+        func turns(_ field: ImportField) -> Bool {
+            let column = bindings.columns.keys.sorted().first { column in
+                bindings.columns[column].map { profile.columns[$0].field == field } ?? false
+            }
+            return column.map { session.effectiveFormat(forColumn: $0).liabilitySign != .asWritten } ?? false
+        }
+        if turns(.amount) {
+            var turned = read.reduce(0) { votes, line in
                 guard line.amount != 0 else { return votes }
                 let isMoneyIn = StatementWords.saysCardPaid(line.words) || StatementWords.saysPaidBack(line.words)
                 return votes + ((line.amount > 0) == isMoneyIn ? -1 : 1)
+            }
+            if turned == 0 {
+                let paid = Dictionary(grouping: bankLines(paying: card), by: { -$0.amount })
+                for line in read where (paid[abs(line.amount)] ?? []).contains(where: {
+                    abs($0.date.days(to: line.date)) <= Self.transferDays
+                }) {
+                    turned += line.amount > 0 ? -1 : 1
+                }
             }
             if turned > 0 {
                 for index in read.indices { read[index].amount.negate() }
             }
         }
+        guard turns(.balance) else { return }
         var follows = 0
         for (before, line) in zip(read, read.dropFirst()) {
             guard let from = before.balance, let to = line.balance, line.amount != 0 else { continue }
@@ -258,7 +273,12 @@ extension PreviewBuilder {
             classified.lineID = line.lineID
             classified.isRemoved = line.stored?.isRemoved == true
             classified.note = line.stored?.note
-            if chosen.0 == .spending { classified.category = category(of: line, available: categories) }
+            if chosen.0 == .spending {
+                classified.category = category(of: line, available: categories)
+                // A line sorted by hand or by a rule still pays the debt it names.
+                let named = Self.namedAccount(in: line.words, names: names).flatMap { $0.isLiability ? $0.id : nil }
+                classified.paidDebt = line.decided?.otherAccount ?? named
+            }
             return classified
         }
         if isCard {
@@ -462,10 +482,22 @@ extension PreviewBuilder {
         return matched
     }
 
+    /// The bank lines kept in the library that could pay `card`: money out of
+    /// an account in the same currency that names the card, or neither an
+    /// account nor a category, since a line with a category bought something.
+    private func bankLines(paying card: Account) -> [BankLine] {
+        let banks = library.accounts.values.filter { $0.kind.recordsMoneyInOut && $0.currency == card.currency }
+            .map(\.id).sorted()
+        return banks.flatMap { library.lines(for: $0) }.filter { line in
+            guard !line.isRemoved, line.amount < 0,
+                  line.statementClass == .spending || line.statementClass == .transfer else { return false }
+            return line.otherAccount.map { $0 == card.id } ?? (line.category == nil)
+        }
+    }
+
     /// The bank lines kept in the library that pay the card, by line of its
-    /// statement (indices into `read`): money out of an account in the same
-    /// currency, of the same amount, within ``transferDays``, that names the
-    /// card, or neither an account nor a category. Each matches one line, the nearest pairs first. A
+    /// statement (indices into `read`): ``bankLines(paying:)`` of the same
+    /// amount, within ``transferDays``. Each matches one line, the nearest pairs first. A
     /// refund isn't a payment: money in whose text says so, or from a shop
     /// the file paid.
     private func matchPayments(_ read: [ReadLine], lines: [Int], of card: Account) -> [Int: AccountID] {
@@ -474,15 +506,7 @@ extension PreviewBuilder {
                 && !Self.paidBefore(read[index], in: read)
         }
         guard !incoming.isEmpty else { return [:] }
-        let banks = library.accounts.values.filter { $0.kind.recordsMoneyInOut && $0.currency == card.currency }
-            .map(\.id).sorted()
-        var outgoing: [BankLine] = []
-        for line in banks.flatMap({ library.lines(for: $0) }) where !line.isRemoved && line.amount < 0 {
-            guard line.statementClass == .spending || line.statementClass == .transfer else { continue }
-            // A line with a category bought something, unless it names the card.
-            guard line.otherAccount.map({ $0 == card.id }) ?? (line.category == nil) else { continue }
-            outgoing.append(line)
-        }
+        let outgoing = bankLines(paying: card)
         let byAmount: [Decimal: [Int]] = Dictionary(grouping: outgoing.indices) { -outgoing[$0].amount }
         var pairs: [(line: Int, out: Int, days: Int)] = []
         for line in incoming {

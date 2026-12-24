@@ -101,6 +101,23 @@ struct MonthsDataTests {
         #expect(changed.first?.statementClass == .oneOff)
     }
 
+    /// Spending that pays a card keeps saying which one when only its note or
+    /// category changes.
+    @Test func spendingThatPaysACardKeepsTheCard() throws {
+        var library = Self.library()
+        library.accounts["visa"] = Account(id: "visa", name: "Visa", kind: .creditCard, currency: .eur,
+                                           opened: "2020-01-01")
+        let month = try Self.september(library)
+        var bill = try #require(month.lines.first { $0.id == "shop1" })
+        bill.otherAccount = "visa"
+        var edit = MonthLineEdit(bill)
+        edit.note = "August's bill"
+        edit.category = "bills"
+        #expect(edit.changedLines(bill, in: month, library: library).first?.otherAccount == "visa")
+        edit.statementClass = .oneOff
+        #expect(edit.changedLines(bill, in: month, library: library).first?.otherAccount == nil)
+    }
+
     /// On iPhone the same-words toggles are only for money moved: leaving
     /// it turns them off, so hidden toggles change nothing.
     @Test func similarTogglesOnlyForMovedOnIPhone() {

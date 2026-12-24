@@ -111,6 +111,10 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
     /// else the usual names of shops (``CategoryWords``).
     public var category: CategoryID?
 
+    /// For spending: the debt it pays, from the library's line once it's
+    /// confirmed, else the one its text names.
+    var paidDebt: AccountID?
+
     public var id: Int { row }
 
     /// The other account the line moves money to or from, when it's a
@@ -121,7 +125,7 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
         switch source {
         case .trade(let key): return key.account
         case .paired(let account), .account(let account): return account
-        default: return nil
+        default: return statementClass == .spending ? paidDebt : nil
         }
     }
 

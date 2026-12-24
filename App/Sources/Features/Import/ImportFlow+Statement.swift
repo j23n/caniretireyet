@@ -69,6 +69,10 @@ extension ImportFlow {
             return "\(name)'s balances can't be worked out: the file has no balance column, and \(name) has no balance"
                 + "\(day), the day before the file starts. Give the balance before the file's first line, as the "
                 + "statement shows it."
+        case .cardWithoutBalance(let account):
+            let name = accountName(account)
+            return "The file doesn't say what \(name) owes, so its lines are imported and \(name)'s balance stays as "
+                + "it is."
         case .moneyInOutFrom(let account, let value, let previous):
             let name = accountName(account)
             let before: String

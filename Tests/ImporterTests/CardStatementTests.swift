@@ -84,6 +84,29 @@ struct CardStatementTests {
         }
     }
 
+    /// One purchase and one payment that doesn't say what it is: the bank's
+    /// line of the payment decides, and without one the signs stay.
+    @Test func theBanksLineDecidesATie() throws {
+        let csv = "Date,Description,Amount\n2026-01-04,Esselunga Milano,60.00\n2026-01-15,SDD 1234,-200.00\n"
+        #expect(try Self.preview(csv).statementLines.map(\.amount) == [60, -200])
+        var library = Self.library()
+        library.upsert(BankLine(account: "conto", date: "2026-01-14", id: "bill", amount: -200,
+                                statementClass: .spending))
+        let lines = try Self.preview(csv, in: library).statementLines
+        #expect(lines.map(\.amount) == [-60, 200])
+        #expect(lines.map(\.statementClass) == [.spending, .transfer])
+        #expect(lines.allSatisfy { !$0.needsAnswer })
+    }
+
+    @Test func aColumnKeepsItsOwnSigns() throws {
+        let preview = try Self.preview(Self.turned) { session in
+            for index in session.profile.columns.indices where session.profile.columns[index].field == .amount {
+                session.profile.columns[index].format = ImportFormat(liabilitySign: .asWritten)
+            }
+        }
+        #expect(preview.statementLines.map(\.amount) == [60, d("45.5"), -200, 30, -30, 79])
+    }
+
     @Test func columnsOfTheirOwnSayTheSign() throws {
         let preview = try Self.preview("""
             Date,Description,Debit,Credit
@@ -219,6 +242,30 @@ struct CardStatementTests {
         #expect(card[0].statementClass == .spending && bank[1].statementClass != .transfer)
     }
 
+    /// A bank line that names a card pairs with that card's payment, not with
+    /// another card's of the same amount.
+    @Test func aNamedCardIsTheOnePaired() {
+        var library = Self.library()
+        library.accounts["amex"] = Account(id: "amex", name: "Amex Blu", kind: .creditCard, currency: .eur,
+                                           opened: "2021-01-01")
+        let bank = """
+            Data;Importo;Descrizione
+            15/01/2026;-200,00;Addebito Visa Oro
+            27/01/2026;3.000,00;Stipendio ACME
+            """
+        let batch = Self.batch([("fineco-conto.csv", bank), ("amex-blu.csv", Self.turned),
+                                ("visa-oro.csv", Self.turned)], library: library)
+        #expect(batch.files.map(\.account) == ["conto", "amex", "visa"])
+        var lines: [AccountID: [StatementLine]] = [:]
+        for (file, preview) in batch.previews(against: library, today: Self.today) {
+            guard let account = batch.files[file].account else { continue }
+            lines[account] = preview.statementLines
+        }
+        #expect(lines["conto"]?.first?.otherAccount == "visa")
+        #expect(lines["amex"]?.allSatisfy { $0.source != .paired("conto") } == true)
+        #expect(lines["visa"]?.filter { $0.source == .paired("conto") }.map(\.amount) == [200])
+    }
+
     @Test func importingBothCountsEachPurchaseOnce() {
         let before = Self.library(owes: -200)
         let batch = Self.batch([("fineco-conto.csv", Self.bank), ("fineco-carta.csv", Self.card)], library: before)
@@ -245,6 +292,28 @@ struct CardStatementTests {
             """, account: "conto")
         #expect(preview.lines.map(\.otherAccount) == ["mutuo", "visa", nil])
         #expect(preview.lines.map(\.statementClass) == [.spending, .spending, .income])
+    }
+
+    /// A payment sorted by hand, or by a rule, still says which card it paid,
+    /// and importing the file again doesn't forget it.
+    @Test func aSortedPaymentStillNamesTheCard() throws {
+        let csv = "Date,Description,Amount\n2026-01-15,Addebito Visa Oro,-200.00\n2026-01-20,SDD 1234,-90.00\n"
+        let sorted = try Self.preview(csv, account: "conto") { $0.statementLineClasses[2] = .spending }
+        #expect(sorted.lines.map(\.otherAccount) == ["visa", nil])
+        let ruled = try Self.preview(csv, account: "conto") {
+            $0.profile.rules = [StatementRule(match: "Addebito Visa", statementClass: .spending, category: "bills")]
+        }
+        #expect(ruled.lines.map(\.otherAccount) == ["visa", nil])
+
+        var library = Self.library()
+        library.save(sorted.lines.map { line in
+            var line = line
+            line.otherAccount = "visa"
+            line.confirmed = true
+            return line
+        })
+        let again = try Self.preview(csv, account: "conto", in: library)
+        #expect(again.lines.map(\.otherAccount) == ["visa", "visa"])
     }
 
     // MARK: - Whose statement
