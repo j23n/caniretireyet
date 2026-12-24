@@ -121,8 +121,7 @@ public struct PlanField: Sendable, Hashable {
         default: break
         }
         func named(_ name: String?, or other: String) -> String { name.flatMap { $0.isEmpty ? nil : $0 } ?? other }
-        // A line has an ID, which is its place in the list
-        // (``LibraryDocument``).
+        // A conflict names a line by its ID (``LibraryDocument``).
         if location.count == 4, location[0] == "spending", location[1] == "lines",
            let line = plan.spending.lines.first(where: { $0.id.rawValue == location[2] }) {
             let name = named(line.name, or: library.settings.category(line.effectiveGroup).name)

@@ -119,8 +119,9 @@ extension PlanSpending {
     }
 
     /// Adds `line`, or replaces the one with its ID, and moves the totals by
-    /// as much as the lines without dates change, so ``rest(_:)`` stays as it is. To say what a part of the
-    /// totals is for without changing them, append to ``lines`` instead.
+    /// as much as the lines without dates change, so ``rest(_:)`` stays as it
+    /// is. To say what a part of the totals is for without changing them,
+    /// append to ``lines`` instead.
     public mutating func set(_ line: PlanSpendingLine) {
         let before = lines
         if let index = lines.firstIndex(where: { $0.id == line.id }) {
