@@ -172,6 +172,10 @@ struct SpendingLineTests {
         // Nothing comes before the first check-in, so it closes no month.
         #expect(library.budgetToKeep(for: "test", on: "2025-12-31") == nil)
 
+        // A value recorded a few days later closes nothing.
+        library.upsert(Valuation(account: "bank", date: "2026-12-05", balance: 100))
+        #expect(library.budgetToKeep(for: "test", on: "2026-12-05") == nil)
+
         library.record(Headline(date: "2026-12-02", budget: budget, engine: "1", planHash: "a"), for: "test")
         library.plans["test"]?.spending.set(Self.line("groceries", 1200, 1200))
         #expect(library.budgetToKeep(for: "test", on: "2026-12-02") == nil)

@@ -100,11 +100,13 @@ import Tracker
         let saved = PlanPortfolio(targetMix: [.equity: 1], targetMixByAge: steps)
         let mixes = mixes(saved)
         #expect(mixes.mix(of: saved, .working)[.equity] == 0.9)
+        // At 55 the step at 50 is in force.
+        #expect(mixes.mix(of: saved, .retired)[.equity] == 0.8)
         #expect(mixes.changesWithAge(in: saved).map(\.age) == [50, 70])
         var draft = saved
         mixes.setShares(60, in: .retired, of: &draft)
         #expect(draft.targetMixByAge.map(\.fromAge) == [.age(30), .age(50), .retirement, .age(70)])
-        mixes.setShares(90, in: .retired, of: &draft)
+        mixes.setShares(80, in: .retired, of: &draft)
         #expect(draft == saved)
         // The step in force now becomes the plan's mix once it's changed.
         mixes.setShares(95, in: .working, of: &draft)
@@ -121,6 +123,11 @@ import Tracker
         #expect(shares < -0.15 && shares > -0.35)
         #expect(mixed > shares && mixed < 0)
         #expect(Planner.badYear(of: [:], assumptions: assumptions) == 0)
+        // Without volatility every year is like any other.
+        var calm = assumptions
+        calm.returns[.equity]?.volatility = 0
+        #expect(Planner.badYear(of: [.equity: 1], assumptions: calm)
+            == Planner.growth(of: [.equity: 1], assumptions: calm))
         // Half the years are at or below the typical one.
         #expect(Planner.growth(of: [.equity: 1], assumptions: assumptions) > shares)
     }
@@ -137,9 +144,20 @@ import Tracker
     // MARK: How it's going
 
     private func headline(_ date: CalendarDate, _ monday: CalendarDate?, age: Int? = 55, plan: String = "a",
-                          engine: String = "1") -> Headline {
+                          engine: String = "1", readiness: Decimal = 0.3) -> Headline {
         Headline(date: date, confidence: 0.9, earliestAge: age, earliestMonday: monday, engine: engine, planHash: plan,
-                 readiness: 0.3)
+                 readiness: readiness)
+    }
+
+    /// Being able to stop today, month after month, isn't a later day each time.
+    @Test func todayIsTheSameDayEveryMonth() throws {
+        let history = StopDayHistory([
+            headline("2026-05-31", "2026-07-06"), headline("2026-06-30", nil, readiness: 1),
+            headline("2026-07-31", nil, readiness: 1.1),
+        ], valuator: Valuator(library: try Fixtures.exampleLibrary()))
+        #expect(history.entries.map(\.day) == [.monday("2026-07-06"), .now, .now])
+        #expect(history.entries.map(\.weeks) == [nil, -1, 0])
+        #expect(history.moves().last == StopDayHistory.Move(month: "2026-07", from: -1, to: -1))
     }
 
     @Test func theDayMovesFromMonthToMonth() throws {
