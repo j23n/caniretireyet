@@ -47,6 +47,7 @@ struct SortStep: Hashable, Sendable {
     let after: [BankLine]
     /// The account's import profile as it was, when the step remembers a rule.
     let profile: ImportProfile?
+    private let profileAfter: ImportProfile?
 
     /// Sorts `line` into `category`; with `always`, its month's others with
     /// the same words that nobody checked too, and the next ones.
@@ -63,10 +64,14 @@ struct SortStep: Hashable, Sendable {
         profile = always ? library.statementProfile(for: line.account) : nil
         edit.apply(to: line, after: days.after, through: days.through, library: &library)
         after = changed.compactMap { library.line($0.key) }
+        profileAfter = profile.flatMap { library.importProfiles[$0.id] }
     }
 
-    /// Whether nothing else has changed the lines since.
-    func canUndo(in library: Library) -> Bool { after.allSatisfy { library.line($0.key) == $0 } }
+    /// Whether nothing else has changed the lines or the profile since.
+    func canUndo(in library: Library) -> Bool {
+        after.allSatisfy { library.line($0.key) == $0 }
+            && (profile == nil || profile.flatMap { library.importProfiles[$0.id] } == profileAfter)
+    }
 
     func undo(in library: inout Library) {
         library.save(before)

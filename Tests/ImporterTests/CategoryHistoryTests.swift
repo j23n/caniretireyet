@@ -19,7 +19,8 @@ struct CategoryHistoryTests {
     }
 
     @Test func theSameShop() {
-        let lines = [Self.line("a", "Drogerie Linden 12/10", "drugstore"), Self.line("b", "DROGERIE LINDEN 19/10", "drugstore"),
+        let lines = [Self.line("a", "Drogerie Linden 12/10", "drugstore"),
+                     Self.line("b", "DROGERIE LINDEN 19/10", "drugstore"),
                      Self.line("c", "Drogerie Linden 26/10", "gifts"), Self.line("d", "Drogerie Müller 1", "gifts")]
         #expect(Self.suggestion("Drogerie Linden 5/11", after: lines)
             == .init(category: "drugstore", name: "Drogerie Linden", sorted: 2, lines: 3))

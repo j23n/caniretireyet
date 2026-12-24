@@ -55,6 +55,10 @@ struct SortTests {
         #expect(SortQueue.unsorted(month(in: library)).map(\.line.id) == ["praxis"])
         #expect(library.importProfiles["bank"]?.rules.map(\.category) == ["coffee"])
         #expect(step.canUndo(in: library))
+        // A rule remembered since isn't lost.
+        var other = library
+        other.importProfiles["bank"]?.rules.append(StatementRule(match: "Praxis", statementClass: .spending))
+        #expect(!step.canUndo(in: other))
         step.undo(in: &library)
         #expect(library == Self.library)
 
