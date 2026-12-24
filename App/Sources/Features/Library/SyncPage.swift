@@ -78,6 +78,15 @@ struct SyncPage: View {
                     + (review.settled.contains(where: \.affectsNumbers) ? "" : " None of these change your net worth or your plan."))
             }
         }
+        if sync.isInICloudDrive {
+            Section {
+                Text("It syncs as files that aren't encrypted, so Apple could read them. Turn on sync to move it. The files in iCloud "
+                    + "Drive stay as they are, so you can go back to them.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } header: {
+                Text("Your library is in iCloud Drive")
+            }
+        }
         if sync.hasOtherLibraryInICloud {
             Section {
                 Button("Use the Library in iCloud Drive…") { asked = .useOther }

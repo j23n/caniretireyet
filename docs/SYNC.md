@@ -76,7 +76,7 @@ Everything about setting up, adding and removing devices, and the recovery code 
 
 - **Banners.** *Sync needs you* shows above the first page while edits wait for an answer on the Sync page. The way there has a badge with how many things need one.
 - **Without iCloud** the app works on this device, and the Sync page says so.
-- **A library in iCloud Drive** from an earlier version goes on as it was until the person turns sync on. A banner and a card say that Apple could read it there. Turning sync on moves it (below).
+- **A library in iCloud Drive** from an earlier version goes on as it was until the person turns sync on. A banner says that Apple could read it there, until the person chooses *Not Now*. The Sync page says it for as long as the library is there, without a badge. Turning sync on moves it (below).
 - **When a library was started on this device** and iCloud Drive has another one, the Sync page offers to use that one instead.
 - **When sync's folder can't be opened**, the Sync page says so, and the library works as usual. When it was copied to another device without the Keychain, it can never be opened: *Set Up Sync Again* deletes it, and the device joins as a new one. The library's files aren't in there.
 - **A read-only library** (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs, and a card on the Sync page says so.

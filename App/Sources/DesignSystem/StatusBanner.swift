@@ -55,15 +55,18 @@ struct StatusBanner: View {
     var personal: Personal = []
     var actionTitle: String?
     var action: (() -> Void)?
+    /// What *Not Now* does, for a banner that only offers something.
+    var notNow: (() -> Void)?
 
     init(_ kind: Kind, _ title: String, message: String? = nil, personal: Personal = [], actionTitle: String? = nil,
-         action: (() -> Void)? = nil) {
+         action: (() -> Void)? = nil, notNow: (() -> Void)? = nil) {
         self.kind = kind
         self.title = title
         self.message = message
         self.personal = personal
         self.actionTitle = actionTitle
         self.action = action
+        self.notNow = notNow
     }
 
     var body: some View {
@@ -84,9 +87,12 @@ struct StatusBanner: View {
                         .privacySensitiveInFeedback(personal.contains(.message))
                 }
                 if let actionTitle, let action {
-                    Button(actionTitle, action: action)
-                        .font(.app(.footnote).weight(.semibold))
-                        .buttonStyle(.borderless)
+                    HStack(spacing: Metrics.m) {
+                        Button(actionTitle, action: action)
+                        if let notNow { Button("Not Now", action: notNow) }
+                    }
+                    .font(.app(.footnote).weight(.semibold))
+                    .buttonStyle(.borderless)
                 }
             }
             Spacer(minLength: 0)
@@ -103,11 +109,10 @@ struct StatusBanner: View {
 }
 
 /// The library's own state as banners: an upgrade of its format, read-only,
-/// what sync needs,
-/// a failed save, files that couldn't be read, conflicts that were merged or
-/// failed, and files a save copied to backups or kept because they changed
-/// elsewhere. Shows nothing when all is well. Screens put it at the top of
-/// their content; Today shows it in "Needs attention".
+/// what sync needs, a failed save, files that couldn't be read, conflicts
+/// that were merged or failed, and files a save copied to backups or kept
+/// because they changed elsewhere. Shows nothing when all is well. Screens put
+/// it at the top of their content; Today shows it in "Needs attention".
 struct LibraryStatusBanners: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
@@ -144,7 +149,8 @@ struct LibraryStatusBanners: View {
             case .isInICloudDrive:
                 StatusBanner(.info, "Your library isn't encrypted",
                              message: "It's in iCloud Drive as files that Apple could read. Turn on sync to move it.",
-                             actionTitle: "Show Sync") { navigation.show(.sync) }
+                             actionTitle: "Show Sync", action: { navigation.show(.sync) },
+                             notNow: { library.keepInICloudDrive() })
             case nil:
                 EmptyView()
             }

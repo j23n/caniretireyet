@@ -227,18 +227,18 @@ final class EncryptedSyncStore {
     private var notice: SyncNotice? {
         if plainLibraryMoved { return .joinNeeded }
         if model.isPaused { return .needsYou }
-        return isPlainLibraryOpen && encrypted != nil && model.hasStarted && !model.isOn ? .isInICloudDrive : nil
+        return isInICloudDrive && !preferences.keepsLibraryInICloudDrive ? .isInICloudDrive : nil
+    }
+
+    /// Whether the library that's open is still the one in iCloud Drive, which
+    /// turning on sync would move.
+    var isInICloudDrive: Bool {
+        isPlainLibraryOpen && encrypted != nil && model.hasStarted && !model.isOn && !plainLibraryMoved
     }
 
     /// What the app adds at the top of the Sync page.
     private var cards: [SyncCard] {
         var cards: [SyncCard] = []
-        if notice == .isInICloudDrive {
-            cards.append(SyncCard(
-                id: "app.plain", title: "Your library is in iCloud Drive",
-                text: "It syncs as files that aren’t encrypted, so Apple could read them. Turn on sync to move it. The files in iCloud "
-                    + "Drive stay as they are, so you can go back to them."))
-        }
         if lastReport?.isLibraryMissing == true {
             cards.append(SyncCard(
                 id: "app.missing", title: "The library’s files are gone",

@@ -509,6 +509,13 @@ final class LibraryStore {
         upgrade = nil
     }
 
+    /// Leaves the library in iCloud Drive, and stops saying so at the top of
+    /// the first page.
+    func keepInICloudDrive() {
+        preferences?.keepsLibraryInICloudDrive = true
+        if syncNotice == .isInICloudDrive { setSyncNotice(nil) }
+    }
+
     /// Shows `message` where a failed save shows (``lastError``): something
     /// that went wrong with the library outside an edit, e.g. a check-in's
     /// answer that couldn't be recorded.
@@ -898,7 +905,8 @@ enum SyncNotice: Equatable, Sendable {
     /// Edits wait on this device until the person does what the Sync page says.
     case needsYou
     /// The library that's open is in iCloud Drive, as files that aren't
-    /// encrypted. Turning on sync moves it.
+    /// encrypted. Turning on sync moves it. The person can leave it there
+    /// (``LibraryStore/keepInICloudDrive()``).
     case isInICloudDrive
 }
 
@@ -943,7 +951,7 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
             "The library is being opened or moved. Try again in a moment."
         case .joinNeeded:
             "Another of your devices moved your library into sync, and this one hasn't joined yet. You can look at the "
-                + "library here, and change it once this device joined."
+                + "library here, and change it once this device has joined."
         }
     }
 

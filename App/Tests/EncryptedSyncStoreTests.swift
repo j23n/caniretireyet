@@ -106,9 +106,16 @@ struct EncryptedSyncStoreTests {
         let mac = try await trial.device("Mac"), other = try await trial.device("iPad")
         #expect(mac.library.location?.kind == .iCloud)
         #expect(mac.library.syncNotice == .isInICloudDrive)
-        #expect(mac.model.badge == 1)
-        // Sync is a choice: until it's made the library works as before.
+        // Sync is a choice: until it's made the library works as before, and
+        // the banner goes away for good.
         #expect(mac.library.canEdit)
+        #expect(mac.model.badge == 0)
+        mac.library.keepInICloudDrive()
+        #expect(mac.library.syncNotice == nil)
+        await mac.model.sync()
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(mac.library.syncNotice == nil)
+        #expect(mac.isInICloudDrive)
 
         try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
         #expect(mac.library.phase == .ready)
