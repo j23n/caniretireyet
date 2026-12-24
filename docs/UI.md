@@ -1242,7 +1242,7 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 What the "+" opens, a sheet of tiles, each in its color with a few words on what it's for.
 
 - **Files from the bank:** [the page below](#files-from-the-bank).
-- **Paid in cash:** [its page](#paid-in-cash), in the same sheet. Without a wallet it makes one first, and with several a list asks which.
+- **Paid in cash:** [its page](#paid-in-cash), in the same sheet. Without a wallet it makes one first and goes on, and with several a list asks which.
 - **A balance** and **a trade:** [typing a balance](#typing-a-balance) or [a trade](#adding-a-trade) of the one account they can be for. With several, a list asks which. They're there once an open account has typed balances, or trades.
 - **Something ahead:** [the page](#something-ahead) of the plan, once there is a plan.
 - **An account:** [its sheet](#adding-an-account).
@@ -1250,7 +1250,7 @@ What the "+" opens, a sheet of tiles, each in its color with a few words on what
 
 ### Paid in cash
 
-What a [wallet](ACCOUNTS.md#the-wallet) pays: the amount on large keys on the phone and iPad, and in a field on the Mac, over what's in the wallet now. Tapping one of the groups saves it as today's, or as another day's since the wallet was first counted. The page then says "12 € went to 🛒 Groceries" with *Undo*, and takes the next one; *Done* closes it. What's paid after the wallet was counted on the same day comes off that count. In a list such a transaction is called *Paid in cash*. It opens from the "+" and from the wallet's page.
+What a [wallet](ACCOUNTS.md#the-wallet) pays: the amount on large keys on the phone and iPad, and in a field on the Mac, over what's in the wallet now. Tapping one of the groups saves it as today's, or as another day's since the wallet was last counted: what was gone before that has its categories already. The page then says "12 € went to 🛒 Groceries" with *Undo*, and takes the next one; *Done* closes it. What's paid after the wallet was counted on the same day comes off that count, down to nothing. In a list such a transaction is called *Paid in cash*. It opens from the "+" and from the wallet's page.
 
 ### Counting your cash
 

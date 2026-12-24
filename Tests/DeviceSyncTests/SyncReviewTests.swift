@@ -66,6 +66,33 @@ import TestSupport
         }
     }
 
+    /// A wallet's lines don't say which count is right, not even when one is
+    /// what they add up to.
+    @Test func twoCountsOfAWalletAreAskedAbout() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(mac) {
+            $0.accounts["wallet"] = Account(id: "wallet", name: "Wallet", kind: .wallet, currency: .eur,
+                                            opened: "2026-09-30", values: .typed)
+            $0.upsert(Valuation(account: "wallet", date: "2026-09-30", balance: 50, source: .manual))
+        }
+        try await vault.settle(mac, phone)
+        try change(phone) { $0.upsert(balance("wallet", 50)) }
+        try await phone.sync.sync()
+        vault.clock.advance(60)
+        try change(mac) { $0.upsert(balance("wallet", 20)) }
+        try await vault.settle(mac, phone)
+
+        for device in [mac, phone] {
+            guard case .value(let question)? = try await review(on: device, vault.clock).questions.first else {
+                Issue.record("Nothing was asked")
+                continue
+            }
+            #expect(question.subject == .value(ValuationKey(account: "wallet", date: october), .balance))
+            #expect(question.versions.map(\.value) == ["20", "50"])
+        }
+    }
+
     @Test func theValueThatCountsAlreadyCanBeChosen() async throws {
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()

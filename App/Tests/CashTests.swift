@@ -85,15 +85,25 @@ struct CashTests {
         #expect(library.valuations(for: "wallet").last?.balance == 38)
         payment.undo(in: &library)
         #expect(library.valuations(for: "wallet").last?.balance == 50)
-        // On an earlier day it says what the count found missing.
-        let earlier = CashPayment(12, for: "groceries", from: "wallet", on: "2026-11-10", today: today,
-                                  library: &library)
+        // More than was counted leaves nothing.
+        let more = CashPayment(60, for: "groceries", from: "wallet", on: today, today: today, library: &library)
+        #expect(library.valuations(for: "wallet").last?.balance == 0)
+        #expect(more.canUndo(in: library))
+        more.undo(in: &library)
         #expect(library.valuations(for: "wallet").last?.balance == 50)
-        #expect(earlier.canUndo(in: library))
         // Counted again since, it isn't taken back.
         let late = CashPayment(5, for: "groceries", from: "wallet", on: today, today: today, library: &library)
         library.upsert(Valuation(account: "wallet", date: today, balance: 20, source: .manual))
         #expect(!late.canUndo(in: library))
+    }
+
+    /// Before the latest count, what was gone has its categories already.
+    @Test func theDaysItCanBeOf() {
+        var library = library()
+        #expect(CashPayment.days(from: "wallet", in: library, today: today) == "2026-11-01"..."2026-11-15")
+        library.upsert(Valuation(account: "wallet", date: today, balance: 50, source: .manual))
+        #expect(CashPayment.days(from: "wallet", in: library, today: today) == today...today)
+        #expect(CashPayment.days(from: "conto", in: library, today: today) == today...today)
     }
 
     // MARK: Counting

@@ -90,6 +90,9 @@ struct AddAccountDetailsScreen: View {
     let choice: NewAccountChoice
     /// Closes the sheet.
     let close: () -> Void
+    /// What goes on in the sheet with the new account; without it, the sheet
+    /// closes and the account's page opens.
+    let added: ((AccountID) -> Void)?
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
@@ -101,9 +104,10 @@ struct AddAccountDetailsScreen: View {
     @State private var isLoaded = false
     @FocusState private var isTypingBalance: Bool
 
-    init(choice: NewAccountChoice, close: @escaping () -> Void) {
+    init(choice: NewAccountChoice, close: @escaping () -> Void, added: ((AccountID) -> Void)? = nil) {
         self.choice = choice
         self.close = close
+        self.added = added
         _draft = State(initialValue: AddAccountDraft(choice, residence: nil, currency: .eur, today: .today()))
     }
 
@@ -218,8 +222,12 @@ struct AddAccountDetailsScreen: View {
         Task {
             do {
                 try await library.addAccount(account, value: draft.value(of: account, locale: locale))
-                close()
-                navigation.showAccount(account.id)
+                if let added {
+                    added(account.id)
+                } else {
+                    close()
+                    navigation.showAccount(account.id)
+                }
             } catch {
                 problems = [LibraryStore.describe(error)]
             }

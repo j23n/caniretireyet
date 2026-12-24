@@ -55,14 +55,22 @@ struct CashPayment: Hashable, Sendable {
     private let counted: Valuation?
     private let countedAfter: Valuation?
 
-    /// Adds `amount` paid from `wallet` on `date` for `category` to `library`.
+    /// The days a payment can be of: since the latest count, which spread
+    /// what was gone before it already, or today.
+    static func days(from wallet: AccountID, in library: Library, today: CalendarDate) -> ClosedRange<CalendarDate> {
+        let counted = library.valuations(for: wallet).last { $0.date <= today && $0.balance != nil }?.date
+        return (counted.map { min($0.adding(days: 1), today) } ?? today)...today
+    }
+
+    /// Adds `amount` paid from `wallet` on `date` for `category` to
+    /// `library`. A count of today goes down by it, to nothing at most.
     init(_ amount: Decimal, for category: CategoryID, from wallet: AccountID, on date: CalendarDate,
          today: CalendarDate, library: inout Library) {
         line = BankLine(account: wallet, date: date, id: .random(), amount: -amount, statementClass: .spending,
                         category: category, confirmed: true, source: .manual)
         counted = date == today ? library.valuations(for: wallet).first { $0.date == today && $0.balance != nil } : nil
         var after = counted
-        after?.balance = counted?.balance.map { $0 - amount }
+        after?.balance = counted?.balance.map { max($0 - amount, 0) }
         countedAfter = after
         if let after { library.upsert(after) }
         library.save([line])

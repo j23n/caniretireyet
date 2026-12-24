@@ -268,7 +268,6 @@ private struct SuggestionTile: View {
     }
 }
 
-/// The groups to choose from.
 /// The groups to choose from, four in a row.
 struct GroupTiles: View {
     let groups: [SpendingCategory]
