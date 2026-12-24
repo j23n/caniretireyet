@@ -45,7 +45,7 @@ struct ImportScreen: View {
     /// the steps along the top until a file says.
     @State private var kindBeforeFiles: ImportFilesKind = .statements
     /// The file ``take(_:)`` read last. Its task runs again whenever the
-    /// screen reappears, e.g. from *Sync & backups* pushed over it, and
+    /// screen reappears, e.g. from *Files & backups* pushed over it, and
     /// mustn't read the file again: that would start the import over.
     @State private var takenFile: URL?
 

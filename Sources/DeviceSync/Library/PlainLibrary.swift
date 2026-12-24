@@ -40,10 +40,13 @@ extension EncryptedLibrary {
     /// first. The plain library must be fully downloaded. Call only once the
     /// person has confirmed that they saved the code.
     ///
-    /// The first ``sync()`` that finishes tells the other devices.
+    /// The first ``sync()`` that finishes tells the other devices. Throws
+    /// `SyncError.alreadySetUp` when another one was first, unless
+    /// `besidesOthers`.
     public func moveFromICloudDrive(savedCode code: RecoveryCode, besidesOthers: Bool = false) async throws {
         try await exclusively {
             guard let plain else { throw EncryptedLibraryError.noLibrary }
+            try await requireFirst(besidesOthers)
             // All of it, before anything here changes.
             var contents: [String: Data] = [:]
             for path in try libraryPaths(in: plain.url, plain.files) {

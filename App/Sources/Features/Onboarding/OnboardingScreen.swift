@@ -3,11 +3,13 @@ import Glance
 import Model
 import Planner
 import SwiftUI
+import SyncKitUI
 
 /// First launch (UI.md, "Empty states and first launch"): a short tour to
 /// a first answer from rough amounts, then the files that replace them.
 ///
-/// 1. The question the app answers (``OnboardingWelcome``).
+/// 1. Start here, or join the library on another device: SyncKit's shared
+///    `SyncWelcomeView`.
 /// 2. About you: birth date, country (which sets the currency and names
 ///    the inflation index) (``OnboardingYouStep``).
 /// 3. Your money: what you have today, pay and spending a month
@@ -50,6 +52,7 @@ struct OnboardingScreen: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(AppPreferences.self) private var preferences
     @Environment(OnboardingModel.self) private var model
+    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(\.pageLayout) private var layout
 
     @State private var path: [Destination] = []
@@ -58,6 +61,27 @@ struct OnboardingScreen: View {
     init() {}
 
     var body: some View {
+        Group {
+            if model.step == .welcome {
+                // Joining goes on with the library itself (`RootView`).
+                SyncWelcomeView(model: sync.model, icon: Image("AppPicture")) {
+                    if !sync.model.isOn { advance() }
+                }
+                .background(Palette.page)
+            } else {
+                tour
+            }
+        }
+        .onAppear {
+            if let requested = navigation.requestedOnboardingStep {
+                model.step = requested
+                navigation.requestedOnboardingStep = nil
+            }
+        }
+    }
+
+    /// The steps after the welcome.
+    private var tour: some View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.xl) {
@@ -83,19 +107,13 @@ struct OnboardingScreen: View {
                 }
             }
         }
-        .onAppear {
-            if let requested = navigation.requestedOnboardingStep {
-                model.step = requested
-                navigation.requestedOnboardingStep = nil
-            }
-        }
     }
 
     @ViewBuilder
     private var stepContent: some View {
         switch model.step {
         case .welcome:
-            OnboardingWelcome()
+            EmptyView()
         case .you:
             OnboardingYouStep()
         case .money, .later:
@@ -185,9 +203,7 @@ struct OnboardingScreen: View {
     private var primaryButton: some View {
         switch model.step {
         case .welcome:
-            Button("Get Started") { advance() }
-                .buttonStyle(.borderedProminent)
-                .keyboardShortcut(.defaultAction)
+            EmptyView()
         case .you, .money:
             Button("Continue") { advance() }
                 .buttonStyle(.borderedProminent)
@@ -322,8 +338,7 @@ struct OnboardingTitle: View {
     }
 }
 
-/// An icon, a title and a line: the welcome's promises and the files to
-/// import.
+/// An icon, a title and a line, such as for the files to import.
 struct OnboardingRow<Accessory: View>: View {
     let title: String
     let systemImage: String

@@ -59,7 +59,7 @@ private struct PlanHomeView: View {
             SideChoice.group(navigation.planGroup, in: $0.groups, hidesAmounts: redactionReasons.hidesAmounts)
         }
         CalmPage(hasSide: group != nil) { isSplit in
-            answer
+            SyncOffer(spacing: Metrics.l) { answer }
             if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners() }
             PlanResultsBanners(session: session)
             if session.runError != nil, !session.isRunning {

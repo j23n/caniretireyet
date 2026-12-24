@@ -10,7 +10,7 @@ blue ramp of the projection fan, ink, and the gold of the gold asset class).
 | `AppIcon-Tinted.svg` | Tinted appearance: grayscale on no background, the system tints it by brightness |
 | `AppIcon-Mac.svg` | Mac: the same artwork in Apple's macOS template, an 824 pt rounded square with a shadow on the 1024 canvas |
 
-To change the icon, edit the SVGs, then regenerate `App/Resources/Assets.xcassets/AppIcon.appiconset`:
+To change the icon, edit the SVGs, then regenerate `AppIcon.appiconset` and `AppPicture.imageset` (the icon as the first launch shows it) in `App/Resources/Assets.xcassets`:
 
 ```sh
 cd App/Design/AppIcon

@@ -181,7 +181,7 @@ The app types trades only on a brokerage month (*Add Trade*, with `manual` as th
 
 Invalid trades are never dropped: they're applied as far as they can be, and pointed out.
 
-Tracker checks them (`Valuator.tradeIssues(for:)`, `TradeIssue`), and the library's checks across files (`Library.problems()`), which the Sync screen and `retire validate` show, point them out in each trade's file:
+Tracker checks them (`Valuator.tradeIssues(for:)`, `TradeIssue`), and the library's checks across files (`Library.problems()`), which *Files & backups* and `retire validate` show, point them out in each trade's file:
 
 - what a record is missing or gets wrong on its own (`Trade.problems`): a buy without price or amount, a negative quantity, a split without ratio, an amount whose sign contradicts the type, fields the type doesn't use (a `settlement` on anything but a buy, sell, fee or tax), a settlement this version doesn't know;
 - a sell or transfer out of more than the account holds then (the quantity goes negative, so the mistake shows);

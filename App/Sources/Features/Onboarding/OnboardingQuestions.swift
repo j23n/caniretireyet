@@ -2,39 +2,6 @@ import Model
 import Planner
 import SwiftUI
 
-/// The welcome: the question the app answers, what the tour leads to, and
-/// three promises. The calendar page stays blank until the answer fills
-/// it in.
-struct OnboardingWelcome: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.l) {
-            OnboardingCalendarPage(date: nil)
-            Text("Last Monday")
-                .font(.app(.largeTitle).bold())
-                .foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
-            Text("When could your last Monday at work be?")
-                .font(.app(.title3))
-                .foregroundStyle(Palette.ink)
-            Text("Enter rough amounts for what you have, earn and spend. Your first answer takes about three minutes.")
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                OnboardingRow(title: "Your retirement age", systemImage: AppSymbol.plan,
-                              detail: "The earliest age you could retire at, and how likely it is to work across "
-                                + "thousands of simulated markets.")
-                OnboardingRow(title: "A monthly check-in", systemImage: AppSymbol.checkIn,
-                              detail: "Once a month, type your balances or import your statements. Your answer moves "
-                                + "with them.")
-                OnboardingRow(title: "Your data stays with you", systemImage: "doc.text",
-                              detail: "Your library is files on your devices. It syncs between them through your "
-                                + "iCloud, end-to-end encrypted. There is no account and no server.")
-            }
-            .onboardingCard()
-        }
-    }
-}
-
 /// About you: your age first, since the answer is an age; and the
 /// country, which sets the currency and names the inflation index.
 struct OnboardingYouStep: View {

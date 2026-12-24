@@ -71,7 +71,9 @@ struct TodayScreen: View {
         let results = latest?.results
         let slots = TileGrid.slots(width: pageWidth)
         return VStack(alignment: .leading, spacing: Metrics.l) {
-            TodayAnswerAndTiles(answer: answer, plan: mainPlan, results: results, today: today, pageWidth: pageWidth)
+            SyncOffer(spacing: Metrics.l) {
+                TodayAnswerAndTiles(answer: answer, plan: mainPlan, results: results, today: today, pageWidth: pageWidth)
+            }
             if !library.library.openStartingEstimates.isEmpty {
                 RoughAmountsCard()
             }

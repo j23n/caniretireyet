@@ -77,7 +77,7 @@ enum CalmPlace: CaseIterable, Identifiable {
         case .today, .plan, .plans, .life, .ideas: self = .plan
         case .soFar, .months: self = .budget
         case .accounts, .accountGroup, .account: self = .accounts
-        case .checkIn, .importData, .instruments, .sync: return nil
+        case .checkIn, .importData, .instruments, .sync, .files: return nil
         }
     }
 }

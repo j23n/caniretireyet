@@ -138,10 +138,10 @@ final class AppModel {
             keepsInStep = true
             keepInStep()
         }
-        if opening == nil, library.phase == .starting {
+        if opening == nil {
             opening = Task { [library, encryptedSync] in
-                encryptedSync.lookForLibrary()
-                await library.start()
+                // A made-up library is open already.
+                if library.phase == .starting { await library.start() }
                 await encryptedSync.start()
             }
         }

@@ -14,7 +14,7 @@ struct SyncQuestionText {
 
     // MARK: Rows
 
-    /// The question's row on Today and the Sync screen: what it's about.
+    /// The question's row on Today and the Sync page: what it's about.
     func title(_ question: SyncQuestion) -> String {
         switch question {
         case .value(let value):

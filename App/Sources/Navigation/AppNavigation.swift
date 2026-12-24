@@ -39,12 +39,18 @@ enum SidebarItem: Hashable, Sendable {
     case life, ideas
     case account(AccountID)
     case instruments
-    case sync
+    /// Sync, and the library's files, their problems and their backups.
+    case sync, files
 
     /// The plan of a ``plan(_:)`` row.
     var plan: PlanID? {
         if case .plan(let id) = self { id } else { nil }
     }
+}
+
+/// A page that a banner opens over a sheet (``AppNavigation/libraryPage``).
+enum LibraryPage: Hashable, Sendable {
+    case sync, files
 }
 
 /// A sheet presented over the whole app.
@@ -254,11 +260,11 @@ final class AppNavigation {
     /// The plan Ahead shows; `nil` for the main (or first) plan.
     var selectedPlan: PlanID?
     var sheet: AppSheet?
-    /// Whether the sheet shows *Sync & backups*, pushed on its stack: with
-    /// tabs ``show(_:)`` opens it in Settings, as from its row, which is
-    /// where it is on iPhone, or over an import, which stays as it was under
-    /// it. Going back clears it.
-    var showsSyncInSheet = false
+    /// *Sync* or *Files & backups*, pushed on the sheet's stack: with tabs
+    /// ``show(_:)`` opens it in Settings, as from its row, which is where it is
+    /// on iPhone, or over an import, which stays as it was under it. Going back
+    /// clears it.
+    var libraryPage: LibraryPage?
     /// The check-in as a full-screen sheet (tab layout); in the sidebar
     /// layout it's the Check-in page.
     var isCheckInPresented = false
@@ -492,7 +498,7 @@ final class AppNavigation {
     }
 
     func showSettings() {
-        showsSyncInSheet = false
+        libraryPage = nil
         sheet = .settings
     }
 
@@ -549,7 +555,7 @@ final class AppNavigation {
     func startImport(_ file: URL? = nil) {
         switch layout {
         case .tabs:
-            showsSyncInSheet = false
+            libraryPage = nil
             sheet = .importFile(file)
         case .sidebar:
             pendingImport = file
@@ -598,17 +604,17 @@ final class AppNavigation {
         }
     }
 
-    /// Shows a sidebar place, or the nearest tab. *Sync & backups* has no
-    /// tab: with tabs it opens in Settings, where it is on iPhone, or over
-    /// the import that shows it.
+    /// Shows a sidebar place, or the nearest tab. *Sync* and *Files & backups*
+    /// have no tab: with tabs they open in Settings, where they are on iPhone,
+    /// or over the import that shows them.
     func show(_ item: SidebarItem) {
         sidebarSelection = item
         switch item {
         case .today, .instruments: tab = isNewDesign ? .ahead : .today
         case .soFar: tab = .soFar
-        case .sync:
+        case .sync, .files:
             tab = isNewDesign ? .ahead : .today
-            if layout == .tabs { showSyncInSheet() }
+            if layout == .tabs { showInSheet(item == .sync ? .sync : .files) }
         case .checkIn: startCheckIn()
         case .accounts: showAccounts()
         case .accountGroup:
@@ -624,17 +630,17 @@ final class AppNavigation {
         }
     }
 
-    /// Opens *Sync & backups* (tab layout): pushed over an import, whose
+    /// Opens `page` (tab layout): pushed over an import, whose
     /// file, mapping and preview live only in its sheet, so it's as it was
     /// when you go back; else in Settings. The full-screen check-in closes
     /// first, as the sidebar leaves the Check-in page; it stays open.
-    private func showSyncInSheet() {
+    private func showInSheet(_ page: LibraryPage) {
         guard !isCheckInPresented else {
-            finishCheckIn { $0.showSyncInSheet() }
+            finishCheckIn { $0.showInSheet(page) }
             return
         }
         if !isImporting { showSettings() }
-        showsSyncInSheet = true
+        libraryPage = page
     }
 
     /// Whether the sheet is an import (tab layout).

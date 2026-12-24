@@ -332,31 +332,42 @@ private let account = "accounts/directa.json"
         await #expect(throws: SyncError.removed) { try await mac.sync.sync() }
     }
 
-    @Test func changesThatDontArriveForDaysAreMentioned() async throws {
+    /// The person says which devices they still have.
+    @Test func recoveringKeepsTheDevicesThatAreLeft() async throws {
         let vault = try TestVault()
-        let (mac, phone) = try await vault.pairOfDevices()
-        try await vault.settle(mac, phone)
-        let before = try Set(await vault.store.list(""))
-        try phone.edit(account) { $0["name"] = "First" }
-        try await phone.sync.sync()
-        let lost = try Set(await vault.store.list("")).subtracting(before)
-        try phone.edit(account) { $0["name"] = "Second" }
-        try await phone.sync.sync()
-
-        vault.store.hidden = lost
-        #expect(try await mac.sync.sync().missingFrom.isEmpty)
-        vault.clock.advance(4 * 24 * 60 * 60)
-        #expect(try await mac.sync.sync().missingFrom == ["iPhone"])
-        vault.store.hidden = []
-        #expect(try await mac.sync.sync().missingFrom.isEmpty)
-        #expect(try mac.json(account)["name"] == "Second")
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone"), code = RecoveryCode()
+        try await mac.sync.start(savedCode: code)
+        try await vault.pair(phone, via: mac)
+        let phoneID = try #require(await phone.sync.devices().first { $0.isThisDevice }).id
+        let fresh = try vault.device("New Mac")
+        _ = try await fresh.sync.recover(with: code, keeping: [phoneID])
+        #expect(await Set(fresh.sync.devices().map(\.name)) == ["New Mac", "iPhone"])
+        try phone.edit(account) { $0["name"] = "Still in sync" }
+        try await vault.settle(phone, fresh)
+        #expect(try fresh.json(account)["name"] == "Still in sync")
+        await #expect(throws: SyncError.removed) { try await mac.sync.sync() }
     }
 
-    @Test func filesThatDevicesMadeTooBigAreNamed() {
-        var report = LibrarySyncReport()
-        #expect(report.tooLargeFiles.isEmpty)
-        report.sync.tooLarge = Set(["library.json", "history/2026/2026-10.json"].compactMap(LibraryDocument.entity))
-        #expect(report.tooLargeFiles == ["history/2026/2026-10.json", "library.json"])
+    /// The store may change under a synced library, such as when an update
+    /// moves it from iCloud Drive to CloudKit.
+    @Test func anotherStoreGetsEverythingWithoutSettingUpAgain() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try phone.edit(account) { $0["name"] = "Only in the old store" }
+        try await phone.sync.sync()
+        try mac.edit("library.json") { $0["note"] = "Not sent yet" }
+
+        let moved = try TestVault()
+        try await mac.restart(with: moved.store)
+        try await mac.sync.sync()
+        #expect(await mac.sync.phase == .on)
+        #expect(try mac.json(account)["name"] == "Directa")
+        try await phone.restart(with: moved.store)
+        try await moved.settle(phone, mac)
+        #expect(try mac.json(account)["name"] == "Only in the old store")
+        #expect(try phone.json("library.json")["note"] == "Not sent yet")
+        #expect(try mac.contents() == phone.contents())
+        #expect(await mac.sync.devices().count == 2)
     }
 
     @Test func recoveringAsksWhichDevicesToGoOnWithWhenTwoRemovedEachOther() async throws {
@@ -393,11 +404,12 @@ private let account = "accounts/directa.json"
         await #expect(throws: SyncError.wrongCode) { try await mac.sync.changeRecoveryCode(from: new, to: new) }
         try await mac.sync.changeRecoveryCode(from: old, to: new)
         try await vault.settle(mac, phone)
-        #expect(await !mac.sync.recoveryCodeChanged)
-        #expect(await phone.sync.recoveryCodeChanged)
+        #expect(try await !mac.sync.sync().sync.recoveryCodeChanged)
+        // Said until the person has read it.
+        #expect(try await phone.sync.sync().sync.recoveryCodeChanged)
+        #expect(try await phone.sync.sync().sync.recoveryCodeChanged)
         try await phone.sync.acknowledgeRecoveryCodeChange()
-        try await phone.sync.sync()
-        #expect(await !phone.sync.recoveryCodeChanged)
+        #expect(try await !phone.sync.sync().sync.recoveryCodeChanged)
     }
 
     /// Setting up without a connection counts, and the next sync goes on.

@@ -47,7 +47,7 @@ struct EarlierDaysPage: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: { backup in
-            Text(verbatim: SyncScreen.restoreQuestion(for: backup))
+            Text(verbatim: BackupsScreen.restoreQuestion(for: backup))
         }
     }
 
@@ -61,11 +61,11 @@ struct EarlierDaysPage: View {
         } else {
             let newestFirst = Array(backups.reversed())
             VStack(alignment: .leading, spacing: Metrics.m) {
-                ForEach(showsAll ? newestFirst : Array(newestFirst.prefix(SyncScreen.shownBackups)),
+                ForEach(showsAll ? newestFirst : Array(newestFirst.prefix(BackupsScreen.shownBackups)),
                         id: \.name) { backup in
                     row(backup)
                 }
-                if !showsAll, backups.count > SyncScreen.shownBackups {
+                if !showsAll, backups.count > BackupsScreen.shownBackups {
                     Button("Show All \(backups.count)") { showsAll = true }
                         .buttonStyle(.calm(.quiet))
                 }
@@ -77,7 +77,7 @@ struct EarlierDaysPage: View {
     private func row(_ backup: Backup) -> some View {
         HStack(spacing: Metrics.m) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: SyncScreen.dateText(backup.created))
+                Text(verbatim: BackupsScreen.dateText(backup.created))
                     .font(.app(.body).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                 Text(verbatim: SettingsWords.copy(backup.label))
@@ -103,7 +103,7 @@ struct EarlierDaysPage: View {
         defer { isRestoring = false }
         do {
             try await library.restore(backup)
-            message = "You’re back at \(SyncScreen.dateText(backup.created)). "
+            message = "You’re back at \(BackupsScreen.dateText(backup.created)). "
                 + "\(Wording.count(backup.files.count, "file")) went back."
         } catch {
             message = "It couldn’t go back. \(LibraryStore.describe(error))"

@@ -1,0 +1,151 @@
+import Foundation
+import Model
+import SyncKitUI
+import Testing
+import TestSupport
+@testable import DeviceSync
+
+private let account = "accounts/directa.json"
+
+/// The app, as the service sees it.
+private actor TestHost: LibrarySyncHost {
+    var contents: SyncContents?
+    var isPlain: Bool
+    private(set) var reports: [LibrarySyncReport?] = []
+    private(set) var joined = 0
+
+    init(_ contents: String? = "9 accounts", isPlain: Bool = false) {
+        self.contents = contents.map { SyncContents($0) }
+        self.isPlain = isPlain
+    }
+
+    func savePendingEdits() {}
+    func opensPlainLibrary() -> Bool { isPlain }
+    func libraryContents() -> SyncContents? { contents }
+    func title(of file: LibraryFile) -> String? { file == .settings ? "Your settings" : nil }
+    func didSync(_ report: LibrarySyncReport?) { reports.append(report) }
+    func didLookForLibrary() {}
+    func didJoin() { joined += 1 }
+}
+
+/// What SyncKit's shared screens get to do with the library.
+@Suite struct LibrarySyncServiceTests {
+    /// The app keeps its store; the service only refers to it.
+    private actor Hosts {
+        private var hosts: [TestHost] = []
+        func keep(_ host: TestHost) { hosts.append(host) }
+    }
+    private let hosts = Hosts()
+
+    private func service(_ device: TestDevice, _ host: TestHost) async throws -> LibrarySyncService {
+        let service = LibrarySyncService(), library = device.sync
+        await hosts.keep(host)
+        await service.serve(host)
+        try await service.open { .init(library) }
+        return service
+    }
+
+    /// Adds `new` the way the screens do.
+    private func pair(_ new: LibrarySyncService, via existing: LibrarySyncService, _ vault: TestVault, keepingEdits: Bool) async throws {
+        let code = PairingCode(app: await new.appID), offered = vault.clock.now
+        try await new.requestToJoin(with: code, keepingEdits: keepingEdits)
+        #expect(try await new.continueJoining(with: code) == .waiting)
+        #expect(try await existing.joinRequest(for: code, offeredAt: offered) == nil)
+        #expect(try await new.continueJoining(with: code) != .waiting)
+        let request = try #require(try await existing.joinRequest(for: code, offeredAt: offered))
+        try await new.confirmJoining(with: code)
+        try await existing.approve(request, for: code, offeredAt: offered)
+        #expect(try await new.continueJoining(with: code) == .joined)
+    }
+
+    /// In a build that can't sync, nothing is ever opened, and the screens say
+    /// that the library is only here.
+    @Test @MainActor func aServiceThatIsntOpenHasNoStore() async throws {
+        let service = LibrarySyncService(), host = TestHost(), defaults = try #require(UserDefaults(suiteName: "aServiceThatIsntOpen"))
+        await service.serve(host)
+        #expect(await !service.hasStore)
+        let model = SyncModel(app: SyncAppInfo(name: "Test", tagline: "", content: "library", isPlural: false), service: service, defaults: defaults)
+        await model.start()
+        #expect(model.hasStarted && !model.isOn && !model.offersSync)
+        #expect(model.badge == 0)
+        await #expect(throws: (any Error).self) { try await service.start(savedCode: RecoveryCode(), besidesOthers: false) }
+        #expect(await host.reports.isEmpty)
+    }
+
+    @Test @MainActor func turningSyncOnShowsInTheScreens() async throws {
+        let vault = try TestVault(), defaults = try #require(UserDefaults(suiteName: "turningSyncOn"))
+        defaults.removePersistentDomain(forName: "turningSyncOn")
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary())
+        let host = TestHost(), service = try await service(mac, host)
+        let model = SyncModel(app: SyncAppInfo(name: "Test", tagline: "", content: "library", isPlural: false), service: service, defaults: defaults)
+        await model.start()
+        #expect(model.foundLibrary == false)
+        #expect(model.offersSync)
+        try await service.start(savedCode: RecoveryCode(), besidesOthers: false)
+        await model.sync()
+        #expect(model.isOn && !model.offersSync && model.badge == 0)
+        #expect(await host.reports.last != nil)
+        #expect(mac.has(account))
+    }
+
+    /// A library that was never in sync makes way for the one there, whatever
+    /// the screens ask for. One that was in it keeps its edits.
+    @Test func joiningReplacesOnlyALibraryFromOutside() async throws {
+        let vault = try TestVault()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone", library: TemporaryFolder.exampleLibrary())
+        try phone.edit(account) { $0["name"] = "Never in sync" }
+        let onMac = try await service(mac, TestHost()), host = TestHost(), onPhone = try await service(phone, host)
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "A copy goes to the app’s backups first."))
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        #expect(await onPhone.phase == .catchingUp)
+        for _ in 0..<2 { for service in [onMac, onPhone] { _ = try await service.sync() } }
+        #expect(await onPhone.phase == .on)
+        #expect(try phone.json(account)["name"] == "Directa")
+        #expect(try phone.backups().count == 1)
+
+        let phoneID = try #require(await onPhone.devices().first { $0.isThisDevice }).id
+        _ = try await onMac.remove(phoneID)
+        await #expect(throws: SyncError.removed) { try await onPhone.sync() }
+        try phone.edit(account) { $0["name"] = "Edited while it was out" }
+        #expect(await onPhone.joinQuestion() == .none)
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<3 { for service in [onPhone, onMac] { _ = try await service.sync() } }
+        #expect(try mac.json(account)["name"] == "Edited while it was out")
+        #expect(await onPhone.deviceName(phoneID) == "iPhone")
+    }
+
+    /// The question says what becomes of the files.
+    @Test func joiningAsksAboutWhatsThere() async throws {
+        let vault = try TestVault()
+        let empty = try await service(vault.device("iPhone"), TestHost(nil))
+        #expect(await empty.joinQuestion() == .none)
+        let plain = try await service(vault.device("iPad"), TestHost(isPlain: true))
+        #expect(await plain.joinQuestion() == .replace(SyncContents("9 accounts"), note: "The files in iCloud Drive stay as they are."))
+    }
+
+    /// Turning sync on moves a plain library, and tells the other devices,
+    /// which then join instead of making a second vault.
+    @Test func turningSyncOnMovesAPlainLibrary() async throws {
+        let vault = try TestVault(), plain = try TemporaryFolder.exampleLibrary()
+        let mac = try vault.device("Mac", plain: plain.url), phone = try TestVault().device("iPhone", plain: plain.url)
+        let onMac = try await service(mac, TestHost(isPlain: true)), onPhone = try await service(phone, TestHost(isPlain: true))
+        #expect(try await !onPhone.vaultExists())
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        #expect(mac.has(account))
+        #expect(mac.plain?.hasMoved == true)
+        // Even where the vault doesn't show yet.
+        #expect(try await onPhone.vaultExists())
+        await #expect(throws: SyncError.alreadySetUp) { try await onPhone.start(savedCode: RecoveryCode(), besidesOthers: false) }
+        #expect(await onPhone.phase == .off)
+        #expect(!phone.has(account))
+        try await onPhone.start(savedCode: RecoveryCode(), besidesOthers: true)
+        #expect(await onPhone.phase == .on)
+    }
+
+    @Test func filesHaveTheAppsNames() async throws {
+        let service = try await service(TestVault().device("Mac"), TestHost())
+        #expect(await service.title(of: LibraryDocument.entity("library.json")!) == "Your settings")
+        #expect(await service.title(of: LibraryDocument.entity(account)!) == nil)
+    }
+}

@@ -33,13 +33,4 @@ struct LibraryState: Codable, Sendable {
     /// What each account's months could be counted from before the files that
     /// came in were written, until those are counted.
     var uncounted: [String: String]?
-    /// Since when devices have written more than arrived here
-    /// (``LibrarySyncReport/missingFrom``).
-    var behindSince: [String: Date] = [:]
-    /// Whether another device changed the recovery code, until the person
-    /// has seen that.
-    var recoveryCodeChanged = false
-    /// Whether this vault was set up although there was another one, which
-    /// isn't worth telling the person about then.
-    var isBesidesOthers = false
 }

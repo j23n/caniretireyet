@@ -2,7 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Mac: the same iCloud Documents container as on iPhone, plus the app sandbox. -->
+	<!-- Mac: the same iCloud container as on iPhone, for CloudKit (sync) and CloudDocuments (a library that's still in
+	     iCloud Drive), plus the app sandbox. -->
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
@@ -10,11 +11,16 @@
 	<key>com.apple.developer.icloud-services</key>
 	<array>
 		<string>CloudDocuments</string>
+		<string>CloudKit</string>
 	</array>
 	<key>com.apple.developer.ubiquity-container-identifiers</key>
 	<array>
 		<string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	</array>
+	<!-- iCloud's silent pushes, when another device wrote something. An export for TestFlight or the App Store makes it
+	     production. -->
+	<key>com.apple.developer.aps-environment</key>
+	<string>development</string>
 	<!-- The App Group shared with the widgets, which read the snapshot the app writes there. -->
 	<key>com.apple.security.application-groups</key>
 	<array>

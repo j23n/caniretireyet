@@ -27,7 +27,9 @@ struct SettingsScreen: View {
         Form {
             Section {
                 LibraryLocationRows()
-                NavigationLink("Sync & backups") { SyncScreen() }
+                NavigationLink("Sync") { SyncPage() }
+                    .badge(encryptedSync.badge)
+                NavigationLink("Files & backups") { BackupsScreen() }
                 NavigationLink("About the library's files") { LibraryFilesHelp() }
                 Button("Export as CSV…") {
                     csvExport = LibraryCSVExport(library: library.library, asOf: library.asOfDate)
@@ -63,12 +65,10 @@ struct SettingsScreen: View {
     }
 
     private var syncSummary: String {
-        switch encryptedSync.state {
-        case .on, .catchingUp: "Synced between your devices through iCloud, end-to-end encrypted."
-        case .removed: "This device was removed from sync, so its library is only here."
-        case .off: "This device's library doesn't sync yet."
-        case .unavailable: "iCloud Drive isn't available, so your library is only on this device. It syncs once iCloud Drive is on."
-        }
+        if encryptedSync.model.isOn { return "Synced between your devices through iCloud, end-to-end encrypted." }
+        return library.location?.kind == .iCloud
+            ? "Your library is in iCloud Drive as files that aren't encrypted. Turn on sync to move it."
+            : "Your library is only on this device. Turn on sync to have it on the others."
     }
 }
 

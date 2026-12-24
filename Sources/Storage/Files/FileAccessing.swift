@@ -19,12 +19,6 @@ public protocol FileAccessing: Sendable {
     /// The contents of the file at `url`.
     func readData(at url: URL) throws -> Data
 
-    /// The contents of the file at `url`, or an error when it can't be read
-    /// within `limit` seconds, because iCloud Drive must download it first.
-    /// The default implementation has no limit, since any other folder has
-    /// nothing to wait for.
-    func readData(at url: URL, within limit: TimeInterval) throws -> Data
-
     /// Replaces the file at `url` atomically, creating missing parent folders.
     func writeData(_ data: Data, to url: URL) throws
 
@@ -48,18 +42,9 @@ public protocol FileAccessing: Sendable {
     /// access check and write inside one coordinated write. The default
     /// implementation reads, compares and writes with the other methods.
     func replaceData(at url: URL, ifContentsAre expected: Data?, with data: Data?) throws -> Bool
-
-    /// Whether the file at `url` is safe outside this device: in iCloud
-    /// Drive, that it's uploaded. The default implementation says `true`,
-    /// since any other folder has nowhere to upload it.
-    func isUploaded(at url: URL) throws -> Bool
 }
 
 extension FileAccessing {
-    public func isUploaded(at url: URL) throws -> Bool { true }
-
-    public func readData(at url: URL, within limit: TimeInterval) throws -> Data { try readData(at: url) }
-
     public func replaceData(at url: URL, ifContentsAre expected: Data?, with data: Data?) throws -> Bool {
         let current = fileExists(at: url) ? try readData(at: url) : nil
         guard current == expected else { return false }

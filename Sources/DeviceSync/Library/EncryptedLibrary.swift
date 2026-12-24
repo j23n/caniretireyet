@@ -11,8 +11,8 @@ import SyncKit
 /// changed in the files into their documents and writes the files that other
 /// devices changed, so the app goes on reading and saving a folder of JSON
 /// files. Nothing goes up until the person sets sync up on this device with
-/// ``start(savedCode:besidesOthers:)`` or ``moveFromICloudDrive(savedCode:)``,
-/// or joins with another one.
+/// ``start(savedCode:besidesOthers:)`` or
+/// ``moveFromICloudDrive(savedCode:besidesOthers:)``, or joins with another one.
 public actor EncryptedLibrary {
     /// The bundle ID, which SyncKit's codes and keyring are tied to. Never
     /// change it.
@@ -28,9 +28,6 @@ public actor EncryptedLibrary {
     let plainCopies: BaseCopies
     let plain: PlainLibrary?
     let clock: @Sendable () -> Date
-    /// How long another device's changes may take to arrive before the
-    /// person hears about it.
-    static let behindTooLong: TimeInterval = 3 * 24 * 60 * 60
     var state: LibraryState
 
     private var isBusy = false
@@ -97,11 +94,25 @@ public actor EncryptedLibrary {
 
     // MARK: What the app shows
 
-    public var phase: SyncPhase { get async { await engine.phase } }
+    /// `catchingUp` until this device has the whole library, also while its
+    /// files are still the ones from before it joined.
+    public var phase: SyncPhase {
+        get async {
+            let phase = await engine.phase
+            return phase == .on && state.mustReplaceLibrary ? .catchingUp : phase
+        }
+    }
     public var lastSynced: Date? { get async { await engine.lastSynced } }
     public var recoveryCodeSavedAt: Date? { get async { await engine.recoveryCodeSavedAt } }
     public func devices() async -> [SyncDevice] { await engine.devices() }
-    public func vaultExists() async throws -> Bool { try await engine.vaultExists() }
+    /// The name of a device, also of one that was removed.
+    public func deviceName(_ id: String) async -> String? { await engine.writer(id)?.name }
+    /// Whether another device set sync up: iCloud has its vault, or it left its
+    /// marker in the plain library.
+    public func vaultExists() async throws -> Bool {
+        if state.plain == nil, plain?.hasMoved == true { return true }
+        return try await engine.vaultExists()
+    }
     /// Values two devices wrote at once, by file, with the devices' names.
     public func conflicts() async -> [SyncConflict] {
         var names: [String: String] = [:]
@@ -152,13 +163,13 @@ public actor EncryptedLibrary {
             return report
         }
     }
-    /// Whether another device changed the recovery code, so one saved
-    /// earlier opens nothing new.
-    public var recoveryCodeChanged: Bool { state.recoveryCodeChanged }
 
-    public func acknowledgeRecoveryCodeChange() throws {
-        state.recoveryCodeChanged = false
-        try save()
+    /// The person has read that another device changed the recovery code. Until
+    /// then each sync reports it (`SyncReport.recoveryCodeChanged`).
+    public func acknowledgeRecoveryCodeChange() async throws {
+        var read = SyncReport()
+        read.recoveryCodeChanged = true
+        try await engine.handled(read)
     }
 
     // MARK: One at a time
@@ -181,9 +192,19 @@ public actor EncryptedLibrary {
     /// ``sync()`` goes on.
     ///
     /// - Parameter besidesOthers: set up even if this iCloud account already
-    ///   has a vault, such as when nobody can get into it any more.
+    ///   has a vault, such as when nobody can get into it any more. Without it,
+    ///   that throws `SyncError.alreadySetUp` and changes nothing.
     public func start(savedCode code: RecoveryCode, besidesOthers: Bool = false) async throws {
-        try await exclusively { try await setUp(code, besidesOthers: besidesOthers) }
+        try await exclusively {
+            try await requireFirst(besidesOthers)
+            try await setUp(code, besidesOthers: besidesOthers)
+        }
+    }
+
+    /// Throws unless this is the first device, or the person sets up another
+    /// vault all the same.
+    func requireFirst(_ besidesOthers: Bool) async throws {
+        if !besidesOthers, try await vaultExists() { throw SyncError.alreadySetUp }
     }
 
     func setUp(_ code: RecoveryCode, besidesOthers: Bool) async throws {
@@ -192,8 +213,6 @@ public actor EncryptedLibrary {
         state.mustReplaceLibrary = false
         state.unwritten = []
         state.conflicts = [:]
-        state.recoveryCodeChanged = false
-        state.isBesidesOthers = besidesOthers
         try save()
         // The library as it is counts, whatever was in sync here before.
         let paths = try libraryPaths(in: library, files)
@@ -242,24 +261,30 @@ public actor EncryptedLibrary {
         try await exclusively { try await finishEntering() }
     }
 
-    /// Opens the vault when no other device is left, and removes the others.
+    /// Opens the vault with the recovery code, and removes the devices that the
+    /// person no longer has.
     /// What's in sync replaces the library on this device, except for edits
     /// that hadn't gone out of a device that was in it. A copy of the files
     /// goes to a backup.
     ///
     /// - Parameters:
+    ///   - keeping: the devices that stay, by ID.
     ///   - acceptingLosses: go on even if iCloud doesn't show everything the
     ///     other devices wrote (``SyncError/incomplete``).
     ///   - side: which devices to go on with, by ``KeyringSide/id``, when they
     ///     removed each other (``SyncError/keyringStalemate``) or iCloud lacks
     ///     a change to them (``SyncError/keyringIncomplete``).
-    public func recover(with code: RecoveryCode, side: String? = nil, acceptingLosses: Bool = false) async throws -> LibrarySyncReport {
+    public func recover(with code: RecoveryCode, keeping: Set<String> = [], side: String? = nil,
+                        acceptingLosses: Bool = false) async throws -> LibrarySyncReport {
         try await exclusively {
             var report = LibrarySyncReport()
             let phase = await engine.phase
             if phase == .on || phase == .removed { try await readEdits(&report) }
             try await willEnter(keepingEdits: false)
-            do { report.sync = try await engine.recover(with: code, keepingEdits: false, side: side, acceptingLosses: acceptingLosses) } catch {
+            do {
+                report.sync = try await engine.recover(with: code, keeping: keeping, keepingEdits: false, side: side,
+                                                       acceptingLosses: acceptingLosses)
+            } catch {
                 // It may have worked all the same.
                 try await finishEntering()
                 isEntering = false
@@ -286,7 +311,6 @@ public actor EncryptedLibrary {
         guard let entering = state.entering else { return }
         if let id = await ownID(), id != entering.formerDevice {
             state.mustReplaceLibrary = !entering.keepingEdits
-            state.isBesidesOthers = false
             state.conflicts = [:]
             state.entering = nil
             isEntering = false
@@ -308,7 +332,8 @@ public actor EncryptedLibrary {
 
     /// Removes a device. What syncing meanwhile brought is written to the
     /// library by the next ``sync()``.
-    public func remove(_ id: String) async throws { _ = try await engine.remove(id) }
+    @discardableResult
+    public func remove(_ id: String) async throws -> SyncReport { try await engine.remove(id) }
 
     /// Lets a device stay that another one removed (`SyncReport.heldFor`).
     /// This device sends its edits again.
@@ -323,7 +348,7 @@ public actor EncryptedLibrary {
 
     public func changeRecoveryCode(from current: RecoveryCode, to new: RecoveryCode) async throws {
         try await engine.changeRecoveryCode(from: current, to: new)
-        try acknowledgeRecoveryCodeChange()
+        try await acknowledgeRecoveryCodeChange()
     }
 
     // MARK: Syncing
@@ -346,9 +371,7 @@ public actor EncryptedLibrary {
                 report.sync = try await engine.unhandledChanges()
             }
             try await writeArrived(&report)
-            if state.isBesidesOthers { report.sync.otherVault = nil }
             if let failure { throw failure }
-            try await noteBehind(&report)
             if state.plain == .moving, await engine.lastSynced != nil { try tellOthers() }
             return report
         }
@@ -434,24 +457,15 @@ public actor EncryptedLibrary {
         }
     }
 
-    /// Notes since when each device in `SyncReport.behind` is, and names
-    /// those that stay there for days.
-    private func noteBehind(_ report: inout LibrarySyncReport) async throws {
-        let now = clock(), before = state.behindSince
-        state.behindSince = Dictionary(uniqueKeysWithValues: report.sync.behind.map { ($0, before[$0] ?? now) })
-        if state.behindSince != before { try save() }
-        for (id, since) in state.behindSince where now.timeIntervalSince(since) > Self.behindTooLong {
-            if let name = await engine.writer(id)?.name { report.missingFrom.insert(name) }
-        }
-    }
-
     /// Writes the files whose documents changed. A file edited since sync last
     /// read it waits for the next sync, which brings that edit in first.
     func writeArrived(_ report: inout LibrarySyncReport) async throws {
         state.unwritten.formUnion(report.sync.changed.filter { $0.kind == LibraryDocument.kind }.map(\.name))
-        if report.sync.recoveryCodeChanged { state.recoveryCodeChanged = true }
         try save()
-        try await engine.handled(report.sync)
+        var handled = report.sync
+        // Until the person has read it.
+        handled.recoveryCodeChanged = false
+        try await engine.handled(handled)
         guard await engine.phase == .on else { return }
         if state.mustReplaceLibrary { try await replaceLibrary() }
         guard !state.mustReplaceLibrary else { return }
@@ -528,13 +542,6 @@ public struct LibrarySyncReport: Sendable, Equatable {
     /// The library's folder has no `library.json` any more. Nothing it lacks
     /// was deleted on the other devices.
     public var isLibraryMissing = false
-    /// The names of devices, also of removed ones, that wrote something which
-    /// hasn't arrived here for days.
-    public var missingFrom: Set<String> = []
-    /// Library files that several devices together made too big to sync, so
-    /// that each device may lack something another one added. Nothing is
-    /// taken out of the file on any of them.
-    public var tooLargeFiles: [String] { sync.tooLarge.filter { $0.kind == LibraryDocument.kind }.map(\.name).sorted() }
     /// What SyncKit says about the sync itself.
     public var sync = SyncReport()
 

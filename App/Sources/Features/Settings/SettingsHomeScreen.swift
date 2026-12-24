@@ -3,7 +3,8 @@ import Importer
 import Model
 import SwiftUI
 
-/// Settings: today's, or the new design's once it's on.
+/// Settings: today's, or the new design's once it's on. The `NavigationStack`
+/// it's in takes `.designTint()`.
 struct SettingsRoot: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(AppLock.self) private var lock
@@ -19,8 +20,22 @@ struct SettingsRoot: View {
                 SettingsScreen()
             }
         }
-        // It's outside the new design's frame, which sets the tint.
-        .tint(preferences.usesNewDesign ? Calm.link : Palette.accent)
+    }
+}
+
+extension View {
+    /// The tint of the design that shows, for what's outside `CalmRoot`: a
+    /// sheet, or the Mac's Settings window. Set it on the `NavigationStack`,
+    /// because the pages it pushes take their tint from there and not from
+    /// its first page.
+    func designTint() -> some View { modifier(DesignTint()) }
+}
+
+private struct DesignTint: ViewModifier {
+    @Environment(AppPreferences.self) private var preferences
+
+    func body(content: Content) -> some View {
+        content.tint(preferences.usesNewDesign ? Calm.link : Palette.accent)
     }
 }
 
@@ -101,10 +116,10 @@ struct SettingsHomeScreen: View {
 
     // MARK: Rows
 
-    /// What belongs to you: devices, categories, payments, currency, Plus.
+    /// What belongs to you: sync, categories, payments, currency, Plus.
     @ViewBuilder
     private var yours: some View {
-        row("Your devices", "📱", .blue, devices) { SyncScreen() }
+        row("Sync", "📱", .blue, devices, needsYou: encryptedSync.badge > 0) { SyncPage() }
         row("Categories and rules", "🏷️", .yellow,
             SettingsWords.categories(library.settings, rules: library.library.rememberedRules.count)) {
             CategoriesPage()
@@ -149,6 +164,7 @@ struct SettingsHomeScreen: View {
             }
         }
         row("Go back to an earlier day", "🕰️", nil, "Copies of your library") { EarlierDaysPage() }
+        row("Files & backups", "🗂️", nil, "Where your library is, and files with problems") { BackupsScreen() }
     }
 
     @ViewBuilder
@@ -169,23 +185,28 @@ struct SettingsHomeScreen: View {
     }
 
     private var devices: String {
-        switch encryptedSync.state {
-        case .on: "In step, and only they can read it"
-        case .catchingUp: "Getting your library from the others"
-        case .removed: "This one was removed"
-        case .off, .unavailable: "Your library is only on this one"
-        }
+        if encryptedSync.badge > 0 { return "Something needs you" }
+        if encryptedSync.model.isOn { return "On. Only your devices can read it" }
+        return library.location?.kind == .iCloud ? "Off. Your library is in iCloud Drive" : "Off. Your library is only on this device"
     }
 
     /// A row that pushes `page`. `isPersonal` when its detail is the
-    /// person's own.
+    /// person's own, `needsYou` when something on it waits for an answer.
     private func row(_ title: String, _ emoji: String, _ color: CategoryColor?, _ detail: String,
-                     isPersonal: Bool = false, @ViewBuilder page: @escaping () -> some View) -> some View {
+                     isPersonal: Bool = false, needsYou: Bool = false, @ViewBuilder page: @escaping () -> some View) -> some View {
         NavigationLink {
             page().toggleStyle(.calmFormSwitch)
         } label: {
             CalmRowLabel(title: title, emoji: emoji, tint: color.map { BlockTint($0) } ?? .neutral,
                          detail: AmountSentence(detail))
+                .overlay(alignment: .topLeading) {
+                    if needsYou {
+                        Circle()
+                            .fill(Calm.over)
+                            .frame(width: 10, height: 10)
+                            .accessibilityHidden(true)
+                    }
+                }
         }
         .buttonStyle(.plain)
         .privacySensitiveInFeedback(isPersonal)

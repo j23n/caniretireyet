@@ -46,6 +46,12 @@ final class AppPreferences {
         didSet { defaults.set(notesOffered, forKey: Keys.notesOffered) }
     }
 
+    /// Whether the person said Not Now to moving the library out of iCloud
+    /// Drive. The Sync page still says it then, and no banner does.
+    var keepsLibraryInICloudDrive: Bool {
+        didSet { defaults.set(keepsLibraryInICloudDrive, forKey: Keys.keepsLibraryInICloudDrive) }
+    }
+
     /// How far ahead charts show a plan's projection: Today's net
     /// worth with *Future* on, and the plan's "Your money over time"
     /// (UI.md, "Charts"). Retirement and 10 years after it until changed,
@@ -91,7 +97,8 @@ final class AppPreferences {
         didSet { defaults.set(asksToOpen, forKey: Keys.asksToOpen) }
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    /// Sync's screens keep what this device's person answered there too.
+    @ObservationIgnored let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -114,6 +121,7 @@ final class AppPreferences {
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
+        keepsLibraryInICloudDrive = defaults.bool(forKey: Keys.keepsLibraryInICloudDrive)
         usesNewDesign = defaults.object(forKey: Keys.usesNewDesign) as? Bool ?? true
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
@@ -139,6 +147,7 @@ final class AppPreferences {
         static let notesRecordsAnniversary = "notes.recordsAnniversary"
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
+        static let keepsLibraryInICloudDrive = "sync.keepsLibraryInICloudDrive"
         static let futureHorizon = "charts.futureHorizon"
         static let usesNewDesign = "design.new"
         static let showsMenuBarItem = "menuBar.shows"

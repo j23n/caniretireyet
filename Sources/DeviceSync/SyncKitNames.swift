@@ -16,3 +16,7 @@ public typealias SecretStore = SyncKit.SecretStore
 public typealias ObjectStore = SyncKit.ObjectStore
 public typealias ObjectStoreError = SyncKit.ObjectStoreError
 public typealias FolderObjectStore = SyncKit.FolderObjectStore
+public typealias CloudKitObjectStore = SyncKit.CloudKitObjectStore
+#if canImport(Security)
+public typealias KeychainSecretStore = SyncKit.KeychainSecretStore
+#endif

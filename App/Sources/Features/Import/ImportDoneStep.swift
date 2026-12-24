@@ -215,7 +215,7 @@ struct ImportDoneStep: View {
         if receipt.isUndone { return "Undone: the \(files) it wrote were put back." }
         if receipt.replacedEstimates {
             return "Not offered once your round amounts were replaced, which undoing the import would leave "
-                + "behind. Both edits have backups in Sync & backups."
+                + "behind. Both edits have backups in Files & backups."
         }
         if let backup = receipt.backup {
             return "The import wrote \(files). They were copied to \(backup.path) first; undoing puts back what the "

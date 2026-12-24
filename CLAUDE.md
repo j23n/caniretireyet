@@ -1,5 +1,6 @@
 @.apple-ci/claude/j23n.md
 @.apple-ci/claude/apps.md
+@.apple-ci/claude/synckit.md
 
 # Last Monday
 
@@ -47,19 +48,19 @@ make build                              # the app for the iOS Simulator and the 
 | `Prices` | Price, FX and inflation-index providers | Model |
 | `Planner` | Simulation engine (docs/PLANNER.md): income after tax, two tax rates set by hand, no tax law; the results the app keeps and shows (`PlanResults`) and the one rule that picks the answer shown (`LatestAnswer`); Progress and Trends' year-by-year backend (`PlanProgress`, `PlanProgressYear`, `PlanTrends`); the plan screen's math (`PlanChaptersModel`, `PlanMilestones`, `PlanWhatIfModel`, `PlanTargetMixModel`, `PlanOnTrack`); the money scale the app's strips (the plan's chapters, Progress's years) are fitted to (`StripFit`, `PlanStripScale`) | Model, Tracker |
 | `CloudSync` | iCloud container, file coordination, change watching; Apple-only code inside `#if canImport(Darwin)` | Model, Storage |
-| `DeviceSync` | End-to-end encrypted sync between devices (docs/SYNC.md) with SyncKit (j23n/synckit), which does the cryptography, devices and merging: the library folder read into and written from one Automerge document per file (`EncryptedLibrary`, `LibraryDocument`), and the one-off move of a plain library in iCloud Drive (`PlainLibrary`); a month's amounts worked out again from its lines after a merge | Model, Storage, Tracker; SyncKit, automerge-swift |
+| `DeviceSync` | End-to-end encrypted sync between devices (docs/SYNC.md) with SyncKit (j23n/synckit), which does the cryptography, devices and merging: the library folder read into and written from one Automerge document per file (`EncryptedLibrary`, `LibraryDocument`), what SyncKit's shared screens ask of the app (`LibrarySyncService`), and the one-off move of a plain library in iCloud Drive (`PlainLibrary`); a month's amounts worked out again from its lines after a merge | Model, Storage, Tracker; SyncKit and its SyncKitUI, automerge-swift |
 | `Glance` | What the widgets show: a snapshot of net worth, the plan's answer, the latest month's budget and the next check-in, which the app writes into the App Group and the widget extension reads (`GlanceFile`); the countdown, deep links; the words the app's screens share with them (`GlanceText`: the confidence, months); short amounts for a chart's callout (`ShortAmount`: `12.3M`); amounts laid out as tiles (`Treemap`) | Model, Tracker |
 | `TestSupport` | Test helpers and the made-up example library (`Fixtures`), with a US one in dollars (`ExampleLibraryUS`) — tests only, not a product; the app bundles both folders for its previews and screen tests (`PreviewLibrary`) | Model |
 | `RetireCLI` | The `retire` commands (Swift Argument Parser), a library so `RetireCLITests` can run them | Model, Tracker, Storage, Importer, Planner, Prices |
 | `retire` | Command-line tool: the executable that starts `RetireCLI` | RetireCLI |
-| `App/` | SwiftUI app for iPhone, iPad and Mac, and its widgets (`App/Widgets`, a WidgetKit extension) (XcodeGen) | all library products; the widgets Model and Glance; FeedbackKit (j23n/feedbackkit), in Debug builds only (App/README.md, "Feedback") |
+| `App/` | SwiftUI app for iPhone, iPad and Mac, and its widgets (`App/Widgets`, a WidgetKit extension) (XcodeGen) | all library products; the widgets Model and Glance; SyncKitUI (j23n/synckit), sync's shared screens; FeedbackKit (j23n/feedbackkit), in Debug builds only (App/README.md, "Feedback") |
 
 Rules:
 
 - Dependencies only point the way the table says. Add a new edge only with a reason, in `Package.swift`'s `libraries` table. Test targets that need more (e.g. `ImporterTests` checks imported trades with Tracker's `TradeLedger`) list it in its `testDependencies` table.
 - `Model` depends on nothing.
 - Only `CloudSync` and `App/` may use Apple-only frameworks. Everything else builds and tests on Linux.
-- No third-party dependencies in the library modules (Foundation only). The CLI may use Swift Argument Parser. `DeviceSync` may use SyncKit, and swift-crypto and automerge-swift, which SyncKit uses. SyncKit is pinned to a revision; what it stores is a format, so a newer revision that changes it needs a migration once a release has shipped.
+- No third-party dependencies in the library modules (Foundation only). The CLI may use Swift Argument Parser. `DeviceSync` may use SyncKit, and swift-crypto and automerge-swift, which SyncKit uses. SyncKit is pinned to a revision, in `Package.swift`, `Package.resolved` and `project.yml`; what it stores is a format, so a newer revision that changes it needs a migration once a release has shipped.
 
 ## Shared contract: Model
 

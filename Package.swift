@@ -17,12 +17,14 @@ let libraries: [(name: String, dependencies: [Target.Dependency])] = [
     // worth, change and breakdown, read by the widget extension.
     ("Glance", ["Model", "Tracker"]),
     // End-to-end encrypted sync between devices (docs/SYNC.md): the library's
-    // files as Automerge documents that SyncKit (j23n/synckit) syncs. The only
-    // library module with third-party dependencies (CLAUDE.md). Tracker counts
-    // a month again whose lines came from two devices.
+    // files as Automerge documents that SyncKit (j23n/synckit) syncs, and what
+    // SyncKit's shared screens ask of the app (`SyncKitUI`). The only library
+    // module with third-party dependencies (CLAUDE.md). Tracker counts a month
+    // again whose lines came from two devices.
     ("DeviceSync", [
         "Model", "Storage", "Tracker",
         .product(name: "SyncKit", package: "synckit"),
+        .product(name: "SyncKitUI", package: "synckit"),
         .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "Automerge", package: "automerge-swift"),
     ]),
@@ -63,8 +65,9 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/apple/swift-argument-parser", from: "1.5.0"),
         // Pinned to a revision: its storage format counts from the first
-        // version of this app that ships it.
-        .package(url: "https://github.com/j23n/synckit.git", revision: "04494dac7281b1d5b22905a7eb9eae231235ac95"),
+        // version of this app that ships it. project.yml has the same one, for
+        // SyncKit's screens.
+        .package(url: "https://github.com/j23n/synckit.git", revision: "a2805801f7d4e8b91406e2389040cc407607207f"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
         .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
     ],

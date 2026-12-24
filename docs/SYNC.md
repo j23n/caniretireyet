@@ -1,8 +1,8 @@
 # Encrypted sync
 
-How Last Monday keeps a person's devices in step with end-to-end encryption. [SyncKit](https://github.com/j23n/synckit) does the cryptography, the list of devices, pairing, recovery and merging; its [FORMAT.md](https://github.com/j23n/synckit/blob/main/docs/FORMAT.md) is the specification of what goes into the store. This document says how this app uses it. The code is the `DeviceSync` module (`EncryptedLibrary`); the app's side is `EncryptedSyncStore` and `EncryptedSyncScreen`.
+How Last Monday keeps a person's devices in step with end-to-end encryption. [SyncKit](https://github.com/j23n/synckit) does the cryptography, the list of devices, pairing, recovery and merging; its [FORMAT.md](https://github.com/j23n/synckit/blob/main/docs/FORMAT.md) is the specification of what goes into the store. Its screens (`SyncKitUI`) are the same in every j23n app; its [README](https://github.com/j23n/synckit#the-screens) describes them. This document says how this app uses both. The code is the `DeviceSync` module: `EncryptedLibrary`, and `LibrarySyncService`, which the screens work on. The app's side is `EncryptedSyncStore` and `SyncPage`.
 
-There is one way to sync, it's always on, and there's no switch. Where the sealed objects are kept is behind SyncKit's `ObjectStore`, so another place than iCloud can be added without changing anything else here.
+Sync is off until the person turns it on. It goes through their iCloud, and nowhere else. The library is on each device either way: the app never asks where to keep it.
 
 ## What syncs
 
@@ -29,7 +29,7 @@ The library stays a folder of plain JSON files on each device, the local library
 
 `SyncReview` sorts what two devices changed at once. It asks about the numbers a person types most: balances, a month's totals, and a plan's amounts and ages. Everything else is settled or worked out. The app shows a value all the same, the one that counts until the person chooses.
 
-| Asked, on Today and the Sync screen | Settled, and listed on the Sync screen for 30 days |
+| Asked, on Today and the Sync page | Settled, and listed on the Sync page for 30 days |
 | --- | --- |
 | Two typed balances, or two typed totals for a month. Two or more accounts with different balances on one date are one question: the check-in was done twice. | A month imported on two devices whose lines add up. A balance that the lines confirm isn't asked about. |
 | Two amounts or ages in a plan. | Names, notes, colors, trades, what an account holds (its positions), and the plan's and accounts' other settings, a plan's years and phases included: the later one counts. A line's kind and category: the confirmed one counts. |
@@ -52,37 +52,35 @@ An import keeps every line of the file, and the balance and the money in and out
 | --- | --- |
 | The library | The local library folder, `Application Support/<bundle ID>/Library` |
 | Sync's state: SyncKit's database (encrypted, with its key in the Keychain), base copies, what's still to be written | `Application Support/<bundle ID>/Sync`, left out of backups |
-| Device keys | The Keychain, after first unlock, this device only |
-| The store | `Sync/` in the app's iCloud container, beside `Documents/`, so it isn't shown in Files |
+| Device keys | The Keychain, after first unlock, this device only, under the service `com.j23n.caniretireyet.sync` (SyncKit's `KeychainSecretStore`) |
+| The store | The person's private CloudKit database, in the container `iCloud.<bundle ID>` and the zone `SyncKit` (SyncKit's `CloudKitObjectStore`) |
 
-The store is a folder of files written with coordinated file access (`StoreFolderAccess`). A store that has lost everything gets it back from any device, so a folder that can't be read must not look empty: while the iCloud container is gone, such as after signing out of iCloud, or a folder in it can't be listed, sync stops with an error and tries again later. When only `Sync/` is missing in the container, it does count as empty: that's how a new library starts, and how it looks after someone deletes the app's data in iCloud. A device that sees this too early, because iCloud Drive hasn't listed the folder yet, puts back the list of devices, under the same names and with the same contents, and an encrypted copy of the library under a new name. When the store's own files show up, nothing changes: both hold the same library, and the next copy that a device writes replaces them. A file that iCloud Drive hasn't downloaded after a minute ends that sync too. The download goes on.
+- **Which builds sync.** Only one that's signed for iCloud may use CloudKit, so the app looks first (`CloudAccess`). Any other, such as one that `make` built, has no store: its Sync page says that it can't use iCloud. A test profile in a Debug build can use a folder (`SyncTrial`, `make try-sync`).
+- **CloudKit's two environments** never see each other's data: a build from Xcode uses the development one, and one from TestFlight or the App Store the production one. Before the first TestFlight build with sync, turn sync on in a build from Xcode with a library that has a file larger than 200 KB once it's sealed, then choose *Deploy Schema Changes* for the container in the CloudKit Console.
+- **The folder it was in.** Development versions kept the store in `Sync/` in the iCloud container. This version doesn't read it, and leaves it there. A device that synced through it goes on in CloudKit by itself, with the same devices and the same recovery code: a store that has lost everything gets it back from any device.
 
 ## When it syncs
 
-On launch, when the app becomes active, a few seconds after each save, and every minute while the app is open. Then the library store reloads the files that changed.
+On launch, when the app comes to the front, a few seconds after each save, every minute while the app is in front, and when iCloud says that another device wrote something (a silent push). Then the library store reloads the files that changed.
 
 ## Setting up
 
-A device can't sync before the person has saved the recovery code or let it join, so the app asks for that before anything else (`SyncSetup`, shown by the root view):
+Everything about setting up, adding and removing devices, and the recovery code happens in SyncKit's screens. The app decides where they show:
 
-| This device | What it shows |
+| Where | What it shows |
 | --- | --- |
-| Someone new | First launch as before. After its last step: *Save your recovery code*. |
-| Updated from a version without encrypted sync, first device | *Save your recovery code*, then the library moves (below). |
-| Updated, and another device moved the library already | *Add this device*: a code from the other device, or the recovery code. *Look at This Device's Library* opens it read-only until the next launch. |
-| New, and iCloud has a synced library | *Add this device* instead of onboarding. The app asks iCloud for a few seconds first (`LibraryLocator.containsSyncedLibrary`). |
-| Without iCloud Drive | Nothing. The library works on this device. The app looks again whenever it becomes active. A device that synced before says *Sync is paused*. |
-| Removed on another device | The library stays and can be edited. A banner says that it doesn't sync, and the screen offers to join again with those edits. It keeps looking, and syncs again by itself if the removal is undone. |
-| Neither another device nor the recovery code left | *Start Again* sets up another vault with the library on this device, or with a new one. |
+| The first launch, on a device without a library | `SyncWelcomeView`: *Get Started*, which goes on with the tour, or *Join Another Device*, which comes first when iCloud has a library. The app waits up to five seconds for that answer. |
+| The first page, once the library is more than the tour's rough amounts, and it's only on this device | `SyncOfferView`: *Turn On Sync* or *Not Now*. |
+| In place of everything, while a device that joined is getting the library | `SyncArrivalView`. |
+| Settings, *Sync* | `SyncView`, with the app's own sections: what two devices changed at once, and the library that was in iCloud Drive. |
 
-- Edits are refused while a device should join and hasn't, because joining replaces its library.
-- When setting up fails, *Try Again Later* opens the library as before. The next launch asks again.
-- A device that can't tell whether iCloud has a vault doesn't set one up. It asks iCloud for a few seconds first.
-- When sync's folder was copied to another Mac without the Keychain, that Mac can't read it. It deletes the folder and joins as a new device. The library's files aren't in there.
-- When two devices set up at the same time, both say so, and one joins the other.
-- When a library was started on this device while iCloud Drive was off, and iCloud Drive has another one, the screen offers to use that one instead.
-- A read-only library (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs.
-- **Size.** SyncKit takes about a million entries in the history of a file's document, where each record, each value and each change of a value counts. A month with 3,000 bank lines has about 30,000, and saving a file adds only what changed. When several devices together go past twice the limit, each may leave something out: `LibrarySyncReport.tooLargeFiles`, which the Sync screen names. That file can't sync in this vault any more.
+- **Banners.** *Sync needs you* shows above the first page while edits wait for an answer on the Sync page. The way there has a badge with how many things need one.
+- **Without iCloud** the app works on this device, and the Sync page says so.
+- **A library in iCloud Drive** from an earlier version goes on as it was until the person turns sync on. A banner says that Apple could read it there, until the person chooses *Not Now*. The Sync page says it for as long as the library is there, without a badge. Turning sync on moves it (below).
+- **When a library was started on this device** and iCloud Drive has another one, the Sync page offers to use that one instead.
+- **When sync's folder can't be opened**, the Sync page says so, and the library works as usual. When it was copied to another device without the Keychain, it can never be opened: *Set Up Sync Again* deletes it, and the device joins as a new one. The library's files aren't in there.
+- **A read-only library** (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs, and a card on the Sync page says so.
+- **Size.** SyncKit takes about a million entries in the history of a file's document, where each record, each value and each change of a value counts. A month with 3,000 bank lines has about 30,000, and saving a file adds only what changed. When several devices together go past twice the limit, each may leave something out. The Sync page names the file, which can't sync in this vault any more.
 
 ## Moving a library out of iCloud Drive
 
@@ -92,7 +90,7 @@ A library in iCloud Drive moves once, on one device, after the person saved the 
 2. The vault is set up, and everything goes up.
 3. Once a sync finished, `MOVED.json` is written beside the plain files. From then on this device opens the local library.
 4. Until the plain files are removed, each sync on this device brings in what other devices still change there, the same way as edits to the library's own files.
-5. An updated app on another device sees `MOVED.json`, refuses edits to the plain library and offers to join.
+5. An updated app on another device sees `MOVED.json` and refuses edits to the plain library, because they'd go nowhere. A banner opens the Sync page, where it joins.
 6. *Restore This Library* puts the plain files back as the library on every device, after a copy of the library as it is goes to `backups/`. The plain files stay. An older version of the app opens the local library folder, and can switch to the plain library in iCloud Drive.
 7. *Remove the Unencrypted Copy* deletes the plain library's files, after a copy of them goes to `backups/`. `MOVED.json` and the README stay.
 
@@ -100,17 +98,12 @@ A library kept only on the device is set up in place.
 
 ## Joining, recovering and the library that was there
 
-- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. Its files go to `backups/` first. A device that was removed joins again with the edits it made meanwhile.
-- **Both devices show a number**, and the person confirms it on both.
-- **Recovering** with the recovery code removes the other devices, and replaces the library the same way. It uploads the whole library again under the new device's name first, and can be canceled until then. When two devices removed each other, the person picks the list of devices to go on with.
-- **A removed device that's back.** When its removal crossed another change to the devices, or it added a device itself, nobody can tell whether it may stay. Each device that notices sends nothing and asks: a banner on Today, and *Yes, Keep It* or *No, Remove It* on the Sync screen. When two devices removed each other, a third one asks about both.
-- **A recovery code changed on two devices at once** leaves two lists of devices. After the missing ones are added again, *Keep This List* settles it.
-- **Changes that don't arrive.** When something another device wrote, also a removed one, hasn't arrived after three days, the Sync screen names that device.
+- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before keeps the edits it hasn't sent.
+- **Recovering** with the recovery code replaces the library the same way. The person says which devices they still have; the others are removed. It uploads the whole library again under this device's name first, and can be canceled until then.
+- **Conflicts that a deletion left** are listed under *Settled for you* with the rest, each with *Remove*, so the shared screens don't ask about them (`returned()`).
 - **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch.
 
 ## Not built
 
-- **Scanning the QR code.** The device in sync shows the code and its QR code; the new device types the code.
-- **Keeping some devices when recovering.** SyncKit can; the screen removes all others.
-- **Replacing a lost recovery code** on a device that still syncs. Changing it needs the current one.
-- **Choosing where the data is kept.** It's always the app's iCloud container.
+- **Turning sync off** on a device. Removing it on another device has the same effect.
+- **Replacing a lost recovery code** without the current one.

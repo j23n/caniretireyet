@@ -34,41 +34,6 @@ struct FileAccessTests {
         #expect(try access.listFiles(in: folder.url("missing")) == [])
     }
 
-    #if canImport(Darwin)
-    /// Another process that holds the file stands in for a slow download.
-    @Test func readingGivesUpAfterItsLimit() async throws {
-        let folder = try TemporaryFolder()
-        try folder.write("a.json", "{}")
-        let url = folder.url("a.json")
-        let isHeld = DispatchSemaphore(value: 0), mayEnd = DispatchSemaphore(value: 0)
-        DispatchQueue.global().async {
-            NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: [], error: nil) { _ in
-                isHeld.signal()
-                mayEnd.wait()
-            }
-        }
-        let error: (any Error)? = await withCheckedContinuation { continuation in
-            DispatchQueue.global().async {
-                isHeld.wait()
-                do {
-                    _ = try CoordinatedFileAccess().readData(at: url, within: 0.2)
-                    continuation.resume(returning: nil)
-                } catch { continuation.resume(returning: error) }
-                mayEnd.signal()
-            }
-        }
-        #expect(error != nil)
-        #expect(try CoordinatedFileAccess().readData(at: url, within: 10) == Data("{}".utf8))
-    }
-    #endif
-
-    /// Outside iCloud Drive there's nothing to wait for.
-    @Test func aFileOutsideICloudCountsAsUploaded() throws {
-        let folder = try TemporaryFolder()
-        try folder.write("a.json", "{}")
-        #expect(try CoordinatedFileAccess().isUploaded(at: folder.url("a.json")))
-    }
-
     @Test func readsWritesAndDeletes() throws {
         let folder = try TemporaryFolder()
         let access = CoordinatedFileAccess()

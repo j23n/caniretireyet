@@ -17,7 +17,8 @@ import Tracker
 ///     Plans                               ← when there are plans
 ///       Base case                  63     ← the age of its latest answer
 ///     Library
-///       Import… · Instruments · Sync & backups
+///       Import… · Instruments · Sync ·
+///       Files & backups
 ///
 /// - *All Accounts* is the list with the net-worth chart and the allocation
 ///   (`SidebarItem.accounts`); a group's row is that group's accounts, open
@@ -35,6 +36,7 @@ struct SidebarRoot: View {
     @Environment(LibraryStore.self) private var library
     @Environment(CheckInStore.self) private var checkIn
     @Environment(PlanStore.self) private var plans
+    @Environment(EncryptedSyncStore.self) private var sync
 
     var body: some View {
         NavigationSplitView {
@@ -68,8 +70,11 @@ struct SidebarRoot: View {
                         .tag(SidebarItem.importData)
                     Text("Instruments")
                         .tag(SidebarItem.instruments)
-                    Text("Sync & backups")
+                    Text("Sync")
+                        .badge(sync.badge)
                         .tag(SidebarItem.sync)
+                    Text("Files & backups")
+                        .tag(SidebarItem.files)
                 }
             }
             .navigationTitle("Last Monday")
@@ -336,7 +341,11 @@ struct SidebarDetail: View {
             }
         case .sync:
             NavigationStack {
-                SyncScreen().clearsBars()
+                SyncPage().clearsBars()
+            }
+        case .files:
+            NavigationStack {
+                BackupsScreen().clearsBars()
             }
         }
     }
@@ -480,6 +489,7 @@ struct CheckInToolbarButton: View {
 /// The gear that opens Settings as a sheet (iPhone and iPad).
 struct SettingsButton: View {
     @Environment(AppNavigation.self) private var navigation
+    @Environment(EncryptedSyncStore.self) private var sync
 
     var body: some View {
         Button {
@@ -487,6 +497,8 @@ struct SettingsButton: View {
         } label: {
             Label("Settings", systemImage: AppSymbol.settings)
         }
+        // What Sync needs the person for.
+        .badge(sync.badge)
     }
 }
 

@@ -4,7 +4,7 @@ import Model
 extension Library {
     /// Every check across the library's files, as warnings in the file of
     /// what's wrong, sorted by path. Loading reports what each file shows on
-    /// its own (Storage's `LoadReport`); the app's Sync screen and
+    /// its own (Storage's `LoadReport`); the app's Files & backups and
     /// `retire validate` show both. The library is used as it is: these
     /// only point out what to fix.
     ///

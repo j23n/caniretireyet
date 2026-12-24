@@ -35,7 +35,7 @@ extension LibraryLocation {
         if isUbiquitous {
             LibraryLog.notice("iCloud Drive: library.json isn't on this device; asking iCloud Drive (up to \(LibraryLog.seconds(timeout)))")
             let started = ContinuousClock.now
-            let found = await ICloudLibraryProbe(looksFor: .library, in: url).exists(timeout: timeout)
+            let found = await ICloudLibraryProbe(in: url).exists(timeout: timeout)
             LibraryLog.notice("iCloud Drive: library.json \(found ? "found" : "not found") after \(LibraryLog.seconds(.now - started))")
             return found
         }
@@ -45,36 +45,9 @@ extension LibraryLocation {
     }
 }
 
-extension LibraryLocator {
-    /// Whether another device set up encrypted sync in this iCloud account,
-    /// asking iCloud too when its folder looks empty here, as
-    /// ``LibraryLocation/containsLibrary(waitingUpTo:)`` does for a library.
-    @MainActor
-    public func containsSyncedLibrary(waitingUpTo timeout: Duration = LibraryLocation.iCloudLibraryWait) async -> Bool {
-        guard let documents = await iCloudLibraryURL() else { return false }
-        let store = documents.deletingLastPathComponent().appendingPathComponent(Self.syncFolderName, isDirectory: true)
-        let onDisk = await Task.detached(priority: .userInitiated) {
-            (try? CoordinatedFileAccess().listFiles(in: store))?.contains { $0.hasPrefix(Self.syncKeysPrefix) } ?? false
-        }.value
-        if onDisk || container != nil { return onDisk }
-        #if canImport(Darwin)
-        let found = await ICloudLibraryProbe(looksFor: .syncedLibrary, in: store).exists(timeout: timeout)
-        LibraryLog.notice("iCloud: encrypted sync \(found ? "is" : "isn't") set up in this account")
-        return found
-        #else
-        return false
-        #endif
-    }
-
-    /// Where the store's keyrings are: every synced library has one
-    /// (SyncKit's FORMAT.md).
-    static let syncKeysPrefix = "keys/"
-}
-
 #if canImport(Darwin)
-/// Asks iCloud whether a folder has a library's `library.json`, or encrypted
-/// sync's keyring, even one that isn't downloaded yet: an `NSMetadataQuery`.
-/// One use per instance.
+/// Asks iCloud whether a folder has a library's `library.json`, even one that
+/// isn't downloaded yet: an `NSMetadataQuery`. One use per instance.
 ///
 /// It always answers, exactly once, whoever holds it: the query's observers
 /// and the timers hold the probe until it answers, the timeout always fires,
@@ -86,14 +59,6 @@ final class ICloudLibraryProbe {
     /// without the file: iCloud may still be fetching the folder's listing.
     static let graceAfterGathering: Duration = .seconds(4)
 
-    enum Target {
-        /// A library: its `library.json`.
-        case library
-        /// Encrypted sync's store: any file under `keys/`.
-        case syncedLibrary
-    }
-
-    private let target: Target
     private let folder: LibraryFolder
     private var state = LibraryProbeState()
     private var query: NSMetadataQuery?
@@ -102,8 +67,7 @@ final class ICloudLibraryProbe {
     private var timeout: Task<Void, Never>?
     private var grace: Task<Void, Never>?
 
-    init(looksFor target: Target, in root: URL) {
-        self.target = target
+    init(in root: URL) {
         folder = LibraryFolder(root: root)
     }
 
@@ -127,14 +91,8 @@ final class ICloudLibraryProbe {
 
     private func begin(timeout limit: Duration) {
         let query = NSMetadataQuery()
-        switch target {
-        case .library:
-            query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
-            query.predicate = NSPredicate(format: "%K == %@", NSMetadataItemFSNameKey, LibraryFile.settings.path)
-        case .syncedLibrary:
-            query.searchScopes = [NSMetadataQueryUbiquitousDataScope]
-            query.predicate = NSPredicate(format: "%K LIKE '*'", NSMetadataItemFSNameKey)
-        }
+        query.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
+        query.predicate = NSPredicate(format: "%K == %@", NSMetadataItemFSNameKey, LibraryFile.settings.path)
         let center = NotificationCenter.default
         let names: [Notification.Name] = [.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate]
         for name in names {
@@ -171,13 +129,7 @@ final class ICloudLibraryProbe {
     }
 
     private func receive(_ urls: [URL], gathered: Bool) {
-        let found = urls.contains { url in
-            guard let path = folder.relativePath(of: url) else { return false }
-            return switch target {
-            case .library: path == LibraryFile.settings.path
-            case .syncedLibrary: path.hasPrefix(LibraryLocator.syncKeysPrefix)
-            }
-        }
+        let found = urls.contains { folder.relativePath(of: $0) == LibraryFile.settings.path }
         handle(state.received(found: found, gathered: gathered))
     }
 
