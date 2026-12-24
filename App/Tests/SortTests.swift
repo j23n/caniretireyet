@@ -72,6 +72,25 @@ struct SortTests {
         #expect(!alone.canUndo(in: library))
     }
 
+    /// What's sorted says where the next one goes, one at a time too.
+    @Test func theNextSuggestion() throws {
+        var library = Self.library
+        let lines = SortQueue.unsorted(month()).map(\.line)
+        let (first, next) = (try #require(lines.last), try #require(lines.dropLast().last))
+        #expect(CategoryHistory(library).suggestion(for: next)?.name == nil)
+        _ = SortStep(first, into: "coffee", always: false, library: &library)
+        #expect(CategoryHistory(library).suggestion(for: next)
+            == .init(category: "coffee", name: "Luca", sorted: 1, lines: 1))
+    }
+
+    @Test func alwaysStartsOffForAPerson() throws {
+        var library = Self.library
+        let luca = try #require(SortQueue.unsorted(month()).last?.line)
+        #expect(SortStep.startsWithAlways(luca, in: library))
+        library.save([Self.line("2026-08-02", "lent", -200, "Luca 02/08", .transfer)])
+        #expect(!SortStep.startsWithAlways(luca, in: library))
+    }
+
     @Test func theWords() {
         #expect(SortWords.reason(.init(category: "coffee")) == "It’s the usual one for a name like this")
         #expect(SortWords.reason(.init(category: "coffee", name: "Luca", sorted: 1, lines: 1))

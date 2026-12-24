@@ -15,7 +15,9 @@ struct SortScreen: View {
     @State private var queue = SortQueue()
     @State private var steps: [SortStep] = []
     @State private var history: CategoryHistory?
-    @State private var always = true
+    /// *Always do this* as it was set for a transaction: the next one
+    /// starts as ``SortStep/startsWithAlways(_:in:)`` says.
+    @State private var always: (line: BankLineKey, isOn: Bool)?
     @State private var error: String?
 
     init(month: YearMonth) { _month = State(initialValue: month) }
@@ -53,8 +55,8 @@ struct SortScreen: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
-        // What's sorted here is known from the queue itself, so once is enough.
-        .task { history = CategoryHistory(library.library) }
+        // What's sorted here says where the next ones go.
+        .task(id: library.revision) { history = CategoryHistory(library.library) }
     }
 
     private var words: TransactionWords {
@@ -105,7 +107,7 @@ struct SortScreen: View {
     @ViewBuilder
     private func options(_ line: BankLine) -> some View {
         if let detail = TransactionWords.always(similar: similar(line), remembers: remembers(line)) {
-            Toggle(isOn: $always) {
+            Toggle(isOn: Binding(get: { isAlways(line) }, set: { always = (line.key, $0) })) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: "Always do this for \(line.suggestedPhrase)")
                         .foregroundStyle(Palette.ink)
@@ -129,6 +131,11 @@ struct SortScreen: View {
         .buttonStyle(.calm(.quiet))
     }
 
+    private func isAlways(_ line: BankLine) -> Bool {
+        if let always, always.line == line.key { return always.isOn }
+        return SortStep.startsWithAlways(line, in: library.library)
+    }
+
     private func similar(_ line: BankLine) -> Int {
         let month = line.date.yearMonth
         return library.library.lines(of: line.account, matching: line.suggestedPhrase, after: month.previous.lastDay,
@@ -142,7 +149,7 @@ struct SortScreen: View {
     }
 
     private func sort(_ line: BankLine, into category: CategoryID) {
-        let always = self.always && !line.suggestedPhrase.isEmpty
+        let always = isAlways(line) && !line.suggestedPhrase.isEmpty
         change {
             var step: SortStep?
             try library.update { step = SortStep(line, into: category, always: always, library: &$0) }

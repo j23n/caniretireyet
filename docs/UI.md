@@ -1243,7 +1243,7 @@ What *Not sorted* on a month opens, and *Sort the 5* above its list: the month's
 
 - **On top** who it's from, the amount, the day and the account, and the bank's text when it says more.
 - **A suggestion** in its color, with what it goes by: "3 of 4 from SUMUP went here" ([IMPORT.md](IMPORT.md#categories)). Under it the groups. A tap sorts the transaction and brings the next.
-- **Always do this for Luca** is on here, unlike on [a transaction's page](#one-transaction): it sorts the month's others with the same words that nobody checked, and the next ones brought in.
+- **Always do this for Luca** is on here, unlike on [a transaction's page](#one-transaction): it sorts the month's others with the same words that nobody checked, and the next ones brought in. It's on again for each transaction, but starts off when another with the same words isn't spending, such as money moved to someone you also paid.
 - *Split It*, *Something Else…* for what isn't spending or needs a closer look, which opens its page, and *Later*, which puts it off.
 - **Undo** takes the last one back, with the others it changed and what it remembered, until something else changes them.
 - **At the end:** "All sorted" or "2 left for later", and "October has 4 more" when an earlier month of the last twelve does.

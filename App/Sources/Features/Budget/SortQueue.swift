@@ -67,6 +67,15 @@ struct SortStep: Hashable, Sendable {
         profileAfter = profile.flatMap { library.importProfiles[$0.id] }
     }
 
+    /// Whether *Always do this* starts on for `line`: unless one of the
+    /// account's lines with the same words is something else, such as money
+    /// moved to a person who was also paid.
+    static func startsWithAlways(_ line: BankLine, in library: Library) -> Bool {
+        library.lines(for: line.account).allSatisfy {
+            $0.statementClass == .spending || $0.isRemoved || !$0.has(phrase: line.suggestedPhrase)
+        }
+    }
+
     /// Whether nothing else has changed the lines or the profile since.
     func canUndo(in library: Library) -> Bool {
         after.allSatisfy { library.line($0.key) == $0 }
