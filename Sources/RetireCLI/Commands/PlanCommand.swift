@@ -31,8 +31,8 @@ struct PlanCommand: RetireSubcommand {
             latest check-in. --fast uses \(PlannerOptions.defaultFastRuns) runs instead of the plan's \
             own number (2,000 by default), with the same random draws. --years adds the median run \
             year by year: income after tax, investments sold, taxes on investments, wealth and \
-            withdrawals from pre-tax accounts, spending and what's left. --groups adds how much longer you work to pay for \
-            each group of the plan's spending lines. --save-baseline <label> saves the result as a \
+            withdrawals from pre-tax accounts, spending and what's left. --groups adds how much longer \
+            you work to pay for each group of the plan's spending lines. --save-baseline <label> saves the result as a \
             baseline in projections/<plan>/baselines/, to compare your actual numbers against later.
             """)
 
@@ -352,7 +352,8 @@ struct PlanReport: CommandReport {
             lines.append("How much longer you work to pay for each group (each on its own, so they don't add up)")
             var table = TextTable([.left("Group"), .right("Longer"), .left("Without it")])
             for time in groups {
-                table.add([time.group.rawValue, weeks(of: time).map(Self.length(ofWeeks:)) ?? "", Self.dayText(time.without)])
+                table.add([time.group.rawValue, weeks(of: time).map(Self.length(ofWeeks:)) ?? "",
+                           Self.dayText(time.without)])
             }
             lines += table.lines()
         }

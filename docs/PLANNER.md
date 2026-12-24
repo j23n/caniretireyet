@@ -268,6 +268,22 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 `Planner.groupTimes(of:library:stop:)` answers "how much longer do I work to pay for eating out?" for each group of the plan's [spending lines](#spending-lines): it takes the group's lines out, and their amounts out of the totals, and finds the day you could stop then (`GroupTime`). `retire plan --groups` prints them. Each group is taken out on its own, so **the times don't add up to anything**, and a total is never shown: without two groups you'd stop sooner than either says, by less or more than both together. There are no times when you can stop today, or never.
 
+### Trying a change
+
+A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
+
+- **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("30 Mondays sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
+- **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by their ID, name, account or first day. The totals of spending follow the lines of both: what no line is for is merged on its own. When something the trial changed is gone, such as a spending line, the trial ends.
+
+### Picking a day
+
+`Planner.waysToStop(on:plan:library:)` answers "what would stopping at 50 take?" (`WaysToStop`; `retire plan date 50`). An age stands for the first Monday from that birthday. It gives the chance when nothing else changes, and then:
+
+- **When that's less than the confidence level**, three amounts, each enough on its own: how much less a month to spend, now and in retirement, for good; how much more take-home pay a month until that day, in every work phase; and how much more to have today, once, invested at the target mix as in [what retiring today needs](#assets-needed-to-retire-today).
+- **When it's enough**, how much more a month you could spend for good.
+
+Amounts a month come in steps of 10 and the one-time amount in steps of 1,000 (more for a currency with small units), rounded so that they're enough. The search uses the futures of [the earliest Monday](#the-earliest-monday), so a plan with one of the changes can stop on that day. There's no amount when even spending nothing isn't enough, when no work comes before the day, or above a hundred years of spending in all.
+
 ## Assets needed to retire today
 
 - **Assets needed today** are the plan assets at the start that would make retiring at today's age succeed in the plan's confidence share of futures, with everything else as planned.
@@ -338,6 +354,8 @@ How much you've actually been saving, for a plan that goes on at that pace. The 
 - **Chapters** (`ChapterTests`): the example library's plans by hand, a second pension, other income, a gap between work phases, spending phases before retirement, retiring at an age already passed, and inputs outside the plan's years.
 - **The earliest Monday** (`EarliestMondayTests`): stopping on a birthday is the plan at that age, the Monday found reaches the level and the one before misses it, it's near the earliest age, stopping work by the day worked out by hand, no Monday when you can stop now or never can, and the runs that weren't simulated say the same as simulating them, on plans that settle them and plans that don't, and nothing else in the answer changes.
 - **Comparing plans** (`StopDayTests`): the day is the one a full run finds from wherever the search starts, today and never, a group's time worked out by hand, a group with a line that ends, and every group of the example library.
+- **Trying a change** (`PlanTrialTests`): the effect of a change and of none, today and never, and a trial moved onto another change: other values, the same value, lines and their totals, lists with items added and taken away, and something gone.
+- **Picking a day** (`WaysToStopTests`): the amounts worked out by hand, each enough and one step less not, with flexible spending too, and the days without some of them.
 - **Ages without** (`AgesWithoutTests`): saving nothing more caps pay and stops contributions, the plan at the pace saves the pace, the coast age, the age without a windfall and the pace age (later and earlier than the plan's) each match a full scan of the changed plan, nothing without an earliest age or a pace, and the bisection's steps.
 - **Saving pace** (`SavingPaceTests`, in TrackerTests): an unusual month above and below, fewer months scaled to a year, what a check-in saved spread over its days, a payment every quarter, a one-off in or out among regular payments, an account carried forward from its yearly value, money moved between plan assets, today's money, the range, and an account without what was saved into it.
 - **Milestones** (`MilestoneTests`): the round amounts, none below 10,000 while the other kinds have no floor, every kind on one ladder, a milestone reached once (not below the first value, not again after a fall), at a month end without a check-in too, the shares from recorded readiness, the example library's check-ins, dates between year-ends worked out by hand, the next one and how far there, and the crossover. Only forward: replaying the example library and one whose plan assets fall back check-in by check-in, a milestone once reached stays reached on the same day, a crossover too when the mix moves it later, each day judged by its own saving and mix; and the dates ahead rise with the amounts.

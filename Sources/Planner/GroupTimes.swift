@@ -16,11 +16,7 @@ public struct GroupTime: Hashable, Sendable, Codable {
     /// How many weeks longer you work to pay for the group, when you could
     /// stop on `day` with it. `start` is the day the plan starts from.
     public func weeks(until day: CalendarDate, from start: CalendarDate) -> Int? {
-        switch without {
-        case .now: start.days(to: day) / 7
-        case .monday(let monday): monday.days(to: day) / 7
-        case .never: nil
-        }
+        without.weeks(until: .monday(day), from: start)
     }
 }
 
