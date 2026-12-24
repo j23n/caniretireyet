@@ -60,8 +60,9 @@ struct MenuBarPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
-            // The panel stays for weeks, and its wait counts from today.
-            TimelineView(.everyDay) { context in
+            // The panel stays for weeks, and its wait counts from today:
+            // looked at again each hour, from midnight on.
+            TimelineView(.periodic(from: Calendar.current.startOfDay(for: .now), by: 3_600)) { context in
                 day(on: CalendarDate(context.date, in: .current))
             }
             month
