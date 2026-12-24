@@ -48,12 +48,6 @@ public enum FutureHorizon: String, CaseIterable, Hashable, Sendable {
     /// Retirement and 10 years after it.
     public static let standard: FutureHorizon = .retirementPlus10
 
-    /// The horizon stored on the device, or ``standard`` when there's none
-    /// or it's one that's no longer offered.
-    public init(stored: String?) {
-        self = stored.flatMap(Self.init(rawValue:)) ?? .standard
-    }
-
     /// The years after retirement (or after today, once retirement is
     /// behind); `nil` for ``toRetirement``.
     public var years: Int? {

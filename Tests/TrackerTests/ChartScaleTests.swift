@@ -102,7 +102,6 @@ struct ChartScaleTests {
         let past = CalendarDate("2020-01-01").dateValue
         #expect(!FutureHorizon.choices(start: now, retirement: past).contains(.toRetirement))
         #expect(FutureHorizon.toRetirement.effective(start: now, retirement: past) == .standard)
-        #expect(FutureHorizon(stored: "nonsense") == .standard)
         #expect(HistoryRange.all.start(before: now) == nil)
         #expect(HistoryRange.threeYears.start(before: now, calendar: calendar)
             == calendar.date(byAdding: .year, value: -3, to: now))

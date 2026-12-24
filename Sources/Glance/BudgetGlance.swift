@@ -2,8 +2,8 @@ import Foundation
 import Model
 import Tracker
 
-/// A month's money for the widgets (UI.md, "Widgets,
-/// design"): where it went, and how each group stands against its budget.
+/// A month's money for the widgets (UI.md, "Widgets"): where it
+/// went, and how each group stands against its budget.
 public struct BudgetGlance: Hashable, Sendable, Codable {
     /// The latest month with something to show, which needn't be the
     /// calendar's.
