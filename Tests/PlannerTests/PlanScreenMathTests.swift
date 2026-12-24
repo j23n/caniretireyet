@@ -66,16 +66,20 @@ struct PlanScreenMathTests {
         #expect(early.stopYear == 2042)
         #expect(early.retirementAge == 55)
         #expect(early.startAge(ofChapterAt: retired) == 54)
+        #expect(early.startYear(ofChapterAt: retired) == 2042)
         #expect(early.agesAroundStop == (54, 55))
         // On the birthday or after it, before results have a day, at an age
         // set in the plan and at a lever's, it's the age itself.
-        for other in [try model(monday: "2043-04-13", plan: earliest), try model(monday: nil, plan: earliest),
+        let after = try model(monday: "2043-04-13", plan: earliest)
+        #expect(after.agesAroundStop == (55, 56))
+        #expect(try model(monday: nil, plan: earliest).agesAroundStop == (54, 56))
+        for other in [after, try model(monday: nil, plan: earliest),
                       try model(monday: "2042-11-10", plan: plan),
                       try model(monday: "2042-11-10", plan: earliest, whatIfAge: 55)] {
             #expect(other.stopAge == 55)
             #expect(other.stopYear == 2043)
             #expect(other.startAge(ofChapterAt: retired) == 55)
-            #expect(other.agesAroundStop == (54, 56))
+            #expect(other.startYear(ofChapterAt: retired) == 2043)
         }
     }
 

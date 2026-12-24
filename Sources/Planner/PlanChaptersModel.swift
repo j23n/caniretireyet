@@ -143,7 +143,7 @@ public struct PlanChaptersModel: Sendable {
     /// The ages to stop at a step sooner and a step later: the birthdays
     /// either side of ``stopDay``, or a year from ``retirementAge``.
     public var agesAroundStop: (sooner: Int, later: Int) {
-        (stopAge < retirementAge ? stopAge : retirementAge - 1, stopAge + 1)
+        stopDay == nil ? (retirementAge - 1, retirementAge + 1) : (stopAge, stopAge + 1)
     }
 
     /// The age the chapter at `index` starts at: the first retired one at
@@ -151,6 +151,13 @@ public struct PlanChaptersModel: Sendable {
     public func startAge(ofChapterAt index: Int) -> Int {
         let chapter = chapters.chapters[index]
         return chapter.items.contains(.retirement) && index > 0 ? stopAge : chapter.ages.lowerBound
+    }
+
+    /// The year the chapter at `index` starts in: the first retired one in
+    /// ``stopYear``.
+    public func startYear(ofChapterAt index: Int) -> Int {
+        let chapter = chapters.chapters[index]
+        return chapter.items.contains(.retirement) && index > 0 ? stopYear : chapter.years.lowerBound
     }
 
     /// The index of the chapter `year` is in, or the nearest one.
