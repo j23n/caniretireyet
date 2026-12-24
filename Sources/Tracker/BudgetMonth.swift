@@ -91,7 +91,7 @@ public struct BudgetMonth: Hashable, Sendable {
     /// days between, so a check-in a few days into the next month still
     /// closes the month before, and one that skips a month covers both.
     /// Days without a 16th belong to the month most of them are in.
-    static func months(after from: CalendarDate, through: CalendarDate) -> [YearMonth] {
+    public static func months(after from: CalendarDate, through: CalendarDate) -> [YearMonth] {
         guard from < through else { return [through.yearMonth] }
         var held: [YearMonth] = []
         var month = from.yearMonth

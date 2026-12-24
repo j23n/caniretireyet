@@ -70,6 +70,12 @@
       "successAtTarget": "0.84"
     },
     {
+      "budget": {
+        "accounts": ["conto-fineco"],
+        "amounts": { "eating-out": "300", "groceries": "500", "home": "900", "travel": "300" },
+        "month": "2026-09",
+        "rest": "1000"
+      },
       "coastAge": 67,
       "confidence": "0.9",
       "date": "2026-09-30",

@@ -95,6 +95,12 @@ Without pre-tax accounts there's one group, and the sale is the familiar sold = 
   "spending": {
     "working": "36000",
     "retired": "36000",
+    "lines": [
+      { "id": "groceries", "working": "6000", "retired": "6000" },
+      { "id": "travel", "working": "3600", "retired": "6000" },
+      { "id": "childcare", "group": "children", "name": "Childcare", "working": "4800", "retired": "0",
+        "from": "2027-09-01", "until": "2030-08-31" }
+    ],
     "phases": [ { "fromAge": 75, "factor": "0.9" }, { "fromAge": 85, "factor": "0.8" } ],
     "flexible": { "enabled": true }
   },
@@ -131,7 +137,7 @@ Without pre-tax accounts there's one group, and the sale is the familiar sold = 
 }
 ```
 
-Every field, its default and allowed range, and the error or warning a value out of range gives: [plan.schema.json](schema/plan.schema.json). The sections below say how the plan uses them. (The `income` above isn't in the example library's `base` plan.)
+Every field, its default and allowed range, and the error or warning a value out of range gives: [plan.schema.json](schema/plan.schema.json). The sections below say how the plan uses them. (The `income` and the childcare above aren't in the example library's `base` plan.)
 
 ### Work, pensions and other income
 
@@ -139,6 +145,20 @@ Every field, its default and allowed range, and the error or warning a value out
 - **Pensions** (`pensions`) pay from the birthday at their age to the plan's end, retired or not. The first one paid ends the bridge.
 - **Other income** (`income`) is everything else that pays after tax: rent, a side business, an annuity, or part-time work once the main job stops (coast or barista FIRE). It pays from the birthday at `from`, or from the day work stops when `from` is `"retirement"`, to the day before the birthday at `untilAge` (the plan's end without one), retired or not, and keeps its value in real terms. Unlike work, retiring doesn't stop it, and "from retirement" moves with each retirement age the search tries: part-time work from retirement until 60 starts whenever the main job stops. Unlike a pension, it ends no bridge and starts no chapter, and the coast point doesn't wait for it. Results show it as `IncomeKind.other`.
 - **Contributions** (`contributions`) go into an account every year until `until` (the day work stops, by default and at the latest) or once, in a year. One comes out of the year's money, as spending does: right for money you pay in yourself from your take-home pay. One with `onTopOfPay: true` is pay that never reaches your bank account, such as what an employer pays into a pension, or TFR: the plan counts it as income from work in the year it's paid (`IncomeKind.work`, `contribution-<index>`), so it's saved on top of what take-home pay less spending saves, as the tracker's savings rate counts what's paid into pensions ([PROGRESS.md](PROGRESS.md#money-in-and-out)). It's paid with the pay: a yearly one over the days a work phase is in force, a one-off in a year with such a day; one with no work phase in its years is left out, with a warning (`planner.contributionWithoutWork`). The plan's own saving and savings rate while working count it in the pay and in the saving (`PlanDocument.workingSaving(on:)`).
+
+### Spending lines
+
+`spending.working` and `spending.retired` are what the plan spends a year. `spending.lines` say what it's for: usually one line for each group of categories ([IMPORT.md](IMPORT.md#categories)), with an amount while working and one in retirement (Model's `PlanSpendingLine`).
+
+- **A line without dates is a part of the totals,** so it changes no result: a plan gives the same answer with and without it. What the lines leave of a total is **everything else** (`PlanSpending.rest(_:)`). Lines that add up to more than the total are a warning (`planner.spendingLinesAboveTotal`), and the total counts.
+- **A line with a `from` or an `until` is on top of the totals** while it's spent: childcare for three years, or a mortgage that ends in 2045. It costs its `working` amount on the days before work stops and its `retired` one after, by the days of the year it's spent on. Phase factors and flexible spending leave it as it is, since a mortgage payment doesn't shrink with age or with the markets. The guardrails count it in what's drawn.
+- **On a date,** a plan spends `PlanSpending.total(_:on:)`: the total and the lines with dates spent then. The savings rate while working, the crossover, the coast age and the plan at the pace use it. The sustainable spending and the milestones are about `retired`, without the lines with dates.
+- **Changing a line** moves the totals by as much (`PlanSpending.set(_:)`), so everything else stays as it is, and giving a line an end takes it out of the totals. To say what a part of the totals is for, a line is added without changing them.
+- **A line** is known by its `id`: its group's, or its own with the `group` it's part of, so a group can have a line that ends beside one that doesn't. `categories` says how `working` divides between the group's categories.
+- **A debt the plan counts** is paid off at the start (`planner.debtIncluded`), so its payments don't belong in the plan's spending: leave the debt out of the plan, or its payments.
+- **Between devices,** lines merge by their `id`. When two devices each change a line, both changes stay, but the totals each of them wrote differ, and the app asks which one is right.
+
+**The month's budget** (`PlanDocument.monthBudget(for:accounts:birthDate:)`) is a twelfth of each group's lines and of everything else, to the cent. A line with dates counts in the months whose 16th it's spent on. Once work has stopped it's the spending in retirement. A plan without lines has no budget. When a check-in records the main plan's answer, the budget of the last month it closed is kept with it ([PROGRESS.md](PROGRESS.md#the-budget-month), `Library.budgetToKeep(for:on:)`), so changing the plan later doesn't change a closed month.
 
 ### The portfolio
 

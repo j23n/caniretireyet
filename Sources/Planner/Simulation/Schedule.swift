@@ -25,8 +25,10 @@ struct AgeSchedule: Sendable {
     /// that reaches the year's cash: without the contributions paid on top
     /// of pay, which go straight into their accounts.
     let regularIncome: [Double]
-    /// Per year: spending while working (the plan's, for the working days).
-    let workingSpending: [Double]
+    /// Per year: the spending no phase factor or flexible level moves: the
+    /// plan's while working, for the working days, and the spending lines
+    /// with dates, before and after work stops.
+    let fixedSpending: [Double]
     /// Per year: the plan's retirement spending at 100% is multiplied by
     /// this: the retired share of the year times the phase factor.
     let retiredUnit: [Double]
@@ -59,7 +61,7 @@ struct AgeSchedule: Sendable {
 
         var income: [[IncomeItem]] = []
         var regular: [Double] = []
-        var working: [Double] = []
+        var fixed: [Double] = []
         var retired: [Double] = []
         var fully: [Bool] = []
         var workingShare: [Double] = []
@@ -101,7 +103,9 @@ struct AgeSchedule: Sendable {
 
             let workShare = frame.share(from: frame.simulatedFrom, until: dayBefore)
             let retiredShare = frame.share(from: retiring, until: frame.lastDay)
-            working.append(model.spending.working * workShare)
+            fixed.append(model.spending.dated.reduce(model.spending.working * workShare) {
+                $0 + $1.amount(in: frame, retiring: retiring)
+            })
             // A spending phase starts on the birthday at its age.
             let birthday = model.birthDate.adding(years: frame.age)
             let younger = frame.share(from: retiring, until: birthday.adding(days: -1))
@@ -153,7 +157,7 @@ struct AgeSchedule: Sendable {
         }
         self.income = income
         regularIncome = regular
-        workingSpending = working
+        fixedSpending = fixed
         retiredUnit = retired
         fullyRetired = fully
         self.workingShare = workingShare

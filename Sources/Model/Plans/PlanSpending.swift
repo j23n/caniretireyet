@@ -3,12 +3,18 @@ import Foundation
 /// A plan's `spending` section: yearly spending in today's money, in the
 /// plan's currency, while working and in retirement, with optional phase
 /// factors by age, and optionally a rule that adjusts retirement spending
-/// to the markets (``flexible``).
+/// to the markets (``flexible``). ``lines`` say what it's for, by group of
+/// categories.
 public struct PlanSpending: Hashable, Sendable, KnownKeysProviding {
-    /// Yearly spending while working.
+    /// Yearly spending while working, without the lines that have dates.
     public var working: Decimal
-    /// Yearly spending in retirement, before phase factors.
+    /// Yearly spending in retirement, before phase factors, without the
+    /// lines that have dates.
     public var retired: Decimal
+    /// What it's for (PLANNER.md, "Spending lines"). Those without dates are
+    /// parts of ``working`` and ``retired``, and change no result. Those with
+    /// dates are on top of both.
+    public var lines: [PlanSpendingLine]
     /// Factors applied to retirement spending from given ages.
     public var phases: [SpendingPhase]
     /// Flexible spending: cuts after bad years, raises back after good ones
@@ -16,9 +22,11 @@ public struct PlanSpending: Hashable, Sendable, KnownKeysProviding {
     /// in real terms. See ``flexibleRule``.
     public var flexible: FlexibleSpending?
 
-    public init(working: Decimal, retired: Decimal, phases: [SpendingPhase] = [], flexible: FlexibleSpending? = nil) {
+    public init(working: Decimal, retired: Decimal, lines: [PlanSpendingLine] = [], phases: [SpendingPhase] = [],
+                flexible: FlexibleSpending? = nil) {
         self.working = working
         self.retired = retired
+        self.lines = lines
         self.phases = phases
         self.flexible = flexible
     }
@@ -43,7 +51,7 @@ public struct PlanSpending: Hashable, Sendable, KnownKeysProviding {
 
 extension PlanSpending: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case working, retired, phases, flexible
+        case working, retired, lines, phases, flexible
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -52,6 +60,7 @@ extension PlanSpending: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         working = try c.decodeDecimal(forKey: .working)
         retired = try c.decodeDecimal(forKey: .retired)
+        lines = try c.decodeArray([PlanSpendingLine].self, forKey: .lines)
         phases = try c.decodeArray([SpendingPhase].self, forKey: .phases)
         flexible = try c.decodeIfPresent(FlexibleSpending.self, forKey: .flexible)
     }
@@ -60,6 +69,7 @@ extension PlanSpending: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encodeDecimal(working, forKey: .working)
         try c.encodeDecimal(retired, forKey: .retired)
+        try c.encodeIfNotEmpty(lines, forKey: .lines)
         try c.encodeIfNotEmpty(phases, forKey: .phases)
         try c.encodeIfPresent(flexible, forKey: .flexible)
     }

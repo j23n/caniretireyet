@@ -171,7 +171,8 @@ struct PathSimulator: Sendable {
             let retiredSpending = schedule.retiredUnit[t] * planSpending
             if let flexible, schedule.retiredUnit[t] > 0, schedule.fullyRetired[t] {
                 let draw = frame.fraction > 0
-                    ? max(0, retiredSpending * level - schedule.regularIncome[t]) / frame.fraction : 0
+                    ? max(0, schedule.fixedSpending[t] + retiredSpending * level - schedule.regularIncome[t])
+                        / frame.fraction : 0
                 let assets = startAssets - incomeTax
                 if let initial = initialRate {
                     let current = assets > 0 ? draw / assets : .infinity
@@ -221,7 +222,7 @@ struct PathSimulator: Sendable {
                 contributed += contribution.amount
                 if !contribution.onTopOfPay { fromPay += contribution.amount }
             }
-            let spending = schedule.workingSpending[t] + retiredSpending * level
+            let spending = schedule.fixedSpending[t] + retiredSpending * level
             let cash = schedule.regularIncome[t] + windfalls.reduce(0) { $0 + $1.amount } - expenses - spending
                 - fromPay - wealthTax - incomeTax
             guard cash.isFinite else {
@@ -327,7 +328,7 @@ struct PathSimulator: Sendable {
                     spending: paid, expenses: expenses, income: income,
                     investmentTax: gainTax + incomeTax, wealthTax: wealthTax, withdrawalTax: withdrawalTax + debtTax,
                     debtWithdrawalTax: debtTax, savings: contributed + max(0, cash) - sold,
-                    plannedSpending: flexible == nil ? nil : schedule.workingSpending[t] + retiredSpending,
+                    plannedSpending: flexible == nil ? nil : schedule.fixedSpending[t] + retiredSpending,
                     spendingLevel: flexible != nil && retiredSpending > 0 ? paidLevel : nil))
             }
         }
@@ -371,7 +372,7 @@ struct PathSimulator: Sendable {
                 investmentTax: money?.investmentTax ?? 0, wealthTax: money?.wealthTax ?? 0,
                 withdrawalTax: (money?.withdrawalTax ?? 0) + debtTax, debtWithdrawalTax: debtTax,
                 savings: (money?.contributed ?? 0) - (money?.sold ?? 0),
-                plannedSpending: flexible == nil ? nil : schedule.workingSpending[t] + retiredSpending,
+                plannedSpending: flexible == nil ? nil : schedule.fixedSpending[t] + retiredSpending,
                 spendingLevel: flexible != nil && retiredSpending > 0 ? level : nil))
         }
         var outcome = RunOutcome(failure: failure, failedYear: t, finalValue: 0)
@@ -396,7 +397,7 @@ struct PathSimulator: Sendable {
             else { continue }
             var need = shortfall
             for later in schedule.opens.indices where later > t && later < opens {
-                need += max(0, schedule.workingSpending[later] + schedule.retiredUnit[later] * spending * level
+                need += max(0, schedule.fixedSpending[later] + schedule.retiredUnit[later] * spending * level
                     - schedule.regularIncome[later])
             }
             let net = withdrawalRates[b].map { value(b) * (1 - $0) } ?? value(b)

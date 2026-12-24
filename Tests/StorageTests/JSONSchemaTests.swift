@@ -108,6 +108,7 @@ import TestSupport
         ("PlanSimulation", PlanSimulation.knownKeys, "plan.schema.json", "/properties/simulation"),
         ("WorkPhase", WorkPhase.knownKeys, "plan.schema.json", "/$defs/workPhase"),
         ("PlanSpending", PlanSpending.knownKeys, "plan.schema.json", "/$defs/spending"),
+        ("PlanSpendingLine", PlanSpendingLine.knownKeys, "plan.schema.json", "/$defs/spendingLine"),
         ("SpendingPhase", SpendingPhase.knownKeys, "plan.schema.json", "/$defs/spending/properties/phases/items"),
         ("FlexibleSpending", FlexibleSpending.knownKeys, "plan.schema.json", "/$defs/flexibleSpending"),
         ("PlanPension", PlanPension.knownKeys, "plan.schema.json", "/$defs/pension"),

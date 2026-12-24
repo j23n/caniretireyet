@@ -134,6 +134,33 @@ enum PlanInterpreter {
         var spending = SpendingSpec(working: working, retired: retired,
                                     phases: plan.spending.phases.sorted { $0.fromAge < $1.fromAge }
                                         .map { SpendingPhaseSpec(fromAge: $0.fromAge, factor: max(0, $0.factor.doubleValue)) })
+        for (index, line) in plan.spending.lines.enumerated() {
+            let name = line.name ?? library.settings.category(line.effectiveGroup).name
+            if line.working < 0 || line.retired < 0 {
+                error("planner.negativeSpending", "\(name): spending can't be negative.", .spending, index: index,
+                      option: "lines")
+            }
+            if let from = line.from, let until = line.until, until < from {
+                error("planner.spendingLineDates", "\(name) ends before it starts.", .spending, index: index,
+                      option: "lines")
+            }
+            if plan.spending.lines[..<index].contains(where: { $0.id == line.id }) {
+                warning("planner.spendingLineIDs", "\(name) is in the plan's spending twice, and both count.", .spending,
+                        index: index, option: "lines")
+            }
+            guard line.isDated else { continue }
+            spending.dated.append(SpendingLineSpec(name: name, working: line.working.doubleValue,
+                                                   retired: line.retired.doubleValue, from: line.from,
+                                                   until: line.until))
+        }
+        let undated = plan.spending.lines.filter { !$0.isDated }
+        for stage in PlanSpending.Stage.allCases {
+            let sum = undated.reduce(Decimal(0)) { $0 + $1[stage] }
+            guard sum > plan.spending[stage] else { continue }
+            warning("planner.spendingLinesAboveTotal",
+                    "What you spend on each thing \(stage == .working ? "while working" : "in retirement") adds up to "
+                        + "more than the total: the plan uses the total.", .spending, option: "lines")
+        }
         if let rule = plan.spending.flexibleRule {
             let flexible = FlexibleSpendingSpec(rule)
             if flexible.cut > 0, flexible.cut <= 1, flexible.floor >= 0, flexible.floor <= 1, flexible.upper > 0,

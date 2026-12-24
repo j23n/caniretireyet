@@ -61,6 +61,11 @@ struct PlanInputsReport: CommandReport {
         lines.append("")
         lines.append("Taxes: " + taxText())
         lines.append("Spending: " + spendingText())
+        for line in plan.spending.lines { lines.append("  " + spendingText(line)) }
+        if !plan.spending.lines.isEmpty {
+            lines.append("  Everything else: \(Format.amount(plan.spending.rest(.working), places: 0)), "
+                + "\(Format.amount(plan.spending.rest(.retired), places: 0)) in retirement")
+        }
         lines.append("Flexible spending: " + PlanFlexibleSpending.describe(plan.spending, currency: currency))
 
         lines.append("")
@@ -144,6 +149,17 @@ struct PlanInputsReport: CommandReport {
     }
 
     /// "36,000 a year while working, 36,000 in retirement, 90% of it from 75 and 80% from 85".
+    private func name(_ line: PlanSpendingLine) -> String {
+        line.name ?? library.settings.category(line.effectiveGroup).name
+    }
+
+    private func spendingText(_ line: PlanSpendingLine) -> String {
+        let days = [line.from.map { "from \($0)" }, line.until.map { "until \($0)" }].compactMap { $0 }
+        return "\(name(line)): \(Format.amount(line.working, places: 0)), "
+            + "\(Format.amount(line.retired, places: 0)) in retirement"
+            + (days.isEmpty ? "" : ", on top \(days.joined(separator: " "))")
+    }
+
     private func spendingText() -> String {
         let spending = plan.spending
         let phases = spending.phases.sorted { $0.fromAge < $1.fromAge }.enumerated().map { index, phase in
@@ -214,6 +230,13 @@ struct PlanInputsReport: CommandReport {
                            wealthAllowance: plan.tax.effectiveWealthAllowance.fileString),
              spending: JSON.Spending(working: plan.spending.working.fileString,
                                      retired: plan.spending.retired.fileString,
+                                     lines: plan.spending.lines.isEmpty ? nil : plan.spending.lines.map { line in
+                                         JSON.SpendingLine(
+                                             id: line.id.rawValue, name: name(line),
+                                             group: line.effectiveGroup.rawValue, working: line.working.fileString,
+                                             retired: line.retired.fileString, from: line.from?.description,
+                                             until: line.until?.description)
+                                     },
                                      flexible: PlanFlexibleSpending.JSON(plan.spending)),
              work: plan.work.enumerated().map { index, phase in
                  JSON.Work(number: index + 1, name: phase.name, from: phase.from.description,
@@ -261,9 +284,21 @@ struct PlanInputsReport: CommandReport {
             var wealthAllowance: String
         }
 
+        struct SpendingLine: Encodable {
+            var id: String
+            var name: String
+            var group: String
+            var working: String
+            var retired: String
+            var from: String?
+            var until: String?
+        }
+
         struct Spending: Encodable {
             var working: String
             var retired: String
+            /// What it's for; those with dates are on top. Absent without any.
+            var lines: [SpendingLine]?
             /// The flexible-spending rule with its defaults filled in; absent without one.
             var flexible: PlanFlexibleSpending.JSON?
         }

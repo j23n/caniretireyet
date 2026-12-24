@@ -28,6 +28,12 @@
   "retirement": { "age": 55 },
   "simulation": { "confidence": "0.9", "runs": 2000, "seed": 1 },
   "spending": {
+    "lines": [
+      { "categories": { "rent": "8400" }, "id": "home", "retired": "9600", "working": "10800" },
+      { "id": "groceries", "retired": "6000", "working": "6000" },
+      { "id": "eating-out", "retired": "3000", "working": "3600" },
+      { "id": "travel", "retired": "6000", "working": "3600" }
+    ],
     "phases": [{ "factor": "0.9", "fromAge": 75 }, { "factor": "0.8", "fromAge": 85 }],
     "retired": "36000",
     "working": "36000"

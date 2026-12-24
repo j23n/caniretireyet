@@ -66,7 +66,8 @@ enum PlanEditing {
     /// 3. else, without a rate to the euro, 30.000 in the base currency.
     static func defaultSpending(in library: Library, asOf: CalendarDate) -> PlanSpending {
         if let source = sourcePlan(in: library) {
-            return PlanSpending(working: source.spending.working, retired: source.spending.retired)
+            return PlanSpending(working: source.spending.working, retired: source.spending.retired,
+                                lines: source.spending.lines)
         }
         let amount = convertedReferenceSpending(in: library, asOf: asOf) ?? referenceSpending
         return PlanSpending(working: amount, retired: amount)

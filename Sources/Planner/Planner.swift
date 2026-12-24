@@ -259,14 +259,24 @@ public enum Planner {
 
     /// `plan` saving nothing more (``AgeWithout/Change/saving``): each work
     /// phase paying at most the spending while working, without growth, and
-    /// no contributions.
+    /// no contributions. A phase in which a spending line starts or ends is
+    /// split there, so the pay follows the spending.
     static func coasting(_ plan: PlanDocument) -> PlanDocument {
         var plan = plan
-        for index in plan.work.indices {
-            if let income = plan.work[index].netIncome {
-                plan.work[index].netIncome = min(income, plan.spending.working)
+        let changes = Set(plan.spending.lines.flatMap { [$0.from, $0.until?.adding(days: 1)] }.compactMap { $0 })
+            .sorted()
+        plan.work = plan.work.flatMap { phase in
+            let starts = [phase.from] + changes.filter { day in
+                day > phase.from && (phase.until.date.map { day <= $0 } ?? true)
             }
-            plan.work[index].realGrowth = nil
+            return starts.enumerated().map { index, start in
+                var part = phase
+                part.from = start
+                if index + 1 < starts.count { part.until = .date(starts[index + 1].adding(days: -1)) }
+                part.netIncome = phase.netIncome.map { min($0, plan.spending.total(.working, on: start)) }
+                part.realGrowth = nil
+                return part
+            }
         }
         plan.contributions = []
         return plan
@@ -319,7 +329,7 @@ public enum Planner {
         // pace: the income earns that much less, and income that starts or
         // stops later changes the saving.
         let paid = paidInPace(plan, pace: pace, birthDate: library.settings.person?.birthDate)
-        let income = (plan.spending.working + saved - paid).rounded(scale: 0)
+        let income = (plan.spending.total(.working, on: pace.asOf) + saved - paid).rounded(scale: 0)
         // Taking out more than the spending while working: no income, and
         // that spending raised by the shortfall, so it still saves the pace.
         let raise = max(0, -income)

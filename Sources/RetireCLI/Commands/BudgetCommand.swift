@@ -79,6 +79,9 @@ struct BudgetCommand: RetireSubcommand {
                 if month.notSorted != 0 { out.add(["Not sorted", Format.amount(month.notSorted), ""]) }
                 if month.tax != 0 { out.add(["Tax", Format.amount(month.tax), ""]) }
                 lines += out.lines()
+                if let rest = budget?.rest {
+                    lines.append("The budget had \(Format.amount(rest)) for everything else.")
+                }
                 if month.oneOffs != 0 {
                     lines.append("One-offs of \(Format.amount(month.oneOffs)), such as an inheritance, aren't in what "
                         + "came in.")
@@ -114,7 +117,7 @@ struct BudgetCommand: RetireSubcommand {
                                 spent: Format.json(group.amount),
                                 budget: budget?.amounts[group.category].map { Format.json($0) })
                  },
-                 notSorted: Format.json(month.notSorted), unexplained: Format.json(month.unexplained),
+                 notSorted: Format.json(month.notSorted), restBudget: budget?.rest.map { Format.json($0) }, unexplained: Format.json(month.unexplained),
                  moved: month.moves.map { JSON.Move(account: $0.account?.rawValue, amount: Format.json($0.amount)) },
                  unrecorded: month.unrecorded.map(\.rawValue), unconverted: month.unconverted.map(\.rawValue))
         }
@@ -131,6 +134,8 @@ struct BudgetCommand: RetireSubcommand {
             var oneOffs: String
             var groups: [Group]
             var notSorted: String
+            /// What the closed month's budget had for no group in particular.
+            var restBudget: String?
             var unexplained: String
             var moved: [Move]
             var unrecorded: [String]

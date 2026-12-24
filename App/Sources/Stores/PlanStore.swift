@@ -498,7 +498,9 @@ final class PlanStore {
               let results = await run(main, .checkIn)
         else { return nil }
         do {
-            try library.record(Self.headline(of: results, on: date), for: main)
+            var headline = Self.headline(of: results, on: date)
+            headline.budget = library.library.budgetToKeep(for: main, on: date)
+            try library.record(headline, for: main)
         } catch {
             library.reportError("This month's answer couldn't be recorded. \(LibraryStore.describe(error))")
         }

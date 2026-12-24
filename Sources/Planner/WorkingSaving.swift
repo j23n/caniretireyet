@@ -19,7 +19,7 @@ extension PlanDocument {
         let phase = work.last { $0.from <= date && ($0.until.date.map { $0 >= date } ?? true) }
         guard let takeHome = phase?.netIncome else { return nil }
         let pay = takeHome + contributionsOnTopOfPay(on: date)
-        return (pay, pay - spending.working)
+        return (pay, pay - spending.total(.working, on: date))
     }
 
     /// What's paid a year on top of take-home pay into accounts on `date`:

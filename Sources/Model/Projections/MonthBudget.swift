@@ -11,22 +11,26 @@ public struct MonthBudget: Hashable, Sendable, KnownKeysProviding {
     /// What each group of categories got for the month, in the base
     /// currency.
     public var amounts: [CategoryID: Decimal]
+    /// What was planned for no group in particular ("Everything else").
+    /// `nil` when the groups had it all.
+    public var rest: Decimal?
     /// The accounts that were on budget (``Account/isOnBudget``), sorted.
     public var accounts: [AccountID]
 
-    public init(month: YearMonth, amounts: [CategoryID: Decimal], accounts: [AccountID]) {
+    public init(month: YearMonth, amounts: [CategoryID: Decimal], rest: Decimal? = nil, accounts: [AccountID]) {
         self.month = month
         self.amounts = amounts
+        self.rest = rest
         self.accounts = accounts.sorted()
     }
 
-    /// What all the groups got.
-    public var total: Decimal { amounts.values.reduce(0, +) }
+    /// What the month had to spend: all the groups' and ``rest``.
+    public var total: Decimal { amounts.values.reduce(rest ?? 0, +) }
 }
 
 extension MonthBudget: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case month, amounts, accounts
+        case month, amounts, rest, accounts
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -35,6 +39,7 @@ extension MonthBudget: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         month = try c.decode(YearMonth.self, forKey: .month)
         accounts = try c.decodeArray([AccountID].self, forKey: .accounts).sorted()
+        rest = try c.decodeDecimalIfPresent(forKey: .rest)
         let groups = try c.nestedContainer(keyedBy: AnyCodingKey.self, forKey: .amounts)
         amounts = [:]
         for key in groups.allKeys {
@@ -46,6 +51,7 @@ extension MonthBudget: Codable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(month, forKey: .month)
         try c.encode(accounts, forKey: .accounts)
+        try c.encodeDecimalIfPresent(rest, forKey: .rest)
         var groups = c.nestedContainer(keyedBy: AnyCodingKey.self, forKey: .amounts)
         for (group, amount) in amounts {
             try groups.encodeDecimal(amount, forKey: AnyCodingKey(group.rawValue))

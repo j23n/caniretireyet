@@ -42,6 +42,10 @@
               "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
               "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" }
             },
+            "rest": {
+              "description": "What the plan spent on no group in particular, in the base currency. Left out when the groups had it all.",
+              "$ref": "common.schema.json#/$defs/decimal"
+            },
             "accounts": {
               "description": "The accounts that were on budget.",
               "type": "array",

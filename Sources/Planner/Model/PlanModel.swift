@@ -109,10 +109,30 @@ struct SpendingSpec: Sendable {
     let phases: [SpendingPhaseSpec]
     /// The flexible-spending rule, when the plan uses one.
     var flexible: FlexibleSpendingSpec? = nil
+    /// The spending lines with dates, which come on top.
+    var dated: [SpendingLineSpec] = []
 
     /// The factor on retirement spending at `age`.
     func factor(atAge age: Int) -> Double {
         phases.last { $0.fromAge <= age }?.factor ?? 1
+    }
+}
+
+/// A spending line with dates, resolved (PLANNER.md, "Spending lines").
+struct SpendingLineSpec: Sendable {
+    let name: String
+    let working: Double
+    let retired: Double
+    /// Its first and last day, or `nil` for the plan's.
+    let from: CalendarDate?
+    let until: CalendarDate?
+
+    /// What it costs in the simulated part of `frame`'s year when work stops
+    /// on `retiring`.
+    func amount(in frame: YearFrame, retiring: CalendarDate) -> Double {
+        let from = from ?? frame.simulatedFrom, until = until ?? frame.lastDay
+        return working * frame.share(from: from, until: min(until, retiring.adding(days: -1)))
+            + retired * frame.share(from: max(from, retiring), until: until)
     }
 }
 
