@@ -275,6 +275,12 @@ struct StarterSetupTests {
                                            options: options)
         let soonerAge = try #require(sooner.answer.earliestAge)
         #expect(soonerAge < earliest)
+
+        // An estimate has no purchase cost to record; once it's an account it has.
+        #expect(!result.issues.contains { $0.code == "planner.unknownCostBasis" })
+        library.adoptStartingEstimates()
+        let adopted = try await Planner.run(plan: plan, library: library, options: options)
+        #expect(adopted.issues.contains { $0.code == "planner.unknownCostBasis" })
     }
 
     /// A library with the estimates of ``answers`` on `today`, and a real

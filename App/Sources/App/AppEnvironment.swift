@@ -54,6 +54,7 @@ private struct AppEnvironmentModifier: ViewModifier {
             .environment(model.onboarding)
             .environment(model.plus)
             .environment(model.encryptedSync)
+            .environment(model.lock)
             .environment(\.baseCurrency, model.library.shownCurrency)
             .environment(\.pageLayout, PageLayout(isWide: model.navigation.layout == .sidebar))
             .redacted(reason: model.preferences.hidesAmounts ? .privacy : [])

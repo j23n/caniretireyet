@@ -283,6 +283,11 @@ struct BudgetMonthTests {
         #expect(BudgetUse(spent: 5, budget: 0).standing == .over(5))
         #expect(BudgetUse(spent: 50, budget: 100).bar == (0.5, 0))
         #expect(BudgetUse(spent: 125, budget: 100).bar == (0.8, 0.2))
+        // About on budget, so nothing is beyond it.
+        #expect(BudgetUse(spent: 161, budget: 158).bar == (1, 0))
+        #expect(BudgetUse(spent: 105, budget: 100).bar == (1, 0))
+        #expect(BudgetUse(spent: 106, budget: 100).standing == .over(6))
+        #expect(BudgetUse(spent: 106, budget: 100).bar.over > 0)
         // More came back than was spent.
         #expect(BudgetUse(spent: -5, budget: 100).bar == (0, 0))
     }

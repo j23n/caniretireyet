@@ -49,10 +49,18 @@ struct AddScreen: View {
     }
 
     private func grid(_ choices: [AddChoice], columns: Int = 2) -> some View {
-        let column = GridItem(.flexible(), spacing: 6)
         let count = dynamicTypeSize.isAccessibilitySize ? 1 : columns
-        return LazyVGrid(columns: Array(repeating: column, count: count), spacing: 6) {
-            ForEach(choices) { button($0) }
+        let rows = stride(from: 0, to: choices.count, by: count).map { start in
+            Array(choices[start..<min(start + count, choices.count)])
+        }
+        return VStack(spacing: 6) {
+            ForEach(rows, id: \.self) { row in
+                HStack(spacing: 6) {
+                    ForEach(row) { button($0) }
+                }
+                // A row's tiles are as tall as its tallest.
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -85,11 +93,10 @@ struct AddScreen: View {
             Text(verbatim: choice.detail)
                 .font(.app(.callout))
         }
-        .fixedSize(horizontal: false, vertical: true)
         .multilineTextAlignment(.leading)
         .foregroundStyle(tint.ink)
         .padding(Metrics.l)
-        .frame(maxWidth: .infinity, minHeight: 150, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity, alignment: .leading)
         .background(tint.surface, in: shape)
         .contentShape(shape)
         .accessibilityElement(children: .combine)

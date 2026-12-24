@@ -212,7 +212,9 @@ extension Portfolio {
                 group.values[part.assetClass, default: 0] += part.value
                 group.basis += part.basis ?? gainShare.map { part.value * (1 - $0) } ?? 0
             }
-            if gainShare == nil, parts.contains(where: { $0.basis == nil && $0.value > 0 }) {
+            // A starting estimate has no purchase to record: real values replace it.
+            if gainShare == nil, !account.isStartingEstimate,
+               parts.contains(where: { $0.basis == nil && $0.value > 0 }) {
                 undocumented.append(account.name)
             }
             group.name.append(account.name)
@@ -225,9 +227,8 @@ extension Portfolio {
             issues.append(.warning(
                 "planner.unknownCostBasis",
                 "\(names) \(undocumented.count == 1 ? "has" : "have") holdings without a recorded purchase cost, "
-                    + "so the plan taxes selling them as if their whole value were gain, which makes the results "
-                    + "more pessimistic. Record their purchase cost, or set an estimate of the unrealised gains in "
-                    + "the plan (portfolio.unrealizedGainShare).",
+                    + "so the plan taxes selling them as if they were all gain. Record the cost, or estimate the "
+                    + "unrealized gains in the plan (portfolio.unrealizedGainShare).",
                 section: .portfolio, option: "unrealizedGainShare"))
         }
 
