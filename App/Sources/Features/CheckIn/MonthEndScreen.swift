@@ -135,9 +135,9 @@ private struct MonthEndPage: View {
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
-        .navigationDestination(item: $opened) { page($0) }
-        .navigationDestination(for: MonthRoute.self) { MonthLinesScreen(route: $0) }
-        .navigationDestination(for: BrokerageRoute.self) { BrokerageMonthScreen(route: $0) }
+        .navigationDestination(item: $opened) { page($0).clearsBars() }
+        .navigationDestination(for: MonthRoute.self) { MonthLinesScreen(route: $0).clearsBars() }
+        .navigationDestination(for: BrokerageRoute.self) { BrokerageMonthScreen(route: $0).clearsBars() }
         .sheet(isPresented: $bringsFiles, onDismiss: filesClosed) {
             NavigationStack {
                 FilesScreen(host: .init(checkIn: summary.date, close: { bringsFiles = false },
