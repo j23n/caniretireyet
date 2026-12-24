@@ -54,6 +54,12 @@ final class AppPreferences {
         didSet { defaults.set(futureHorizon.rawValue, forKey: Keys.futureHorizon) }
     }
 
+    /// Whether this device shows the new design (UI.md, "The new design"),
+    /// off until it's turned on in Settings.
+    var usesNewDesign: Bool {
+        didSet { defaults.set(usesNewDesign, forKey: Keys.usesNewDesign) }
+    }
+
     // MARK: Hiding amounts (UI.md, "Privacy")
 
     /// Whether amounts are hidden right now: what the eye button and ⌘⇧H
@@ -96,6 +102,7 @@ final class AppPreferences {
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
+        usesNewDesign = defaults.bool(forKey: Keys.usesNewDesign)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
         hideInAppSwitcher = defaults.bool(forKey: Keys.hideInAppSwitcher)
         hidesAmounts = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
@@ -119,6 +126,7 @@ final class AppPreferences {
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
         static let futureHorizon = "charts.futureHorizon"
+        static let usesNewDesign = "design.new"
         static let hideAmountsOnLaunch = "privacy.hideAmountsOnLaunch"
         static let hideInAppSwitcher = "privacy.hideInAppSwitcher"
     }

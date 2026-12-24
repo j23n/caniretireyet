@@ -924,6 +924,7 @@ The iPhone takes the same steps as the Mac, for every kind of file: a file a sav
 | Spending | **Categories**, a screen of its own: the categories offered when you sort a line, the app's and your own, as badges, then *Add Category…* (a name and an emoji), then the hidden ones. One opens to change its name, emoji and color, and whether it's offered when sorting a line. A category isn't deleted, since lines keep it: hiding it is enough. Saved in `library.json` ([IMPORT.md](IMPORT.md#categories)). |
 | Notifications | A screen of its own, with its summary ("Monthly and yearly", "Monthly", "Yearly", "Off"): see [Notifications](#notifications). |
 | Privacy | Hide amounts, hide amounts when the app opens, and (iPhone and iPad) cover the app in the app switcher: the whole screen is covered while the app isn't active. The footer says only that. A Face ID lock is planned (M3), not built. |
+| New design | *Try the new design*: see [The new design](#the-new-design). Off by default, this device only. |
 | Plus | Whether you have [Plus](#plus) and until when ("Lifetime", "Yearly, renews 3 Oct 2027", "Free month, until 3 Nov 2026", "Yearly, renewal pending", "Not yet"; the dates are hidden in feedback screenshots), *Get Plus…* (the paywall) without it, and *Restore Purchases*. |
 | Test profiles | Debug and TestFlight builds only, after tapping the version seven times, and while a profile is open: *Your library* and each test profile, the one open ticked (tapping one opens it), *New Profile…* (a name, then it opens at first launch), *Start “name” Over…* for the profile that's open (after a confirmation, its library and settings are deleted and it opens at first launch), *Delete* in a profile's context menu, and *Hide This Section*. A profile's library is on this device only, never in iCloud Drive, and its settings are its own; the widgets and notes stay the real library's. While one is open, a strip along the window's top (its bottom on the Mac) says "Test profile “name”" with *Leave*. See [App/README.md](../App/README.md#test-profiles). |
 | About | The version, the library's format and *Acknowledgments* (the licenses of the libraries that encrypted sync uses), and under them: "Results are estimates from a simplified model with the returns, taxes and pensions you enter. Plans take your income and pensions after tax, and tax your investments at the rates you set. They aren't financial, tax or legal advice: check important decisions with a professional." |
@@ -1147,18 +1148,20 @@ The glance: how am I doing, without opening the app. On the home screen of the i
 
 A new set of screens is being built beside the ones above. It appears only with *Try the new design* in Settings, a setting of the device that's off by default. Both designs read the same library. Until the new one is the default, the rest of this document describes the app as it is.
 
-**Places.** A floating bar holds three, with a round "+" beside it.
+**Places.** On the phone a floating bar holds three, with a round "+" beside it. Tapping the place that's open goes back to its first page. On the Mac and iPad they're the sidebar's first rows, with "+" at its foot.
 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
 - **Budget:** this month, the year and the transactions.
 - **Accounts:** what you have, on budget and off budget.
-- **"+":** something paid in cash, files to bring in, something ahead, and finishing a month that has ended.
+- **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
+
+What opens Today in today's design, a widget or a note, opens Plan. Until a place has its new screen, it shows the closest one of today's design: Ahead, So far, and the accounts.
 
 **The answer is a date,** a Monday: "You can stop on 21 March 2044. In 17 years, at 55".
 
 **Mondays are counted in four places only,** where something moves the date: the bar that shows a trial's effect ("30 Mondays sooner · Undo · Keep"), adding something ahead, the Plan screen's one suggestion, and one line at the end of a month. Everything else shows a date, an amount, or months and years.
 
-**A change is a trial first.** A bar on every screen shows what a changed budget or plan does to the date, with *Undo* and *Keep*. Nothing is saved until *Keep*.
+**A change is a trial first.** A bar on every screen shows what a changed budget or plan does to the date, with *Undo* and *Keep*. Nothing is saved until *Keep*. One plan is tried at a time, and the change is forgotten when the app closes. When the plan is changed elsewhere, on another device for example, the trial moves onto the new plan. It ends, and the bar says so, when something it changed is gone.
 
 **Going over a budget is information.** The screen shows the amount and its effect on the date. It doesn't block or scold.
 
@@ -1179,7 +1182,7 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 - Touch targets are at least 44 pt.
 - iPad uses the Mac's layout at a regular width and the phone's at a compact one.
 - At the largest text sizes a list takes the treemap's place. Each block has a VoiceOver label: "Groceries, 565 € of 520 €, over by 45 €".
-- While amounts are hidden, the blocks are all the same size, because their areas give amounts away.
+- While amounts are hidden, the blocks are all the same size and in the order given, in the list too, because their areas and an order by them give amounts away.
 
 **Only what the app knows.** It shows how far the date moved, and the largest of markets, saved and plan changed. It doesn't guess at reasons, such as why shares rose or whether a subscription is used.
 

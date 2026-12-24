@@ -250,7 +250,7 @@ private struct SidebarGroupRow: View {
 
 /// The content area for a sidebar place. Each place gets its own navigation
 /// stack, an account's detail too.
-private struct SidebarDetail: View {
+struct SidebarDetail: View {
     @Bindable var navigation: AppNavigation
     let item: SidebarItem
 

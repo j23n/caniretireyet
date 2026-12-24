@@ -53,7 +53,8 @@ struct Block: Identifiable, Hashable {
 ///
 /// - At the largest text sizes it's a list instead.
 /// - While amounts are hidden, or a feedback screenshot is taken, the
-///   blocks are all the same size: their areas give amounts away.
+///   blocks are all the same size and in the order given, in the list too:
+///   their areas, and an order by them, give amounts away.
 ///
 ///     BlockMap(blocks: groups, height: 380) { open($0) }
 struct BlockMap: View {
@@ -76,7 +77,8 @@ struct BlockMap: View {
 
     var body: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            BlockList(blocks: blocks.filter { $0.area > 0 }.sorted { $0.area > $1.area }, open: open)
+            let shown = blocks.filter { $0.area > 0 }
+            BlockList(blocks: isEven ? shown : shown.sorted { $0.area > $1.area }, open: open)
         } else {
             GeometryReader { proxy in
                 map(in: proxy.size)

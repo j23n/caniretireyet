@@ -1,0 +1,84 @@
+import Foundation
+import Model
+import Testing
+@testable import CanIRetireYet
+
+/// The new design's places (UI.md, "The new design"): what opens a page of
+/// today's design opens the place it's in.
+@MainActor
+struct NewDesignNavigationTests {
+    private func navigation(_ layout: NavigationLayout = .tabs) -> AppNavigation {
+        let navigation = AppNavigation()
+        navigation.layout = layout
+        navigation.isNewDesign = true
+        return navigation
+    }
+
+    @Test func todayIsPlan() {
+        let navigation = navigation()
+        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans)
+        navigation.showSoFar()
+        #expect(navigation.tab == .soFar)
+        navigation.showToday()
+        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans)
+    }
+
+    @Test func accountsHaveTheirOwnTab() {
+        let navigation = navigation()
+        navigation.showAccount("conto-fineco")
+        #expect(navigation.tab == .accounts && navigation.accountsPath.count == 1)
+        #expect(navigation.todayPath.isEmpty)
+        navigation.showAccounts()
+        #expect(navigation.tab == .accounts && navigation.accountsPath.isEmpty)
+        navigation.showMonths()
+        #expect(navigation.tab == .soFar && navigation.budgetPath.count == 1)
+    }
+
+    @Test func thePlaceThatsOpenGoesBackToItsFirstPage() {
+        let navigation = navigation()
+        navigation.showAccount("conto-fineco")
+        navigation.select(.plan)
+        navigation.showSoFar()
+        navigation.showPlan(at: PlanRoute(sheet: .newEvent))
+        navigation.select(.accounts)
+        #expect(navigation.accountsPath.count == 1)
+        navigation.select(.accounts)
+        #expect(navigation.accountsPath.isEmpty)
+    }
+
+    @Test func turningItOffLeavesNoTabBehind() {
+        let navigation = navigation()
+        navigation.showAccounts()
+        navigation.isNewDesign = false
+        #expect(navigation.tab == .today)
+    }
+
+    @Test func theCheckInEndsOnPlanInTheSidebar() {
+        let navigation = navigation(.sidebar)
+        navigation.startCheckIn()
+        #expect(navigation.sidebarSelection == .checkIn)
+        navigation.finishCheckIn()
+        #expect(navigation.sidebarSelection == .plans)
+    }
+
+    @Test func theSettingIsKeptOnTheDevice() throws {
+        let suite = "new-design-tests"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AppPreferences(defaults: defaults)
+        #expect(!preferences.usesNewDesign)
+        preferences.usesNewDesign = true
+        #expect(AppPreferences(defaults: defaults).usesNewDesign)
+    }
+
+    @Test func theAddMenuNamesTheMonth() {
+        var status = CheckInStatus(lastCheckIn: "2026-10-31", nextCheckIn: "2026-11-30", daysUntilDue: -1, isDue: true)
+        let english = Locale(identifier: "en_US")
+        #expect(CalmWords.checkIn(status, locale: english) == "Finish November")
+        status.openDate = "2026-11-30"
+        #expect(CalmWords.checkIn(status, locale: english) == "Continue November")
+        status = CheckInStatus(lastCheckIn: "2026-11-30", nextCheckIn: "2026-12-31", daysUntilDue: 20, isDue: false)
+        #expect(CalmWords.checkIn(status, locale: english) == "Check In Now")
+    }
+}
