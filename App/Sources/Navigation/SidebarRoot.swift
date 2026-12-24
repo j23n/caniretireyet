@@ -370,6 +370,7 @@ extension View {
             case .transaction(let key): TransactionScreen(key: key)
             case .split(let key): SplitScreen(key: key)
             case .sort(let month): SortScreen(month: month)
+            case .regular: RegularPaymentsScreen()
             case .soFar: SoFarScreen()
             }
         }

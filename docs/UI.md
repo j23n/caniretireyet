@@ -1215,7 +1215,12 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 - **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, *Tax* its transactions, and *Not sorted* [the page to sort them](#sorting).
 - **What's missing** is said under the blocks: a card whose statement hasn't come, an account whose balance changed without a line, an amount that couldn't be converted, a one-off that isn't counted.
 - **Against your budget:** a row for each group with a budget, with what's left or over and a bar, and *Everything else*. With all categories shown, a group's categories stand under it. The budgets follow a change being tried; a closed month keeps its own. An earlier month without one is held "Against today's budget". *Change* opens the page below. A plan with one total offers to divide it by what you usually spend.
+- **Paid every month**, once there's something to say, opens [its page](#paid-every-month).
 - **A month with nothing recorded** offers to bring in files.
+
+### Paid every month
+
+What's paid at a steady interval, found in the bank lines ([PROGRESS.md](PROGRESS.md#regular-payments)): "1.418 € before you’ve bought anything", as blocks and as a list, the largest first. A row says who it's paid to, its category, and what changed: "4 € more since September", or "on average" for a bill that is another amount each time. **Once a year** lists those paid yearly, with their month. Tapping one opens its latest transaction. While amounts are hidden, the list is by name.
 
 ### A month's transactions
 

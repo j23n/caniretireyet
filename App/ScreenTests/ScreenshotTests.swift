@@ -157,6 +157,12 @@ struct ScreenshotTests {
         try await keep("new-budget-hidden", .example, .budget, hidesAmounts: true, newDesign: true)
     }
 
+    /// What a US person pays every month: the other example has one month of
+    /// transactions.
+    @Test func newDesignRegularPayments() async throws {
+        try await keep("new-budget-regular", .us, .budgetRegular, newDesign: true)
+    }
+
     /// The new design's Plan, and one group of its spending, with the time
     /// each group costs worked out.
     @Test(arguments: [ScreenLaunch.Screen.ahead, .spendingGroup])

@@ -33,6 +33,19 @@ struct BudgetMonthView: View {
                 // A plan with one total for all its spending.
                 DivideBudgetCard(plan: plan, title: "No group has a budget yet")
             }
+            regular
+        }
+    }
+
+    @ViewBuilder
+    private var regular: some View {
+        let payments = budgets.regularPayments
+        if !payments.isEmpty {
+            let words = RegularPaymentWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
+            CalmRow(RegularPaymentWords.title(payments), emoji: "📆", detail: words.row(payments)) {
+                navigation.budgetPath.append(BudgetPage.regular)
+            }
+            .calmCard()
         }
     }
 
