@@ -31,7 +31,10 @@ enum BudgetScreenWords {
     /// "26% of what came in", or by how much more went out.
     static func share(_ year: BudgetYear, locale: Locale = .current) -> String? {
         guard let share = year.keptShare else { return nil }
-        let percent = AmountFormat.percent(abs(share), digits: 0, locale: locale)
+        let whole = AmountFormat.percent(abs(share), digits: 0, locale: locale)
+        // "0% more went out" would say that nothing did.
+        let isUnderOne = share != 0 && AmountFormat.displayed(fraction: share.doubleValue, digits: 0) == 0
+        let percent = isUnderOne ? "Less than \(AmountFormat.percent(0.01, digits: 0, locale: locale))" : whole
         return share < 0 ? "\(percent) more went out than came in" : "\(percent) of what came in"
     }
 

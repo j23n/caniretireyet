@@ -180,8 +180,10 @@ struct SettingsHomeScreen: View {
     /// A row that pushes `page`. `isPersonal` when its detail is the
     /// person's own.
     private func row(_ title: String, _ emoji: String, _ color: CategoryColor?, _ detail: String,
-                     isPersonal: Bool = false, @ViewBuilder page: () -> some View) -> some View {
-        NavigationLink(destination: page) {
+                     isPersonal: Bool = false, @ViewBuilder page: @escaping () -> some View) -> some View {
+        NavigationLink {
+            page().toggleStyle(.calmSwitch)
+        } label: {
             CalmRowLabel(title: title, emoji: emoji, tint: color.map { BlockTint($0) } ?? .neutral,
                          detail: AmountSentence(detail))
         }
