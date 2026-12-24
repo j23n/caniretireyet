@@ -320,6 +320,13 @@ A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the 
 
 Amounts a month come in steps of 10 and the one-time amount in steps of 1,000 (more for a currency with small units), rounded so that they're enough. The search uses the futures of [the earliest Monday](#the-earliest-monday), so a plan with one of the changes can stop on that day. There's no amount when even spending nothing isn't enough, when no work comes before the day, or above a hundred years of spending in all.
 
+### A life in three parts
+
+`PlanLife` is a plan's life by who pays for it, when you stop on a given day: work until that day, your own money from it, and pensions from the birthday the first one is paid. A part that would last no time isn't there. A plan without a pension, or one paid only after its end, has no third part, and one whose pension starts before you stop has no second.
+
+- **A month** (`PlanDocument.lifeMonth(on:stop:start:birthDate:)`) is what the plan spends that month in today's money, by group, with the factor of the later phase of spending in force and the lines with dates that run; and what's paid to you: the pay of the work phase, pensions and other income. `LifeMonth.paidBy` says who pays for it: what's paid to you first, then your money. It takes no taxes on your money, and no returns.
+- **What happens** in each part, by date: one-off events (the end of June when the plan names no month, or of December in the year it starts), costs with dates that start or end, work that starts, or ends with none after it, other income, pensions, later phases of spending, and accounts that open at an age, with what they hold on the day the plan starts. What has happened by then isn't there.
+
 ## Assets needed to retire today
 
 - **Assets needed today** are the plan assets at the start that would make retiring at today's age succeed in the plan's confidence share of futures, with everything else as planned.
@@ -394,6 +401,7 @@ How much you've actually been saving, for a plan that goes on at that pace. The 
 - **What if** (`PlanIdeaTests`): what each idea changes, that taking them out in any order leaves the plan as it was, where they're offered, and that each moves the example library's day the right way.
 - **Something ahead** (`SomethingAheadTests`): an event, a line on top, and the years to pick from.
 - **Picking a day** (`WaysToStopTests`): the amounts worked out by hand, each enough and one step less not, with flexible spending too, and the days without some of them.
+- **A life in three parts** (`PlanLifeTests`): the parts and their years, those left out, each kind of event on its day, and months worked out by hand, while working and after.
 - **Ages without** (`AgesWithoutTests`): saving nothing more caps pay and stops contributions, the plan at the pace saves the pace, the coast age, the age without a windfall and the pace age (later and earlier than the plan's) each match a full scan of the changed plan, nothing without an earliest age or a pace, and the bisection's steps.
 - **Saving pace** (`SavingPaceTests`, in TrackerTests): an unusual month above and below, fewer months scaled to a year, what a check-in saved spread over its days, a payment every quarter, a one-off in or out among regular payments, an account carried forward from its yearly value, money moved between plan assets, today's money, the range, and an account without what was saved into it.
 - **Milestones** (`MilestoneTests`): the round amounts, none below 10,000 while the other kinds have no floor, every kind on one ladder, a milestone reached once (not below the first value, not again after a fall), at a month end without a check-in too, the shares from recorded readiness, the example library's check-ins, dates between year-ends worked out by hand, the next one and how far there, and the crossover. Only forward: replaying the example library and one whose plan assets fall back check-in by check-in, a milestone once reached stays reached on the same day, a crossover too when the mix moves it later, each day judged by its own saving and mix; and the dates ahead rise with the amounts.
