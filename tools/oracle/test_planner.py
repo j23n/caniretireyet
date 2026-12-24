@@ -137,6 +137,16 @@ class HandWorkedTests(unittest.TestCase):
         self.assertAlmostEqual(run.years[0].fraction, 92 / 365)
         self.assertAlmostEqual(run.years[0].spending, 9_200)
 
+    def test_a_spending_line_with_dates_comes_on_top_for_its_days(self):
+        document = plan()
+        document["spending"]["lines"] = [
+            {"id": "food", "working": "0", "retired": "4000"},
+            {"id": "loan", "working": "0", "retired": "3650", "from": "2027-01-01", "until": "2027-04-10"}]
+        run = self.run_plan(document, start([group(100_000)]))
+        self.assertAlmostEqual(run.years[0].spending, 10_000)
+        self.assertAlmostEqual(run.years[1].spending, 11_000)
+        self.assertAlmostEqual(run.years[2].spending, 10_000)
+
     def test_flexible_spending_is_forced_down_to_the_floor_before_the_run_fails(self):
         document = plan(retired="10000", end=55)
         document["spending"]["flexible"] = {"enabled": True}
@@ -175,6 +185,24 @@ def change_base(document: dict) -> dict:
 def flexible(document: dict) -> dict:
     document["spending"]["flexible"] = {"enabled": True, "floor": "0.7"}
     document["retirement"] = {"age": 52}
+    return document
+
+
+def spending_lines(document: dict) -> dict:
+    """Lines with dates, before and after work stops, and the guardrails that count them."""
+    document["spending"]["flexible"] = {"enabled": True}
+    document["spending"]["lines"] += [
+        {"id": "childcare", "group": "children", "working": "4800", "retired": "0",
+         "from": "2027-09-01", "until": "2030-08-31"},
+        {"id": "mortgage", "group": "home", "working": "9600", "retired": "8000", "until": "2050-03-10"},
+    ]
+    return document
+
+
+def pay_year(document: dict) -> dict:
+    """A pay entered two years before the start has grown since; one for a later phase hasn't."""
+    document["work"][0] |= {"from": "2023-01-01", "netIncomeYear": 2024, "realGrowth": "0.03"}
+    document["work"][1] |= {"netIncomeYear": 2025, "realGrowth": "0.02"}
     return document
 
 
@@ -255,6 +283,8 @@ def with_account(name: str, change) -> callable:
 # A name, what changes in the base plan, and what changes in the library's accounts.
 VARIANTS = [
     ("flexible", flexible, []),
+    ("spending-lines", spending_lines, []),
+    ("pay-year", pay_year, []),
     ("yields", yields, []),
     ("events", events, []),
     ("contributions", contributions, []),

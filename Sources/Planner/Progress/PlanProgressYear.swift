@@ -398,7 +398,7 @@ extension PlanDocument {
             case .retirement: retirementDay.map { $0 > day } ?? true
             }
         }
-        return working ? spending.working : nil
+        return working ? spending.total(.working, on: day) : nil
     }
 }
 

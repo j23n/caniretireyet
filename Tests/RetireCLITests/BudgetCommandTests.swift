@@ -15,12 +15,16 @@ struct BudgetCommandTests {
         #expect(run.output.contains("Groceries"))
         #expect(run.output.contains("Moved 500.00 to conto-deposito."), "\(run.output)")
         #expect(!run.output.contains("Not sorted"))
+        // The budget kept with the check-in that closed the month.
+        #expect(run.output.contains("of 500.00"))
+        #expect(run.output.contains("The budget had 1,000.00 for everything else."), "\(run.output)")
 
         let json = try parseJSON(await retire(["budget", "--month", "2026-09", "--library", library.path,
                                                "--json"]).output)
         #expect(json["cameIn"] as? String == "3400")
         #expect(json["wentOut"] as? String == "3204.65")
         #expect(json["kept"] as? String == "195.35")
+        #expect(json["restBudget"] as? String == "1000")
         let groups = try #require(json["groups"] as? [[String: Any]])
         #expect(groups.first?["id"] as? String == "children")
     }

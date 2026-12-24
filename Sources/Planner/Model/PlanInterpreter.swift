@@ -112,7 +112,7 @@ enum PlanInterpreter {
             }
             work.append(WorkSpec(id: "work-\(index)", label: label, from: phase.from, until: until,
                                  net: net, realGrowth: phase.realGrowth?.doubleValue ?? 0,
-                                 baseYear: max(phase.from.year, startDate.year)))
+                                 baseYear: max(phase.from.year, phase.netIncomeYear ?? startDate.year)))
         }
         for (earlier, later) in plan.overlappingWork {
             error("planner.workOverlap",
@@ -134,6 +134,33 @@ enum PlanInterpreter {
         var spending = SpendingSpec(working: working, retired: retired,
                                     phases: plan.spending.phases.sorted { $0.fromAge < $1.fromAge }
                                         .map { SpendingPhaseSpec(fromAge: $0.fromAge, factor: max(0, $0.factor.doubleValue)) })
+        for (index, line) in plan.spending.lines.enumerated() {
+            let name = line.name ?? library.settings.category(line.effectiveGroup).name
+            if line.working < 0 || line.retired < 0 {
+                error("planner.negativeSpending", "\(name): spending can't be negative.", .spending, index: index,
+                      option: "lines")
+            }
+            if let from = line.from, let until = line.until, until < from {
+                error("planner.spendingLineDates", "\(name) ends before it starts.", .spending, index: index,
+                      option: "lines")
+            }
+            if plan.spending.lines[..<index].contains(where: { $0.id == line.id }) {
+                warning("planner.spendingLineIDs", "\(name) is in the plan's spending twice, and both count.", .spending,
+                        index: index, option: "lines")
+            }
+            guard line.isDated else { continue }
+            spending.dated.append(SpendingLineSpec(name: name, working: line.working.doubleValue,
+                                                   retired: line.retired.doubleValue, from: line.from,
+                                                   until: line.until))
+        }
+        let undated = plan.spending.lines.filter { !$0.isDated }
+        for stage in PlanSpending.Stage.allCases {
+            let sum = undated.reduce(Decimal(0)) { $0 + $1[stage] }
+            guard sum > plan.spending[stage] else { continue }
+            warning("planner.spendingLinesAboveTotal",
+                    "What you spend on each thing \(stage == .working ? "while working" : "in retirement") adds up to "
+                        + "more than the total: the plan uses the total.", .spending, option: "lines")
+        }
         if let rule = plan.spending.flexibleRule {
             let flexible = FlexibleSpendingSpec(rule)
             if flexible.cut > 0, flexible.cut <= 1, flexible.floor >= 0, flexible.floor <= 1, flexible.upper > 0,
@@ -213,7 +240,7 @@ enum PlanInterpreter {
 
         // Events.
         var events: [EventSpec] = []
-        var probabilities: [Double] = []
+        var uncertain: [UncertainEvent] = []
         for (index, event) in plan.events.enumerated() {
             let year: Int = switch event.timing {
             case .year(let year): year
@@ -258,13 +285,13 @@ enum PlanInterpreter {
             }
             var bit: Int?
             if probability < 1 {
-                guard probabilities.count < 64 else {
+                guard uncertain.count < 64 else {
                     error("planner.uncertainEvents", "A plan can have at most 64 uncertain events.", .events,
                           index: index)
                     continue
                 }
-                bit = probabilities.count
-                probabilities.append(probability)
+                bit = uncertain.count
+                uncertain.append(UncertainEvent(index: index, probability: probability))
             }
             events.append(EventSpec(index: index, name: event.name, year: year, amount: event.amount.doubleValue,
                                     probability: probability, bit: bit))
@@ -387,7 +414,7 @@ enum PlanInterpreter {
             currentAge: currentAge, endAge: endAge, planAge: planAge, frames: frames, inflation: inflation,
             work: work, spending: spending, pensions: pensions, income: income, contributions: contributions,
             events: events,
-            uncertainEventProbabilities: probabilities,
+            uncertainEvents: uncertain,
             taxes: TaxSpec(investmentRate: investmentRate, wealthRate: wealthRate, wealthAllowance: wealthAllowance),
             incomeYields: incomeYields, portfolio: portfolio, returns: returns,
             runs: options.runs(planRuns: requestedRuns), seed: plan.simulation.effectiveSeed,

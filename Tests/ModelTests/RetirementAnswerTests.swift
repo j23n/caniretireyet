@@ -22,12 +22,13 @@ struct RetirementAnswerTests {
     }
 
     @Test func aRecordedReadinessBelowOneCantRetire() {
-        let headline = Headline(date: "2026-09-30", earliestAge: 54, engine: "0.1.0", planHash: "x",
+        let headline = Headline(date: "2026-09-30", earliestAge: 54, earliestMonday: "2042-03-03", engine: "0.1.0", planHash: "x",
                                 readiness: d("0.99"))
         let answer = RetirementAnswer(recorded: headline, birthDate: "1988-04-12", defaultConfidence: 0.8)
         #expect(!answer.canRetireNow)
         #expect(answer.confidence == 0.8)
         #expect(answer.earliestDate == "2042-04-12")
+        #expect(answer.earliestMonday == "2042-03-03")
     }
 
     /// Rounded down to a whole percent at every value, so a figure never
@@ -52,7 +53,8 @@ struct RetirementAnswerTests {
         let text = #"{"canRetireNow":false,"confidence":0.9,"needsMoreThanSearched":false,"readinessIsLowerBound":false}"#
         let answer = try JSONDecoder().decode(RetirementAnswer.self, from: Data(text.utf8))
         #expect(answer == RetirementAnswer(confidence: 0.9))
-        let full = RetirementAnswer(confidence: 0.9, earliestAge: 54, earliestDate: "2042-04-12", targetAge: 55,
+        let full = RetirementAnswer(confidence: 0.9, earliestAge: 54, earliestDate: "2042-04-12",
+                                    earliestMonday: "2042-03-03", targetAge: 55,
                                     successAtTarget: 0.84, successToday: 0.1, sustainableSpending: d("38400.5"),
                                     readiness: 0.58, recordedOn: "2026-09-30")
         #expect(try JSONDecoder().decode(RetirementAnswer.self, from: JSONEncoder().encode(full)) == full)

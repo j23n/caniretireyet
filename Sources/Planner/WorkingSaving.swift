@@ -8,7 +8,7 @@ import Model
 extension PlanDocument {
     /// A year's saving while working: the pay of the work phase in force
     /// on `date` less spending while working, with that pay. The pay is
-    /// the phase's take-home pay plus the yearly contributions paid on top
+    /// the phase's take-home pay in that year plus the yearly contributions paid on top
     /// of it then (``contributionsOnTopOfPay(on:)``), as the savings rate
     /// counts what's paid into a pension as came in and as saved.
     /// Negative when the plan spends more than the pay. `nil` without a
@@ -17,9 +17,9 @@ extension PlanDocument {
     /// a phase until retirement hasn't ended.
     public func workingSaving(on date: CalendarDate) -> (pay: Decimal, saving: Decimal)? {
         let phase = work.last { $0.from <= date && ($0.until.date.map { $0 >= date } ?? true) }
-        guard let takeHome = phase?.netIncome else { return nil }
+        guard let takeHome = phase?.pay(in: date.year) else { return nil }
         let pay = takeHome + contributionsOnTopOfPay(on: date)
-        return (pay, pay - spending.working)
+        return (pay, pay - spending.total(.working, on: date))
     }
 
     /// What's paid a year on top of take-home pay into accounts on `date`:

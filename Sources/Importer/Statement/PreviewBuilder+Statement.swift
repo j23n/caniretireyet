@@ -182,7 +182,10 @@ extension PreviewBuilder {
                 return votes + ((line.amount > 0) == isMoneyIn ? -1 : 1)
             }
             if turned == 0 {
-                let paid = Dictionary(grouping: bankLines(paying: card), by: { -$0.amount })
+                // Those that name the card, when there are any.
+                let paying = bankLines(paying: card)
+                let named = paying.filter { $0.otherAccount == card.id }
+                let paid = Dictionary(grouping: named.isEmpty ? paying : named, by: { -$0.amount })
                 for line in read where (paid[abs(line.amount)] ?? []).contains(where: {
                     abs($0.date.days(to: line.date)) <= Self.transferDays
                 }) {
@@ -277,7 +280,9 @@ extension PreviewBuilder {
                 classified.category = category(of: line, available: categories)
                 // A line sorted by hand or by a rule still pays the debt it names.
                 let named = Self.namedAccount(in: line.words, names: names).flatMap { $0.isLiability ? $0.id : nil }
-                classified.paidDebt = line.decided?.otherAccount ?? named
+                let kept = line.decided?.otherAccount
+                let keepsDebt = kept.flatMap { library.accounts[$0] }?.kind.isLiability == true
+                classified.paidDebt = keepsDebt ? kept : named
             }
             return classified
         }

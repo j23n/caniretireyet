@@ -21,7 +21,7 @@ import Tracker
 /// Everything is `Sendable`, and `run` does its work off the main actor.
 public enum Planner {
     /// The engine's version, recorded in headlines and baselines.
-    public static let engineVersion = "2.3.0"
+    public static let engineVersion = "2.4.0"
 
     /// The plan's problems without running it. Errors would stop a run.
     public static func validate(plan: PlanDocument, library: Library,
@@ -65,7 +65,7 @@ public enum Planner {
         try Task.checkCancellation()
 
         let current = model.currentAge
-        let maxAge = max(current, min(model.endAge - 1, max(options.maxRetirementAge, model.planAge ?? 0)))
+        let maxAge = Self.maxAge(of: model, options: options)
         let clamp = { (age: Int) in min(max(age, current), model.endAge - 1) }
         let planAge = model.planAge.map(clamp)
         var ages: [Int]
@@ -81,7 +81,7 @@ public enum Planner {
         let refinement = options.ageScan == .headline ? min(3, max(0, maxAge - current + 1 - ages.count)) : 0
         // Each change with the plan it makes (PLANNER.md, "Ages without").
         var changes: [(change: AgeWithout.Change, plan: PlanDocument)] = []
-        if options.solveCoastAge { changes.append((AgeWithout.Change.saving, coasting(plan))) }
+        if options.solveCoastAge { changes.append((AgeWithout.Change.saving, coasting(plan, from: model.startDate))) }
         if options.solveWithoutWindfalls {
             for index in uncertainWindfalls(plan) {
                 changes.append((AgeWithout.Change.windfall(index: index), Self.plan(plan, withoutWindfall: index)))
@@ -93,6 +93,7 @@ public enum Planner {
         progress?.plan(runs: model.runs, ages: ages.count + refinement,
                        solvesSpending: options.solveSustainableSpending,
                        solvesAssetsNeeded: options.solveAssetsNeeded,
+                       mondayRuns: options.solveEarliestMonday ? options.mondayRuns : 0,
                        agesWithout: changes.count + (pace == nil ? 0 : 1))
         progress?.begin(.earliestAge, total: ages.count, per: model.runs, expected: ages.count + refinement,
                         ages: ages[0]...ages[ages.count - 1])
@@ -144,6 +145,12 @@ public enum Planner {
             assetsNeeded = try await engine.assetsNeeded(age: current, startAssets: startValue,
                                                          successToday: successNow, progress: progress)
         }
+        try Task.checkCancellation()
+        var monday: CalendarDate?
+        if options.solveEarliestMonday, let earliest, earliest > current {
+            monday = try await earliestMonday(model: model, near: earliest, maxAge: maxAge, runs: options.mondayRuns,
+                                              progress: progress)
+        }
         var agesWithout: [AgeWithout] = []
         if !changes.isEmpty || pace != nil {
             // Less to live on never makes an earlier age work, so each search
@@ -190,7 +197,7 @@ public enum Planner {
         let answer = PlanAnswer(
             confidence: model.confidence, currentAge: current,
             successIfRetiringNow: successNow, earliestAge: earliest,
-            earliestDate: earliest.map { model.retirementDate(forAge: $0) }, targetAge: target,
+            earliestDate: earliest.map { model.retirementDate(forAge: $0) }, earliestMonday: monday, targetAge: target,
             successAtTarget: target.flatMap { rates[$0] }, sustainableSpending: sustainable,
             assetsNeeded: assetsNeeded, agesWithout: agesWithout)
 
@@ -218,6 +225,19 @@ public enum Planner {
             latestCheckIn: library.latestCheckInDate)
         progress?.finish()
         return (result, model)
+    }
+
+    // MARK: The earliest Monday
+
+    /// The first Monday on which stopping work reaches the confidence level,
+    /// near the birthday at `age` (``Engine/earliestMonday(near:maxAge:progress:)``),
+    /// with `runs` runs of the plan's own seed.
+    static func earliestMonday(model: PlanModel, near age: Int, maxAge: Int, runs: Int,
+                               progress: ProgressReporter? = nil) async throws -> CalendarDate? {
+        // Both ends of a year of Mondays, then halving it.
+        progress?.begin(.earliestMonday, total: 2 + 6)
+        let engine = try await Engine.make(model: model, ages: [], maxAge: model.currentAge, runs: runs)
+        return try await engine.earliestMonday(near: age, maxAge: maxAge, progress: progress)
     }
 
     // MARK: Ages without
@@ -258,15 +278,27 @@ public enum Planner {
     }
 
     /// `plan` saving nothing more (``AgeWithout/Change/saving``): each work
-    /// phase paying at most the spending while working, without growth, and
-    /// no contributions.
-    static func coasting(_ plan: PlanDocument) -> PlanDocument {
+    /// phase paying at most the spending while working, without growth from
+    /// `startDate` on, and
+    /// no contributions. A phase in which a spending line starts or ends is
+    /// split there, so the pay follows the spending.
+    static func coasting(_ plan: PlanDocument, from startDate: CalendarDate) -> PlanDocument {
         var plan = plan
-        for index in plan.work.indices {
-            if let income = plan.work[index].netIncome {
-                plan.work[index].netIncome = min(income, plan.spending.working)
+        let changes = Set(plan.spending.lines.flatMap { [$0.from, $0.until?.adding(days: 1)] }.compactMap { $0 })
+            .sorted()
+        plan.work = plan.work.flatMap { phase in
+            let starts = [phase.from] + changes.filter { day in
+                day > phase.from && (phase.until.date.map { day <= $0 } ?? true)
             }
-            plan.work[index].realGrowth = nil
+            return starts.enumerated().map { index, start in
+                var part = phase
+                part.from = start
+                if index + 1 < starts.count { part.until = .date(starts[index + 1].adding(days: -1)) }
+                part.netIncome = phase.pay(in: startDate.year).map { min($0, plan.spending.total(.working, on: start)) }
+                part.netIncomeYear = nil
+                part.realGrowth = nil
+                return part
+            }
         }
         plan.contributions = []
         return plan
@@ -319,7 +351,7 @@ public enum Planner {
         // pace: the income earns that much less, and income that starts or
         // stops later changes the saving.
         let paid = paidInPace(plan, pace: pace, birthDate: library.settings.person?.birthDate)
-        let income = (plan.spending.working + saved - paid).rounded(scale: 0)
+        let income = (plan.spending.total(.working, on: pace.asOf) + saved - paid).rounded(scale: 0)
         // Taking out more than the spending while working: no income, and
         // that spending raised by the shortfall, so it still saves the pace.
         let raise = max(0, -income)

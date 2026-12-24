@@ -110,6 +110,12 @@ public struct PlanAnswer: Hashable, Sendable {
     public var earliestAge: Int?
     /// The day that age is reached (or the start date, if already reached).
     public var earliestDate: CalendarDate?
+    /// The first Monday on which stopping work reaches the confidence level
+    /// (PLANNER.md, "The earliest Monday"). It can be a little after
+    /// ``earliestDate``, since it's found with more runs. `nil` when you can
+    /// stop now, when no day does, and when the run didn't look for it
+    /// (``PlannerOptions/solveEarliestMonday``).
+    public var earliestMonday: CalendarDate?
     /// The plan's retirement age, or the earliest age when the plan asks for it.
     public var targetAge: Int?
     /// The chance of success at `targetAge`.

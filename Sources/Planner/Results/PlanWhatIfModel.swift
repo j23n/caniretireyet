@@ -55,7 +55,9 @@ public struct PlanWhatIfModel: Hashable, Sendable {
     /// Each work phase's take-home pay a month, in the plan's order, for
     /// the phases with pay set that haven't ended before the plan starts.
     public var planTakeHome: [Decimal] {
-        plan.work.filter { $0.isGoing(on: start) }.compactMap(\.netIncome).map { $0 / 12 }
+        plan.work.filter { $0.isGoing(on: start) }.compactMap { phase in
+            start.map { phase.pay(in: $0.year) } ?? phase.netIncome
+        }.map { $0 / 12 }
     }
 
     /// Whether the lever can be used: the age needs results (for today's

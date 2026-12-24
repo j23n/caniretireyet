@@ -117,7 +117,7 @@ enum PlanChapterSettings {
                 }
                 return [PlanSettingRow(id: "work-\(index)", symbol: "briefcase", kind: .work,
                                        title: namesWork ? plan.workName(index) : "Take-home pay",
-                                       subtitle: subtitle, value: phase.netIncome.map(words.monthly) ?? "Not set",
+                                       subtitle: subtitle, value: phase.payThisYear.map(words.monthly) ?? "Not set",
                                        opens: .sheet(.item(item)),
                                        issues: issues.issues(for: .work, index: index), personalTitle: namesWork)]
             case .pension(let index):

@@ -61,6 +61,11 @@ struct PlanInputsReport: CommandReport {
         lines.append("")
         lines.append("Taxes: " + taxText())
         lines.append("Spending: " + spendingText())
+        for line in plan.spending.lines { lines.append("  " + spendingText(line)) }
+        if !plan.spending.lines.isEmpty {
+            lines.append("  Everything else: \(Format.amount(plan.spending.rest(.working), places: 0)), "
+                + "\(Format.amount(plan.spending.rest(.retired), places: 0)) in retirement")
+        }
         lines.append("Flexible spending: " + PlanFlexibleSpending.describe(plan.spending, currency: currency))
 
         lines.append("")
@@ -68,7 +73,8 @@ struct PlanInputsReport: CommandReport {
         if plan.work.isEmpty { lines.append("  None.") }
         for (index, phase) in plan.work.enumerated() {
             let amount = phase.netIncome.map { Format.amount($0, places: 0) } ?? "? (enter the income after tax)"
-            let growth = phase.realGrowth.map { ", growing \(Format.percent($0)) a year" } ?? ""
+            let since = phase.netIncomeYear.map { " since \(max($0, phase.from.year))" } ?? ""
+            let growth = phase.realGrowth.map { ", growing \(Format.percent($0)) a year\(since)" } ?? ""
             lines.append("  \(index + 1). \(plan.workName(index)) · \(amount) from \(phase.from) until "
                 + "\(Self.until(phase.until))\(growth)")
         }
@@ -143,6 +149,19 @@ struct PlanInputsReport: CommandReport {
         return text
     }
 
+    /// The line's own name, or its group's.
+    private func name(_ line: PlanSpendingLine) -> String {
+        line.name ?? library.settings.category(line.effectiveGroup).name
+    }
+
+    /// "Childcare: 6,000, 0 in retirement, on top until 2029-08-31".
+    private func spendingText(_ line: PlanSpendingLine) -> String {
+        let days = [line.from.map { "from \($0)" }, line.until.map { "until \($0)" }].compactMap { $0 }
+        return "\(name(line)): \(Format.amount(line.working, places: 0)), "
+            + "\(Format.amount(line.retired, places: 0)) in retirement"
+            + (days.isEmpty ? "" : ", on top \(days.joined(separator: " "))")
+    }
+
     /// "36,000 a year while working, 36,000 in retirement, 90% of it from 75 and 80% from 85".
     private func spendingText() -> String {
         let spending = plan.spending
@@ -214,10 +233,18 @@ struct PlanInputsReport: CommandReport {
                            wealthAllowance: plan.tax.effectiveWealthAllowance.fileString),
              spending: JSON.Spending(working: plan.spending.working.fileString,
                                      retired: plan.spending.retired.fileString,
+                                     lines: plan.spending.lines.isEmpty ? nil : plan.spending.lines.map { line in
+                                         JSON.SpendingLine(
+                                             id: line.id.rawValue, name: name(line),
+                                             group: line.effectiveGroup.rawValue, working: line.working.fileString,
+                                             retired: line.retired.fileString, from: line.from?.description,
+                                             until: line.until?.description)
+                                     },
                                      flexible: PlanFlexibleSpending.JSON(plan.spending)),
              work: plan.work.enumerated().map { index, phase in
                  JSON.Work(number: index + 1, name: phase.name, from: phase.from.description,
                            until: Self.until(phase.until), netIncome: phase.netIncome?.fileString,
+                           netIncomeYear: phase.netIncomeYear,
                            realGrowth: phase.realGrowth?.fileString)
              },
              pensions: plan.pensions.enumerated().map { index, pension in
@@ -261,9 +288,21 @@ struct PlanInputsReport: CommandReport {
             var wealthAllowance: String
         }
 
+        struct SpendingLine: Encodable {
+            var id: String
+            var name: String
+            var group: String
+            var working: String
+            var retired: String
+            var from: String?
+            var until: String?
+        }
+
         struct Spending: Encodable {
             var working: String
             var retired: String
+            /// What it's for; those with dates are on top. Absent without any.
+            var lines: [SpendingLine]?
             /// The flexible-spending rule with its defaults filled in; absent without one.
             var flexible: PlanFlexibleSpending.JSON?
         }
@@ -274,6 +313,7 @@ struct PlanInputsReport: CommandReport {
             var from: String
             var until: String
             var netIncome: String?
+            var netIncomeYear: Int?
             var realGrowth: String?
         }
 

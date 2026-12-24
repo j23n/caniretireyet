@@ -103,6 +103,11 @@ public struct Headline: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     public var confidence: Decimal?
     /// The earliest retirement age reaching the confidence level; `nil` if none does.
     public var earliestAge: Int?
+    /// The first Monday on which stopping work reaches the confidence level
+    /// (PLANNER.md, "The earliest Monday"). Compare it only with one of the
+    /// same ``engine``: another can move it with the same money. `nil` when
+    /// you could stop then, and in records made before it existed.
+    public var earliestMonday: CalendarDate?
     /// The planner version.
     public var engine: String
     /// The earliest retirement age reaching the confidence level if you
@@ -120,14 +125,16 @@ public struct Headline: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     public var successAtTarget: Decimal?
 
     public init(
-        date: CalendarDate, budget: MonthBudget? = nil, coastAge: Int? = nil, confidence: Decimal? = nil, earliestAge: Int? = nil,
-        engine: String, paceAge: Int? = nil, planHash: String, readiness: Decimal? = nil, successAtTarget: Decimal? = nil
+        date: CalendarDate, budget: MonthBudget? = nil, coastAge: Int? = nil, confidence: Decimal? = nil,
+        earliestAge: Int? = nil, earliestMonday: CalendarDate? = nil, engine: String,
+        paceAge: Int? = nil, planHash: String, readiness: Decimal? = nil, successAtTarget: Decimal? = nil
     ) {
         self.date = date
         self.budget = budget
         self.coastAge = coastAge
         self.confidence = confidence
         self.earliestAge = earliestAge
+        self.earliestMonday = earliestMonday
         self.engine = engine
         self.paceAge = paceAge
         self.planHash = planHash
@@ -146,7 +153,8 @@ public struct Headline: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
 
 extension Headline: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case date, budget, coastAge, confidence, earliestAge, engine, paceAge, planHash, readiness, successAtTarget
+        case date, budget, coastAge, confidence, earliestAge, earliestMonday, engine, paceAge, planHash, readiness
+        case successAtTarget
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -158,6 +166,7 @@ extension Headline: Codable {
         coastAge = try c.decodeIfPresent(Int.self, forKey: .coastAge)
         confidence = try c.decodeDecimalIfPresent(forKey: .confidence)
         earliestAge = try c.decodeIfPresent(Int.self, forKey: .earliestAge)
+        earliestMonday = try c.decodeIfPresent(CalendarDate.self, forKey: .earliestMonday)
         engine = try c.decode(String.self, forKey: .engine)
         paceAge = try c.decodeIfPresent(Int.self, forKey: .paceAge)
         planHash = try c.decode(String.self, forKey: .planHash)
@@ -172,6 +181,7 @@ extension Headline: Codable {
         try c.encodeIfPresent(coastAge, forKey: .coastAge)
         try c.encodeDecimalIfPresent(confidence, forKey: .confidence)
         try c.encodeIfPresent(earliestAge, forKey: .earliestAge)
+        try c.encodeIfPresent(earliestMonday, forKey: .earliestMonday)
         try c.encode(engine, forKey: .engine)
         try c.encodeIfPresent(paceAge, forKey: .paceAge)
         try c.encode(planHash, forKey: .planHash)

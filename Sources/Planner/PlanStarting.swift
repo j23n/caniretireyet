@@ -19,7 +19,8 @@ extension PlanDocument {
         }
         if let payPerMonth, payPerMonth > 0 {
             let start = CalendarDate(year: asOf.year, month: 1, day: 1) ?? asOf
-            work = [WorkPhase(from: start, until: .retirement, netIncome: payPerMonth * 12)]
+            work = [WorkPhase(from: start, until: .retirement, netIncome: payPerMonth * 12,
+                              netIncomeYear: asOf.year)]
         }
     }
 

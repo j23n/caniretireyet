@@ -8,6 +8,26 @@ import TestSupport
 /// date is a year-end unless a test says otherwise, so every simulated
 /// year is whole.
 struct DeterministicTests {
+    /// A check-in on 31 January pays February's work at the raise the plan
+    /// had for it, when the pay says its year; without one the raise waits.
+    @Test func aPayWithItsYearKeepsItsRaiseAfterANewYear() async throws {
+        func income(from start: CalendarDate, payYear: Int?) async throws -> [Double] {
+            var work = Sample.work(from: "2020-01-01", net: "36500", growth: "0.1")
+            work.netIncomeYear = payYear
+            let library = Sample.library(birth: "1980-06-01", on: start, [SampleAccount(id: "broker", balance: 100_000)])
+            let result = try await Sample.run(Sample.plan(retire: .age(60), endAge: 90, retired: "20000", work: [work]),
+                                              library)
+            return result.expectedPath.years.map { $0.income.reduce(0) { $0 + $1.amount } }
+        }
+        let before = try await income(from: "2025-12-31", payYear: 2025)
+        let after = try await income(from: "2026-01-31", payYear: 2025)
+        #expect(abs(before[0] - 40_150) < 1e-6)
+        #expect(abs(after[0] - 40_150 * 334 / 365) < 1e-6)
+        #expect(abs(after[1] - before[1]) < 1e-6)
+        let without = try await income(from: "2026-01-31", payYear: nil)
+        #expect(abs(without[1] - 40_150) < 1e-6)
+    }
+
     /// Born 1966-01-01, 59 on the start date, retiring now, funding ages 60–64.
     let retiree = Sample.library(birth: "1966-01-01", on: "2025-12-31",
                                  [SampleAccount(id: "broker", balance: 100_000)])

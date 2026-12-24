@@ -8,10 +8,12 @@ struct Engine: Sendable {
     let scenarios: MarketScenarios
     private(set) var schedules: [Int: AgeSchedule] = [:]
 
-    /// The scenarios and the schedules of `ages` (and `maxAge`).
-    static func make(model: PlanModel, ages: [Int], maxAge: Int) async throws -> Engine {
-        let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction), runs: model.runs,
-                                        seed: model.seed, eventProbabilities: model.uncertainEventProbabilities)
+    /// The scenarios and the schedules of `ages` (and `maxAge`), with `runs`
+    /// runs (by default the plan's).
+    static func make(model: PlanModel, ages: [Int], maxAge: Int, runs: Int? = nil) async throws -> Engine {
+        let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction),
+                                        firstYear: model.firstYear, runs: runs ?? model.runs,
+                                        seed: model.seed, events: model.uncertainEvents)
         var engine = Engine(model: model, scenarios: scenarios)
         try await engine.prepare(ages: Array(Set(ages + [maxAge])).sorted())
         return engine
@@ -62,10 +64,17 @@ struct Engine: Sendable {
     /// year, from `start` (by default the plan's own starting portfolio):
     /// the runs split across workers, which pause every ``runsPerChunk``.
     func successes(age: Int, runs: [Int], spending: Double, start: Portfolio? = nil) async throws -> [Bool] {
+        try await successes(schedule: schedule(age), runs: runs, spending: spending, start: start)
+    }
+
+    /// ``successes(age:runs:spending:start:)`` with any schedule.
+    func successes(schedule: AgeSchedule, runs: [Int], spending: Double, start: Portfolio? = nil) async throws
+        -> [Bool] {
         let engine = self
         let chunks = Self.chunks(runs.count).map { Array(runs[$0]) }
         let settled = try await parallelMap(chunks) { chunk -> [Bool] in
-            var simulator = engine.simulator(age: age, start: start)
+            var simulator = PathSimulator(model: engine.model, schedule: schedule, scenarios: engine.scenarios,
+                                          start: start ?? engine.model.portfolio)
             var succeeded: [Bool] = []
             succeeded.reserveCapacity(chunk.count)
             for (offset, run) in chunk.enumerated() {

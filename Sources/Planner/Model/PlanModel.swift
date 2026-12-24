@@ -26,8 +26,8 @@ struct PlanModel: Sendable {
     let income: [IncomeSpec]
     let contributions: [ContributionSpec]
     let events: [EventSpec]
-    /// The probabilities of the uncertain events, by bit.
-    let uncertainEventProbabilities: [Double]
+    /// The uncertain events, by bit.
+    let uncertainEvents: [UncertainEvent]
     let taxes: TaxSpec
     /// Per class of the portfolio, the part of its yearly value paid out as
     /// income (`assumptions.returns.<class>.incomeYield`), 0 for none.
@@ -40,6 +40,10 @@ struct PlanModel: Sendable {
 
     var birthYear: Int { birthDate.year }
     var lastYear: Int { birthDate.year + endAge }
+
+    /// The first simulated year: the start's, or the one after when the plan
+    /// starts from a check-in on 31 December.
+    var firstYear: Int { frames.first?.year ?? startDate.year }
 
     /// The day work stops for a retirement age: that birthday, or the start
     /// date if it has passed.
@@ -84,7 +88,7 @@ struct WorkSpec: Sendable {
     let from: CalendarDate
     /// The last day, or `nil` for "until retirement".
     let until: CalendarDate?
-    /// Net income per year, in the phase's first simulated year.
+    /// Net income per year, in ``baseYear``.
     let net: Double
     let realGrowth: Double
     /// The year `net` is for.
@@ -109,10 +113,30 @@ struct SpendingSpec: Sendable {
     let phases: [SpendingPhaseSpec]
     /// The flexible-spending rule, when the plan uses one.
     var flexible: FlexibleSpendingSpec? = nil
+    /// The spending lines with dates, which come on top.
+    var dated: [SpendingLineSpec] = []
 
     /// The factor on retirement spending at `age`.
     func factor(atAge age: Int) -> Double {
         phases.last { $0.fromAge <= age }?.factor ?? 1
+    }
+}
+
+/// A spending line with dates, resolved (PLANNER.md, "Spending lines").
+struct SpendingLineSpec: Sendable {
+    let name: String
+    let working: Double
+    let retired: Double
+    /// Its first and last day, or `nil` for the plan's.
+    let from: CalendarDate?
+    let until: CalendarDate?
+
+    /// What it costs in the simulated part of `frame`'s year when work stops
+    /// on `retiring`.
+    func amount(in frame: YearFrame, retiring: CalendarDate) -> Double {
+        let from = from ?? frame.simulatedFrom, until = until ?? frame.lastDay
+        return working * frame.share(from: from, until: min(until, retiring.adding(days: -1)))
+            + retired * frame.share(from: max(from, retiring), until: until)
     }
 }
 
@@ -195,6 +219,13 @@ struct ContributionSpec: Sendable {
     /// Its income item's ID and label, when it's paid on top of pay.
     var id = ""
     var label = ""
+}
+
+/// An event that may not happen, as the scenarios draw it.
+struct UncertainEvent: Sendable {
+    /// Its place in the plan's list, which picks its draws.
+    let index: Int
+    let probability: Double
 }
 
 /// A one-off event, resolved to a calendar year.

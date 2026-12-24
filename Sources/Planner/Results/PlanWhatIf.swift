@@ -37,8 +37,15 @@ public struct PlanWhatIf: Hashable, Sendable {
         }
         if let takeHomeChange, takeHomeChange != 0 {
             for index in plan.work.indices where plan.work[index].isGoing(on: start) {
-                guard let income = plan.work[index].netIncome else { continue }
+                let year = start?.year ?? plan.work[index].netIncomeYear
+                guard let income = year.map({ plan.work[index].pay(in: $0) }) ?? plan.work[index].netIncome else {
+                    continue
+                }
                 plan.work[index].netIncome = max(0, income + takeHomeChange * 12)
+                // A pay without a year stays without one.
+                if let since = plan.work[index].netIncomeYear, let year {
+                    plan.work[index].netIncomeYear = max(since, year)
+                }
             }
         }
         return plan

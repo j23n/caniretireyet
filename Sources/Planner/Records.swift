@@ -28,7 +28,8 @@ extension PlanResult {
         let summary = headlineSummary
         return Headline(
             date: date ?? start.date, coastAge: answer.agesWithout.coast?.earliestAge,
-            confidence: summary.confidence, earliestAge: summary.earliestAge, engine: engine,
+            confidence: summary.confidence, earliestAge: summary.earliestAge,
+            earliestMonday: answer.earliestMonday, engine: engine,
             paceAge: answer.agesWithout.pace?.earliestAge, planHash: planHash,
             readiness: summary.readiness, successAtTarget: summary.successAtTarget)
     }

@@ -76,6 +76,7 @@ struct PlanAndHelpTests {
         let run = await retire(["plan", "--library", library.path, "--save-baseline", "Before going freelance"])
         #expect(run.status == 0, "\(run.all)")
         #expect(run.output.contains("40 runs from 2026-09-30"))
+        #expect(run.output.contains("The first Monday you could stop on is 20"))
         let saved = try library.load()
         let baseline = try #require(saved.projections["base"]?.baselines["2026-09-30"])
         #expect(baseline.kind == .manual)
@@ -90,10 +91,15 @@ struct PlanAndHelpTests {
         #expect(saved.projections["base"]?.baselines["2026-01-05"] != nil)
 
         // A second one on the same day gets its own file.
-        let again = await retire(["plan", "--library", library.path, "--save-baseline", "Again", "--json"])
+        let again = await retire(["plan", "--library", library.path, "--save-baseline", "Again", "--groups", "--json"])
         #expect(again.status == 0, "\(again.all)")
         let json = try parseJSON(again.output)
         #expect(json["savedBaseline"] as? String == "projections/base/baselines/2026-09-30-2.json")
+        let monday = try #require(json["earliestMonday"] as? String)
+        #expect(CalendarDate(monday) != nil)
+        let groups = try #require(json["groups"] as? [[String: Any]])
+        #expect(groups.compactMap { $0["id"] as? String } == ["home", "groceries", "eating-out", "travel"])
+        #expect(groups.allSatisfy { ($0["weeks"] as? Int ?? 0) > 0 && $0["without"] as? String ?? monday < monday })
     }
 
     @Test func planRefusesWhatItCantDo() async throws {

@@ -42,6 +42,10 @@
               "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
               "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" }
             },
+            "rest": {
+              "description": "What the plan spent on no group in particular, in the base currency. Left out when the groups had it all.",
+              "$ref": "common.schema.json#/$defs/decimal"
+            },
             "accounts": {
               "description": "The accounts that were on budget.",
               "type": "array",
@@ -59,6 +63,10 @@
         },
         "confidence": { "$ref": "#/$defs/summary/properties/confidence" },
         "earliestAge": { "$ref": "#/$defs/summary/properties/earliestAge" },
+        "earliestMonday": {
+          "description": "The first Monday on which stopping work reaches the confidence level (PLANNER.md, The earliest Monday). Compare it only with a record of the same engine. Left out when you could stop then, when no day does, and in records made before it existed.",
+          "$ref": "common.schema.json#/$defs/date"
+        },
         "successAtTarget": { "$ref": "#/$defs/summary/properties/successAtTarget" },
         "readiness": { "$ref": "#/$defs/summary/properties/readiness" },
         "engine": {

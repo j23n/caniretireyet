@@ -290,8 +290,8 @@ class Simulation:
             share = frame.share(first, self.work_last_day(phase))
             if share <= 0:
                 continue
-            # The pay is the phase's first year's, or the start's year when it began before.
-            base = max(first.year, self.start.year)
+            # The pay is that of its year, without one the start's, or of the phase's first when later.
+            base = max(first.year, phase.get("netIncomeYear") or self.start.year)
             growth = (1 + number(phase.get("realGrowth"))) ** max(0, frame.year - base)
             total += number(phase.get("netIncome")) * growth * share
         return total
@@ -383,6 +383,18 @@ class Simulation:
                 started = int(phase["fromAge"])
                 factor = max(0.0, float(phase["factor"]))
         return factor
+
+    def dated_spending(self, frame: Frame) -> float:
+        """The spending lines with a first or last day, which come on top of the totals."""
+        total = 0.0
+        for line in (self.plan.get("spending") or {}).get("lines") or []:
+            if not line.get("from") and not line.get("until"):
+                continue
+            first = date.fromisoformat(line["from"]) if line.get("from") else frame.first
+            last = date.fromisoformat(line["until"]) if line.get("until") else frame.last
+            total += number(line["working"]) * frame.share(first, min(last, self.retiring - DAY))
+            total += number(line["retired"]) * frame.share(max(first, self.retiring), last)
+        return total
 
     def target_mix(self, frame: Frame) -> dict[str, float]:
         portfolio = self.plan.get("portfolio") or {}
@@ -491,10 +503,12 @@ class Simulation:
                 + (retired_share - younger) * self.phase_factor(frame.age)
             retired_spending = retired_unit * retired_plan
             fully_retired = self.retiring <= frame.first
+            fixed_spending = working_plan * work_share + self.dated_spending(frame)
 
             # Flexible spending: the guardrails rule.
             if self.flexible and retired_unit > 0 and fully_retired:
-                draw = max(0.0, retired_spending * level - regular) / frame.fraction if frame.fraction > 0 else 0.0
+                draw = max(0.0, fixed_spending + retired_spending * level - regular) / frame.fraction \
+                    if frame.fraction > 0 else 0.0
                 assets = start_assets - income_tax
                 if first_rate is not None:
                     rate = draw / assets if assets > 0 else math.inf
@@ -525,7 +539,7 @@ class Simulation:
                     on_top += amount
                 else:
                     from_pay += amount
-            spending = working_plan * work_share + retired_spending * level
+            spending = fixed_spending + retired_spending * level
             cash = regular + windfalls - expenses - spending - from_pay - wealth_tax - income_tax
 
             sold = gain_tax = withdrawal_tax = shortfall = 0.0

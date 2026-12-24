@@ -13,14 +13,16 @@ struct PlanStartingTests {
         plan.setMonthly(payPerMonth: d("3000"), spendingPerMonth: d("2500"), asOf: "2026-10-10")
         #expect(plan.spending.working == d("30000"))
         #expect(plan.spending.retired == d("30000"))
-        #expect(plan.work == [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: d("36000"))])
+        #expect(plan.work == [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: d("36000"),
+                                       netIncomeYear: 2026)])
     }
 
     @Test func payReplacesTheWorkPhases() {
         var plan = Sample.plan(retire: .earliest, endAge: 90, working: "30000", retired: "30000",
                                work: [WorkPhase(from: "2020-01-01", until: .retirement, netIncome: d("10000"))])
         plan.setMonthly(payPerMonth: d("3000"), spendingPerMonth: nil, asOf: "2026-10-10")
-        #expect(plan.work == [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: d("36000"))])
+        #expect(plan.work == [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: d("36000"),
+                                       netIncomeYear: 2026)])
     }
 
     @Test func zeroSpendingIsKept() {

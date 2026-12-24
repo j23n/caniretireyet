@@ -25,14 +25,22 @@ struct AgesWithoutTests {
     let options = PlannerOptions(maxRetirementAge: 75, solveSustainableSpending: false, solveAssetsNeeded: false)
 
     @Test func savingNothingCapsPayAtSpendingAndStopsContributions() {
-        let coast = Planner.coasting(plan())
+        let coast = Planner.coasting(plan(), from: "2025-12-31")
         #expect(coast.work.map(\.netIncome) == [30_000])
         #expect(coast.work.map(\.realGrowth) == [nil])
         #expect(coast.contributions.isEmpty)
+        // Pay below spending when it was entered may have grown past it.
+        var grown = plan()
+        grown.work[0].from = "2020-01-01"
+        grown.work[0].netIncome = 28_000
+        grown.work[0].realGrowth = d("0.1")
+        grown.work[0].netIncomeYear = 2024
+        #expect(Planner.coasting(grown, from: "2025-12-31").work.map(\.netIncome) == [30_000])
+        #expect(Planner.coasting(grown, from: "2024-12-31").work.map(\.netIncome) == [28_000])
         // Pay already below spending stays as it is.
         var short = plan()
         short.work[0].netIncome = 25_000
-        #expect(Planner.coasting(short).work.map(\.netIncome) == [25_000])
+        #expect(Planner.coasting(short, from: "2025-12-31").work.map(\.netIncome) == [25_000])
     }
 
     @Test func theCoastAgeIsTheEarliestAgeOfThePlanSavingNothing() async throws {
@@ -40,7 +48,7 @@ struct AgesWithoutTests {
         withCoast.solveCoastAge = true
         let result = try await Planner.run(plan: plan(), library: library, options: withCoast)
         let coast = try #require(result.answer.agesWithout.coast)
-        let scanned = try await Planner.run(plan: Planner.coasting(plan()), library: library,
+        let scanned = try await Planner.run(plan: Planner.coasting(plan(), from: "2025-12-31"), library: library,
                                             options: options)
         #expect(coast.earliestAge == scanned.answer.earliestAge)
         let earliest = try #require(result.answer.earliestAge)

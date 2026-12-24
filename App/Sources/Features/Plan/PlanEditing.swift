@@ -66,7 +66,8 @@ enum PlanEditing {
     /// 3. else, without a rate to the euro, 30.000 in the base currency.
     static func defaultSpending(in library: Library, asOf: CalendarDate) -> PlanSpending {
         if let source = sourcePlan(in: library) {
-            return PlanSpending(working: source.spending.working, retired: source.spending.retired)
+            return PlanSpending(working: source.spending.working, retired: source.spending.retired,
+                                lines: source.spending.lines)
         }
         let amount = convertedReferenceSpending(in: library, asOf: asOf) ?? referenceSpending
         return PlanSpending(working: amount, retired: amount)
@@ -109,7 +110,8 @@ enum PlanEditing {
     static func newWorkPhase(in plan: PlanDocument, asOf: CalendarDate) -> WorkPhase {
         let lastEnd = plan.work.compactMap { $0.until.date }.max()
         let from = lastEnd?.adding(days: 1) ?? asOf.adding(days: 1)
-        return WorkPhase(from: from, until: .retirement, netIncome: share(of: plan, Decimal(4) / 3, fallback: 40_000))
+        return WorkPhase(from: from, until: .retirement, netIncome: share(of: plan, Decimal(4) / 3, fallback: 40_000),
+                         netIncomeYear: CalendarDate.today().year)
     }
 
     /// A pension from 67 whose amount after tax is still to fill in.

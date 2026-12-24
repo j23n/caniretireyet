@@ -222,8 +222,8 @@ extension PlanResults {
             plan: result.plan.id, computedAt: computedAt, mode: mode, runs: result.settings.runs, engine: result.engine,
             headline: RetirementAnswer(
                 confidence: answer.confidence, earliestAge: answer.earliestAge, earliestDate: answer.earliestDate,
-                targetAge: answer.targetAge, successAtTarget: answer.successAtTarget,
-                successToday: answer.successIfRetiringNow,
+                earliestMonday: answer.earliestMonday, targetAge: answer.targetAge,
+                successAtTarget: answer.successAtTarget, successToday: answer.successIfRetiringNow,
                 sustainableSpending: answer.sustainableSpending.map { Decimal(wholeNumber: $0.perYear, rounding: .down) },
                 readiness: answer.readiness,
                 readinessIsLowerBound: answer.assetsNeeded?.outcome == .atMost,

@@ -121,7 +121,8 @@ func medianGrowth(of held: [AssetClass], assumptions: PlanAssumptions, fraction:
 func scenarios(of plan: PlanDocument, library: Library, options: PlannerOptions) throws
     -> (model: PlanModel, scenarios: MarketScenarios) {
     let model = try #require(PlanInterpreter.interpret(plan: plan, library: library, options: options).0)
-    let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction), runs: model.runs,
-                                    seed: model.seed, eventProbabilities: model.uncertainEventProbabilities)
+    let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction),
+                                    firstYear: model.firstYear, runs: model.runs,
+                                    seed: model.seed, events: model.uncertainEvents)
     return (model, scenarios)
 }

@@ -25,8 +25,10 @@ struct AgeSchedule: Sendable {
     /// that reaches the year's cash: without the contributions paid on top
     /// of pay, which go straight into their accounts.
     let regularIncome: [Double]
-    /// Per year: spending while working (the plan's, for the working days).
-    let workingSpending: [Double]
+    /// Per year: the spending no phase factor or flexible level moves: the
+    /// plan's while working, for the working days, and the spending lines
+    /// with dates, before and after work stops.
+    let fixedSpending: [Double]
     /// Per year: the plan's retirement spending at 100% is multiplied by
     /// this: the retired share of the year times the phase factor.
     let retiredUnit: [Double]
@@ -46,9 +48,21 @@ struct AgeSchedule: Sendable {
     /// Per year: the indices into ``PlanModel/events`` of the year's events.
     let events: [[Int]]
 
+    /// Stopping work on the birthday at `age`.
     init(model: PlanModel, age: Int) {
+        self.init(model: model, age: age, retiring: model.retirementDate(forAge: age))
+    }
+
+    /// Stopping work on any day. Its age is the one reached in that calendar
+    /// year, since a target mix that changes at retirement does so in the
+    /// year work stops.
+    init(model: PlanModel, retiring: CalendarDate) {
+        let day = max(model.startDate, retiring)
+        self.init(model: model, age: day.year - model.birthYear, retiring: day)
+    }
+
+    private init(model: PlanModel, age: Int, retiring: CalendarDate) {
         retirementAge = age
-        let retiring = model.retirementDate(forAge: age)
         retirementDate = retiring
         let classes = model.portfolio.classes
         let fallbackMix = model.portfolio.accessibleShares
@@ -59,7 +73,7 @@ struct AgeSchedule: Sendable {
 
         var income: [[IncomeItem]] = []
         var regular: [Double] = []
-        var working: [Double] = []
+        var fixed: [Double] = []
         var retired: [Double] = []
         var fully: [Bool] = []
         var workingShare: [Double] = []
@@ -101,7 +115,9 @@ struct AgeSchedule: Sendable {
 
             let workShare = frame.share(from: frame.simulatedFrom, until: dayBefore)
             let retiredShare = frame.share(from: retiring, until: frame.lastDay)
-            working.append(model.spending.working * workShare)
+            fixed.append(model.spending.dated.reduce(model.spending.working * workShare) {
+                $0 + $1.amount(in: frame, retiring: retiring)
+            })
             // A spending phase starts on the birthday at its age.
             let birthday = model.birthDate.adding(years: frame.age)
             let younger = frame.share(from: retiring, until: birthday.adding(days: -1))
@@ -153,7 +169,7 @@ struct AgeSchedule: Sendable {
         }
         self.income = income
         regularIncome = regular
-        workingSpending = working
+        fixedSpending = fixed
         retiredUnit = retired
         fullyRetired = fully
         self.workingShare = workingShare
@@ -166,6 +182,25 @@ struct AgeSchedule: Sendable {
 
     /// The years with retirement spending.
     var retirementYears: Int { retiredUnit.filter { $0 > 0 }.count }
+
+    /// Whether every year leaves at least as much cash as `other`'s at
+    /// `spending` a year in retirement, into the same mix, and puts at least
+    /// as much into each account. The same markets then never leave less.
+    func isNeverWorse(than other: AgeSchedule, spending: Double) -> Bool {
+        guard accessibleMix == other.accessibleMix else { return false }
+        func cash(_ schedule: AgeSchedule, _ t: Int) -> Double {
+            schedule.regularIncome[t] - schedule.fixedSpending[t] - schedule.retiredUnit[t] * spending
+                - schedule.contributions[t].reduce(0) { $1.onTopOfPay ? $0 : $0 + $1.amount }
+        }
+        func paid(_ schedule: AgeSchedule, _ t: Int) -> [Int: Double] {
+            schedule.contributions[t].reduce(into: [:]) { $0[$1.bucket, default: 0] += $1.amount }
+        }
+        return regularIncome.indices.allSatisfy { t in
+            let mine = paid(self, t)
+            return cash(self, t) >= cash(other, t) - 1e-6
+                && paid(other, t).allSatisfy { mine[$0.key, default: 0] >= $0.value - 1e-6 }
+        }
+    }
 
     /// `values` as shares summing to 1, or `nil` when they sum to nothing.
     static func shares(of values: [Double]) -> [Double]? {

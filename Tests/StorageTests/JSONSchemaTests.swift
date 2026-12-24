@@ -108,6 +108,7 @@ import TestSupport
         ("PlanSimulation", PlanSimulation.knownKeys, "plan.schema.json", "/properties/simulation"),
         ("WorkPhase", WorkPhase.knownKeys, "plan.schema.json", "/$defs/workPhase"),
         ("PlanSpending", PlanSpending.knownKeys, "plan.schema.json", "/$defs/spending"),
+        ("PlanSpendingLine", PlanSpendingLine.knownKeys, "plan.schema.json", "/$defs/spendingLine"),
         ("SpendingPhase", SpendingPhase.knownKeys, "plan.schema.json", "/$defs/spending/properties/phases/items"),
         ("FlexibleSpending", FlexibleSpending.knownKeys, "plan.schema.json", "/$defs/flexibleSpending"),
         ("PlanPension", PlanPension.knownKeys, "plan.schema.json", "/$defs/pension"),
@@ -229,7 +230,7 @@ import TestSupport
                 "working": "36000"
               },
               "tax": { "investmentRate": "0.26", "wealthAllowance": "5000", "wealthRate": "0.002" },
-              "work": [{ "from": "2026-01-01", "name": "Employee", "netIncome": "40000", "realGrowth": "0.01", "until": "retirement" }]
+              "work": [{ "from": "2026-01-01", "name": "Employee", "netIncome": "40000", "netIncomeYear": 2026, "realGrowth": "0.01", "until": "retirement" }]
             }
             """, against: "plan.schema.json")
     }
@@ -286,7 +287,8 @@ import TestSupport
             {
               "headlines": [
                 {
-                  "confidence": "0.9", "date": "2026-09-30", "earliestAge": 54, "engine": "1.2.0",
+                  "confidence": "0.9", "date": "2026-09-30", "earliestAge": 54,
+                  "earliestMonday": "2042-03-03", "engine": "1.2.0",
                   "planHash": "5c1f", "readiness": "0.07", "successAtTarget": "0.86"
                 }
               ]

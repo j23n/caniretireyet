@@ -66,7 +66,7 @@ Every milestone is an amount of plan assets, in the base currency and today's mo
 | The coast point | the plan assets at the first check-in whose recorded coast age is at or under the age the first pension starts | "Passed the coast point: saving nothing more, you could still retire at 67." |
 
 - **Round amounts start at 10,000**, in every currency (`MilestoneLadder.roundFloor`): below it a new library would pass one every few check-ins, and they'd say little. The other kinds have no floor: a year of spending, a share of what retiring today needs, the crossover and the coast point count at any amount.
-- **A year's saving** is the take-home pay of the work phase in force less spending while working, the cash the plan invests each year (contributions from pay are part of it), plus the contributions paid on top of pay ([PLANNER.md](PLANNER.md#work-pensions-and-other-income)). Without saving there's no crossover. The mix is the plan's target mix, or today's mix of the money you can draw. That's the crossover ahead; each past day has its own, from that day's saving and mix (below).
+- **A year's saving** is the take-home pay of the work phase in force, as it has grown to that year, less spending while working, the cash the plan invests each year (contributions from pay are part of it), plus the contributions paid on top of pay ([PLANNER.md](PLANNER.md#work-pensions-and-other-income)). Without saving there's no crossover. The mix is the plan's target mix, or today's mix of the money you can draw. That's the crossover ahead; each past day has its own, from that day's saving and mix (below).
 - **What retiring today needs** comes from the plan's latest results, else from the readiness recorded at the latest check-in (today's plan assets ÷ readiness).
 - **Reached:** where your plan assets first reach a milestone's amount, after a value below it, on the line Progress draws (in the base currency, as they were): from the first record of a plan asset through the latest check-in, at each check-in the check-in list shows and at the end of each month without one, valued from what you held and its prices (so the years before your first check-in, and the months between check-ins, reach milestones too). Milestones below the line's first value aren't listed: they were behind you when your records start. The shares of what retiring today needs are read from the readiness recorded at each check-in instead, since what retiring today needs changes as you age.
 - **A reached crossover keeps its date.** Each day of the line is judged by the crossover as it stood that day: the saving of the work phase in force then, over the typical growth of the target mix, or of the money you could draw then, as you held it (`MilestoneLadder.crossover(plan:library:valuator:asItStoodOn:)`). It's reached on the first day whose plan assets are at or above that day's crossover, with that amount. A day without saving has no crossover, so it's judged from the first day with saving: plan assets already past it then were past it when the saving started, and it isn't listed, as a milestone below the line's first value isn't. Once reached, it stays reached on that day when the saving or the mix moves the crossover above plan assets later, as other milestones do when markets fall back.
@@ -131,7 +131,7 @@ The years measured against it are then measured as above among the baselines lef
 {
   "accounts": ["conto-fineco", "directa", "fondo-pensione", "gold-coins", "ledger-wallet"],
   "created": "2026-01-05",
-  "engine": "2.3.0",
+  "engine": "2.4.0",
   "headline": { "confidence": "0.9", "earliestAge": 54, "successAtTarget": "0.83" },
   "kind": "yearly",
   "label": "Start of 2026",
@@ -152,13 +152,13 @@ The years measured against it are then measured as above among the baselines lef
 ```json
 {
   "headlines": [
-    { "date": "2026-09-30", "earliestAge": 54, "engine": "2.3.0", "planHash": "5c1f…", "readiness": "0.07",
-      "successAtTarget": "0.86" }
+    { "date": "2026-09-30", "earliestAge": 54, "earliestMonday": "2042-03-03", "engine": "2.4.0",
+      "planHash": "5c1f…", "readiness": "0.07", "successAtTarget": "0.86" }
   ]
 }
 ```
 
-`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
+`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `earliestMonday` (optional) is the first Monday you could have stopped on ([PLANNER.md](PLANNER.md#the-earliest-monday)); how far it moved between two check-ins can be said only when both have the same `engine`. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except `earliestMonday` and these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
 
 ## Data this needs from day one
 
@@ -232,7 +232,7 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 - **Which month a value speaks for:** each month whose 16th is in the days since the value before (`BudgetMonth.months(after:through:)`). So a check-in on 2 December closes November, and one that skipped a month splits its totals between both. Days without a 16th belong to the month most of them are in.
 - **Not sorted** (`BudgetMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
 - **Unrecorded:** an account whose balance changed without lines or typed totals is named (`BudgetMonth.unrecorded`), since nothing says whether the money was spent or moved.
-- **A closed month keeps its budget.** The main plan's headline of the check-in that closed it holds the month's `budget`: what each group got, and the accounts that were on budget (`MonthBudget`, `Library.closedBudget(for:)`). Changing the plan or switching an account later doesn't change it, and neither does working the answer out again (`Library.record(_:for:)`).
+- **A closed month keeps its budget.** The main plan's headline of the check-in that closed it holds the month's `budget`: what each group got, what was left for everything else, and the accounts that were on budget (`MonthBudget`, `Library.closedBudget(for:)`). It comes from the plan's [spending lines](PLANNER.md#spending-lines), and a plan without them keeps none, nor does the first check-in, which closes no month. Changing the plan or switching an account later doesn't change it, and neither does working the answer out again (`Library.record(_:for:)`).
 
 ### Credit cards
 

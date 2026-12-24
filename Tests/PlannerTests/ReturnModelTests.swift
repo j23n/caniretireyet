@@ -21,10 +21,10 @@ struct ReturnModelTests {
     }
 
     @Test func streamsAreReproducibleAndIndependent() {
-        var a = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets, index: 5)
-        var b = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets, index: 5)
-        var c = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets, index: 6)
-        var d = Xoshiro256StarStar(seed: 1, stream: RandomStream.events, index: 5)
+        var a = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets(year: 2026), index: 5)
+        var b = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets(year: 2026), index: 5)
+        var c = Xoshiro256StarStar(seed: 1, stream: RandomStream.markets(year: 2026), index: 6)
+        var d = Xoshiro256StarStar(seed: 1, stream: RandomStream.event(index: 0), index: 5)
         let first = (0..<4).map { _ in a.next() }
         #expect(first == (0..<4).map { _ in b.next() })
         #expect(first != (0..<4).map { _ in c.next() })
@@ -59,8 +59,8 @@ struct ReturnModelTests {
             correlations: CorrelationTable([.equity: [.bonds: d("0.3")]]))
         let model = ReturnModel(assumptions: assumptions, heldClasses: [.equity, .bonds], issues: &issues)
         #expect(issues.isEmpty)
-        let scenarios = MarketScenarios(model: model, fractions: Array(repeating: 1, count: 10), runs: 4000, seed: 9,
-                                        eventProbabilities: [])
+        let scenarios = MarketScenarios(model: model, fractions: Array(repeating: 1, count: 10), firstYear: 2026, runs: 4000, seed: 9,
+                                        events: [])
         let count = Double(scenarios.runs * scenarios.years)
         var equity: [Double] = []
         var bonds: [Double] = []
@@ -83,11 +83,33 @@ struct ReturnModelTests {
         #expect(abs(covariance / (sd(equity) * sd(bonds)) - 0.3) < 0.03)
     }
 
+    /// A check-in after a New Year starts the plan a year later: each run
+    /// keeps the years it had.
+    @Test func aCalendarYearKeepsItsDraws() {
+        var issues: [PlanIssue] = []
+        let model = ReturnModel(assumptions: PlanAssumptions(), heldClasses: [.equity, .bonds], issues: &issues)
+        let before = MarketScenarios(model: model, fractions: [1, 1, 1], firstYear: 2026, runs: 20, seed: 3,
+                                     events: [])
+        let after = MarketScenarios(model: model, fractions: [1, 1], firstYear: 2027, runs: 20, seed: 3,
+                                    events: [])
+        for run in 0..<20 {
+            #expect(before.factors[(run * 6 + 2)..<(run * 6 + 6)] == after.factors[(run * 4)..<(run * 4 + 4)])
+        }
+        #expect(Set(before.factors).count == before.factors.count)
+        // An event in a year that's past drops out, and the next keeps its draws.
+        let roof = UncertainEvent(index: 0, probability: 0.5), gift = UncertainEvent(index: 1, probability: 0.5)
+        func masks(_ events: [UncertainEvent]) -> [UInt64] {
+            MarketScenarios(model: model, fractions: [1], firstYear: 2026, runs: 200, seed: 3, events: events).eventMasks
+        }
+        #expect(masks([roof, gift]).map { $0 >> 1 } == masks([gift]))
+        #expect(masks([roof]) != masks([gift]))
+    }
+
     @Test func zeroVolatilityDrawsAreTheExpectedReturn() {
         var issues: [PlanIssue] = []
         let assumptions = PlanAssumptions(returns: [.equity: ReturnAssumption(real: d("0.045"), volatility: 0)])
         let model = ReturnModel(assumptions: assumptions, heldClasses: [.equity], issues: &issues)
-        let scenarios = MarketScenarios(model: model, fractions: [0.25, 1, 1], runs: 5, seed: 1, eventProbabilities: [])
+        let scenarios = MarketScenarios(model: model, fractions: [0.25, 1, 1], firstYear: 2026, runs: 5, seed: 1, events: [])
         #expect(scenarios.factors == Array(repeating: scenarios.expectedFactors, count: 5).flatMap { $0 })
         #expect(abs(scenarios.expectedFactors[1] - 1.045) < 1e-12)
         #expect(abs(scenarios.expectedFactors[0] - pow(1.045, 0.25)) < 1e-12)
@@ -102,8 +124,8 @@ struct ReturnModelTests {
         #expect(model.expected == [mean] && model.volatility == [0.7])
         #expect(abs(exp(model.logMean[0]) - 1) < 1e-12)
 
-        let scenarios = MarketScenarios(model: model, fractions: Array(repeating: 1, count: 10), runs: 4000, seed: 5,
-                                        eventProbabilities: [])
+        let scenarios = MarketScenarios(model: model, fractions: Array(repeating: 1, count: 10), firstYear: 2026, runs: 4000, seed: 5,
+                                        events: [])
         let sorted = scenarios.factors.sorted()
         let count = Double(sorted.count)
         let median = (sorted[sorted.count / 2 - 1] + sorted[sorted.count / 2]) / 2 - 1
@@ -145,8 +167,10 @@ struct ReturnModelTests {
     @Test func eventDrawsFollowTheirProbabilities() {
         var issues: [PlanIssue] = []
         let model = ReturnModel(assumptions: PlanAssumptions(), heldClasses: [.cash], issues: &issues)
-        let scenarios = MarketScenarios(model: model, fractions: [1], runs: 5000, seed: 2,
-                                        eventProbabilities: [0.8, 0.2, 0.5])
+        let scenarios = MarketScenarios(model: model, fractions: [1], firstYear: 2026, runs: 5000, seed: 2,
+                                        events: [0.8, 0.2, 0.5].enumerated().map {
+                                            UncertainEvent(index: $0.offset, probability: $0.element)
+                                        })
         let share = { (bit: Int) in
             Double(scenarios.eventMasks.filter { $0 & (1 << UInt64(bit)) != 0 }.count) / 5000
         }

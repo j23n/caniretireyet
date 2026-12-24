@@ -36,12 +36,15 @@ struct KnownKeysTests {
         return contribution
     }
 
+    private static let spendingLine = PlanSpendingLine(
+        id: "flat", name: "Flat", group: "home", working: 7200, retired: 0, from: "2027-01-01", until: "2030-12-31",
+        categories: ["rent": 6000])
     private static let plan = PlanDocument(
         id: "base", name: "Base", retirement: PlanRetirement(age: .age(55)), endAge: 95,
         tax: PlanTax(investmentRate: d("0.26"), wealthRate: d("0.002"), wealthAllowance: 50_000),
-        work: [WorkPhase(name: "Employee", from: "2026-01-01", until: .retirement, netIncome: 40_000,
+        work: [WorkPhase(name: "Employee", from: "2026-01-01", until: .retirement, netIncome: 40_000, netIncomeYear: 2026,
                          realGrowth: d("0.01"))],
-        spending: PlanSpending(working: 36000, retired: 36000, phases: [SpendingPhase(fromAge: 75, factor: d("0.9"))],
+        spending: PlanSpending(working: 36000, retired: 36000, lines: [spendingLine], phases: [SpendingPhase(fromAge: 75, factor: d("0.9"))],
                                flexible: FlexibleSpending(enabled: true, cut: d("0.15"), floor: d("0.75"),
                                                           upperGuardrail: d("0.25"), lowerGuardrail: d("0.15"))),
         pensions: [PlanPension(name: "State pension", fromAge: 67, perYear: 4800)],
@@ -87,6 +90,7 @@ struct KnownKeysTests {
         (plan.tax, PlanTax.knownKeys),
         (plan.work[0], WorkPhase.knownKeys),
         (plan.spending, PlanSpending.knownKeys),
+        (spendingLine, PlanSpendingLine.knownKeys),
         (plan.spending.phases[0], SpendingPhase.knownKeys),
         (plan.spending.flexible!, FlexibleSpending.knownKeys),
         (plan.pensions[0], PlanPension.knownKeys),
@@ -124,9 +128,10 @@ struct KnownKeysTests {
         (BaselineYear(year: 2026, expected: 1, p10: 1, p25: 1, p50: 1, p75: 1, p90: 1, savings: 1), BaselineYear.knownKeys),
         (summary, HeadlineSummary.knownKeys),
         (HeadlineFile(headlines: []), HeadlineFile.knownKeys),
-        (MonthBudget(month: "2026-09", amounts: ["groceries": 520], accounts: ["a"]), MonthBudget.knownKeys),
+        (MonthBudget(month: "2026-09", amounts: ["groceries": 520], rest: 90, accounts: ["a"]), MonthBudget.knownKeys),
         (Headline(date: "2026-09-30", budget: MonthBudget(month: "2026-09", amounts: [:], accounts: []), coastAge: 61,
-                  confidence: d("0.9"), earliestAge: 54, engine: "1", paceAge: 57, planHash: "h", readiness: d("0.58"), successAtTarget: d("0.8")),
+                  confidence: d("0.9"), earliestAge: 54, earliestMonday: "2042-03-03", engine: "1", paceAge: 57, planHash: "h",
+                  readiness: d("0.58"), successAtTarget: d("0.8")),
          Headline.knownKeys),
     ] }
 

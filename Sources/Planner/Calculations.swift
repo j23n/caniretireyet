@@ -103,6 +103,12 @@ struct CalculationsReport {
                 .joined(separator: ", ") + ")"
         }
         lines.append(spending + ".")
+        for line in model.spending.dated {
+            let days = [line.from.map { "from \(date($0))" }, line.until.map { "until \(date($0))" }]
+                .compactMap { $0 }.joined(separator: " ")
+            lines.append("- On top, \(name(line.name, generic: "a spending line")), \(days): \(money(line.working)) a "
+                + "year while working, \(money(line.retired)) in retirement.")
+        }
         if let rule = model.spending.flexible {
             lines.append("- Flexible spending: cuts of \(percent(rule.cut)) down to \(percent(rule.floor)), when the "
                 + "withdrawal rate is \(percent(rule.upper)) above the first year's; raised back when it's "

@@ -145,11 +145,22 @@ struct PlanIssuesSection: View {
 
 // MARK: - Forms
 
+extension WorkPhase {
+    /// The yearly pay as it is this year, the same in the plan's rows, its
+    /// words and the form that changes it.
+    var payThisYear: Decimal? { pay(in: CalendarDate.today().year) }
+}
+
 /// A work phase: its name, dates, income after tax and its growth.
 struct PlanWorkPhaseForm: View {
     @Binding var phase: WorkPhase
     let issues: [PlanIssue]
     @Environment(\.baseCurrency) private var currency
+
+    /// The pay as it is this year.
+    private var pay: Binding<Decimal?> {
+        Binding(get: { phase.payThisYear }, set: { phase.setPay($0, in: CalendarDate.today().year) })
+    }
 
     var body: some View {
         Section("Work") {
@@ -163,7 +174,7 @@ struct PlanWorkPhaseForm: View {
             }
         }
         Section {
-            PlanNumberRow("Take-home pay", value: $phase.netIncome.perMonth, unit: "/month")
+            PlanNumberRow("Take-home pay", value: pay.perMonth, unit: "/month")
             PlanNumberRow("Real growth", value: $phase.realGrowth, kind: .percent, unit: "%/yr", prompt: "0")
         } header: {
             Text("Income")

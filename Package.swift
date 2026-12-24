@@ -72,6 +72,9 @@ let package = Package(
         .target(
             name: library.name,
             dependencies: library.dependencies,
+            // The simulation is optimized in debug builds too: without it, a
+            // plan's answer takes minutes, in the app and in the tests.
+            swiftSettings: library.name == "Planner" ? [.unsafeFlags(["-O"], .when(configuration: .debug))] : [],
             linkerSettings: library.name == "DeviceSync" ? automergeLinker : []
         )
     } + libraries.map { library in

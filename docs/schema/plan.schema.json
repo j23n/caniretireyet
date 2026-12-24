@@ -107,6 +107,10 @@
           "description": "What reaches your account in a year, after income tax and social contributions. Required for the plan to run (error planner.noNetIncome); plans migrated from a gross amount lack it until it's entered.",
           "$ref": "common.schema.json#/$defs/decimal"
         },
+        "netIncomeYear": {
+          "description": "The calendar year netIncome was the pay in: realGrowth raises it each year after. Default: the year of the check-in the plan starts from. A year before the phase starts counts as the phase's first.",
+          "type": "integer"
+        },
         "realGrowth": {
           "description": "Yearly growth of the income above inflation, as a fraction. Default 0.",
           "$ref": "common.schema.json#/$defs/decimal"
@@ -118,8 +122,8 @@
       "type": "object",
       "required": ["working", "retired"],
       "properties": {
-        "working": { "description": "While working.", "$ref": "common.schema.json#/$defs/decimal" },
-        "retired": { "description": "In retirement, before phase factors.", "$ref": "common.schema.json#/$defs/decimal" },
+        "working": { "description": "While working, without the lines that have dates.", "$ref": "common.schema.json#/$defs/decimal" },
+        "retired": { "description": "In retirement, before phase factors, without the lines that have dates.", "$ref": "common.schema.json#/$defs/decimal" },
         "phases": {
           "description": "Factors on retirement spending from given ages, each from the birthday at its age: the latest phase started is in force, 1 before the first. Each phase has its own fromAge (error planner.spendingPhaseAges).",
           "type": "array",
@@ -135,7 +139,44 @@
             }
           }
         },
+        "lines": {
+          "description": "What the spending is for (PLANNER.md, Spending lines). Those without dates are parts of working and retired and change no result; what they leave is everything else. Adding up to more is a warning (planner.spendingLinesAboveTotal), and the totals count. Those with dates are on top. Each has its own id (warning planner.spendingLineIDs).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/spendingLine" }
+        },
         "flexible": { "$ref": "#/$defs/flexibleSpending" }
+      }
+    },
+    "spendingLine": {
+      "description": "A year's spending on one thing, in today's money. Not negative (error planner.negativeSpending).",
+      "type": "object",
+      "required": ["id", "working", "retired"],
+      "properties": {
+        "id": {
+          "description": "A group of categories' ID (library.schema.json, categories), or its own for something apart, such as a mortgage that ends.",
+          "$ref": "common.schema.json#/$defs/slug"
+        },
+        "name": { "description": "Default: the group's name.", "type": "string" },
+        "group": {
+          "description": "The group of categories it's part of. Default: the one with its id.",
+          "$ref": "common.schema.json#/$defs/slug"
+        },
+        "working": { "description": "While working.", "$ref": "common.schema.json#/$defs/decimal" },
+        "retired": {
+          "description": "In retirement. Phase factors and flexible spending move a line without dates, and leave one with dates as it is.",
+          "$ref": "common.schema.json#/$defs/decimal"
+        },
+        "from": { "description": "The first day it's spent. Without it, it's spent already.", "$ref": "common.schema.json#/$defs/date" },
+        "until": {
+          "description": "The last day it's spent. Default: the plan's end. Not before from (error planner.spendingLineDates).",
+          "$ref": "common.schema.json#/$defs/date"
+        },
+        "categories": {
+          "description": "How working divides between the group's categories, by category ID. What they leave is the group's.",
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
+          "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" }
+        }
       }
     },
     "flexibleSpending": {

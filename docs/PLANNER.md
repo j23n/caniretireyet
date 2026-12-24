@@ -95,6 +95,12 @@ Without pre-tax accounts there's one group, and the sale is the familiar sold = 
   "spending": {
     "working": "36000",
     "retired": "36000",
+    "lines": [
+      { "id": "groceries", "working": "6000", "retired": "6000" },
+      { "id": "travel", "working": "3600", "retired": "6000" },
+      { "id": "childcare", "group": "children", "name": "Childcare", "working": "4800", "retired": "0",
+        "from": "2027-09-01", "until": "2030-08-31" }
+    ],
     "phases": [ { "fromAge": 75, "factor": "0.9" }, { "fromAge": 85, "factor": "0.8" } ],
     "flexible": { "enabled": true }
   },
@@ -131,14 +137,28 @@ Without pre-tax accounts there's one group, and the sale is the familiar sold = 
 }
 ```
 
-Every field, its default and allowed range, and the error or warning a value out of range gives: [plan.schema.json](schema/plan.schema.json). The sections below say how the plan uses them. (The `income` above isn't in the example library's `base` plan.)
+Every field, its default and allowed range, and the error or warning a value out of range gives: [plan.schema.json](schema/plan.schema.json). The sections below say how the plan uses them. (The `income` and the childcare above aren't in the example library's `base` plan.)
 
 ### Work, pensions and other income
 
-- **Work** (`work`) is what the plan's search moves: every phase stops the day work stops, whatever its `until`, and retirement spending starts then. `netIncome` is a year's pay in the phase's first year, or in the year of the check-in the plan starts from when the phase began before it; `realGrowth` raises it each calendar year after that one. Phases don't overlap: one that starts while another still runs is an error (`planner.workOverlap`), and a phase until retirement runs until work stops. A phase added in the app ends the one running on its first day the day before, unless that one runs on past the new phase's end; then the two overlap until you change one.
+- **Work** (`work`) is what the plan's search moves: every phase stops the day work stops, whatever its `until`, and retirement spending starts then. `netIncome` is a year's pay in `netIncomeYear`, or in the phase's first year when that's later, and `realGrowth` raises it each calendar year after. The app writes the year when you enter a pay. Without one, the pay is that of the year of the check-in the plan starts from: the first check-in of a new year then takes a year's raise out of the plan until you enter the new pay, and the answer comes a little later. Phases don't overlap: one that starts while another still runs is an error (`planner.workOverlap`), and a phase until retirement runs until work stops. A phase added in the app ends the one running on its first day the day before, unless that one runs on past the new phase's end; then the two overlap until you change one.
 - **Pensions** (`pensions`) pay from the birthday at their age to the plan's end, retired or not. The first one paid ends the bridge.
 - **Other income** (`income`) is everything else that pays after tax: rent, a side business, an annuity, or part-time work once the main job stops (coast or barista FIRE). It pays from the birthday at `from`, or from the day work stops when `from` is `"retirement"`, to the day before the birthday at `untilAge` (the plan's end without one), retired or not, and keeps its value in real terms. Unlike work, retiring doesn't stop it, and "from retirement" moves with each retirement age the search tries: part-time work from retirement until 60 starts whenever the main job stops. Unlike a pension, it ends no bridge and starts no chapter, and the coast point doesn't wait for it. Results show it as `IncomeKind.other`.
 - **Contributions** (`contributions`) go into an account every year until `until` (the day work stops, by default and at the latest) or once, in a year. One comes out of the year's money, as spending does: right for money you pay in yourself from your take-home pay. One with `onTopOfPay: true` is pay that never reaches your bank account, such as what an employer pays into a pension, or TFR: the plan counts it as income from work in the year it's paid (`IncomeKind.work`, `contribution-<index>`), so it's saved on top of what take-home pay less spending saves, as the tracker's savings rate counts what's paid into pensions ([PROGRESS.md](PROGRESS.md#money-in-and-out)). It's paid with the pay: a yearly one over the days a work phase is in force, a one-off in a year with such a day; one with no work phase in its years is left out, with a warning (`planner.contributionWithoutWork`). The plan's own saving and savings rate while working count it in the pay and in the saving (`PlanDocument.workingSaving(on:)`).
+
+### Spending lines
+
+`spending.working` and `spending.retired` are what the plan spends a year. `spending.lines` say what it's for: usually one line for each group of categories ([IMPORT.md](IMPORT.md#categories)), with an amount while working and one in retirement (Model's `PlanSpendingLine`).
+
+- **A line without dates is a part of the totals,** so it changes no result: a plan gives the same answer with and without it. What the lines leave of a total is **everything else** (`PlanSpending.rest(_:)`). Lines that add up to more than the total are a warning (`planner.spendingLinesAboveTotal`), and the total counts.
+- **A line with a `from` or an `until` is on top of the totals** while it's spent: childcare for three years, or a mortgage that ends in 2045. It costs its `working` amount on the days before work stops and its `retired` one after, by the days of the year it's spent on. Phase factors and flexible spending leave it as it is, since a mortgage payment doesn't shrink with age or with the markets. The guardrails count it in what's drawn.
+- **On a date,** a plan spends `PlanSpending.total(_:on:)`: the total and the lines with dates spent then. The savings rate while working, the crossover, the coast age and the plan at the pace use it. The sustainable spending and the milestones are about `retired`, without the lines with dates.
+- **Changing a line** moves the totals by as much (`PlanSpending.set(_:)`), so everything else stays as it is, and giving a line an end takes it out of the totals. To say what a part of the totals is for, a line is added without changing them.
+- **A line** is known by its `id`: its group's, or its own with the `group` it's part of, so a group can have a line that ends beside one that doesn't. `categories` says how `working` divides between the group's categories.
+- **A debt the plan counts** is paid off at the start (`planner.debtIncluded`), so its payments don't belong in the plan's spending: leave the debt out of the plan, or its payments.
+- **Between devices,** changes to different lines both stay, and of two lines added with the same `id` the later one is dropped. When two devices each change a line, both changes stay, but the totals each of them wrote differ, and the app asks which one is right.
+
+**The month's budget** (`PlanDocument.monthBudget(for:accounts:birthDate:)`) is a twelfth of each group's lines and of everything else, to the cent. A line with dates counts in the months whose 16th it's spent on. Once work has stopped it's the spending in retirement. A plan without lines has no budget. When a check-in records the main plan's answer, the budget of the last month it closed is kept with it ([PROGRESS.md](PROGRESS.md#the-budget-month), `Library.budgetToKeep(for:on:)`), so changing the plan later doesn't change a closed month.
 
 ### The portfolio
 
@@ -229,6 +249,25 @@ The settings, `enabled`, `cut`, `floor`, `upperGuardrail` and `lowerGuardrail`, 
 - **Earliest retirement age.** The planner searches over retirement ages, using the **same random draws** for every age so the curve is smooth and comparisons are fair. The first age that reaches the confidence level is the answer. The success curve covers every age from today's to 75 (at least the plan's age); a quick scan (`AgeScan.headline`) evaluates every fourth age and refines around the answer.
 - **Sustainable spending** is found by bisection to within 10 units of the currency, reusing each run's result: a run that succeeded at a higher spending succeeds at a lower one.
 
+## The earliest Monday
+
+The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.earliestMonday`, `PlannerOptions.solveEarliestMonday`) says it to the week: the first Monday on which stopping work reaches the confidence level. The app's full run looks for it, check-ins record it (`Headline.earliestMonday`), and `retire plan` prints it. It's left out when you can stop today and when no day up to the oldest age tried reaches the level.
+
+- **Stopping on a day** is stopping on a birthday with another date: pay ends the day before, and pensions, income and accounts that open at an age still do so on that birthday (`AgeSchedule(model:retiring:)`). The age of that day is the one reached in its calendar year.
+- **The search** starts with the year before the birthday the ages' search found, from the first Monday on or after each birthday, moves that year until its first Monday misses the level and its last one reaches it, and halves it to the week.
+- **Only open runs are simulated.** When stopping on one day leaves at least as much cash every year as stopping on another, in the same mix (`AgeSchedule.isNeverWorse(than:spending:)`), a run that lasts with the second lasts with the first. Working longer does that whenever pay leaves more than retirement does, so most runs are settled by the year's two ends. Flexible spending settles none.
+- **10,000 runs,** whatever the plan's `runs`. The week moves by a few weeks between seeds with that many, and twice as much with 2,000. The plan's seed is fixed, so the date only moves when something changed, but it isn't a forecast to the week. A quick estimate (`PlannerOptions.fast`) never says a week.
+- **It can differ from the age.** The two use different numbers of runs, so the Monday can fall a little after the birthday at the earliest age, or more than a year before it.
+- **Yearly rules** make steps at a New Year: flexible spending measures from the first year of retirement, and a mix that changes at retirement does so in the year work stops. With either, a later Monday can do a little worse than an earlier one, and the search finds one where the level is crossed.
+
+### Comparing plans
+
+`Planner.stopDay(of:library:near:)` finds the same day without the rest of a run: today, a Monday, or never (`StopDay`). It starts from a day that's likely close, such as the plan's own, and takes steps that grow until the level is crossed. Every plan with one seed meets the same futures, so the weeks between two plans' days say what a change is worth far more steadily than either day says when you'll stop.
+
+### What a group costs in working time
+
+`Planner.groupTimes(of:library:stop:)` answers "how much longer do I work to pay for eating out?" for each group of the plan's [spending lines](#spending-lines): it takes the group's lines out, and their amounts out of the totals, and finds the day you could stop then (`GroupTime`). `retire plan --groups` prints them. Each group is taken out on its own, so **the times don't add up to anything**, and a total is never shown: without two groups you'd stop sooner than either says, by less or more than both together. There are no times when you can stop today, or never.
+
 ## Assets needed to retire today
 
 - **Assets needed today** are the plan assets at the start that would make retiring at today's age succeed in the plan's confidence share of futures, with everything else as planned.
@@ -281,7 +320,7 @@ How much you've actually been saving, for a plan that goes on at that pace. The 
 `Planner.run(plan:library:options:progress:)` is the entry point; `PlanResult` holds what the Plan screen shows; `Planner.validate(plan:library:options:)` lists a plan's problems without running it.
 
 - **Ages** start on the birthday: an account available from an age opens on it, a pension starts on it, a spending phase's factor applies from it (the year it starts in spends at the factor before for the days before it), and other income starts on it, or the day work stops, and stops the day before the birthday at its `untilAge`. A year's age, in the tables and for the target mix, is the age reached during it.
-- **Random numbers.** xoshiro256** seeded through SplitMix64, with one stream per run for markets and another for events. Run *r* always gets the same draws, so every retirement age, what-if and fast run shares them.
+- **Random numbers.** xoshiro256** seeded through SplitMix64, with one stream per run and calendar year for markets and one per run and event for the uncertain events. Run *r* always gets the same draws, so every retirement age, what-if and fast run shares them, and years and events keep their draws when a later check-in starts the plan after a New Year.
 - **Speed.** Everything that doesn't depend on markets (income, spending, contributions, the target mix in force) is laid out once per retirement age (`AgeSchedule`), and every run at that age reads it. A what-if runs a quick estimate with fewer runs first (`PlannerOptions.fast`), then the full run, with the same draws.
 - **Threads.** A run computes on the planner's own threads (`PlannerExecutor`, one per core), never on Swift's cooperative thread pool. Loops over runs check for cancellation every 64 runs.
 - **Progress.** An optional handler is told where the run is (`PlannerProgress`: the phase, what's done of it and the whole run's share; `phaseText(number:)` says it in words, "Simulating 1,234 / 2,000 runs", for the app's progress card and the CLI's progress line), at most about ten times a second, the last update always. Counting never changes the results.
@@ -297,6 +336,8 @@ How much you've actually been saving, for a plan that goes on at that pace. The 
 - **Withdrawal rates** (`WithdrawalRateTests`): the table in [Safe withdrawal rates implied by the defaults](#safe-withdrawal-rates-implied-by-the-defaults) from the engine's sustainable spending, retiring today with no tax: without volatility the closed form, for a whole first year and a part one; the 30-year column at 2,000 runs to ±0.25 percentage points; and, in release builds or with `PLANNER_REFERENCE_TESTS=1`, the whole table at 30,000 runs to ±0.1.
 - **The searches** (`SolverTests`, `AssetsNeededTests`, `AssetsNeededAccessTests`): the earliest age and the sustainable spending on plans worked out by hand; the assets needed against a closed form, reaching the confidence while 2% less doesn't, the extra going only into the taxable money you can draw, money taken out of open pre-tax groups too (all of it in an open Roth IRA isn't locked away), and the search's limits.
 - **Chapters** (`ChapterTests`): the example library's plans by hand, a second pension, other income, a gap between work phases, spending phases before retirement, retiring at an age already passed, and inputs outside the plan's years.
+- **The earliest Monday** (`EarliestMondayTests`): stopping on a birthday is the plan at that age, the Monday found reaches the level and the one before misses it, it's near the earliest age, stopping work by the day worked out by hand, no Monday when you can stop now or never can, and the runs that weren't simulated say the same as simulating them, on plans that settle them and plans that don't, and nothing else in the answer changes.
+- **Comparing plans** (`StopDayTests`): the day is the one a full run finds from wherever the search starts, today and never, a group's time worked out by hand, a group with a line that ends, and every group of the example library.
 - **Ages without** (`AgesWithoutTests`): saving nothing more caps pay and stops contributions, the plan at the pace saves the pace, the coast age, the age without a windfall and the pace age (later and earlier than the plan's) each match a full scan of the changed plan, nothing without an earliest age or a pace, and the bisection's steps.
 - **Saving pace** (`SavingPaceTests`, in TrackerTests): an unusual month above and below, fewer months scaled to a year, what a check-in saved spread over its days, a payment every quarter, a one-off in or out among regular payments, an account carried forward from its yearly value, money moved between plan assets, today's money, the range, and an account without what was saved into it.
 - **Milestones** (`MilestoneTests`): the round amounts, none below 10,000 while the other kinds have no floor, every kind on one ladder, a milestone reached once (not below the first value, not again after a fall), at a month end without a check-in too, the shares from recorded readiness, the example library's check-ins, dates between year-ends worked out by hand, the next one and how far there, and the crossover. Only forward: replaying the example library and one whose plan assets fall back check-in by check-in, a milestone once reached stays reached on the same day, a crossover too when the mix moves it later, each day judged by its own saving and mix; and the dates ahead rise with the amounts.
