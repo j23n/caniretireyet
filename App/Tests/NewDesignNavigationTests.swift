@@ -270,7 +270,8 @@ struct NewDesignNavigationTests {
         model.preferences.usesNewDesign.toggle()
         defer { model.preferences.usesNewDesign.toggle() }
         #expect(model.widgets.inputs != inputs)
-        let budget = try #require(try #require(model.widgets.snapshot()).budget)
+        let snapshot = try #require(model.widgets.snapshot())
+        let budget = try #require(snapshot.budget)
         let month = model.budgets.month(model.budgets.latestMonth)
         // The Mac's menu bar says the day as the widgets do.
         let locale = Locale(identifier: "en_US")
