@@ -197,9 +197,9 @@ struct NewDesignNavigationTests {
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = AppPreferences(defaults: defaults)
-        #expect(!preferences.usesNewDesign)
-        preferences.usesNewDesign = true
-        #expect(AppPreferences(defaults: defaults).usesNewDesign)
+        #expect(preferences.usesNewDesign)
+        preferences.usesNewDesign = false
+        #expect(!AppPreferences(defaults: defaults).usesNewDesign)
     }
 
     @Test(arguments: [NavigationLayout.tabs, .sidebar])
@@ -264,13 +264,17 @@ struct NewDesignNavigationTests {
     /// The widgets show the month Budget opens on, against its budget, in
     /// the design the app shows.
     @Test func theWidgetsFollowTheBudgetAndTheDesign() throws {
-        let model = AppModel.preview(defaults: "new-design-widgets-tests")
-        #expect(try #require(model.widgets.snapshot()).usesNewDesign == model.preferences.usesNewDesign)
+        let suite = "new-design-widgets-tests"
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        let model = AppModel.preview(defaults: suite)
+        #expect(model.navigation.isNewDesign)
+        #expect(try #require(model.widgets.snapshot()).usesNewDesign == true)
         let inputs = model.widgets.inputs
         model.preferences.usesNewDesign.toggle()
         defer { model.preferences.usesNewDesign.toggle() }
         #expect(model.widgets.inputs != inputs)
         let snapshot = try #require(model.widgets.snapshot())
+        #expect(snapshot.usesNewDesign == false)
         let budget = try #require(snapshot.budget)
         let month = model.budgets.month(model.budgets.latestMonth)
         // The Mac's menu bar says the day as the widgets do.

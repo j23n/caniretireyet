@@ -127,19 +127,19 @@ struct TestProfilesSettings: View {
     }
 }
 
-/// *Try the new design* (UI.md, "The new design"), a setting of this device.
+/// *Use the new design* (UI.md, "The new design"), a setting of this device.
 struct NewDesignSection: View {
     @Environment(AppPreferences.self) private var preferences
 
     var body: some View {
         @Bindable var preferences = preferences
         Section {
-            Toggle("Try the new design", isOn: $preferences.usesNewDesign)
+            Toggle("Use the new design", isOn: $preferences.usesNewDesign)
         } header: {
             Text("New design")
         } footer: {
-            Text("Three places: your plan, your budget and your accounts. It's still being built, so some screens "
-                + "are today's. Your library stays the same, and you can switch back at any time.")
+            Text("Three places: your plan, your budget and your accounts. Turn it off to go back to the old design. "
+                + "Your library stays the same, and you can switch at any time.")
         }
     }
 }
