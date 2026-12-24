@@ -4,48 +4,17 @@ import Observation
 import SwiftUI
 import Tracker
 
-/// The iPhone's tabs (UI.md, "Navigation").
-enum AppTab: String, Hashable, Sendable, CaseIterable {
-    case today
-    /// How you've been doing: the year, the savings rate, money in and out.
-    case soFar
-    /// The plan: your date, what if, your life ahead.
-    case ahead
-    /// The accounts, a tab of their own in the new design only.
-    case accounts
-}
-
 /// A place in the Mac and iPad sidebar (UI.md, "Navigation").
 enum SidebarItem: Hashable, Sendable {
-    case today
-    case soFar
-    case checkIn
-    /// Every account, with the net-worth chart and the allocation.
-    case accounts
-    /// One group's accounts, open and closed, under the sidebar's *All
-    /// Accounts*.
-    case accountGroup(AccountGroup)
-    case plan(PlanID)
-    /// Ahead: the main plan, or the first; "create your first plan" when
-    /// there are none. The sidebar replaces it with the plan's own row once
-    /// one exists.
-    case plans
-    /// *Money In and Out*: each check-in's months of the cash and savings
-    /// accounts and tax pots.
-    case months
-    case importData
-    /// The new design's pages with a row of their own: your life ahead,
-    /// what if, and an account.
+    case plan, budget, accounts
+    /// Plan's pages with a row of their own: your life ahead, and what if.
     case life, ideas
     case account(AccountID)
-    case instruments
+    /// Finishing the month.
+    case checkIn
+    case importData
     /// Sync, and the library's files, their problems and their backups.
     case sync, files
-
-    /// The plan of a ``plan(_:)`` row.
-    var plan: PlanID? {
-        if case .plan(let id) = self { id } else { nil }
-    }
 }
 
 /// A page that a banner opens over a sheet (``AppNavigation/libraryPage``).
@@ -59,7 +28,7 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     case settings
     /// The add-account flow (⌘N).
     case newAccount
-    /// What the "+" of the new design adds.
+    /// What the "+" adds.
     case add
     /// What was paid in cash, from the widget for it.
     case cash
@@ -78,17 +47,9 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     }
 }
 
-/// A page pushed on Today's stack on iPhone, where the accounts live
-/// now that they have no tab: the list, from the net worth row.
-enum TodayPage: Hashable, Sendable {
-    case accounts
-    /// *Money In and Out*.
-    case months
-}
-
-/// Where in a plan to open (``AppNavigation/planRoute``): a sheet over Ahead.
+/// Where in a plan to open (``AppNavigation/planRoute``): a sheet over the whole plan.
 struct PlanRoute: Hashable, Sendable {
-    /// A sheet Ahead opens.
+    /// A sheet the plan's page opens.
     enum Sheet: Hashable, Sendable {
         case targetMix
         /// What if, on iPhone; on the Mac and iPad it's on the page.
@@ -104,9 +65,9 @@ struct PlanRoute: Hashable, Sendable {
     var exportsCalculations = false
 }
 
-/// A page pushed on the new design's Plan.
+/// A page pushed on Plan.
 enum PlanPage: Hashable, Sendable {
-    /// Today's Ahead: every part of a plan. `nil` is the main plan.
+    /// Every part of a plan, to change. `nil` is the main plan.
     case whole(PlanID?)
     /// One group of spending, in `month` or the latest one.
     case group(CategoryID, month: YearMonth? = nil)
@@ -130,7 +91,7 @@ enum PlanPage: Hashable, Sendable {
     case going
 }
 
-/// What the new design's Budget shows: a month or a year.
+/// What Budget shows: a month or a year.
 struct BudgetPlace: Hashable, Sendable {
     enum Part: Hashable, Sendable {
         case month, year, transactions
@@ -150,7 +111,7 @@ struct BudgetPlace: Hashable, Sendable {
     var line: BankLineKey?
 }
 
-/// A page pushed on the new design's Budget.
+/// A page pushed on Budget.
 enum BudgetPage: Hashable, Sendable {
     /// Changing the plan's budgets.
     case change
@@ -162,20 +123,25 @@ enum BudgetPage: Hashable, Sendable {
     case sort(YearMonth)
     /// What's paid every month and once a year.
     case regular
-    /// Today's So far: the savings rate and the year against the plan.
+    /// So far: the savings rate and the year against the plan.
     case soFar
 }
 
-/// What the new design's Accounts shows.
+/// What Accounts shows.
 enum AccountsPart: Hashable, Sendable {
     case now, overTime
 }
 
-/// A page pushed on the new design's Accounts.
+/// A page pushed on Accounts.
 enum AccountsPage: Hashable, Sendable {
+    /// Every account, open and closed, with the chart and the allocation.
+    case all
+    /// *Money In and Out*: each check-in's months of the cash and savings
+    /// accounts and tax pots.
+    case months
     /// The accounts of one part of what you have.
     case part(HavePart)
-    /// Everything about an account: today's page for it.
+    /// Everything about an account.
     case details(AccountID)
     /// All of an account's transactions.
     case transactions(AccountID)
@@ -187,7 +153,7 @@ enum AccountsPage: Hashable, Sendable {
     case holding(AccountID, InstrumentID)
     /// Typing a trade, of an instrument when it's given.
     case trade(AccountID, InstrumentID?)
-    /// Today's instruments and their prices.
+    /// The instruments and their prices.
     case prices
 }
 
@@ -206,59 +172,35 @@ enum NavigationLayout: Hashable, Sendable {
 final class AppNavigation {
     /// Set by the root view.
     var layout: NavigationLayout = .sidebar
-    /// Whether the new design's frame shows (``CalmRoot``): Ahead's tab is
-    /// Plan, So far's is Budget, and the accounts have their own. It has no
-    /// Today; what opened it opens Plan. Set from the device's setting.
-    var isNewDesign = false {
+    /// The place that shows with tabs.
+    var tab: CalmPlace = .plan
+    var sidebarSelection: SidebarItem? = .plan {
         didSet {
-            guard isNewDesign != oldValue else { return }
-            if isNewDesign {
-                if tab == .today { tab = .ahead }
-                if sidebarSelection == .today { sidebarSelection = .plans }
-                return
-            }
-            if tab == .accounts { tab = .today }
-            switch sidebarSelection {
-            case .life, .ideas: sidebarSelection = .plans
-            case .account: sidebarSelection = .accounts
-            default: break
-            }
-        }
-    }
-    var tab: AppTab = .today
-    var sidebarSelection: SidebarItem? = .today {
-        didSet {
-            // The new design's Accounts tab keeps its own place.
-            guard sidebarSelection != oldValue, !(isNewDesign && layout == .tabs) else { return }
+            // With tabs each place keeps its own pages.
+            guard sidebarSelection != oldValue, layout == .sidebar else { return }
             accountsPath = NavigationPath()
             planPath = NavigationPath()
             budgetPath = NavigationPath()
         }
     }
-    /// The pages pushed over the accounts in the sidebar layout, *All
-    /// Accounts* or a group, and on the new design's Accounts: an account's
-    /// detail (an `AccountID`). Selecting another sidebar place clears it.
+    /// The pages pushed on Accounts (``AccountsPage``, or an account's
+    /// `AccountID`). Selecting another sidebar place clears it.
     var accountsPath = NavigationPath()
-    /// The pages pushed on the new design's Plan (``PlanPage``).
+    /// The pages pushed on Plan (``PlanPage``).
     var planPath = NavigationPath()
-    /// The group beside the new design's Plan, where there's room for it;
-    /// `nil` for the largest.
+    /// The group beside Plan, where there's room for it; `nil` for the
+    /// largest.
     var planGroup: CategoryID?
-    /// The pages pushed on the new design's Budget (``PlanPage/group(_:month:)``,
+    /// The pages pushed on Budget (``PlanPage/group(_:month:)``,
     /// ``BudgetPage``).
     var budgetPath = NavigationPath()
-    /// The month or the year the new design's Budget shows.
+    /// The month or the year Budget shows.
     var budgetPlace = BudgetPlace()
-    /// Whether the new design's Accounts shows now or over time.
+    /// Whether Accounts shows now or over time.
     var accountsPart = AccountsPart.now
-    /// The pages pushed on Today's stack (iPhone): the accounts (a
-    /// ``TodayPage``) and an account's detail (an `AccountID`).
-    var todayPath = NavigationPath()
-    /// Where So far opens, once (``showSoFar(year:)``); `nil` keeps the
+    /// Where So far opens, once (``showSoFarOverBudget(year:)``); `nil` keeps the
     /// year it shows.
     var soFarOpening: SoFarOpening?
-    /// The plan Ahead shows; `nil` for the main (or first) plan.
-    var selectedPlan: PlanID?
     var sheet: AppSheet?
     /// *Sync* or *Files & backups*, pushed on the sheet's stack: with tabs
     /// ``show(_:)`` opens it in Settings, as from its row, which is where it is
@@ -295,11 +237,11 @@ final class AppNavigation {
         }
     }
 
-    /// Closes the full-screen check-in, or leaves the Check-in page for Today.
+    /// Closes the full-screen check-in, or leaves the Check-in page for Plan.
     func finishCheckIn() {
         isCheckInPresented = false
         isCheckInSaved = false
-        if sidebarSelection == .checkIn { sidebarSelection = isNewDesign ? .plans : .today }
+        if sidebarSelection == .checkIn { sidebarSelection = .plan }
     }
 
     /// Closes the check-in, then goes on with `next`, e.g. to open the plan.
@@ -312,17 +254,6 @@ final class AppNavigation {
         }
     }
 
-    func showToday() {
-        if waitsForCheckIn(then: { $0.showToday() }) { return }
-        guard !isNewDesign else {
-            showPlan()
-            return
-        }
-        tab = .today
-        todayPath = NavigationPath()
-        sidebarSelection = .today
-    }
-
     /// Whether a place waits for the full-screen check-in (tab layout),
     /// which can only be saved or cancelled: a link or a widget opens
     /// nothing while it's unsaved. Once it's saved, the link closes it
@@ -333,78 +264,39 @@ final class AppNavigation {
         return true
     }
 
-    /// Shows So far at `year`, or at the latest year. This and the places
-    /// below wait for the full-screen check-in (``waitsForCheckIn(then:)``).
-    /// In the new design it's Budget's year.
-    func showSoFar(year: Int? = nil) {
-        if waitsForCheckIn(then: { $0.showSoFar(year: year) }) { return }
-        guard !isNewDesign else {
-            showBudget(BudgetPlace(part: .year, year: year))
-            return
-        }
-        soFarOpening = SoFarOpening(year: year)
-        budgetPath = NavigationPath()
-        tab = .soFar
-        sidebarSelection = .soFar
+    /// Shows Budget's year: `year`, or the latest.
+    func showYear(_ year: Int? = nil) {
+        showBudget(BudgetPlace(part: .year, year: year))
     }
 
-    /// Shows the new design's Budget at `place`.
+    /// Shows Budget at `place`. This and the places below wait for the
+    /// full-screen check-in (``waitsForCheckIn(then:)``).
     func showBudget(_ place: BudgetPlace = BudgetPlace()) {
         if waitsForCheckIn(then: { $0.showBudget(place) }) { return }
         budgetPlace = place
         budgetPath = NavigationPath()
-        tab = .soFar
-        sidebarSelection = .soFar
+        tab = .budget
+        sidebarSelection = .budget
     }
 
-    /// Pushes today's So far, at `year`, over the new design's Budget.
+    /// Pushes So far, at `year`, over Budget.
     func showSoFarOverBudget(year: Int) {
         soFarOpening = SoFarOpening(year: year)
         budgetPath.append(BudgetPage.soFar)
     }
 
-    /// Shows an account's detail, pushed over the accounts: on iPhone on
-    /// Today's stack, in the sidebar over *All Accounts*.
+    /// Shows an account's page, pushed over Accounts.
     func showAccount(_ id: AccountID) {
         if waitsForCheckIn(then: { $0.showAccount(id) }) { return }
-        switch layout {
-        case .tabs where isNewDesign:
-            tab = .accounts
-            var path = NavigationPath()
-            path.append(id)
-            accountsPath = path
-        case .tabs:
-            tab = .today
-            var path = NavigationPath()
-            path.append(TodayPage.accounts)
-            path.append(id)
-            todayPath = path
-        case .sidebar:
-            sidebarSelection = .accounts
-            var path = NavigationPath()
-            path.append(id)
-            accountsPath = path
-        }
+        showAccounts()
+        accountsPath.append(id)
     }
 
-    /// Shows *Money In and Out*: on iPhone pushed on Today's stack, in the
-    /// sidebar its own page.
+    /// Shows *Money In and Out*, pushed over Budget.
     func showMonths() {
         if waitsForCheckIn(then: { $0.showMonths() }) { return }
-        switch layout {
-        case .tabs where isNewDesign:
-            tab = .soFar
-            var path = NavigationPath()
-            path.append(TodayPage.months)
-            budgetPath = path
-        case .tabs:
-            tab = .today
-            var path = NavigationPath()
-            path.append(TodayPage.months)
-            todayPath = path
-        case .sidebar:
-            sidebarSelection = .months
-        }
+        showBudget()
+        budgetPath.append(AccountsPage.months)
     }
 
     /// Shows an account's month over *Money In and Out*, closing a sheet
@@ -416,75 +308,42 @@ final class AppNavigation {
         monthRoute = route
     }
 
-    /// Shows the accounts: on iPhone the list, pushed on Today's stack; in
-    /// the sidebar *All Accounts*, with `account`'s detail over it when
-    /// there's one.
-    func showAccounts(selecting account: AccountID? = nil) {
-        if waitsForCheckIn(then: { $0.showAccounts(selecting: account) }) { return }
-        switch layout {
-        case .tabs where isNewDesign:
-            tab = .accounts
-            accountsPath = NavigationPath()
-        case .tabs:
-            tab = .today
-            var path = NavigationPath()
-            path.append(TodayPage.accounts)
-            todayPath = path
-        case .sidebar:
-            if let account {
-                showAccount(account)
-            } else {
-                sidebarSelection = .accounts
-            }
-        }
+    /// Shows Accounts.
+    func showAccounts() {
+        if waitsForCheckIn(then: { $0.showAccounts() }) { return }
+        tab = .accounts
+        sidebarSelection = .accounts
+        accountsPath = NavigationPath()
     }
 
-    /// Keeps the sidebar on a place that exists: when the selected group
-    /// has no open accounts left on `today` (closed or deleted, here or on
-    /// another device), shows every account, as the sidebar no longer lists
-    /// the group. An account's detail pushed over the group stays, over
-    /// *All Accounts*: closing a group's last account from its detail
-    /// leaves it on screen. The sidebar calls it whenever the library
-    /// changes. A deleted account gives way to the accounts too, and the
-    /// plan's pages to Plan when there's no plan left.
-    func libraryChanged(_ library: Library, today: CalendarDate) {
+    /// Keeps the sidebar on a place that exists: a deleted account, here or
+    /// on another device, gives way to the accounts, and the plan's pages to
+    /// Plan when there's no plan left. The sidebar calls it whenever the
+    /// library changes.
+    func libraryChanged(_ library: Library) {
         switch sidebarSelection {
         case .account(let id) where library.accounts[id] == nil: sidebarSelection = .accounts
-        case .life where library.plans.isEmpty, .ideas where library.plans.isEmpty: sidebarSelection = .plans
+        case .life where library.plans.isEmpty, .ideas where library.plans.isEmpty: sidebarSelection = .plan
         default: break
         }
-        guard case .accountGroup(let group)? = sidebarSelection else { return }
-        let hasOpenAccounts = library.accounts.values.contains { account in
-            account.group == group && !AccountList.listsAsClosed(account, today: today)
-        }
-        guard !hasOpenAccounts else { return }
-        let path = accountsPath
-        sidebarSelection = .accounts
-        accountsPath = path
     }
 
-    /// Shows a plan on Ahead (`nil`: the main plan), with `route`'s sheet
-    /// over it when one is given.
+    /// Shows Plan. Another plan than the main one, or a sheet (`route`), is
+    /// on the whole plan's page over it.
     func showPlan(_ id: PlanID? = nil, at route: PlanRoute? = nil) {
         if waitsForCheckIn(then: { $0.showPlan(id, at: route) }) { return }
-        selectedPlan = id
         planRoute = route.map { route in
             var route = route
             route.plan = id
             return route
         }
-        tab = .ahead
-        guard !isNewDesign else {
-            // Plan is the main plan's; another one, or a sheet, is on today's page over it.
-            sidebarSelection = .plans
-            planPath = NavigationPath()
-            if id != nil || route != nil { planPath.append(PlanPage.whole(id)) }
-            return
-        }
-        sidebarSelection = id.map(SidebarItem.plan) ?? .plans
+        tab = .plan
+        sidebarSelection = .plan
+        planPath = NavigationPath()
+        if id != nil || route != nil { planPath.append(PlanPage.whole(id)) }
     }
 
-    /// Shows one of the new design's pages over Plan.
+    /// Shows a page over Plan.
     func showPlanPage(_ page: PlanPage) {
         if waitsForCheckIn(then: { $0.showPlanPage(page) }) { return }
         showPlan()
@@ -523,8 +382,8 @@ final class AppNavigation {
         sheet = .newAccount
     }
 
-    /// Goes on with what was chosen in the "+" of the new design, whose
-    /// sheet closes: `account` for a balance or a trade.
+    /// Goes on with what was chosen in the "+", whose sheet
+    /// closes: `account` for a balance or a trade.
     func add(_ choice: AddChoice, to account: AccountID? = nil) {
         sheet = nil
         switch choice {
@@ -540,8 +399,8 @@ final class AppNavigation {
         }
     }
 
-    /// Opens the check-in from the "+" of the new design. On iPhone it's a
-    /// full-screen cover, which waits for the sheet to close.
+    /// Opens the check-in from the "+". On iPhone it's a full-screen
+    /// cover, which waits for the sheet to close.
     func finishMonth() {
         sheet = nil
         guard layout == .tabs else { return startCheckIn() }
@@ -573,22 +432,22 @@ final class AppNavigation {
         if pendingImport == file { pendingImport = nil }
     }
 
-    /// Opens a page over the place of the new design that shows, for what
-    /// can't be a link, such as a block.
+    /// Opens a page over the place that shows, for what can't be a link,
+    /// such as a block.
     func push(_ page: some Hashable) {
-        let place = layout == .tabs ? tab : sidebarSelection.flatMap { CalmPlace($0) }?.tab ?? .accounts
+        let place = layout == .tabs ? tab : sidebarSelection.flatMap { CalmPlace($0) } ?? .accounts
         switch place {
-        case .ahead: planPath.append(page)
-        case .soFar: budgetPath.append(page)
-        case .accounts, .today: accountsPath.append(page)
+        case .plan: planPath.append(page)
+        case .budget: budgetPath.append(page)
+        case .accounts: accountsPath.append(page)
         }
     }
 
-    /// Opens a place of the new design from its bar. The one that's open
+    /// Opens a place from the bar. The one that's open
     /// goes back to its first page.
     func select(_ place: CalmPlace) {
-        guard tab == place.tab else {
-            tab = place.tab
+        guard tab == place else {
+            tab = place
             return
         }
         switch place {
@@ -610,20 +469,13 @@ final class AppNavigation {
     func show(_ item: SidebarItem) {
         sidebarSelection = item
         switch item {
-        case .today, .instruments: tab = isNewDesign ? .ahead : .today
-        case .soFar: tab = .soFar
+        case .budget: tab = .budget
         case .sync, .files:
-            tab = isNewDesign ? .ahead : .today
             if layout == .tabs { showInSheet(item == .sync ? .sync : .files) }
         case .checkIn: startCheckIn()
         case .accounts: showAccounts()
-        case .accountGroup:
-            // The accounts with tabs, where groups aren't pages.
-            if layout == .tabs { showAccounts() }
-        case .plan(let id): showPlan(id)
-        case .plans: showPlan()
+        case .plan: showPlan()
         case .importData: startImport()
-        case .months: showMonths()
         case .life: if layout == .tabs { showPlanPage(.life) }
         case .ideas: if layout == .tabs { showPlanPage(.ideas) }
         case .account(let id): if layout == .tabs { showAccount(id) }

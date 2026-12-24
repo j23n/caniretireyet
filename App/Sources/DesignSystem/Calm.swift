@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The new design's buttons: a capsule at least 44 points tall.
+/// The app's buttons: a capsule at least 44 points tall.
 ///
 ///     Button("Use it") { … }.buttonStyle(.calm(.quiet))
 struct CalmButtonStyle: ButtonStyle {

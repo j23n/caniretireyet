@@ -49,15 +49,14 @@ struct PlanEmptyView: View {
         ContentUnavailableView {
             Label("No plans yet", systemImage: AppSymbol.plan)
         } description: {
-            Text(error ?? (navigation.isNewDesign ? "A plan starts from what you have, and says when you can stop."
-                           : "A plan starts from your latest check-in and answers: can I retire yet?"))
+            Text(error ?? "A plan starts from what you have, and says when you can stop.")
                 .privacySensitiveInFeedback(error != nil)
         } actions: {
             Button("Create your first plan") { create() }
-                .designButton(isMain: true)
+                .buttonStyle(.calm(.main))
                 .disabled(!library.canEdit)
         }
-        .navigationTitle(navigation.isNewDesign ? "Plan" : "Ahead")
+        .navigationTitle("Plan")
     }
 
     private func create() {
@@ -66,8 +65,7 @@ struct PlanEmptyView: View {
         do {
             try library.save(plan)
             if library.needsMainPlan { try library.setMainPlan(plan.id) }
-            // The new design's Plan shows the main plan.
-            navigation.showPlan(navigation.isNewDesign ? nil : plan.id)
+            navigation.showPlan()
         } catch {
             self.error = LibraryStore.describe(error)
         }
@@ -106,7 +104,7 @@ struct PlanContentView: View {
             .navigationTitle("Ahead")
             #if os(iOS)
             // On the Mac and iPad the page's header row shows "Ahead" large;
-            // on iPhone the bar does, as Today's.
+            // on iPhone the bar does.
             .navigationBarTitleDisplayMode(isWide ? .inline : .automatic)
             #endif
             .toolbar { planToolbar }
@@ -275,8 +273,7 @@ struct PlanContentView: View {
             if let next = library.sortedPlans.first {
                 navigation.showPlan(next.id)
             } else {
-                navigation.selectedPlan = nil
-                if isWide { navigation.showToday() }
+                navigation.showPlan()
             }
         } catch {
             message = LibraryStore.describe(error)

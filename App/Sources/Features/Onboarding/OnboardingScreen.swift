@@ -27,7 +27,7 @@ import SyncKitUI
 ///    the estimates your accounts; *Import Files…* pushes the import on
 ///    the tour's own stack.
 /// 8. Reminders: the monthly note, the widget and the disclaimer
-///    (``OnboardingNotesStep``); *Start* opens Today.
+///    (``OnboardingNotesStep``); *Start* opens Plan.
 ///
 /// On the Mac and iPad the money and pension steps have a quick
 /// estimate beside them (``OnboardingEstimatePanel``). What's typed lives

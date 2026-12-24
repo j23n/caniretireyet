@@ -3,10 +3,10 @@ import SwiftUI
 import Tracker
 
 /// The chosen year's pay on So far, as a wide tile (UI.md, "So far"): "💶
-/// Your pay in 2026 so far", the lines of Today's *Your pay* (what came in,
-/// what went into a pension and the tax when there's some, what was spent
-/// and the year's one-offs when there are some, then what was saved, which
-/// they add up to); beside them the ring, with what the pay saved of the
+/// Your pay in 2026 so far", its lines (what came in, what went into a
+/// pension and the tax when there's some, what was spent and the year's
+/// one-offs when there are some, then what was saved, which they add up
+/// to); beside them the ring, with what the pay saved of the
 /// pay after tax, the year's savings rate, over the plan's own.
 struct SoFarPayTile: View {
     let title: String
@@ -22,8 +22,8 @@ struct SoFarPayTile: View {
                 .privacySensitiveInFeedback()
             Spacer(minLength: Metrics.s)
             HStack(alignment: .center, spacing: Metrics.l) {
-                TodayMovedLedger(lines: TodayMoved.payLines(pay), signed: false)
-                TodayPayRing(pay: pay, planRate: planRate)
+                PayLedger(lines: PayLines.payLines(pay), signed: false)
+                PayRing(pay: pay, planRate: planRate)
                     .frame(width: 96, height: 96)
             }
             Spacer(minLength: 0)

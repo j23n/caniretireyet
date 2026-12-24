@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Adding an account in the new design, as a sheet (UI.md, "Adding an
+/// Adding an account, as a sheet (UI.md, "Adding an
 /// account"): what it is, then its name and what it's worth.
 struct AddAccountScreen: View {
     @Environment(LibraryStore.self) private var library
@@ -234,7 +234,7 @@ struct AddAccountDetailsScreen: View {
     }
 }
 
-#Preview("New account, in the new design") {
+#Preview("New account") {
     NavigationStack { AddAccountScreen() }.previewEnvironment()
 }
 

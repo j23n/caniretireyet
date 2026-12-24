@@ -2,7 +2,7 @@ import Importer
 import Model
 import SwiftUI
 
-/// Categories and rules in the new design (UI.md, "Categories and rules"):
+/// Categories and rules (UI.md, "Categories and rules"):
 /// a card for each group with its categories, what's hidden, and what the
 /// app remembers for the next transactions. Settings pushes it.
 struct CategoriesPage: View {

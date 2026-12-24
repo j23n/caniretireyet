@@ -121,8 +121,7 @@ struct AheadView: View {
 
     // MARK: iPhone
 
-    /// The plan menu and the eye in the bar on iPhone, as Today has its
-    /// buttons there.
+    /// The plan menu and the eye in the bar on iPhone.
     @ToolbarContentBuilder
     private var narrowToolbar: some ToolbarContent {
         if !layout.isWide {
@@ -143,7 +142,7 @@ struct AheadView: View {
             tryAgain(state: state)
             if let plan = session.plan {
                 AheadAnswerCard(session: session, plan: plan, showsChart: true,
-                                onWhatIf: { showsWhatIf = true }, onSoFar: { navigation.showSoFar() })
+                                onWhatIf: { showsWhatIf = true }, onSoFar: { navigation.showYear() })
                 PlanResultWarnings(session: session)
                 if let results = state.results {
                     PlanResultTiles(session: session, results: results, milestones: derived.milestones)
@@ -167,7 +166,7 @@ struct AheadView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: Metrics.m) {
                         AheadAnswerCard(session: session, plan: plan, showsChart: false,
-                                        onSoFar: { navigation.showSoFar() })
+                                        onSoFar: { navigation.showYear() })
                             .frame(minWidth: Self.leversWidth)
                         PlanLeversCard(session: session)
                             .frame(width: Self.leversWidth)
@@ -175,7 +174,7 @@ struct AheadView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: Metrics.m) {
                         AheadAnswerCard(session: session, plan: plan, showsChart: false,
-                                        onSoFar: { navigation.showSoFar() })
+                                        onSoFar: { navigation.showYear() })
                         PlanLeversCard(session: session)
                     }
                 }

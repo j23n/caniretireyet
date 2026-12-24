@@ -73,7 +73,7 @@ struct SyncChoiceBanner: View {
     }
 }
 
-/// A question's row on the Sync page; on Today it's a `TodayAttentionItem`.
+/// A question's row on the Sync page; on Accounts it's an `AttentionItem`.
 struct SyncQuestionRow: View {
     let question: SyncQuestion
     let open: @MainActor () -> Void

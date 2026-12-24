@@ -4,7 +4,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// The new design's Accounts (UI.md, "The Accounts screen"): its sentences,
+/// Accounts (UI.md, "The Accounts screen"): its sentences,
 /// each kind's look, and the bands over time. A made-up household.
 struct AccountsHomeTests {
     private let words = AccountsHomeWords(currency: "USD", locale: Locale(identifier: "en_US"))

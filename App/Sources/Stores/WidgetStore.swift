@@ -24,16 +24,13 @@ final class WidgetStore {
     @ObservationIgnored private let library: LibraryStore
     @ObservationIgnored private let plans: PlanStore
     @ObservationIgnored private let budgets: BudgetStore
-    @ObservationIgnored private let preferences: AppPreferences
     /// The snapshot last written.
     @ObservationIgnored private var written: GlanceSnapshot?
 
-    init(library: LibraryStore, plans: PlanStore, budgets: BudgetStore, preferences: AppPreferences,
-         snapshotURL: URL?) {
+    init(library: LibraryStore, plans: PlanStore, budgets: BudgetStore, snapshotURL: URL?) {
         self.library = library
         self.plans = plans
         self.budgets = budgets
-        self.preferences = preferences
         self.snapshotURL = snapshotURL
     }
 
@@ -42,33 +39,30 @@ final class WidgetStore {
         var isReady: Bool
         var revision: Int
         var answer: RetirementAnswer?
-        var usesNewDesign: Bool
     }
 
     var inputs: Inputs {
-        Inputs(isReady: library.phase == .ready, revision: library.revision, answer: plans.mainHeadline,
-               usesNewDesign: preferences.usesNewDesign)
+        Inputs(isReady: library.phase == .ready, revision: library.revision, answer: plans.mainHeadline)
     }
 
     /// The snapshot of the library as it is; `nil` until it's loaded. The
     /// answer is the main plan's latest (``PlanStore/mainAnswer``), as on
-    /// Today, with its amounts in the base currency, as the snapshot's.
+    /// Plan, with its amounts in the base currency, as the snapshot's.
     func snapshot(today: CalendarDate = .today()) -> GlanceSnapshot? {
         guard library.phase == .ready else { return nil }
         let checkIn = CheckInGlance(last: library.latestCheckIn, today: today)
         let answer = plans.mainHeadline
-        // Net worth today, as Today has it.
+        // Net worth today, as Accounts has it.
         var snapshot = GlanceSnapshot(library: library.library, valuator: library.valuator, asOf: today,
                                       answer: answer, checkIn: checkIn)
         snapshot.milestone = nextMilestone()
         snapshot.journey = journey(asOf: today)
         snapshot.budget = budget()
-        snapshot.usesNewDesign = preferences.usesNewDesign
         return snapshot
     }
 
-    /// The day you could stop with the main plan, as the widgets of the new
-    /// design say it, for the Mac's menu bar. `nil` before there's an answer.
+    /// The day you could stop with the main plan, as the widgets say it,
+    /// for the Mac's menu bar. `nil` before there's an answer.
     func stop(on today: CalendarDate = .today(), locale: Locale) -> StopGlance? {
         guard library.phase == .ready, let answer = plans.mainHeadline else { return nil }
         return StopGlance(answer, birthDate: library.settings.person?.birthDate, today: today, locale: locale)

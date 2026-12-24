@@ -15,8 +15,6 @@ import Tracker
 /// - Swipe (iPhone): *Close*; the context menu also has *Edit Account…*.
 ///   Closed accounts sit under *Closed* at the bottom.
 /// - Search by name, institution, kind, tags or notes.
-/// - With a `group` (a group's row in the sidebar), only that group's
-///   accounts, open and closed, without the header.
 ///
 /// On iPhone and iPad it's a grouped `List`, whose sections are the cards
 /// and which gives the rows their swipe actions; on the Mac, where a list
@@ -30,23 +28,16 @@ struct AccountsScreen: View {
     @State private var errorMessage = ""
     @State private var showsError = false
     @State private var showsInstruments = false
-    /// The one group shown; `nil` for every account.
-    private let group: AccountGroup?
-
-    init(group: AccountGroup? = nil) {
-        self.group = group
-    }
 
     var body: some View {
-        let list = AccountList(library: library.library, valuator: library.valuator, query: query, group: group,
-                               today: .today(), stalenessThreshold: preferences.stalenessThreshold,
-                               includesSparklines: false)
-        content(list, showsHeader: group == nil && query.isEmpty && list.openCount > 0)
+        let list = AccountList(library: library.library, valuator: library.valuator, query: query,
+                               today: .today(), stalenessThreshold: preferences.stalenessThreshold)
+        content(list, showsHeader: query.isEmpty && list.openCount > 0)
             .searchable(text: $query, prompt: "Search accounts")
             .overlay {
                 emptyState(list)
             }
-            .navigationTitle(group?.description ?? "Accounts")
+            .navigationTitle("Accounts")
             .toolbar {
                 if navigation.layout == .tabs {
                     ToolbarItem(placement: .primaryAction) {

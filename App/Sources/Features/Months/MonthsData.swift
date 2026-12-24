@@ -197,7 +197,7 @@ struct MonthLineEdit: Hashable, Sendable {
     /// spending has none, though they're kept until then.
     var isSplit: Bool { statementClass == .spending && !parts.isEmpty }
 
-    /// Both of the above, as the new design's page offers them.
+    /// Both of the above, as the page offers them.
     var isForAll: Bool {
         get { appliesToSimilar || remembers }
         set {

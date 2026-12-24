@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// One account in the new design (UI.md, "An account's page"): what it's
+/// One account (UI.md, "An account's page"): what it's
 /// worth, whether it's on budget, its latest transactions or what it holds,
 /// and the way to bring it up to date.
 struct AccountPage: View {
@@ -51,8 +51,7 @@ private struct AccountPageContent: View {
         let today = CalendarDate.today()
         let item = AccountListItem(account: account, valuator: library.valuator,
                                    date: account.closed.map { min($0, today) } ?? today,
-                                   stalenessThreshold: account.isClosed ? nil : preferences.stalenessThreshold,
-                                   includesSparkline: false)
+                                   stalenessThreshold: account.isClosed ? nil : preferences.stalenessThreshold)
         header(item.date, today: today)
         if let stale = item.stale { self.stale(stale) }
         budget

@@ -70,18 +70,18 @@ struct MilestoneSmall: View {
 
     private func content(_ words: MilestoneWords) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            WidgetLabel(title: "Next milestone", systemImage: "flag", iconColor: entry.link)
+            WidgetLabel(title: "Next milestone", systemImage: "flag", iconColor: Calm.link)
             Spacer(minLength: 0)
             AmountSentenceText(words.name)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(3)
                 .minimumScaleFactor(0.7)
-            WidgetProgressBar(fraction: words.progress, color: entry.link, height: 6)
+            WidgetProgressBar(fraction: words.progress, color: Calm.link, height: 6)
                 .accessibilityHidden(true)
             Text(words.there)
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(entry.link)
+                .foregroundStyle(Calm.link)
             if let typically = words.typically {
                 Text(typically)
                     .font(.caption2)

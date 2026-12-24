@@ -4,7 +4,7 @@ import SwiftUI
 import SyncKitUI
 
 /// The app's root: launch, onboarding or the main navigation, which is a
-/// tab bar in compact width (iPhone) and a sidebar in regular width (iPad)
+/// floating bar in compact width (iPhone) and a sidebar in regular width (iPad)
 /// and on the Mac (UI.md, "Navigation"). Screens don't know which one
 /// they're in; they navigate through `AppNavigation`.
 struct RootView: View {
@@ -49,23 +49,18 @@ struct RootView: View {
                 }
             }
             .modifier(LayoutFromSizeClass())
-            .onChange(of: preferences.usesNewDesign, initial: true) { _, isOn in
-                navigation.isNewDesign = isOn
-            }
     }
 
-    /// A widget or a note was tapped: net worth and the date open Today,
-    /// the answer the main plan, the check-in the check-in, *Your year* last
-    /// year on So far, a month's budget Budget or So far, and *Paid in cash*
-    /// its page.
+    /// A widget or a note was tapped: what you have and the day open Plan,
+    /// as the answer does, the check-in the check-in, *Your year* last year
+    /// on Budget, a month's budget Budget, and *Paid in cash* its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
         switch link {
-        case .today: navigation.showToday()
-        case .plan: navigation.showPlan()
+        case .today, .plan: navigation.showPlan()
         case .checkIn: navigation.startCheckIn()
-        case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
-        case .budget: if navigation.isNewDesign { navigation.showBudget() } else { navigation.showSoFar() }
+        case .yourYear: navigation.showYear(CalendarDate.today().year - 1)
+        case .budget: navigation.showBudget()
         case .cash: navigation.payInCash()
         }
     }
@@ -96,7 +91,7 @@ struct RootView: View {
             // This device joined: what it had makes way once all of it is here.
             SyncArrivalView(model: encryptedSync.model)
                 .background(Palette.page)
-                .designTint()
+                .tint(Calm.link)
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join.
             LibraryOpeningView()
@@ -109,7 +104,7 @@ struct RootView: View {
             case .failed(let message):
                 LibraryUnavailableView(message: message)
             case .ready:
-                mainNavigation
+                CalmRoot()
                     .modifier(AppPresentation())
             }
         }
@@ -127,28 +122,6 @@ struct RootView: View {
         case .ready: navigation.finishesOnboarding
         case .starting, .failed: false
         }
-    }
-
-    @ViewBuilder
-    private var mainNavigation: some View {
-        if preferences.usesNewDesign {
-            CalmRoot()
-        } else {
-            currentNavigation
-        }
-    }
-
-    @ViewBuilder
-    private var currentNavigation: some View {
-        #if os(iOS)
-        if horizontalSizeClass == .compact {
-            TabRoot()
-        } else {
-            SidebarRoot()
-        }
-        #else
-        SidebarRoot()
-        #endif
     }
 }
 
@@ -209,7 +182,7 @@ private struct AppPresentation: ViewModifier {
             #if os(iOS)
             .fullScreenCover(isPresented: $navigation.isCheckInPresented) {
                 NavigationStack {
-                    if navigation.isNewDesign { MonthEndScreen() } else { CheckInScreen() }
+                    MonthEndScreen()
                 }
             }
             #endif
@@ -228,7 +201,7 @@ private struct AppSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        content.designTint()
+        content.tint(Calm.link)
     }
 
     @ViewBuilder private var content: some View {
@@ -247,7 +220,7 @@ private struct AppSheetView: View {
             }
         case .newAccount:
             NavigationStack {
-                if navigation.isNewDesign { AddAccountScreen() } else { NewAccountScreen() }
+                AddAccountScreen()
             }
         case .add:
             NavigationStack { AddScreen() }
@@ -256,7 +229,7 @@ private struct AppSheetView: View {
         case .importFile(let file):
             NavigationStack {
                 Group {
-                    if navigation.isNewDesign { FilesScreen(file: file) } else { ImportScreen(file: file) }
+                    FilesScreen(file: file)
                 }
                     // Sync or Files & backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.

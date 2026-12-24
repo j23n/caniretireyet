@@ -5,7 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What the new design's Your life ahead, A month once you stop and Plans
+/// What Your life ahead, A month once you stop and Plans
 /// side by side say (UI.md, the three sections of those names).
 @MainActor
 struct PlanLifeWordsTests {

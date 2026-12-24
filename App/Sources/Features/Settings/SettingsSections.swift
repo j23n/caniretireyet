@@ -7,71 +7,6 @@ import Prices
 import Storage
 import SwiftUI
 
-/// Settings (UI.md, "Settings"): the library, you, prices, notifications,
-/// privacy and Plus. The Mac shows it in the Settings window (⌘,);
-/// iPhone and iPad in a sheet from Today's gear.
-///
-/// "You" is saved in the library (`library.json`); everything else belongs
-/// to this device. Present it inside a `NavigationStack`.
-///
-/// In the new design it's ``SettingsHomeScreen`` (``SettingsRoot``).
-struct SettingsScreen: View {
-    @Environment(LibraryStore.self) private var library
-    @Environment(EncryptedSyncStore.self) private var encryptedSync
-    @Environment(AppSession.self) private var session: AppSession?
-    @State private var csvExport: LibraryCSVExport?
-
-    init() {}
-
-    var body: some View {
-        Form {
-            Section {
-                LibraryLocationRows()
-                NavigationLink("Sync") { SyncPage() }
-                    .badge(encryptedSync.badge)
-                NavigationLink("Files & backups") { BackupsScreen() }
-                NavigationLink("About the library's files") { LibraryFilesHelp() }
-                Button("Export as CSV…") {
-                    csvExport = LibraryCSVExport(library: library.library, asOf: library.asOfDate)
-                }
-                .disabled(library.hasNoAccounts)
-            } header: {
-                Text("Library")
-            } footer: {
-                Text(syncSummary)
-            }
-            YouSection()
-            PricesSection()
-            CheckInSettingsSection()
-            Section {
-                NavigationLink("Categories") { CategoriesScreen() }
-            } header: {
-                Text("Spending")
-            }
-            NotesSection()
-            PrivacySection()
-            NewDesignSection()
-            PlusSection()
-            #if FEEDBACK
-            FeedbackSection()
-            #endif
-            TestProfilesSettings()
-            AboutSection()
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Settings")
-        .sheet(item: $csvExport) { LibraryCSVExportSheet(export: $0) }
-        .task { await session?.profiles?.checkAvailability() }
-    }
-
-    private var syncSummary: String {
-        if encryptedSync.model.isOn { return "Synced between your devices through iCloud, end-to-end encrypted." }
-        return library.location?.kind == .iCloud
-            ? "Your library is in iCloud Drive as files that aren't encrypted. Turn on sync to move it."
-            : "Your library is only on this device. Turn on sync to have it on the others."
-    }
-}
-
 /// The version, the library's format and the licenses. In Debug and
 /// TestFlight builds, tapping the version seven times shows the Test
 /// profiles section (``TestProfilesSettings``).
@@ -123,23 +58,6 @@ struct TestProfilesSettings: View {
         if let session, let profiles = session.profiles, profiles.isAvailable,
            profiles.isRevealed || profiles.active != nil {
             TestProfilesSection(session: session, profiles: profiles)
-        }
-    }
-}
-
-/// *Use the new design* (UI.md, "The new design"), a setting of this device.
-struct NewDesignSection: View {
-    @Environment(AppPreferences.self) private var preferences
-
-    var body: some View {
-        @Bindable var preferences = preferences
-        Section {
-            Toggle("Use the new design", isOn: $preferences.usesNewDesign)
-        } header: {
-            Text("New design")
-        } footer: {
-            Text("Three places: your plan, your budget and your accounts. Turn it off to go back to the old design. "
-                + "Your library stays the same, and you can switch at any time.")
         }
     }
 }
@@ -355,23 +273,6 @@ enum StalenessChoice {
     }
 }
 
-/// The notes this device shows (UI.md, "Notifications"), on a page of their own.
-private struct NotesSection: View {
-    @Environment(AppPreferences.self) private var preferences
-
-    var body: some View {
-        Section {
-            NavigationLink {
-                NotificationsScreen()
-            } label: {
-                LabeledContent("Notifications", value: NotificationsScreen.summary(preferences.notes))
-            }
-        } footer: {
-            Text("Only on this device, so you aren't told twice.")
-        }
-    }
-}
-
 /// Hiding amounts.
 struct PrivacySection: View {
     @Environment(AppPreferences.self) private var preferences
@@ -438,11 +339,4 @@ struct LibraryFilesHelp: View {
         }
         .navigationTitle("The library's files")
     }
-}
-
-#Preview("Settings") {
-    NavigationStack {
-        SettingsScreen()
-    }
-    .previewEnvironment()
 }

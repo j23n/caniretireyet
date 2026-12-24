@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The new design's switch: at the end of its row on every device, with its
+/// The app's switch: at the end of its row on every device, with its
 /// words before it. The Mac's own switch sits right after its words, and
 /// its default is a checkbox.
 ///
@@ -19,7 +19,7 @@ struct CalmSwitchStyle: ToggleStyle {
 }
 
 extension ToggleStyle where Self == CalmSwitchStyle {
-    /// The new design's switch.
+    /// The app's switch.
     static var calmSwitch: CalmSwitchStyle { CalmSwitchStyle() }
     /// The same switch in a form, whose rows have their own height.
     static var calmFormSwitch: CalmSwitchStyle { CalmSwitchStyle(minHeight: 0) }

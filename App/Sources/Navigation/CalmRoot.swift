@@ -1,13 +1,9 @@
 import Model
 import SwiftUI
 
-/// The new design's frame (UI.md, "The new design"), in place of
-/// ``TabRoot`` and ``SidebarRoot`` unless *Use the new design* is off: three
-/// places, Plan, Budget and Accounts, and a "+". On iPhone they're a
-/// floating bar, on the Mac and iPad a sidebar. The bar of the change being
-/// tried is over every screen.
-///
-/// Until Accounts has its new screen it shows today's accounts.
+/// The app's frame (UI.md, "Navigation"): three places, Plan, Budget and
+/// Accounts, and a "+". On iPhone they're a floating bar, on the Mac and
+/// iPad a sidebar. The bar of the change being tried is over every screen.
 struct CalmRoot: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
@@ -26,13 +22,12 @@ struct CalmRoot: View {
             #endif
         }
         .tint(Calm.link)
-        // At once too: the library may have changed while today's design showed.
         .onChange(of: library.revision, initial: true) { trials.libraryChanged() }
     }
 }
 
-/// A place in the new design.
-enum CalmPlace: CaseIterable, Identifiable {
+/// A place in the app, and its tab in ``AppNavigation/tab``.
+enum CalmPlace: String, CaseIterable, Identifiable, Sendable {
     case plan, budget, accounts
 
     var id: Self { self }
@@ -53,20 +48,11 @@ enum CalmPlace: CaseIterable, Identifiable {
         }
     }
 
-    /// Its tab in ``AppNavigation/tab``.
-    var tab: AppTab {
-        switch self {
-        case .plan: .ahead
-        case .budget: .soFar
-        case .accounts: .accounts
-        }
-    }
-
     /// Its place in ``AppNavigation/sidebarSelection``.
     var sidebarItem: SidebarItem {
         switch self {
-        case .plan: .plans
-        case .budget: .soFar
+        case .plan: .plan
+        case .budget: .budget
         case .accounts: .accounts
         }
     }
@@ -74,10 +60,10 @@ enum CalmPlace: CaseIterable, Identifiable {
     /// The place `item` belongs to; `nil` for one of its own.
     init?(_ item: SidebarItem) {
         switch item {
-        case .today, .plan, .plans, .life, .ideas: self = .plan
-        case .soFar, .months: self = .budget
-        case .accounts, .accountGroup, .account: self = .accounts
-        case .checkIn, .importData, .instruments, .sync, .files: return nil
+        case .plan, .life, .ideas: self = .plan
+        case .budget: self = .budget
+        case .accounts, .account: self = .accounts
+        case .checkIn, .importData, .sync, .files: return nil
         }
     }
 }
@@ -93,7 +79,7 @@ private struct CalmTabs: View {
     var body: some View {
         @Bindable var navigation = navigation
         TabView(selection: $navigation.tab) {
-            Tab("Plan", systemImage: AppSymbol.ahead, value: AppTab.ahead) {
+            Tab("Plan", systemImage: AppSymbol.ahead, value: CalmPlace.plan) {
                 place {
                     NavigationStack(path: $navigation.planPath) {
                         PlanHomeScreen()
@@ -102,7 +88,7 @@ private struct CalmTabs: View {
                     }
                 }
             }
-            Tab("Budget", systemImage: AppSymbol.budget, value: AppTab.soFar) {
+            Tab("Budget", systemImage: AppSymbol.budget, value: CalmPlace.budget) {
                 place {
                     NavigationStack(path: $navigation.budgetPath) {
                         BudgetScreen()
@@ -111,7 +97,7 @@ private struct CalmTabs: View {
                     }
                 }
             }
-            Tab("Accounts", systemImage: AppSymbol.accounts, value: AppTab.accounts) {
+            Tab("Accounts", systemImage: AppSymbol.accounts, value: CalmPlace.accounts) {
                 place {
                     NavigationStack(path: $navigation.accountsPath) {
                         AccountsHomeScreen()
@@ -166,7 +152,7 @@ private struct CalmBar: View {
     }
 
     private func button(_ place: CalmPlace) -> some View {
-        let isSelected = navigation.tab == place.tab
+        let isSelected = navigation.tab == place
         return Button {
             navigation.select(place)
         } label: {
@@ -281,13 +267,13 @@ private struct CalmSidebar: View {
                 .padding(Metrics.m)
             }
         } detail: {
-            SidebarDetail(navigation: navigation, item: navigation.sidebarSelection ?? .plans)
+            SidebarDetail(navigation: navigation, item: navigation.sidebarSelection ?? .plan)
         }
         // Around the whole split view: set in the detail, it doesn't reach
         // the pages pushed there.
         .environment(\.pagesFloatTrialBar, true)
         .onChange(of: library.revision, initial: true) {
-            navigation.libraryChanged(library.library, today: .today())
+            navigation.libraryChanged(library.library)
         }
     }
 
@@ -325,7 +311,7 @@ private struct CalmSidebarAccounts: View {
 
     var body: some View {
         let list = AccountList(library: library.library, valuator: library.valuator, today: .today(),
-                               stalenessThreshold: preferences.stalenessThreshold, includesSparklines: false)
+                               stalenessThreshold: preferences.stalenessThreshold)
         let items = list.sections.flatMap(\.items)
         ForEach([true, false], id: \.self) { isOn in
             let side = items.filter { $0.account.isOnBudget == isOn }
@@ -375,11 +361,7 @@ private extension View {
     }
 }
 
-#if DEBUG
-#Preview("The new frame") {
-    let model = AppModel.preview(defaults: "preview-new-design")
-    model.preferences.usesNewDesign = true
-    model.navigation.isNewDesign = true
-    return RootView().appEnvironment(model)
+#Preview("The app") {
+    CalmRoot()
+        .previewEnvironment()
 }
-#endif

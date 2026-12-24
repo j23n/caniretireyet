@@ -40,8 +40,8 @@ final class AppPreferences {
         }
     }
 
-    /// Whether Today has offered the yearly notes once
-    /// (UI.md, "Today", "Keep your goal in view").
+    /// Whether Plan has offered the yearly notes once
+    /// (UI.md, "Plan", "Keep your goal in view").
     var notesOffered: Bool {
         didSet { defaults.set(notesOffered, forKey: Keys.notesOffered) }
     }
@@ -50,20 +50,6 @@ final class AppPreferences {
     /// Drive. The Sync page still says it then, and no banner does.
     var keepsLibraryInICloudDrive: Bool {
         didSet { defaults.set(keepsLibraryInICloudDrive, forKey: Keys.keepsLibraryInICloudDrive) }
-    }
-
-    /// How far ahead charts show a plan's projection: Today's net
-    /// worth with *Future* on, and the plan's "Your money over time"
-    /// (UI.md, "Charts"). Retirement and 10 years after it until changed,
-    /// or when the stored choice is no longer offered.
-    var futureHorizon: FutureHorizon {
-        didSet { defaults.set(futureHorizon.rawValue, forKey: Keys.futureHorizon) }
-    }
-
-    /// Whether this device shows the new design (UI.md, "The new design"),
-    /// on until it's turned off in Settings.
-    var usesNewDesign: Bool {
-        didSet { defaults.set(usesNewDesign, forKey: Keys.usesNewDesign) }
     }
 
     /// Whether the Mac's menu bar shows the day you can stop (UI.md, "The
@@ -106,7 +92,6 @@ final class AppPreferences {
         stalenessThreshold = defaults.object(forKey: Keys.stalenessThreshold) as? Int
             ?? Valuator.defaultStalenessThreshold
         fetchPricesOnCheckIn = defaults.object(forKey: Keys.fetchPricesOnCheckIn) as? Bool ?? true
-        futureHorizon = FutureHorizon(stored: defaults.string(forKey: Keys.futureHorizon))
         let standard = NoteSettings.standard
         let monthly = defaults.bool(forKey: Keys.reminderEnabled)
         notes = NoteSettings(
@@ -122,7 +107,6 @@ final class AppPreferences {
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
         keepsLibraryInICloudDrive = defaults.bool(forKey: Keys.keepsLibraryInICloudDrive)
-        usesNewDesign = defaults.object(forKey: Keys.usesNewDesign) as? Bool ?? true
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
         hideInAppSwitcher = defaults.bool(forKey: Keys.hideInAppSwitcher)
@@ -148,8 +132,6 @@ final class AppPreferences {
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
         static let keepsLibraryInICloudDrive = "sync.keepsLibraryInICloudDrive"
-        static let futureHorizon = "charts.futureHorizon"
-        static let usesNewDesign = "design.new"
         static let showsMenuBarItem = "menuBar.shows"
         static let hideAmountsOnLaunch = "privacy.hideAmountsOnLaunch"
         static let hideInAppSwitcher = "privacy.hideInAppSwitcher"

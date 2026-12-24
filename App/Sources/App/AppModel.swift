@@ -18,9 +18,9 @@ final class AppModel {
     let prices: PriceStore
     let plans: PlanStore
     let checkIn: CheckInStore
-    /// The change being tried in the new design.
+    /// The change being tried.
     let trials: TrialStore
-    /// The new design's budget, month by month.
+    /// The budget, month by month.
     let budgets: BudgetStore
     let widgets: WidgetStore
     let notes: NoteStore
@@ -44,15 +44,13 @@ final class AppModel {
         self.preferences = preferences
         lock = AppLock(preferences: preferences)
         navigation = AppNavigation()
-        navigation.isNewDesign = preferences.usesNewDesign
         self.library = library
         self.prices = prices
         plans = PlanStore(library: library, engine: planEngine, archive: planResults)
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
         trials = TrialStore(library: library, plans: plans)
         budgets = BudgetStore(library: library)
-        widgets = WidgetStore(library: library, plans: plans, budgets: budgets, preferences: preferences,
-                              snapshotURL: widgetSnapshotURL)
+        widgets = WidgetStore(library: library, plans: plans, budgets: budgets, snapshotURL: widgetSnapshotURL)
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()
         self.plus = plus

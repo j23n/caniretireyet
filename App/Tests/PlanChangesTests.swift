@@ -4,7 +4,7 @@ import Planner
 import Testing
 @testable import CanIRetireYet
 
-/// What the new design's What if, Something ahead and Pick your own date
+/// What What if, Something ahead and Pick your own date
 /// say (UI.md, "What if" and the two after it).
 @MainActor
 struct PlanChangesTests {

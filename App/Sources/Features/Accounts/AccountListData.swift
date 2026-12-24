@@ -2,8 +2,8 @@ import Foundation
 import Model
 import Tracker
 
-// The account list's rows, groups and subtotals, for the Accounts tab and
-// the sidebar, computed without SwiftUI so they can be checked on Linux.
+// The account list's rows, groups and subtotals, for Accounts and the
+// sidebar, computed without SwiftUI so they can be checked on Linux.
 
 /// One account in the list, valued.
 struct AccountListItem: Hashable, Sendable, Identifiable {
@@ -15,31 +15,15 @@ struct AccountListItem: Hashable, Sendable, Identifiable {
     /// Set when the latest value is too old (open accounts that hold
     /// something only: ``AccountStaleness``).
     var stale: StaleAccount?
-    /// The last 12 months in the account's own currency (no exchange rate
-    /// needed), for the sparkline; values that can't be worked out are
-    /// incomplete, drawn as gaps.
-    var sparkline: [ChartPoint]
 
     var id: AccountID { account.id }
 
-    /// `includesSparkline: false` leaves ``sparkline`` empty, for places that
-    /// don't draw it (the sidebar).
-    init(account: Account, valuator: Valuator, date: CalendarDate, stalenessThreshold: Int?,
-         includesSparkline: Bool = true) {
+    init(account: Account, valuator: Valuator, date: CalendarDate, stalenessThreshold: Int?) {
         self.account = account
         self.date = date
         value = valuator.value(of: account.id, on: date)?.knownValue ?? 0
         stale = stalenessThreshold.flatMap { AccountStaleness.stale(account.id, valuator: valuator, on: date,
                                                                     threshold: $0) }
-        let yearAgo = date.adding(months: -12)
-        // A trades account's history starts with its first valuation or trade.
-        let first = valuator.firstRecordDate(of: account.id)
-        if includesSparkline, let first, first <= date {
-            sparkline = valuator.series(of: account.id, in: .account, from: max(yearAgo, first), through: date)
-                .chartPoints
-        } else {
-            sparkline = []
-        }
     }
 }
 
@@ -81,32 +65,15 @@ struct AccountListSection: Hashable, Sendable, Identifiable {
     var subtotal: Decimal {
         items.reduce(Decimal(0)) { $0 + $1.value }
     }
-
-    /// Whether one of its accounts is stale: the sidebar's group row shows
-    /// a clock.
-    var isStale: Bool {
-        items.contains { $0.stale != nil }
-    }
 }
 
-/// The account list for a search (UI.md, "Accounts"): the Accounts tab's,
-/// and without sparklines the sidebar's, so the two always agree.
+/// The account list for a search (UI.md, "Accounts"): Accounts', the
+/// sidebar's and *All Accounts*', so they always agree.
 struct AccountList: Hashable, Sendable {
     /// Open accounts by group, in display order; only groups that have some.
     var sections: [AccountListSection]
     /// Closed accounts, most recently closed first.
     var closed: [AccountListItem]
-
-    /// The value whose text is widest among the rows (open and closed), in
-    /// the base currency. Each row reserves this width for its amount, so the
-    /// amounts line up on the right and the sparklines in a column beside them.
-    func widestValue(currency: CurrencyCode, locale: Locale = .current) -> Decimal? {
-        let values = sections.flatMap(\.items).map(\.value) + closed.map(\.value)
-        return values.max { lhs, rhs in
-            AmountFormat.amount(lhs, currency: currency, locale: locale).count
-                < AmountFormat.amount(rhs, currency: currency, locale: locale).count
-        }
-    }
 
     /// How many open accounts are shown.
     var openCount: Int {
@@ -117,21 +84,10 @@ struct AccountList: Hashable, Sendable {
         sections.isEmpty && closed.isEmpty
     }
 
-    /// The open accounts' values added up, in the base currency: the sum of
-    /// the sections' subtotals (accounts left out of net worth too, as listed).
-    var openTotal: Decimal {
-        sections.reduce(Decimal(0)) { $0 + $1.subtotal }
-    }
-
-    /// `group` lists only that group's accounts, open and closed: a group's
-    /// page in the sidebar layout. `includesSparklines: false` leaves every
-    /// row's sparkline empty.
-    init(library: Library, valuator: Valuator, query: String = "", group: AccountGroup? = nil,
-         today: CalendarDate, stalenessThreshold: Int, includesSparklines: Bool = true) {
+    init(library: Library, valuator: Valuator, query: String = "", today: CalendarDate,
+         stalenessThreshold: Int) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        let accounts = library.accounts.values.filter { account in
-            (group == nil || account.group == group) && Self.matches(account, query: trimmed)
-        }
+        let accounts = library.accounts.values.filter { Self.matches($0, query: trimmed) }
         let open = accounts.filter { !Self.listsAsClosed($0, today: today) }.sortedForDisplay()
         let closedAccounts = accounts.filter { Self.listsAsClosed($0, today: today) }
             .sorted { ($0.closed ?? $0.opened, $1.name) > ($1.closed ?? $1.opened, $0.name) }
@@ -139,7 +95,7 @@ struct AccountList: Hashable, Sendable {
         var sections: [AccountListSection] = []
         for account in open {
             let item = AccountListItem(account: account, valuator: valuator, date: today,
-                                       stalenessThreshold: stalenessThreshold, includesSparkline: includesSparklines)
+                                       stalenessThreshold: stalenessThreshold)
             if let index = sections.firstIndex(where: { $0.group == account.group }) {
                 sections[index].items.append(item)
             } else {
@@ -149,7 +105,7 @@ struct AccountList: Hashable, Sendable {
         self.sections = sections
         closed = closedAccounts.map { account in
             AccountListItem(account: account, valuator: valuator, date: account.closed ?? today,
-                            stalenessThreshold: nil, includesSparkline: includesSparklines)
+                            stalenessThreshold: nil)
         }
     }
 

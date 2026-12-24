@@ -3,7 +3,7 @@ import Planner
 import SwiftUI
 
 /// What the change being tried does to the day you could stop, with *Undo*
-/// and *Keep* (UI.md, "The new design"): "30 Mondays sooner". It's on every
+/// and *Keep* (UI.md, "The design"): "30 Mondays sooner". It's on every
 /// screen while there's a trial (``TrialStore``), and says why when one
 /// ended on its own.
 struct TrialBar: View {

@@ -3,7 +3,7 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// Budget in the new design (UI.md, "The Budget screen"): where a month's
+/// Budget (UI.md, "The Budget screen"): where a month's
 /// money went and how it stands against the plan's budgets, a year with its
 /// months next to each other, or a month's transactions. Its budgets are the main plan's, or the
 /// first one's, with the change being tried.

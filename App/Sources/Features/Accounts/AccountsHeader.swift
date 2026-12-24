@@ -190,3 +190,25 @@ struct AllocationStrip: View {
         }
     }
 }
+
+/// What the allocation bars group by (UI.md, "Allocation"),
+/// remembered by its raw value.
+extension BreakdownDimension {
+    var title: String {
+        switch self {
+        case .assetClass: "Asset class"
+        case .accountGroup: "Account group"
+        case .currency: "Currency"
+        case .institution: "Institution"
+        case .liquidity: "Liquid vs locked"
+        }
+    }
+
+    /// At most this many bars; the rest fold into "Other".
+    var limit: Int? {
+        switch self {
+        case .institution, .currency: 7
+        default: nil
+        }
+    }
+}

@@ -164,7 +164,7 @@ struct ImportStatementDone: View {
         } else {
             model.startOver()
         }
-        navigation.showSoFar()
+        navigation.showYear()
     }
 }
 

@@ -47,7 +47,7 @@ struct Block: Identifiable, Hashable {
     }
 }
 
-/// Blocks whose areas are their amounts (UI.md, "The new design"; Glance's
+/// Blocks whose areas are their amounts (UI.md, "The design"; Glance's
 /// ``Treemap``). Tapping one opens it. Blocks too small to tap share one,
 /// which opens a menu of them.
 ///

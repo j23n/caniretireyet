@@ -15,7 +15,7 @@ import SwiftUI
 ///   for what has no export, and on the iPhone and iPad that importing is
 ///   easiest on the Mac; *Import Files…* pushes the import on the tour's
 ///   stack.
-/// - *Decide later*: the estimates stay, and Today's card says how to
+/// - *Decide later*: the estimates stay, and Plan's card says how to
 ///   update them.
 struct OnboardingKeepUpStep: View {
     @Environment(OnboardingModel.self) private var model
@@ -191,7 +191,7 @@ enum OnboardingKeepUpText {
 /// Reminders: the monthly note, shown with your own answer before
 /// it's turned on, and *Your year*; the widget, suggested once; and the
 /// disclaimer in a line, with the whole text a tap away. *Start* turns on
-/// the notes ticked and opens Today.
+/// the notes ticked and opens Plan.
 struct OnboardingNotesStep: View {
     @Environment(OnboardingModel.self) private var model
     @Environment(WidgetStore.self) private var widgets
@@ -303,7 +303,7 @@ struct OnboardingNotesStep: View {
 }
 
 /// *Start*: turns on the notes ticked (asking to allow notifications), and
-/// opens Today.
+/// opens Plan.
 struct OnboardingStartButton: View {
     @Environment(OnboardingModel.self) private var model
     @Environment(AppNavigation.self) private var navigation
@@ -321,7 +321,7 @@ struct OnboardingStartButton: View {
             let settings = NoteSettings(monthly: model.monthlyNote, yourYear: model.yourYearNote)
             Task { await notes.apply(settings) }
         }
-        navigation.showToday()
+        navigation.showPlan()
         navigation.finishesOnboarding = false
     }
 }

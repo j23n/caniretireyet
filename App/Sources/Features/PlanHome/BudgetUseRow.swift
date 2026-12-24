@@ -3,7 +3,7 @@ import SwiftUI
 import Tracker
 
 /// What was spent on a category against its budget: its name, what's left
-/// or over, the amount and a bar (UI.md, "The new design"). Without a
+/// or over, the amount and a bar (UI.md, "The design"). Without a
 /// budget it's the name and the amount.
 struct BudgetUseRow: View {
     let name: String

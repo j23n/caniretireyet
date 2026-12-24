@@ -21,7 +21,7 @@ enum OnboardingStep: String, CaseIterable, Sendable {
     /// statements, or deciding later (``OnboardingModel/KeepUp``).
     case keepUp
     /// The monthly note and *Your year*, the widget, and the disclaimer;
-    /// *Start* opens Today.
+    /// *Start* opens Plan.
     case notes
 
     /// Whether the step comes once *See My Answer* has created the library.
