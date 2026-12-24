@@ -138,6 +138,8 @@ enum BudgetPage: Hashable, Sendable {
     case transaction(BankLineKey)
     /// Splitting one over two categories.
     case split(BankLineKey)
+    /// Sorting a month's spending that has no category.
+    case sort(YearMonth)
     /// Today's So far: the savings rate and the year against the plan.
     case soFar
 }

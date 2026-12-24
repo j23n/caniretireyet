@@ -478,7 +478,7 @@ private struct TransactionEditor: View {
 }
 
 /// A group to choose, in its color.
-private struct GroupTile: View {
+struct GroupTile: View {
     let group: SpendingCategory
     let isChosen: Bool
     let choose: () -> Void

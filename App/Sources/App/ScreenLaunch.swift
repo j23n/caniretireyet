@@ -15,7 +15,7 @@ import SwiftUI
 /// of the main plan's groceries, and `lifeAhead`, `laterMonth`, `plans`,
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
-/// `budgetLine`, `budgetSplit` and `budgetChange`, its Budget;
+/// `budgetLine`, `budgetSplit`, `budgetSort` and `budgetChange`, its Budget;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
 /// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
@@ -83,8 +83,9 @@ struct ScreenLaunch {
         /// The new design's pages over Plan.
         case lifeAhead, laterMonth, plans, howSure, mix, ideas, somethingAhead, pickDay, going
         /// The new design's Budget: the latest month, with every category, the
-        /// year, the transactions, one of them, and changing it.
-        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetChange
+        /// year, the transactions, one of them, splitting it, sorting, and
+        /// changing it.
+        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetSort, budgetChange
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
@@ -132,7 +133,7 @@ struct ScreenLaunch {
 
     /// `sample` on `screen`; ``Sample/empty`` opens first launch's welcome.
     init(_ sample: Sample, screen: Screen, calculates: Bool = true, hidesAmounts: Bool = false) {
-        library = sample.library
+        library = screen == .budgetSort ? Self.unsorted(sample.library) : sample.library
         self.screen = screen
         self.calculates = calculates
         self.hidesAmounts = hidesAmounts
@@ -172,6 +173,16 @@ struct ScreenLaunch {
                   hidesAmounts: arguments.contains("-screenHidesAmounts"))
         hasPlus = !arguments.contains("-screenWithoutPlus")
         usesNewDesign = arguments.contains("-screenNewDesign")
+    }
+
+    /// `library` with some of its spending not sorted yet.
+    private static func unsorted(_ library: Library) -> Library {
+        var library = library
+        for var line in library.months.values.flatMap(\.lines) where ["eating-out", "health"].contains(line.category) {
+            line.category = nil
+            library.upsert(line)
+        }
+        return library
     }
 
     /// Made-up answers to the tour's questions: some cash, investments
@@ -247,6 +258,11 @@ struct ScreenLaunch {
             if let last = lines.max(by: { $0.key < $1.key }) {
                 navigation.budgetPath.append(BudgetPage.transaction(last.key))
                 if screen == .budgetSplit { navigation.budgetPath.append(BudgetPage.split(last.key)) }
+            }
+        case .budgetSort:
+            navigation.showBudget()
+            if let last = library.months.values.filter({ !$0.lines.isEmpty }).map(\.month).max() {
+                navigation.budgetPath.append(BudgetPage.sort(last))
             }
         case .budgetChange:
             navigation.showBudget()

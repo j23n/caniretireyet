@@ -131,14 +131,20 @@ struct BudgetMonthView: View {
     }
 
     /// A group opens its page, and so does a category. What's kept opens the
-    /// year, and tax and what isn't sorted their transactions.
+    /// year, tax its transactions, and what isn't sorted the page to sort it.
     private func open(_ block: Block) {
         switch Other(rawValue: block.id) {
         case .kept:
             navigation.budgetPlace.year = month.month.year
             navigation.budgetPlace.part = .year
         case .tax: showTransactions(.tax)
-        case .notSorted: showTransactions(.notSorted)
+        case .notSorted:
+            // What no transaction says can't be sorted, only looked at.
+            if SortQueue.unsorted(month).isEmpty {
+                showTransactions(.notSorted)
+            } else {
+                navigation.budgetPath.append(BudgetPage.sort(month.month))
+            }
         case nil:
             open(month.spending.group(of: CategoryID(rawValue: block.id)))
         }

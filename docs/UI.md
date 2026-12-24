@@ -1212,7 +1212,7 @@ Tapping a block opens the group's page.
 Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It opens on the latest month with something to show, and arrows go back to the first one with a record of an account on budget. The day you could stop is over it and opens Plan.
 
 - **Came in, went out, kept**, as three tiles. When more went out, the third says "More out than in", in orange.
-- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, and *Not sorted* and *Tax* their transactions.
+- **Where it went**, as blocks: each group, what no category explains (*Not sorted*), tax, and what you kept. A switch under them shows *All 31 categories* instead, each in its group's color and next to the others of its group. A group's block opens its page, *You kept* the year, *Tax* its transactions, and *Not sorted* [the page to sort them](#sorting).
 - **What's missing** is said under the blocks: a card whose statement hasn't come, an account whose balance changed without a line, an amount that couldn't be converted, a one-off that isn't counted.
 - **Against your budget:** a row for each group with a budget, with what's left or over and a bar, and *Everything else*. With all categories shown, a group's categories stand under it. The budgets follow a change being tried; a closed month keeps its own. An earlier month without one is held "Against today's budget". *Change* opens the page below. A plan with one total offers to divide it by what you usually spend.
 - **A month with nothing recorded** offers to bring in files.
@@ -1236,6 +1236,18 @@ Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It ope
 - **Leave it out of my budget** counts it nowhere.
 - **A note**, *Remove* for one that's there twice, and *All 3 from Esselunga this month*.
 - *Save* keeps it all at once. While nothing is changed on a new one it's *Looks Right*, which checks it.
+
+### Sorting
+
+What *Not sorted* on a month opens, and *Sort the 5* above its list: the month's spending without a category, one at a time.
+
+- **On top** who it's from, the amount, the day and the account, and the bank's text when it says more.
+- **A suggestion** in its color, with what it goes by: "3 of 4 from SUMUP went here" ([IMPORT.md](IMPORT.md#categories)). Under it the groups. A tap sorts the transaction and brings the next.
+- **Always do this for Luca** is on here, unlike on [a transaction's page](#one-transaction): it sorts the month's others with the same words that nobody checked, and the next ones brought in. It's on again for each transaction, but starts off when another with the same words isn't spending, such as money moved to someone you also paid.
+- *Split It*, *Something Else…* for what isn't spending or needs a closer look, which opens its page, and *Later*, which puts it off.
+- **Undo** takes the last one back, with the others it changed and what it remembered, until something else changes them.
+- **At the end:** "All sorted" or "2 left for later", and "October has 4 more" when an earlier month of the last twelve does.
+- What no transaction says, such as a typed total, can't be sorted here. A month with only that opens its transactions instead.
 
 ### Splitting a transaction
 
