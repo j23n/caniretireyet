@@ -46,6 +46,30 @@ struct NewDesignNavigationTests {
         #expect(navigation.accountsPath.isEmpty)
     }
 
+    @Test(arguments: [NavigationLayout.tabs, .sidebar])
+    func anotherPlanOrASheetOpensOverPlan(_ layout: NavigationLayout) {
+        let navigation = navigation(layout)
+        navigation.showPlan()
+        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans && navigation.planPath.isEmpty)
+        navigation.showPlan("part-time-from-50")
+        #expect(navigation.sidebarSelection == .plans && navigation.planPath.count == 1)
+        navigation.showPlan(at: PlanRoute(sheet: .newEvent))
+        #expect(navigation.planPath.count == 1 && navigation.planRoute?.sheet == .newEvent)
+        navigation.showPlan()
+        #expect(navigation.planPath.isEmpty)
+    }
+
+    @Test func thePlansPagesCloseWhenItsPickedAgain() {
+        let navigation = navigation()
+        navigation.planPath.append(PlanPage.group("groceries"))
+        navigation.select(.accounts)
+        #expect(navigation.planPath.count == 1)
+        navigation.select(.plan)
+        #expect(navigation.planPath.count == 1)
+        navigation.select(.plan)
+        #expect(navigation.planPath.isEmpty)
+    }
+
     @Test func turningItOffLeavesNoTabBehind() {
         let navigation = navigation()
         navigation.showAccounts()

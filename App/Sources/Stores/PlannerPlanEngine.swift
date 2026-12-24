@@ -74,6 +74,14 @@ struct PlannerPlanEngine: PlanEngine {
                                                          asOf: request.asOf))
     }
 
+    /// Each group of spending taken out on its own, with the futures the
+    /// first Monday was found with.
+    func groupTimes(for request: PlanRunRequest, stop: CalendarDate) async throws -> [GroupTime] {
+        try await Planner.groupTimes(of: request.plan, library: request.library, stop: stop,
+                                     options: Self.options(for: .base(request.mode), focusAge: nil,
+                                                           asOf: request.asOf))
+    }
+
     /// The results of `request`: from the cache, else run when `running`
     /// (else `nil`).
     private func resolve(_ request: PlanRunRequest, running: Bool, progress: PlanProgressHandler?) async throws

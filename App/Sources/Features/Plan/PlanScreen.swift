@@ -65,7 +65,8 @@ struct PlanEmptyView: View {
         do {
             try library.save(plan)
             if library.needsMainPlan { try library.setMainPlan(plan.id) }
-            navigation.showPlan(plan.id)
+            // The new design's Plan shows the main plan.
+            navigation.showPlan(navigation.isNewDesign ? nil : plan.id)
         } catch {
             self.error = LibraryStore.describe(error)
         }

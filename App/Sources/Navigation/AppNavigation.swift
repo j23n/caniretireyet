@@ -86,6 +86,14 @@ struct PlanRoute: Hashable, Sendable {
     var sheet: Sheet?
 }
 
+/// A page pushed on the new design's Plan.
+enum PlanPage: Hashable, Sendable {
+    /// Today's Ahead: every part of a plan. `nil` is the main plan.
+    case whole(PlanID?)
+    /// One group of the main plan's spending.
+    case group(CategoryID)
+}
+
 /// Which navigation the root view shows.
 enum NavigationLayout: Hashable, Sendable {
     /// A tab bar: iPhone, and iPad in compact width.
@@ -121,12 +129,15 @@ final class AppNavigation {
             // The new design's Accounts tab keeps its own place.
             guard sidebarSelection != oldValue, !(isNewDesign && layout == .tabs) else { return }
             accountsPath = NavigationPath()
+            planPath = NavigationPath()
         }
     }
     /// The pages pushed over the accounts in the sidebar layout, *All
     /// Accounts* or a group, and on the new design's Accounts: an account's
     /// detail (an `AccountID`). Selecting another sidebar place clears it.
     var accountsPath = NavigationPath()
+    /// The pages pushed on the new design's Plan (``PlanPage``).
+    var planPath = NavigationPath()
     /// The pages pushed on the new design's Budget on iPhone.
     var budgetPath = NavigationPath()
     /// The pages pushed on Today's stack (iPhone): the accounts (a
@@ -326,6 +337,13 @@ final class AppNavigation {
             return route
         }
         tab = .ahead
+        guard !isNewDesign else {
+            // Plan is the main plan's; another one, or a sheet, is on today's page over it.
+            sidebarSelection = .plans
+            planPath = NavigationPath()
+            if id != nil || route != nil { planPath.append(PlanPage.whole(id)) }
+            return
+        }
         sidebarSelection = id.map(SidebarItem.plan) ?? .plans
     }
 
@@ -368,7 +386,7 @@ final class AppNavigation {
             return
         }
         switch place {
-        case .plan: break
+        case .plan: planPath = NavigationPath()
         case .budget: budgetPath = NavigationPath()
         case .accounts: accountsPath = NavigationPath()
         }

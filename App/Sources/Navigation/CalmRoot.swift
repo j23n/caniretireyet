@@ -8,7 +8,7 @@ import SwiftUI
 /// tried is over every screen.
 ///
 /// Until a place has its new screen it shows the one of today's design that
-/// comes closest: Ahead, So far and the accounts.
+/// comes closest: So far and the accounts.
 struct CalmRoot: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
@@ -98,8 +98,8 @@ private struct CalmTabs: View {
         TabView(selection: $navigation.tab) {
             Tab("Plan", systemImage: AppSymbol.ahead, value: AppTab.ahead) {
                 place {
-                    NavigationStack {
-                        PlanScreen(planID: navigation.selectedPlan)
+                    NavigationStack(path: $navigation.planPath) {
+                        PlanHomeScreen()
                             .calmToolbar()
                             .appDestinations()
                     }

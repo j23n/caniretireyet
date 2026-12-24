@@ -1155,7 +1155,7 @@ A new set of screens is being built beside the ones above. It appears only with 
 - **Accounts:** what you have, on budget and off budget.
 - **"+":** files to bring in, something ahead, a new account, and finishing a month that has ended. Something paid in cash joins them with the wallet. A dot marks it while a month waits.
 
-What opens Today in today's design, a widget or a note, opens Plan. Until a place has its new screen, it shows the closest one of today's design: Ahead, So far, and the accounts.
+What opens Today in today's design, a widget or a note, opens Plan. Until a place has its new screen, it shows the closest one of today's design: So far, and the accounts.
 
 **The answer is a date,** a Monday: "You can stop on 21 March 2044. In 17 years, at 55".
 
@@ -1185,6 +1185,25 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 - While amounts are hidden, the blocks are all the same size and in the order given, in the list too, because their areas and an order by them give amounts away.
 
 **Only what the app knows.** It shows how far the date moved, and the largest of markets, saved and plan changed. It doesn't guess at reasons, such as why shares rose or whether a subscription is used.
+
+### The Plan screen
+
+It shows the main plan, or the first one, and calculates it on its own, as Ahead does.
+
+- **The day**, large: "You can stop · 21 March 2044 · In 17 years, at 55". While a change is tried it's the day with the change. "No date yet" says that spending less or earning more brings one. A plan whose last answer was recorded without a day shows its age, "At 55", until it's calculated.
+- **What spending costs in time.** A block for each group of the plan's [spending lines](PLANNER.md#spending-lines): how much longer you work to pay for it, "4.8 yr". The times come a few seconds after the day, and are kept with the plan's results on the device. Until then, and when there's no day, the blocks show the groups' budgets a month. The times don't add up, so there's no total. A plan with one total and no lines offers *Divide It*: lines from what you usually spend, tried like any change, that leave the date as it is.
+- **One suggestion**, when a group usually costs clearly less than its budget: "Travel runs 60 € a month under budget. Count on it and stop 12 Mondays sooner." *Use It* tries it. It needs three months of sorted spending (PLANNER.md, "What you usually spend"), and doesn't show while something is being tried.
+- **Your money** until the plan's end, in the middle one of the futures, with a mark on the day you stop and what you'd have then.
+- **Your life ahead** opens today's Ahead for the plan. So does everything in the app that opens another plan or a sheet of a plan.
+
+### A group of spending
+
+Tapping a block opens the group's page.
+
+- **How long you work for it**, on the group's color: "23 months. Without it you could stop on 16 September 2041." With another budget being tried the time follows it, and the day at the top is the one with the change.
+- **Two budgets a month to drag**, until you stop and after that, in steps of 10. They change the group's lines without dates in proportion. A line that starts or ends, such as a mortgage, stands under them and stays.
+- **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget".
+- **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions. A closed month is held against the budget it closed with.
 
 ## How it's built
 
