@@ -209,20 +209,22 @@ private struct IdeaMaker {
         var without = plan
         switch idea {
         case .shorterWeek, .betterPay:
+            let first = plan.work.filter(isMarked).map(\.from).min()
             for index in plan.work.indices where isMarked(plan.work[index]) {
                 without.work[index].netIncome = plan.work[index].netIncome.map { $0 / factor }
                 without.work[index].name = unmarked(plan.work[index].name)
             }
-            join(&without.work)
+            join(&without.work, on: Set([first].compactMap { $0 }))
         case .yearOff:
-            for phase in plan.work where isMarked(phase) {
+            let off = plan.work.filter(isMarked)
+            for phase in off {
                 without.work.removeAll { $0 == phase }
                 // The work before it goes on until the day it ended.
                 if let index = without.work.firstIndex(where: { $0.until == .date(phase.from.adding(days: -1)) }) {
                     without.work[index].until = phase.until
                 }
             }
-            join(&without.work)
+            join(&without.work, on: Set(off.flatMap { [$0.from, $0.until.date?.adding(days: 1)].compactMap { $0 } }))
         case .child: without.spending.lines.removeAll { $0.id == Self.childLine }
         case .room: without.income.removeAll { $0.name == idea.name }
         case .inheritance: without.events.removeAll { $0.name == idea.name }
@@ -230,12 +232,14 @@ private struct IdeaMaker {
         return without == plan ? nil : without
     }
 
-    /// Makes one phase again of two that differ only in the days they run.
-    private func join(_ work: inout [WorkPhase]) {
+    /// Makes one phase again of two that differ only in the days they run,
+    /// where the idea divided them: the second starts on one of `days`. Two
+    /// that the plan had apart stay apart.
+    private func join(_ work: inout [WorkPhase], on days: Set<CalendarDate>) {
         var index = 0
         while index < work.count {
             let phase = work[index]
-            guard let end = phase.until.date,
+            guard let end = phase.until.date, days.contains(end.adding(days: 1)),
                   let next = work.firstIndex(where: { $0.from == end.adding(days: 1) && continues(phase, with: $0) })
             else {
                 index += 1
