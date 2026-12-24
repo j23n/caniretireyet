@@ -57,7 +57,7 @@ Last Monday/                        ← the app's folder in iCloud Drive
 
 Files the app doesn't know are ignored. A file's name is its ID (`accounts/<id>.json`), and a record's date decides its month file.
 
-A bank line's or an import rule's `category` is the ID of a spending category: one of the app's own groups or categories, or one in `library.json`'s `categories`, which can also rename, recolor or hide the app's, and put a category in a group with `parent` ([IMPORT.md](../IMPORT.md#categories)). A category neither lists still loads, named after its ID.
+A bank line's or an import rule's `category`, and a plan's spending line's `group` and the keys of its `categories`, is the ID of a spending category: one of the app's own groups or categories, or one in `library.json`'s `categories`, which can also rename, recolor or hide the app's, and put a category in a group with `parent` ([IMPORT.md](../IMPORT.md#categories)). A category neither lists still loads, named after its ID.
 
 ## How values are computed
 

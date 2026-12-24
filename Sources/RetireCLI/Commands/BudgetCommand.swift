@@ -117,7 +117,8 @@ struct BudgetCommand: RetireSubcommand {
                                 spent: Format.json(group.amount),
                                 budget: budget?.amounts[group.category].map { Format.json($0) })
                  },
-                 notSorted: Format.json(month.notSorted), restBudget: budget?.rest.map { Format.json($0) }, unexplained: Format.json(month.unexplained),
+                 notSorted: Format.json(month.notSorted), restBudget: budget?.rest.map { Format.json($0) },
+                 unexplained: Format.json(month.unexplained),
                  moved: month.moves.map { JSON.Move(account: $0.account?.rawValue, amount: Format.json($0.amount)) },
                  unrecorded: month.unrecorded.map(\.rawValue), unconverted: month.unconverted.map(\.rawValue))
         }

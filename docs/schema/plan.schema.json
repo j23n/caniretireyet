@@ -170,6 +170,7 @@
         "categories": {
           "description": "How working divides between the group's categories, by category ID. What they leave is the group's.",
           "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/slug" },
           "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" }
         }
       }

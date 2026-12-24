@@ -156,7 +156,7 @@ Every field, its default and allowed range, and the error or warning a value out
 - **Changing a line** moves the totals by as much (`PlanSpending.set(_:)`), so everything else stays as it is, and giving a line an end takes it out of the totals. To say what a part of the totals is for, a line is added without changing them.
 - **A line** is known by its `id`: its group's, or its own with the `group` it's part of, so a group can have a line that ends beside one that doesn't. `categories` says how `working` divides between the group's categories.
 - **A debt the plan counts** is paid off at the start (`planner.debtIncluded`), so its payments don't belong in the plan's spending: leave the debt out of the plan, or its payments.
-- **Between devices,** lines merge by their `id`. When two devices each change a line, both changes stay, but the totals each of them wrote differ, and the app asks which one is right.
+- **Between devices,** changes to different lines both stay, and of two lines added with the same `id` the later one is dropped. When two devices each change a line, both changes stay, but the totals each of them wrote differ, and the app asks which one is right.
 
 **The month's budget** (`PlanDocument.monthBudget(for:accounts:birthDate:)`) is a twelfth of each group's lines and of everything else, to the cent. A line with dates counts in the months whose 16th it's spent on. Once work has stopped it's the spending in retirement. A plan without lines has no budget. When a check-in records the main plan's answer, the budget of the last month it closed is kept with it ([PROGRESS.md](PROGRESS.md#the-budget-month), `Library.budgetToKeep(for:on:)`), so changing the plan later doesn't change a closed month.
 

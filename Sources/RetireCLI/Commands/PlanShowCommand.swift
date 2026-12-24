@@ -148,11 +148,12 @@ struct PlanInputsReport: CommandReport {
         return text
     }
 
-    /// "36,000 a year while working, 36,000 in retirement, 90% of it from 75 and 80% from 85".
+    /// The line's own name, or its group's.
     private func name(_ line: PlanSpendingLine) -> String {
         line.name ?? library.settings.category(line.effectiveGroup).name
     }
 
+    /// "Childcare: 6,000, 0 in retirement, on top until 2029-08-31".
     private func spendingText(_ line: PlanSpendingLine) -> String {
         let days = [line.from.map { "from \($0)" }, line.until.map { "until \($0)" }].compactMap { $0 }
         return "\(name(line)): \(Format.amount(line.working, places: 0)), "
@@ -160,6 +161,7 @@ struct PlanInputsReport: CommandReport {
             + (days.isEmpty ? "" : ", on top \(days.joined(separator: " "))")
     }
 
+    /// "36,000 a year while working, 36,000 in retirement, 90% of it from 75 and 80% from 85".
     private func spendingText() -> String {
         let spending = plan.spending
         let phases = spending.phases.sorted { $0.fromAge < $1.fromAge }.enumerated().map { index, phase in
