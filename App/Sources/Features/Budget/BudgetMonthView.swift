@@ -39,8 +39,8 @@ struct BudgetMonthView: View {
 
     @ViewBuilder
     private var regular: some View {
-        let payments = budgets.regularPayments
-        if !payments.isEmpty {
+        // They're as of the latest month, so an earlier one doesn't say them.
+        if month.month == budgets.latestMonth, case let payments = budgets.regularPayments, !payments.isEmpty {
             let words = RegularPaymentWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
             CalmRow(RegularPaymentWords.title(payments), emoji: "📆", detail: words.row(payments)) {
                 navigation.budgetPath.append(BudgetPage.regular)

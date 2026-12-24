@@ -74,7 +74,42 @@ struct RegularPaymentTests {
         #expect(power.amount == 125)
         #expect(Self.payments(Self.monthly("Da Gino", "restaurants", amounts)).isEmpty)
         #expect(Self.payments(Self.monthly("Someone", nil, amounts)).isEmpty)
+        // A shop for the home isn't a bill either.
+        #expect(Self.payments(Self.monthly("Mobili Rossi", "furniture", amounts)).isEmpty)
         #expect(Self.payments(Self.monthly("Bills & Co", "bills", [10, 90, 20, 300])).isEmpty)
+    }
+
+    /// A payee that's paid every month, and once a year for something else.
+    @Test func everyMonthAndOnceAYear() {
+        let monthly = (0..<23).map { index in
+            Self.line(YearMonth("2025-01").adding(months: index).firstDay.adding(days: 13), Decimal(299) / 100,
+                      "APPLE.COM/BILL", "streaming")
+        }
+        let yearly = ["2025-03-02", "2026-03-02"].map {
+            Self.line(CalendarDate($0) ?? "2025-01-01", Decimal(2999) / 100, "APPLE.COM/BILL", "streaming")
+        }
+        let found = Self.payments(monthly + yearly)
+        #expect(found.monthly.map(\.amount) == [Decimal(299) / 100])
+        #expect(found.yearly.map(\.amount) == [Decimal(2999) / 100])
+        #expect(found.yearly.first?.lines.count == 2)
+    }
+
+    /// 100 francs more, while a franc went from 1 € to 1.25 €.
+    @Test func aNewPriceInAnotherCurrency() throws {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: "CHF", opened: "2020-01-01"),
+        ])
+        for (index, amount) in [1_000, 1_000, 1_000, 1_100].enumerated() {
+            let day = YearMonth("2026-01").adding(months: index).firstDay
+            library.upsert(Self.line(day, Decimal(amount), "Miete", "rent"))
+            library.upsert(FXRecord(base: .eur, quote: "CHF", date: day, rate: index == 3 ? Decimal(8) / 10 : 1))
+        }
+        let months = RegularPayments.months
+        let budget = Valuator(library: library)
+            .budgetMonths((0..<months).reversed().map { YearMonth("2026-04").adding(months: -$0) }, in: library)
+        let rent = try #require(RegularPayments(budget, settings: library.settings).monthly.first)
+        #expect(rent.amount == 1_375)
+        #expect(rent.change?.amount == 125)
     }
 
     @Test func thePayeeWithoutMonthsAndNumbers() {

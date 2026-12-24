@@ -19,8 +19,7 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
         var tolerance: Decimal { Decimal(self == .month ? 5 : 20) / 100 }
     }
 
-    /// A new price, in the account's currency's terms converted as the
-    /// payments are.
+    /// A new price, in the base currency at the latest payment's rate.
     public struct Change: Hashable, Sendable {
         /// The first payment with it.
         public var since: CalendarDate
@@ -53,13 +52,21 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
     }
 
     /// The groups whose bills can be another amount each time. Elsewhere it
-    /// would be a shop one goes to about once a month.
-    static let varyingGroups: Set<CategoryID> = ["home", "bills", "children"]
+    /// would be a shop one goes to about once a month, as in some of their
+    /// categories.
+    private static let varyingGroups: Set<CategoryID> = ["home", "bills", "children"]
+    private static let shops: Set<CategoryID> = ["home-repairs", "furniture", "kids-clothes", "toys"]
+
+    /// Whether something paid for `category` can be a bill whose amount
+    /// varies.
+    static func canVary(_ category: CategoryID, _ settings: LibrarySettings) -> Bool {
+        !shops.contains(category) && varyingGroups.contains(settings.group(of: category))
+    }
 
     /// `nil` unless `lines`, at the end of them, are paid every `interval`
     /// with amounts that are alike. `latest` is the last day their account
     /// has a line on: what should have come again before it has ended.
-    init?(_ lines: [BudgetLine], _ interval: Interval, name: String, latest: CalendarDate, group: CategoryID?) {
+    init?(_ lines: [BudgetLine], _ interval: Interval, name: String, latest: CalendarDate, canVary: Bool) {
         var run: [BudgetLine] = []
         for line in lines.reversed() {
             if let next = run.last, !interval.days.contains(line.line.date.days(to: next.line.date)) { break }
@@ -72,7 +79,7 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
         let jumps = zip(amounts, amounts.dropFirst())
             .filter { abs($0 - $1) > max($0, $1) * interval.tolerance }.count
         let isSteady = jumps <= (amounts.count - 1) / 3
-        guard isSteady || group.map(Self.varyingGroups.contains) == true && Self.isInRange(amounts) else { return nil }
+        guard isSteady || canVary && Self.isInRange(amounts) else { return nil }
 
         self.name = name
         self.interval = interval
@@ -99,7 +106,9 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
         // Once a year, one price is all there is to compare with.
         let wasSteady = run.count == 2 && index == 0 || index > 0 && run[index - 1].line.amount == before.line.amount
         guard wasSteady, since.days(to: latest) < 365 else { return nil }
-        return Change(since: since, amount: last.spent - before.spent)
+        // Both at the latest payment's exchange rate, which isn't a part of the price.
+        let more = abs(last.line.amount) - abs(before.line.amount)
+        return Change(since: since, amount: (more * last.spent / abs(last.line.amount)).rounded(scale: 2))
     }
 }
 
@@ -119,8 +128,9 @@ public struct RegularPayments: Hashable, Sendable {
     public static let months = 26
 
     /// From the spending of `months`, which follow each other. What's paid
-    /// to one name every month counts as one, however many prices it had;
-    /// else each amount does, as for two subscriptions of one shop.
+    /// to one name every month counts as one, however many prices it had.
+    /// Of its other payments each amount does, as for two subscriptions of
+    /// one shop.
     public init(_ months: [BudgetMonth], settings: LibrarySettings) {
         let lines = months.flatMap(\.lines).sorted { $0.id < $1.id }
         let latest = Dictionary(lines.map { ($0.line.account, $0.line.date) }, uniquingKeysWith: { max($0, $1) })
@@ -136,13 +146,16 @@ public struct RegularPayments: Hashable, Sendable {
             else { continue }
             func payment(_ lines: [BudgetLine]) -> RegularPayment? {
                 guard let last = lines.last else { return nil }
-                var group: CategoryID?
-                if case .spent(let category?) = last.kind { group = settings.group(of: category) }
-                return RegularPayment(lines, .month, name: name, latest: latest, group: group)
-                    ?? RegularPayment(lines, .year, name: name, latest: latest, group: group)
+                var canVary = false
+                if case .spent(let category?) = last.kind { canVary = RegularPayment.canVary(category, settings) }
+                return RegularPayment(lines, .month, name: name, latest: latest, canVary: canVary)
+                    ?? RegularPayment(lines, .year, name: name, latest: latest, canVary: canVary)
             }
             let whole = payment(lines)
-            let found = whole.map { [$0] } ?? Dictionary(grouping: lines, by: \.line.amount).values.compactMap(payment)
+            // What the payee is paid besides, such as an insurance once a year beside a monthly one.
+            let counted = Set((whole?.lines ?? []).map(\.id))
+            let rest = Dictionary(grouping: lines.filter { !counted.contains($0.id) }, by: \.line.amount)
+            let found = [whole].compactMap { $0 } + rest.values.compactMap(payment)
             monthly += found.filter { $0.interval == .month }
             yearly += found.filter { $0.interval == .year }
         }
