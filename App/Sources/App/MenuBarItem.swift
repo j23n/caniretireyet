@@ -16,15 +16,19 @@ struct MenuBarItem: Scene {
                 .appEnvironment(model)
                 .id(ObjectIdentifier(model))
         } label: {
+            // It opens the library itself: the app can run without a window.
             MenuBarLabel(widgets: model.widgets)
+                .task(id: ObjectIdentifier(model)) { await model.start() }
         }
         .menuBarExtraStyle(.window)
     }
 
     private var isShown: Binding<Bool> {
         let preferences = model.preferences
+        // Read here, not in the getter, so the scene follows both.
+        let isOn = preferences.usesNewDesign && preferences.showsMenuBarItem
         return Binding {
-            preferences.usesNewDesign && preferences.showsMenuBarItem
+            isOn
         } set: { isOn in
             // Switching the design takes it away too, but keeps the choice.
             if preferences.usesNewDesign { preferences.showsMenuBarItem = isOn }
