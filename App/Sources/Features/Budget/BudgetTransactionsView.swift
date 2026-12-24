@@ -36,6 +36,13 @@ struct BudgetTransactionsView: View {
                 AmountSentenceText(words.summary(lines, currency: month.currency))
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
+                let unsorted = SortQueue.unsorted(month).count
+                if filter == .notSorted, unsorted > 0 {
+                    NavigationLink(value: BudgetPage.sort(month.month)) {
+                        Text(verbatim: unsorted == 1 ? "Sort It" : "Sort the \(unsorted)")
+                    }
+                    .buttonStyle(.calm(.main))
+                }
                 TransactionDays(lines: lines, words: words)
             }
         }
