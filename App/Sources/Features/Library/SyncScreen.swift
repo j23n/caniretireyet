@@ -220,7 +220,7 @@ struct SyncScreen: View {
         return sentences.joined(separator: " ")
     }
 
-    private static func dateText(_ date: Date) -> String {
+    static func dateText(_ date: Date) -> String {
         date.formatted(.dateTime.day().month().year().hour().minute())
     }
 

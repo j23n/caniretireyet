@@ -98,6 +98,9 @@ import Testing
         #expect(settings.categories?.last?.emoji == nil)
         // A category's own name can't take one of the app's IDs.
         #expect(settings.addCategory(name: "Home", emoji: nil, color: nil) == "home-2")
+        let drinks = settings.addCategory(name: "Drinks", emoji: "🍷", color: nil, parent: "groceries")
+        #expect(settings.group(of: drinks) == "groceries")
+        #expect(settings.categories(in: "groceries").last?.name == "Drinks")
     }
 
     @Test func changingOneOfTheAppsKeepsItInTheLibrary() {

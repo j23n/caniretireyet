@@ -1,4 +1,5 @@
 import Foundation
+import Model
 
 /// Plus's products in the App Store (App/Config/Plus.storekit, and App Store
 /// Connect): a yearly subscription, with a month free for new subscribers,
@@ -98,5 +99,47 @@ enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
         case .pickDay: "Picking your own date comes with Plus"
         case .exportCalculations: "Export Calculations comes with Plus"
         }
+    }
+
+    /// What it's called in a list of the new design; `nil` for one that
+    /// only today's design has.
+    var name: String? {
+        switch self {
+        case .morePlans: "plans side by side"
+        case .whatIf: nil
+        case .ideas: "what-ifs"
+        case .pickDay: "picking your own date"
+        case .exportCalculations: "every number behind your date"
+        }
+    }
+}
+
+/// What the new design says is free and what isn't, from
+/// ``PlusFeature/free``.
+enum PlusWords {
+    /// "The day you can stop, your budget, …"
+    static var free: String { free(PlusFeature.free) }
+    /// "What-ifs, plans side by side, …"
+    static var withPlus: String { withPlus(PlusFeature.free) }
+
+    /// Under *Plus* in Settings, without it.
+    static let teaser = "How to get there sooner"
+
+    static func free(_ free: Set<PlusFeature>) -> String {
+        sentence(["the day you can stop", "your budget", "every account", "bank files", "cash", "widgets"]
+            + names { free.contains($0) })
+    }
+
+    static func withPlus(_ free: Set<PlusFeature>) -> String {
+        sentence(names { !free.contains($0) })
+    }
+
+    private static func names(_ isIn: (PlusFeature) -> Bool) -> [String] {
+        [PlusFeature.ideas, .morePlans, .pickDay, .exportCalculations].filter(isIn).compactMap(\.name)
+    }
+
+    private static func sentence(_ items: [String]) -> String {
+        let list = Wording.list(items)
+        return list.isEmpty ? list : list.prefix(1).uppercased() + list.dropFirst() + "."
     }
 }

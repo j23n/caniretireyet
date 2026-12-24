@@ -46,7 +46,7 @@ struct CanIRetireYetApp: App {
         #if os(macOS)
         Settings {
             NavigationStack {
-                SettingsScreen()
+                SettingsRoot()
             }
             .appEnvironment(model)
             .environment(session)
