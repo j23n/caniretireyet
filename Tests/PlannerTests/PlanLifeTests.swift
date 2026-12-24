@@ -122,6 +122,28 @@ struct PlanLifeTests {
         #expect(events.map(\.date) == ["2031-01-01", "2032-01-01"])
     }
 
+    /// Pay without a year grows from the plan's start, for the event as for
+    /// the month.
+    @Test func workEndsWithThePayItHasGrownTo() throws {
+        var plan = try Self.base()
+        plan.work = [WorkPhase(from: "2024-01-01", until: .date("2030-12-31"), netIncome: 36_000,
+                               realGrowth: Decimal(string: "0.1"))]
+        let events = try Self.life(plan).stages.flatMap(\.events).filter { $0.id.hasPrefix("work") }
+        guard case .workEnds(let pay)? = events.first?.kind else {
+            Issue.record("no end of work")
+            return
+        }
+        // Four or five years at 10%, whichever year the plan starts in.
+        #expect(pay > 4_300)
+    }
+
+    @Test func incomesWithoutNamesAreNumbered() throws {
+        var plan = try Self.base()
+        plan.income = [PlanIncome(from: .age(60), perYear: 1_200), PlanIncome(from: .age(61), perYear: 2_400)]
+        let names = try Self.life(plan).stages.flatMap(\.events).filter { $0.id.hasPrefix("income") }.map(\.name)
+        #expect(names == ["Other income 1", "Other income 2"])
+    }
+
     @Test func otherIncomePaysWhileItRuns() throws {
         var plan = try Self.base()
         plan.income = [PlanIncome(name: "Room", from: .retirement, untilAge: 60, perYear: 4_800)]

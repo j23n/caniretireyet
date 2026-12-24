@@ -24,7 +24,8 @@ struct LaterMonthScreen: View {
                     let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
                     StopDayBadge(shown: shown)
                     if let birthDate = library.settings.person?.birthDate {
-                        if let stop = shown.day?.date(orNow: library.asOfDate) {
+                        let start = plan.startDate(in: library.library, today: library.asOfDate)
+                        if let stop = shown.day?.date(orNow: start) {
                             content(plan, stop: stop, birthDate: birthDate)
                         } else {
                             NoDayNote(shown: shown)
