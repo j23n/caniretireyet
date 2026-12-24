@@ -137,7 +137,7 @@ struct PlanHomeTests {
 struct GroupBlocksTests {
     /// Rent until a day is a line on top of the group's budget: its block
     /// is as large as what it costs now.
-    @Test func aDatedLineCountsWhileItIsInForce() {
+    @Test func aDatedLineCountsWhileItIsInForce() throws {
         var plan = try #require(PreviewLibrary.library.plans.values.first)
         plan.spending.lines = [
             PlanSpendingLine(id: "groceries", working: 6000, retired: 6000),
