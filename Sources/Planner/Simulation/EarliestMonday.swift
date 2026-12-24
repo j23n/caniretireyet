@@ -19,39 +19,23 @@ extension Engine {
     /// `progress` counts the Mondays tried.
     func earliestMonday(near earliestAge: Int, maxAge: Int, progress: ProgressReporter? = nil) async throws
         -> CalendarDate? {
-        // The first Monday after the start, and the last one that counts.
-        let first = model.startDate.adding(days: 7).mondayOnOrBefore
-        func monday(at age: Int) -> CalendarDate {
-            max(first, model.birthDate.adding(years: age).adding(days: 6).mondayOnOrBefore)
-        }
-        var tried: [(schedule: AgeSchedule, lasts: [Bool])] = []
-        func reaches(_ date: CalendarDate) async throws -> Bool {
-            let schedule = AgeSchedule(model: model, retiring: date)
-            let lasts = try await successes(schedule: schedule, after: tried)
-            tried.append((schedule, lasts))
-            progress?.advance()
-            return Double(lasts.count { $0 }) / Double(lasts.count) >= model.confidence
-        }
+        var trials = DayTrials(engine: self, progress: progress)
         var age = min(earliestAge, maxAge)
         var high = monday(at: age)
         var moved = false
-        while try await !reaches(high) {
+        while try await !trials.reaches(high) {
             guard age < maxAge else { return nil }
             age += 1
             high = monday(at: age)
             moved = true
         }
         var low = monday(at: age - 1)
-        while !moved, low < high, try await reaches(low) {
+        while !moved, low < high, try await trials.reaches(low) {
             high = low
             age -= 1
             low = monday(at: age - 1)
         }
-        while low.days(to: high) > 7 {
-            let middle = low.adding(days: low.days(to: high) / 14 * 7)
-            if try await reaches(middle) { high = middle } else { low = middle }
-        }
-        return high
+        return low < high ? try await trials.firstMonday(after: low, through: high) : high
     }
 
     /// Which runs last with `schedule`, simulating only those the schedules

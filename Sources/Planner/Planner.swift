@@ -65,7 +65,7 @@ public enum Planner {
         try Task.checkCancellation()
 
         let current = model.currentAge
-        let maxAge = max(current, min(model.endAge - 1, max(options.maxRetirementAge, model.planAge ?? 0)))
+        let maxAge = Self.maxAge(of: model, options: options)
         let clamp = { (age: Int) in min(max(age, current), model.endAge - 1) }
         let planAge = model.planAge.map(clamp)
         var ages: [Int]
