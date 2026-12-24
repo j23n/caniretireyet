@@ -83,6 +83,9 @@ struct PlanHomeTests {
         try model.library.update { library in
             for id in library.accounts.keys { library.accounts[id]?.includeIn = IncludeIn(budget: false) }
         }
+        // A closed month keeps the accounts it was closed with.
+        #expect(budgets.month("2026-09") == before)
+        try model.library.update { $0.months["2026-09"]?.lines.removeAll() }
         #expect(budgets.month("2026-09") != before)
     }
 }
