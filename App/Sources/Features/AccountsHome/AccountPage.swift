@@ -254,10 +254,12 @@ struct AccountTransactionsScreen: View {
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var search = ""
+    /// All of them, worked out once and not at every letter of a search.
+    @State private var all: [BudgetLine]?
 
     var body: some View {
         let words = TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)
-        let lines = words.found(search, in: library.valuator.lines(of: id, in: library.library))
+        let lines = words.found(search, in: all ?? [])
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
                 Text(verbatim: library.account(id)?.name ?? "")
@@ -266,7 +268,7 @@ struct AccountTransactionsScreen: View {
                     .privacySensitiveInFeedback()
                     .accessibilityAddTraits(.isHeader)
                 TransactionSearch(text: $search)
-                if lines.isEmpty {
+                if lines.isEmpty, all != nil {
                     Text("Nothing found")
                         .foregroundStyle(Palette.secondaryInk)
                 } else {
@@ -279,6 +281,7 @@ struct AccountTransactionsScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
+        .task(id: library.revision) { all = library.valuator.lines(of: id, in: library.library) }
         .navigationTitle("Transactions")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
