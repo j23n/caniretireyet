@@ -17,12 +17,12 @@ struct AccountDefaultsTests {
         #expect(bank.isClosed)
     }
 
-    /// Current accounts and credit cards are on budget unless the file says
+    /// Current accounts, credit cards and wallets are on budget unless the file says
     /// otherwise, and nothing else is.
     @Test func everydayAccountsAreOnBudget() {
         for kind in AccountKind.knownValues {
             var account = account(kind)
-            let expected = kind == .cash || kind == .creditCard
+            let expected = [.cash, .creditCard, .wallet].contains(kind)
             #expect(account.isOnBudget == expected, "\(kind)")
             account.includeIn = IncludeIn(netWorth: false, plan: false)
             #expect(account.isOnBudget == expected, "\(kind)")

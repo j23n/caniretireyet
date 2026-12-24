@@ -7,6 +7,10 @@ public struct AccountKind: OpenEnum {
     /// A current account.
     public static let cash: AccountKind = "cash"
     public static let savings: AccountKind = "savings"
+    /// Cash you carry. Its balance is counted by hand, money from a cash
+    /// machine moves into it, and what's gone when it's counted was spent
+    /// (docs/ACCOUNTS.md, "The wallet").
+    public static let wallet: AccountKind = "wallet"
     public static let brokerage: AccountKind = "brokerage"
     public static let crypto: AccountKind = "crypto"
     public static let metals: AccountKind = "metals"
@@ -28,7 +32,7 @@ public struct AccountKind: OpenEnum {
     public static let other: AccountKind = "other"
 
     public static let knownValues: [AccountKind] = [
-        .cash, .savings, .brokerage, .crypto, .metals, .pensionFund, .tfr,
+        .cash, .savings, .wallet, .brokerage, .crypto, .metals, .pensionFund, .tfr,
         .property, .belongings, .loan, .mortgage, .creditCard, .taxPot, .other,
     ]
 }
@@ -44,11 +48,11 @@ extension AccountKind {
     }
 
     /// The asset mix assumed for a balance account without `assetClasses`:
-    /// cash, savings and tax pots are cash, property is real estate. Other
+    /// cash, savings, wallets and tax pots are cash, property is real estate. Other
     /// kinds have no default.
     public var defaultAssetClasses: AssetMix? {
         switch self {
-        case .cash, .savings, .taxPot: .single(.cash)
+        case .cash, .savings, .wallet, .taxPot: .single(.cash)
         case .property: .single(.realEstate)
         default: nil
         }
@@ -69,22 +73,29 @@ extension AccountKind {
     /// Whether an account of this kind is on budget when its `includeIn`
     /// doesn't say: the accounts everyday spending is paid from.
     public var isOnBudgetByDefault: Bool {
-        self == .cash || self == .creditCard
+        self == .cash || self == .creditCard || self == .wallet
     }
 
     /// Whether valuations of this kind record money in and out (`moneyIn`,
     /// `moneyOut`) at every value after the account's first: cash and
-    /// savings accounts, and tax pots, whose money out is tax paid and
-    /// money in a refund of it.
+    /// savings accounts, wallets, whose money out is what was paid in cash
+    /// (``Library/countWallets()``), and tax pots, whose money out is tax
+    /// paid and money in a refund of it.
     public var recordsMoneyInOut: Bool {
-        self == .cash || self == .savings || self == .taxPot
+        self == .cash || self == .savings || self == .wallet || self == .taxPot
     }
 
-    /// Whether an account of this kind keeps the lines of its statements
-    /// (``BankLine``): the ones that record money in and out, and credit
-    /// cards, whose values stay what's owed alone.
+    /// Whether an account of this kind keeps lines (``BankLine``): the ones
+    /// that record money in and out, and credit cards, whose values stay
+    /// what's owed alone.
     public var keepsBankLines: Bool {
         recordsMoneyInOut || self == .creditCard
+    }
+
+    /// Whether a bank writes statements for an account of this kind, whose
+    /// lines an import brings in. A wallet's lines are typed.
+    public var hasStatements: Bool {
+        keepsBankLines && self != .wallet
     }
 
     /// Whether valuations of this kind can record the interest earned
@@ -106,7 +117,7 @@ extension AccountKind {
     /// investments can be typed; a typed value of theirs that lacks what
     /// moved turns Trends off (``Library/typedValuesTurnOffTrends(_:)``).
     public var takesTypedValues: Bool {
-        [.savings, .brokerage, .crypto, .metals, .pensionFund, .tfr, .property, .belongings, .loan, .mortgage, .other]
+        [.savings, .wallet, .brokerage, .crypto, .metals, .pensionFund, .tfr, .property, .belongings, .loan, .mortgage, .other]
             .contains(self)
     }
 
@@ -122,7 +133,7 @@ extension AccountKind {
     /// so their loss of value is spent, a little each year.
     public var savedRule: SavedRule {
         switch self {
-        case .cash, .creditCard, .loan, .mortgage, .belongings, .taxPot: .wholeChange
+        case .cash, .wallet, .creditCard, .loan, .mortgage, .belongings, .taxPot: .wholeChange
         case .savings: .changeLessInterest
         case .brokerage, .crypto, .metals: .trades
         default: .ask

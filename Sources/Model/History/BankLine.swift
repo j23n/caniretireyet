@@ -1,7 +1,7 @@
 import Foundation
 
 /// One line of the statement of a cash account, a savings account, a tax pot
-/// or a credit card, kept so you can check and change it later (docs/IMPORT.md, "Lines"): a payment, a
+/// or a credit card, or one thing paid from a wallet, kept so you can check and change it later (docs/IMPORT.md, "Lines"): a payment, a
 /// salary, money moved to another of your accounts. Lines are records in
 /// the monthly history files, next to valuations and trades, keyed by
 /// account + date + ``id``; each keeps its own date, whatever check-ins

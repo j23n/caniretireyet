@@ -280,6 +280,7 @@ struct ImportReport: CommandReport {
         case .trade(let key): ("trade", "\(key.account) on \(key.date)")
         case .paired(let account): ("paired", account.rawValue)
         case .account(let account): ("account", account.rawValue)
+        case .cash(let account): ("cash", account.rawValue)
         case .words: ("usual words", nil)
         case .paidBefore: ("paid before", nil)
         case .recurring: ("recurring", nil)

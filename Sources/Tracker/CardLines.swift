@@ -70,7 +70,7 @@ struct CardLines {
 
         // The rest may be part of a total typed for the bank account, which counts them as spent.
         var left: [ValuationKey: Decimal] = [:]
-        let stretches = banks.flatMap { bank in
+        let stretches = banks.filter(\.kind.hasStatements).flatMap { bank in
             library.valueStretches(of: bank).filter { $0.beyond.moneyOut > 0 }
         }
         for stretch in stretches { left[stretch.value.key] = stretch.beyond.moneyOut }
@@ -127,7 +127,7 @@ struct CardLines {
 struct ValueStretch {
     var previous: Valuation
     var value: Valuation
-    /// Whether it has lines.
+    /// Whether it has lines, or is a wallet's, which no statement speaks for.
     var hasLines: Bool
     /// The money in and out the value records beyond the lines', its
     /// interest in money in. Zero when it records none.
@@ -143,7 +143,7 @@ extension Library {
     /// Each value of `account` after its first whose lines don't lead to its
     /// balance, oldest first (``ValueStretch``).
     func valueStretches(of account: Account) -> [ValueStretch] {
-        let lines = lines(for: account.id).filter { !$0.isRemoved }
+        let lines = linesForBalance(of: account.id).filter { !$0.isRemoved }
         let values = valuations(for: account.id)
         return zip(values, values.dropFirst()).compactMap { previous, value in
             let inside = lines.filter { $0.date > previous.date && $0.date <= value.date }
@@ -151,7 +151,8 @@ extension Library {
             let change = previous.amountForLines.flatMap { before in value.amountForLines.map { $0 - before } }
             // Lines that lead to the balance say everything.
             if !inside.isEmpty && change == total { return nil }
-            var stretch = ValueStretch(previous: previous, value: value, hasLines: !inside.isEmpty,
+            var stretch = ValueStretch(previous: previous, value: value,
+                                       hasLines: !inside.isEmpty || account.kind == .wallet,
                                        beyond: LineAmounts(), unexplained: change.map { $0 - total } ?? 0,
                                        isUnrecorded: false)
             if let counted = value.moneyInOut(on: account.kind).counted {
@@ -163,7 +164,7 @@ extension Library {
                                          tax: account.kind == .taxPot ? 0 : counted.tax - own.tax)
                 stretch.beyond = beyond
                 if change != nil { stretch.unexplained -= beyond.moneyIn - beyond.moneyOut + beyond.oneOff }
-            } else if inside.isEmpty && account.kind.recordsMoneyInOut {
+            } else if inside.isEmpty && account.kind.recordsMoneyInOut && account.kind != .wallet {
                 guard stretch.unexplained != 0 else { return nil }
                 stretch.isUnrecorded = true
             }

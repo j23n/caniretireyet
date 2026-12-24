@@ -139,7 +139,7 @@ public struct StatementBatch: Sendable {
     /// The accounts a statement can be of: the library's open cash and
     /// savings accounts that don't record trades, tax pots and credit cards.
     public static func statementAccounts(in library: Library) -> [Account] {
-        library.accounts.values.filter { $0.kind.keepsBankLines && !$0.recordsTrades && !$0.isClosed }
+        library.accounts.values.filter { $0.kind.hasStatements && !$0.recordsTrades && !$0.isClosed }
             .sorted { $0.id < $1.id }
     }
 

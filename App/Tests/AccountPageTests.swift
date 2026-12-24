@@ -132,10 +132,20 @@ struct AccountPageTests {
         #expect(draft(.everyday).account(id: "a", locale: locale).isOnBudget)
     }
 
+    /// Cash is counted, so its first value is asked for, and no bank.
+    @Test func cashInAWallet() {
+        var cash = draft(.wallet)
+        #expect(cash.asksBalance && !cash.asksBank)
+        cash.balance = "15"
+        let account = cash.account(id: "wallet", locale: locale)
+        #expect(account.name == "Wallet" && account.acceptsTypedValues && account.isOnBudget)
+        #expect(cash.value(of: account, locale: locale)?.balance == 15)
+    }
+
     /// Every tile has a name and a color.
     @Test func theTiles() {
-        #expect(NewAccountChoice.allCases.count == 9)
-        #expect(Set(NewAccountChoice.allCases.map(\.title)).count == 9)
-        #expect(Set(NewAccountChoice.allCases.map(\.kind)).count == 9)
+        #expect(NewAccountChoice.allCases.count == 10)
+        #expect(Set(NewAccountChoice.allCases.map(\.title)).count == 10)
+        #expect(Set(NewAccountChoice.allCases.map(\.kind)).count == 10)
     }
 }

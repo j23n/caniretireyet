@@ -9,6 +9,7 @@ extension AccountKind {
         switch self {
         case .cash: "banknote"
         case .savings: "building.columns"
+        case .wallet: "wallet.bifold"
         case .brokerage: "chart.line.uptrend.xyaxis"
         case .crypto: "bitcoinsign.circle"
         case .metals: "circle.hexagongrid"
@@ -29,6 +30,7 @@ extension AccountKind {
         switch self {
         case .cash: "Current account"
         case .savings: "Savings"
+        case .wallet: "Wallet"
         case .brokerage: "Brokerage"
         case .crypto: "Crypto wallet"
         case .metals: "Precious metals"

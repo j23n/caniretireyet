@@ -51,7 +51,7 @@ extension PreviewBuilder {
             issues.append(ImportIssue(kind: .unknownAccount(id)))
             return [:]
         }
-        guard account.kind.keepsBankLines, !account.recordsTrades else {
+        guard account.kind.hasStatements, !account.recordsTrades else {
             issues.append(ImportIssue(kind: .noMoneyInOut(id)))
             return [:]
         }
@@ -258,6 +258,9 @@ extension PreviewBuilder {
                 // Paying a card is spending, as paying any debt is; on the card's own statement it's a transfer.
                 let paysCard = library.accounts[other]?.kind == .creditCard && line.amount < 0
                 chosen = (paysCard ? .spending : .transfer, .paired(other))
+            } else if StatementWords.saysCash(line.words, amount: line.amount),
+                      let wallet = library.wallet(in: account.currency, on: line.date) {
+                chosen = (.transfer, .cash(wallet))
             } else if let named = Self.namedAccount(in: line.words, names: names) {
                 // Paying a debt is spending; a loan paid out into the account is moved between accounts.
                 chosen = (named.isLiability && line.amount < 0 ? .spending : .transfer, .account(named.id))
@@ -539,7 +542,9 @@ extension PreviewBuilder {
         let generic = Set(Keywords.genericAccountWords)
         let ownBank = account.institution.map(TextTools.words)
         var names: [(phrase: String, id: AccountID, isLiability: Bool)] = []
-        for other in library.accounts.values.sorted(by: { $0.id < $1.id }) where other.id != account.id {
+        // A wallet's name, such as Cash, is in the names of shops too.
+        for other in library.accounts.values.sorted(by: { $0.id < $1.id })
+        where other.id != account.id && other.kind != .wallet {
             var candidates = [TextTools.words(other.name)]
             if let institution = other.institution.map(TextTools.words), institution != ownBank {
                 candidates.append(institution)

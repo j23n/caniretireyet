@@ -10,6 +10,7 @@ The rules are in `Sources/Model/Accounts/`: `AccountKind.defaultValuationMode`, 
 | --- | --- | --- |
 | `cash` | Balance, money in, money out | The whole change |
 | `savings` | Balance, interest (optional), money in, money out | The change minus the interest |
+| `wallet` | Cash you carry: balance, counted by hand, and money in and out, worked out from its lines and what's missing ([The wallet](#the-wallet)) | The whole change |
 | `creditCard` | What's owed, negative | The whole change |
 | `loan` | What's owed | The whole change |
 | `mortgage` | What's owed | The whole change |
@@ -45,7 +46,7 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
 
 ### Money in and out
 
-- **Required** on every cash and savings account, at every value after its first.
+- **Required** on every cash and savings account, at every value after its first. A wallet's are written for you.
 - **Credit cards, loans and mortgages don't record them.** They're debts: paying one off is money out of the cash or savings account the payment leaves. A credit card can still have the lines of its own statement ([IMPORT.md](IMPORT.md#credit-cards)), which a budget month counts instead of the payment ([PROGRESS.md](PROGRESS.md#credit-cards)).
 - **Spending lines** can be sorted into categories, which show where the money went ([PROGRESS.md](PROGRESS.md#where-your-money-went)). Budgets for groups of them are a goal ([PLAN.md](PLAN.md#budgets)).
 
@@ -53,7 +54,7 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
 
 Whether an account's money in and out counts toward the month's budget (`Account.isOnBudget`, `includeIn.budget` in its file). It's separate from net worth and plans, which it doesn't change.
 
-- **On by default:** current accounts and credit cards, which everyday spending is paid from. Every other kind is off (`AccountKind.isOnBudgetByDefault`), and any account can be switched.
+- **On by default:** current accounts, credit cards and wallets, which everyday spending is paid from. Every other kind is off (`AccountKind.isOnBudgetByDefault`), and any account can be switched.
 - **On budget:** what comes in and what's spent counts toward the month.
 - **Off budget:** the account counts only toward what you have and the date.
 - **Moved from on to off budget** counts as kept. A move between two on-budget accounts is neither spent nor kept.
@@ -61,6 +62,17 @@ Whether an account's money in and out counts toward the month's budget (`Account
 - **A closed month keeps its accounts:** switching one leaves the months already closed as they were.
 
 [PROGRESS.md](PROGRESS.md#the-budget-month) says how a month is counted.
+
+### The wallet
+
+Cash you carry (`AccountKind.wallet`), for people who want to know where it goes. Without one, cash from a machine is spending on the day it's taken out.
+
+- **From the machine into the wallet:** while a wallet is open, a bank line that says cash was taken out is money moved into it, from the day after it was opened, and cash paid in at the bank is money moved out of it ([IMPORT.md](IMPORT.md#classes)). The line stays the bank account's; the wallet has no copy of it (`Library.linesForBalance(of:)`).
+- **Paid in cash:** a line of the wallet, typed with its category, like any other line of spending.
+- **Counting it:** the balance is typed whenever you like, such as once a month. What it should have is the last count, plus what came from the machine, less what was paid (`Library.expectedBalance(ofWallet:on:)`). **What's missing was spent,** and counts as spending not sorted until lines say on what. More than there should be is a change nothing explains.
+- **Written again after every change** (`Library.countWallets()`): each count's money in and out follow from the lines and the two balances around them. A bank file brought in after the count makes what was spent larger by what it says came from the machine.
+- **One wallet per currency.** With two open in the currency of the bank account, nothing says which one the cash went into, so taking it out stays spending. A line of a bank account in another currency doesn't count in the wallet.
+- It isn't a check-in: counting it on any day doesn't close a month, and *Money In and Out* doesn't list it.
 
 ### Saved
 

@@ -205,6 +205,8 @@ struct AccountForm: Hashable, Sendable {
     /// Changes the kind, and with it the defaults not chosen by hand.
     mutating func setKind(_ kind: AccountKind) {
         self.kind = kind
+        // Nobody but you knows what's in a wallet.
+        if kind == .wallet { values = .typed }
         if !isAvailabilityChosen { availableFromAge = AccountDefaults.availableFromAge(for: kind) }
         if !isNetWorthInclusionChosen { includedInNetWorth = AccountDefaults.includedInNetWorth(kind) }
         if !isPlanInclusionChosen { includedInPlan = AccountDefaults.includedInPlan(kind) }

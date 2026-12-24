@@ -27,7 +27,7 @@ public enum HavePart: String, Hashable, Sendable, CaseIterable, Identifiable {
         case .pensionFund, .tfr: self = .pension
         case .metals: self = .gold
         case .crypto: self = .crypto
-        case .cash, .savings, .taxPot, .creditCard: self = .cash
+        case .cash, .savings, .wallet, .taxPot, .creditCard: self = .cash
         case .loan: return nil
         default: self = .other
         }

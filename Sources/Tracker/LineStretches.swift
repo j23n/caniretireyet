@@ -69,7 +69,7 @@ extension Library {
     /// and one after the last value for the lines after it. Empty for an
     /// account without lines.
     public func lineStretches(of account: AccountID) -> [LineStretch] {
-        let lines = lines(for: account)
+        let lines = linesForBalance(of: account)
         guard !lines.isEmpty, let details = accounts[account] else { return [] }
         let recordsInterest = details.kind.recordsInterest
         let values = valuations(for: account)
@@ -100,8 +100,14 @@ extension Library {
     /// value whose stretch doesn't add up, such as one whose money in and
     /// out were typed for a longer period than the lines cover. A value
     /// keeps its source, which says where its balance came from. A credit
-    /// card's values record no money in and out, so they stay as they are.
+    /// card's values record no money in and out, so they stay as they are. A
+    /// wallet's money out is also what no line explains
+    /// (``Model/Library/countWallets()``).
     public mutating func countLines(of account: AccountID) {
+        guard accounts[account]?.kind != .wallet else {
+            countWallet(account)
+            return
+        }
         guard let kind = accounts[account]?.kind, kind.recordsMoneyInOut else { return }
         for stretch in lineStretches(of: account) {
             guard stretch.addsUp, let through = stretch.through,

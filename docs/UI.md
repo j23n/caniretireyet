@@ -1360,8 +1360,8 @@ What tapping a holding opens.
 
 *An account* in the "+", as a sheet.
 
-- **What are you adding?** Nine tiles, each with whether it's on budget: everyday, savings, a card, shares and funds, a pension fund, a home, a loan, gold, crypto. *Something Else…* opens the whole form ([Accounts](#accounts)), and *Start from a File…* the import.
-- **Then its name, bank, currency and what it's worth.** Without a name it gets its kind's, such as "Savings". A loan asks whether it's on the home, which makes it a mortgage. Savings, a pension fund, a home and a loan start with a typed value, and shares, gold and crypto with their files; either can be switched.
+- **What are you adding?** Ten tiles, each with whether it's on budget: everyday, savings, a card, cash (a [wallet](ACCOUNTS.md#the-wallet)), shares and funds, a pension fund, a home, a loan, gold, crypto. *Something Else…* opens the whole form ([Accounts](#accounts)), and *Start from a File…* the import.
+- **Then its name, bank, currency and what it's worth.** Without a name it gets its kind's, such as "Savings". A loan asks whether it's on the home, which makes it a mortgage. Savings, a wallet, a pension fund, a home and a loan start with a typed value, and shares, gold and crypto with their files; either can be switched.
 - *Add It* saves the account with its first value and opens its page.
 
 ### What if

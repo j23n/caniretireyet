@@ -56,6 +56,7 @@ struct AccountsHomeWords {
     static func emoji(_ kind: AccountKind) -> String {
         switch kind {
         case .savings: "☔️"
+        case .wallet: "👛"
         case .creditCard: "💠"
         case .taxPot: "🏛️"
         case .mortgage, .loan: "🏦"
