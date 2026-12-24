@@ -31,7 +31,7 @@ extension LibraryStore {
     }
 
     /// The backup label of deleting an account.
-    static let deleteAccountBackupLabel = "delete-account"
+    nonisolated static let deleteAccountBackupLabel = "delete-account"
 
     /// Deletes an account with all its valuations, trades and bank lines, and what
     /// refers to it (``Library/removeReferences(to:)``). For mistakes only.
@@ -57,10 +57,10 @@ extension LibraryStore {
     // MARK: Starting estimates
 
     /// The backup label of first launch's starting estimates.
-    static let startingEstimatesBackupLabel = "starting-estimates"
+    nonisolated static let startingEstimatesBackupLabel = "starting-estimates"
 
     /// The backup label of replacing starting estimates with imported accounts.
-    static let replaceEstimatesBackupLabel = "replace-estimates"
+    nonisolated static let replaceEstimatesBackupLabel = "replace-estimates"
 
     /// First launch's records (UI.md, "Empty states and first launch"): the
     /// starting estimates for `answers`, valued on `date`
@@ -147,7 +147,7 @@ extension LibraryStore {
     }
 
     /// The backup label of ``adoptStartingEstimates(names:)``.
-    static let adoptEstimatesBackupLabel = "adopt-estimates"
+    nonisolated static let adoptEstimatesBackupLabel = "adopt-estimates"
 
     // MARK: Instruments
 
@@ -183,7 +183,7 @@ extension LibraryStore {
     // MARK: History
 
     /// The backup label of saving a value typed by hand.
-    static let typedValueBackupLabel = "typed-value"
+    nonisolated static let typedValueBackupLabel = "typed-value"
 
     /// Saves a balance typed by hand (*Update Value*, *Edit Value*), in
     /// place of the value at `old` when given (`Library.saveTypedValue(_:replacing:)`),
@@ -285,7 +285,7 @@ extension LibraryStore {
     }
 
     /// The backup label of deleting a baseline.
-    static let deleteBaselineBackupLabel = "delete-baseline"
+    nonisolated static let deleteBaselineBackupLabel = "delete-baseline"
 
     /// Deletes one of `plan`'s baselines, which removes its file; the plan's
     /// other baselines and its headlines stay. The file is backed up first
