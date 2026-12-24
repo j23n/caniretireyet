@@ -1,5 +1,5 @@
 {
-  "originHash" : "8636848388932302ecdc017b681eefdbeeb89892d892f8cfeff5b50d93ca1b98",
+  "originHash" : "05b97ef45c484bc5c11892b415083ac3190cfdb4056cc9a6e5edeae7c5d3b962",
   "pins" : [
     {
       "identity" : "automerge-swift",
@@ -8,6 +8,14 @@
       "state" : {
         "revision" : "aa45d17ac92cef2b8ded63b47e65a28dc85e3418",
         "version" : "0.7.2"
+      }
+    },
+    {
+      "identity" : "feedbackkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/j23n/feedbackkit",
+      "state" : {
+        "revision" : "47902b322188462f383aafab00494d66de59e48c"
       }
     },
     {
