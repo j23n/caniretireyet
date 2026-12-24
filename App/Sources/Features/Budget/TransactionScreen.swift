@@ -58,6 +58,8 @@ private struct TransactionEditor: View {
     @State private var counted: StatementClass
     @State private var newGroup: NewCategoryDraft?
     @State private var error: String?
+    /// What the month would count it as, once what it is has changed.
+    @State private var changedKind: BudgetLine.Kind?
 
     init(line: BankLine, account: Account, month: BudgetMonth) {
         self.line = line
@@ -76,6 +78,7 @@ private struct TransactionEditor: View {
 
     var body: some View {
         header
+            .onChange(of: What(edit)) { _, _ in changedKind = kindOnceSaved }
         if line.isRemoved {
             Text("You removed this transaction, so nothing counts it.")
                 .font(.app(.callout))
@@ -100,12 +103,31 @@ private struct TransactionEditor: View {
 
     // MARK: What it is
 
+    /// The part of an edit that says what it is.
+    private struct What: Equatable {
+        var statementClass: StatementClass
+        var category: CategoryID?
+        var other: AccountID?
+
+        init(_ edit: MonthLineEdit) {
+            (statementClass, category, other) = (edit.statementClass, edit.category, edit.other)
+        }
+    }
+
     /// What it counts as with the changes made here.
     private var kind: BudgetLine.Kind {
-        let isAsSaved = edit.statementClass == line.statementClass && edit.other == line.otherAccount
-            && edit.category == line.category
-        if isAsSaved, let known = known?.kind { return known }
-        return TransactionWords.kind(edit.statementClass, category: edit.category, other: edit.other)
+        (What(edit) == What(MonthLineEdit(line)) ? known?.kind : changedKind)
+            ?? TransactionWords.kind(edit.statementClass, category: edit.category, other: edit.other)
+    }
+
+    /// What its month counts it as after saving: a payment to a mortgage is
+    /// spent, and what leaves a tax pot is tax. `nil` for an account the
+    /// month doesn't count.
+    private var kindOnceSaved: BudgetLine.Kind? {
+        var edit = self.edit, copy = library.library
+        edit.isForAll = false
+        edit.apply(to: line, after: days.after, through: days.through, library: &copy)
+        return Valuator(library: copy).budgetMonth(month.month, in: copy).lines.first { $0.id == line.key }?.kind
     }
 
     private var known: BudgetLine? { month.lines.first { $0.id == line.key } }
