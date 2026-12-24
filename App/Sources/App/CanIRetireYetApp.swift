@@ -21,6 +21,9 @@ struct CanIRetireYetApp: App {
     @State private var session = AppSession.atLaunch()
     /// Of all the app's windows together.
     @Environment(\.scenePhase) private var scenePhase
+    #if os(iOS)
+    @State private var switcherCovers = SwitcherCovers()
+    #endif
 
     private var model: AppModel { session.model }
 
@@ -40,6 +43,7 @@ struct CanIRetireYetApp: App {
         #endif
         .onChange(of: scenePhase, initial: true) { _, phase in
             #if os(iOS)
+            switcherCovers.start { [session] in session.model.lock }
             if phase == .background { model.lock.wentAway() }
             #endif
             if phase == .active { Task { await model.lock.becameActive() } }

@@ -34,6 +34,16 @@ final class AppLock {
         set { Task { await turn(on: newValue) } }
     }
 
+    /// Whether the app is covered while it isn't active: the app switcher
+    /// shows no more than a locked app does.
+    var coversInAppSwitcher: Bool {
+        #if os(iOS)
+        preferences.hideInAppSwitcher || preferences.asksToOpen
+        #else
+        preferences.hideInAppSwitcher
+        #endif
+    }
+
     @ObservationIgnored private let preferences: AppPreferences
     @ObservationIgnored private let ask: @MainActor (_ reason: String) async -> Answer
     @ObservationIgnored private var isAsking = false
@@ -186,7 +196,7 @@ private final class LockCovers {
     func hide() {
         for window in windows.values {
             window.isHidden = true
-            window.windowScene?.windows.first { $0 !== window && !$0.isHidden }?.makeKey()
+            window.windowScene?.windows.first { $0.windowLevel == .normal && !$0.isHidden }?.makeKey()
         }
         windows = [:]
     }

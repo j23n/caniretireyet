@@ -22,7 +22,7 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
-                if coversInAppSwitcher && scenePhase != .active {
+                if lock.coversInAppSwitcher && scenePhase != .active {
                     PrivacyCover()
                 }
             }
@@ -52,15 +52,6 @@ struct RootView: View {
             .onChange(of: preferences.usesNewDesign, initial: true) { _, isOn in
                 navigation.isNewDesign = isOn
             }
-    }
-
-    /// The app switcher shows no more than a locked app does.
-    private var coversInAppSwitcher: Bool {
-        #if os(iOS)
-        preferences.hideInAppSwitcher || preferences.asksToOpen
-        #else
-        preferences.hideInAppSwitcher
-        #endif
     }
 
     /// A widget or a note was tapped: net worth and the date open Today,
@@ -310,20 +301,6 @@ private struct LibraryUnavailableView: View {
             }
         }
         .background(Palette.page)
-    }
-}
-
-/// Covers the app while it isn't active, if the user asked for it (UI.md,
-/// "Privacy": hide amounts in the app switcher).
-private struct PrivacyCover: View {
-    var body: some View {
-        ZStack {
-            Palette.page.ignoresSafeArea()
-            Image(systemName: "lock.fill")
-                .font(.app(.largeTitle))
-                .foregroundStyle(Palette.mutedInk)
-                .accessibilityLabel("Hidden")
-        }
     }
 }
 
