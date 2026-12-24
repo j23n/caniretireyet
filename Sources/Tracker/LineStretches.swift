@@ -144,8 +144,10 @@ extension Library {
     }
 
     /// The balance of `account` on `date` that its lines add up to, of the one
-    /// it has and `otherBalances`.
+    /// it has and `otherBalances`. `nil` for a wallet: what was counted says
+    /// what its lines leave out, so they don't say which count is right.
     public func balanceThatAddsUp(of account: AccountID, on date: CalendarDate, otherBalances: [CalendarDate: [Decimal]] = [:]) -> Decimal? {
+        guard accounts[account]?.kind != .wallet else { return nil }
         let stretches = lineStretches(of: account)
         func options(_ date: CalendarDate, _ own: Decimal) -> Set<Decimal> { Set([own] + otherBalances[date, default: []]) }
         if let before = stretches.first(where: { $0.through == date }), let own = before.closing, let expected = before.expectedClosing,

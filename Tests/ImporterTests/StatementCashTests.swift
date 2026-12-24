@@ -60,6 +60,21 @@ struct StatementCashTests {
         #expect(!without.contains { $0.otherAccount == "wallet" })
     }
 
+    /// Answered by hand too, the line is all the wallet needs: it gets no
+    /// value that nobody counted.
+    @Test func cashAnsweredAsMoved() throws {
+        let library = Self.library(walletSince: "2026-10-31")
+        var session = try ImportSession(data: Data(Self.csv.utf8))
+        session.proposeMapping(layout: .statement)
+        session.profile.constants.account = "conto"
+        let row = try #require(Self.preview(library).statementLines.first { $0.amount == -18 }?.row)
+        session.setStatementAsset(.moved("wallet"), forRow: row)
+        let result = session.preview(against: library, today: "2026-12-02").apply(to: library).library
+        #expect(result.valuations(for: "wallet").map(\.balance) == [15, 20])
+        // 18 more than from the machine alone.
+        #expect(result.valuations(for: "wallet").last?.moneyOut == 143)
+    }
+
     @Test func aWalletHasNoStatements() throws {
         let library = Self.library(walletSince: "2026-10-31")
         #expect(StatementBatch.statementAccounts(in: library).map(\.id) == ["conto", "deposito"])

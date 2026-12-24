@@ -43,7 +43,7 @@ An import keeps every line of the file, and the balance and the money in and out
 
 - **The lines come together.** A line that's in both files is one record, because its ID is made from the line. The rest are added.
 - **The amounts are worked out again** right after the files are written and before the app shows them (`EncryptedLibrary.countMergedLines`), for accounts that were on this device and whose lines or balances changed with what came in. A month whose lines add up gets its money in, money out, tax, interest and one-offs from them, as an import writes them.
-- **Of two balances, the one the lines add up to counts:** those since the balance before, or else those up to the next one. When that decides nothing, the later one counts, like any other value.
+- **Of two balances, the one the lines add up to counts:** those since the balance before, or else those up to the next one. When that decides nothing, the later one counts, like any other value. A wallet's count is never decided by its lines: two different ones are asked about.
 - **Every device does this on its own.** The result depends only on the lines and balances, and two devices that write the same value have no conflict. A device counts the same lines and balances only once, so two versions of the app that count differently can't go on correcting each other.
 
 ## Where things are
