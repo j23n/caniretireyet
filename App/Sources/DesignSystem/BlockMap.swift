@@ -1,0 +1,350 @@
+import Glance
+import Model
+import SwiftUI
+
+/// One block of a ``BlockMap``: something with an amount, such as a group
+/// of spending.
+struct Block: Identifiable, Hashable {
+    /// What a block says under its name.
+    enum Value: Hashable {
+        /// An amount of money, hidden by the eye.
+        case amount(Decimal, CurrencyCode? = nil)
+        /// Words, short on the block and in full in a list and for
+        /// VoiceOver: "4.8 yr" and "4.8 years".
+        case words(short: String, full: String)
+    }
+
+    let id: String
+    var name: String
+    var emoji: String
+    var tint: BlockTint
+    /// The block's share of the map.
+    var area: Double
+    var value: Value
+    /// What VoiceOver says after the value, such as "of 520 €, over by
+    /// 45 €". Left out while amounts are hidden.
+    var spokenDetail: String?
+    /// Whether the name is the person's own, which a feedback screenshot hides.
+    var isPersonal = false
+
+    init(id: String, name: String, emoji: String, tint: BlockTint, area: Double, value: Value,
+         spokenDetail: String? = nil, isPersonal: Bool = false) {
+        self.id = id
+        self.name = name
+        self.emoji = emoji
+        self.tint = tint
+        self.area = area
+        self.value = value
+        self.spokenDetail = spokenDetail
+        self.isPersonal = isPersonal
+    }
+
+    /// A category's or a group's block.
+    init(_ category: SpendingCategory, area: Double, value: Value, spokenDetail: String? = nil) {
+        self.init(id: category.id.rawValue, name: category.name, emoji: category.effectiveEmoji,
+                  tint: BlockTint(category), area: area, value: value, spokenDetail: spokenDetail,
+                  isPersonal: !category.isBuiltIn)
+    }
+}
+
+/// Blocks whose areas are their amounts (UI.md, "The new design"; Glance's
+/// ``Treemap``). Tapping one opens it. Blocks too small to tap share one,
+/// which opens a menu of them.
+///
+/// - At the largest text sizes it's a list instead.
+/// - While amounts are hidden, or a feedback screenshot is taken, the
+///   blocks are all the same size: their areas give amounts away.
+///
+///     BlockMap(blocks: groups, height: 380) { open($0) }
+struct BlockMap: View {
+    let blocks: [Block]
+    let height: CGFloat
+    let open: (Block) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(\.hidesPersonalData) private var hidesPersonalData
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(blocks: [Block], height: CGFloat, open: @escaping (Block) -> Void) {
+        self.blocks = blocks
+        self.height = height
+        self.open = open
+    }
+
+    private var isEven: Bool { redactionReasons.hidesAmounts || hidesPersonalData }
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            BlockList(blocks: blocks.filter { $0.area > 0 }.sorted { $0.area > $1.area }, open: open)
+        } else {
+            GeometryReader { proxy in
+                map(in: proxy.size)
+            }
+            .frame(height: height)
+        }
+    }
+
+    private func map(in size: CGSize) -> some View {
+        let areas = blocks.map { isEven && $0.area > 0 ? 1 : $0.area }
+        let tiles = Treemap.tiles(areas, in: size, spacing: 6, smallest: Calm.touchTarget)
+        return ZStack(alignment: .topLeading) {
+            ForEach(tiles, id: \.key) { tile in
+                BlockTile(blocks: tile.indices.map { blocks[$0] }, open: open)
+                    .frame(width: tile.frame.width, height: tile.frame.height)
+                    .offset(x: tile.frame.minX, y: tile.frame.minY)
+            }
+        }
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .animation(reduceMotion ? nil : .snappy, value: tiles)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private extension Treemap.Tile {
+    /// The same for the block as it moves, so it's animated; one for the
+    /// tile the small blocks share.
+    var key: Int { indices.count == 1 ? indices[0] : -1 }
+}
+
+/// One tile: a block, or the small ones that share it.
+private struct BlockTile: View {
+    let blocks: [Block]
+    let open: (Block) -> Void
+
+    var body: some View {
+        if blocks.count == 1, let block = blocks.first {
+            Button {
+                open(block)
+            } label: {
+                BlockFace(tint: block.tint) {
+                    BlockContent(block: block)
+                }
+            }
+            .buttonStyle(.plain)
+            .spokenBlock(block)
+        } else {
+            Menu {
+                ForEach(blocks) { block in
+                    Button {
+                        open(block)
+                    } label: {
+                        Text(verbatim: "\(block.emoji) \(block.name)")
+                    }
+                }
+            } label: {
+                BlockFace(tint: .neutral) {
+                    ViewThatFits {
+                        Text(verbatim: blocks.prefix(3).map(\.emoji).joined())
+                        Text(verbatim: blocks.prefix(2).map(\.emoji).joined())
+                        Text(verbatim: "…")
+                    }
+                    .font(.app(.body))
+                    .lineLimit(1)
+                }
+            }
+            .menuStyle(.button)
+            .menuIndicator(.hidden)
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("\(blocks.count) smaller ones"))
+        }
+    }
+}
+
+/// A block's surface, filled by its content.
+private struct BlockFace<Content: View>: View {
+    let tint: BlockTint
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Calm.blockRadius, style: .continuous)
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(tint.ink)
+            .background(tint.surface, in: shape)
+            .clipShape(shape)
+            .contentShape(shape)
+    }
+}
+
+/// As much of a block as fits: its emoji, name and value, large to small;
+/// its emoji and value; or its emoji alone.
+private struct BlockContent: View {
+    let block: Block
+
+    var body: some View {
+        ViewThatFits(in: [.horizontal, .vertical]) {
+            tall(.app(.largeTitle), emoji: .app(.largeTitle))
+            tall(.app(.title), emoji: .app(.title))
+            tall(.app(.title2), emoji: .app(.title2))
+            tall(.app(.title3), emoji: .app(.title3))
+            VStack(alignment: .leading, spacing: 0) {
+                emoji.font(.app(.title3))
+                Spacer(minLength: 0)
+                BlockValue(value: block.value).font(.app(.headline).bold())
+            }
+            .padding(9)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                emoji
+                BlockValue(value: block.value).font(.app(.subheadline).bold())
+            }
+            .padding(.horizontal, 9)
+            emoji.font(.app(.title3))
+            emoji.font(.app(.caption))
+        }
+    }
+
+    private var emoji: some View {
+        Text(verbatim: block.emoji).lineLimit(1)
+    }
+
+    private func tall(_ value: Font, emoji emojiFont: Font) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            emoji.font(emojiFont)
+            Spacer(minLength: 2)
+            Text(verbatim: block.name)
+                .font(.app(.subheadline).weight(.semibold))
+                .lineLimit(1)
+                .privacySensitiveInFeedback(block.isPersonal)
+            BlockValue(value: block.value).font(value.bold())
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
+/// A block's value, short.
+private struct BlockValue: View {
+    let value: Block.Value
+    var isFull = false
+
+    var body: some View {
+        switch value {
+        case .amount(let amount, let currency):
+            AmountText(amount, currency: currency, short: !isFull, tabular: false).lineLimit(1)
+        case .words(let short, let full):
+            Text(verbatim: isFull ? full : short).lineLimit(1).privacySensitiveInFeedback()
+        }
+    }
+}
+
+/// The blocks as rows, for the largest text sizes: the largest first.
+private struct BlockList: View {
+    let blocks: [Block]
+    let open: (Block) -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(blocks) { block in
+                Button {
+                    open(block)
+                } label: {
+                    BlockFace(tint: block.tint) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                                Text(verbatim: block.emoji)
+                                Text(verbatim: block.name)
+                                    .multilineTextAlignment(.leading)
+                                    .privacySensitiveInFeedback(block.isPersonal)
+                            }
+                            BlockValue(value: block.value, isFull: true)
+                                .fontWeight(.bold)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .font(.app(.body))
+                        .padding(Metrics.m)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+                .buttonStyle(.plain)
+                .spokenBlock(block)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+private extension View {
+    /// Reads `block` as one thing: "Groceries, 565 € of 520 €, over by 45 €".
+    func spokenBlock(_ block: Block) -> some View {
+        modifier(SpokenBlock(block: block))
+    }
+}
+
+private struct SpokenBlock: ViewModifier {
+    let block: Block
+
+    @Environment(\.baseCurrency) private var baseCurrency
+    @Environment(\.redactionReasons) private var redactionReasons
+    @Environment(\.locale) private var locale
+
+    func body(content: Content) -> some View {
+        content.accessibilityLabel(Text(verbatim: label))
+    }
+
+    private var label: String {
+        let hidden = redactionReasons.hidesAmounts
+        var words: String
+        switch block.value {
+        case .amount(let amount, let currency):
+            words = hidden ? "amount hidden"
+                : AmountFormat.amount(amount, currency: currency ?? baseCurrency, precision: .whole, locale: locale)
+        case .words(_, let full):
+            words = full
+        }
+        if !hidden, let detail = block.spokenDetail { words += " \(detail)" }
+        return "\(block.name), \(words)"
+    }
+}
+
+/// A made-up month as blocks, for the previews and the screen tests.
+struct BlockSamples: View {
+    /// The groups, with what's kept.
+    static let month: [Block] = {
+        let amounts: [Decimal] = [780, 565, 276, 181, 145, 159, 249, 48, 401]
+        let groups = zip(LibrarySettings().allGroups, amounts).map { group, amount in
+            Block(group, area: amount.doubleValue, value: .amount(amount), spokenDetail: "of 300 €")
+        }
+        return groups + [Block(id: "kept", name: "You kept", emoji: "🌴", tint: .kept, area: 1_402,
+                               value: .amount(1_402))]
+    }()
+
+    static let times: [Block] = zip(LibrarySettings().allGroups, [9, 5.7, 3.1, 1.8, 5, 1.8, 2.3, 0.4, 0.1])
+        .map { group, years in
+            Block(group, area: years, value: .words(short: "\(years) yr", full: "\(years) years"))
+        }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.l) {
+                BlockMap(blocks: Self.month, height: 380) { _ in }
+                BlockMap(blocks: Self.times, height: 380) { _ in }
+                HStack {
+                    Button("Keep") {}.buttonStyle(.calm(.main))
+                    Button("Undo") {}.buttonStyle(.calm(.quiet))
+                    Text("45 € over").foregroundStyle(Calm.over)
+                    Text("See all").foregroundStyle(Calm.link)
+                }
+            }
+            .padding()
+        }
+        .background(Palette.page)
+    }
+}
+
+#Preview("Blocks") {
+    BlockSamples().previewEnvironment()
+}
+
+#Preview("Blocks, dark") {
+    BlockSamples().previewEnvironment().preferredColorScheme(.dark)
+}
+
+#Preview("Blocks, hidden") {
+    BlockSamples().previewEnvironment().redacted(reason: .privacy)
+}
+
+#Preview("Blocks, large text") {
+    BlockSamples().previewEnvironment().environment(\.dynamicTypeSize, .accessibility3)
+}

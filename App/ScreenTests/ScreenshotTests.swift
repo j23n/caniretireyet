@@ -118,6 +118,19 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
+    /// The new design's blocks and buttons (``BlockSamples``): light, dark,
+    /// with amounts hidden, and at a large text size, as a list.
+    @Test func blocks() async throws {
+        let samples = BlockSamples().previewEnvironment()
+        let size = CGSize(width: 460, height: 900)
+        try await ScreenCapture.keep(samples, named: "blocks", size: size) { true }
+        try await ScreenCapture.keep(samples.environment(\.colorScheme, .dark), named: "blocks-dark",
+                                     size: size) { true }
+        try await ScreenCapture.keep(samples.redacted(reason: .privacy), named: "blocks-hidden", size: size) { true }
+        try await ScreenCapture.keep(samples.environment(\.dynamicTypeSize, .accessibility2), named: "blocks-large",
+                                     size: size) { true }
+    }
+
     // With the eye on (UI.md, "Privacy"): amounts are placeholders, words
     // stay, and charts keep their shape with a relative value axis.
 
