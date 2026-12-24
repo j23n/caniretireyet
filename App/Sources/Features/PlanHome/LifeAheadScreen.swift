@@ -251,6 +251,15 @@ enum LifeWords {
         return words
     }
 
+    /// "17 years of work, then 40 of your own", the page's parts added up;
+    /// `nil` without a year of each.
+    static func years(_ stages: [PlanLife.Stage]) -> String? {
+        let work = stages.filter { $0.payer == .work }.reduce(0) { $0 + $1.years }
+        let after = stages.filter { $0.payer != .work }.reduce(0) { $0 + $1.years }
+        guard work > 0, after > 0 else { return nil }
+        return "\(Wording.count(work, "year")) of work, then \(after) of your own"
+    }
+
     /// The strip for VoiceOver: "17 years of work, 12 years on your money, 28 years with pensions".
     static func strip(_ stages: [PlanLife.Stage]) -> String {
         stages.map { stage in

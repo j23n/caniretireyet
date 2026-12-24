@@ -73,6 +73,13 @@ struct PlanLifeWordsTests {
             == "17 years of work, 12 years on your money, 28 years with pensions")
     }
 
+    /// Plan's row counts the years as the page it opens does.
+    @Test func theYearsAddUpToThePages() {
+        let stages = Self.life(Self.plan()).stages
+        #expect(LifeWords.years(stages) == "17 years of work, then 40 of your own")
+        #expect(LifeWords.years(Array(stages.prefix(1))) == nil)
+    }
+
     @Test func withoutADay() {
         #expect(LifeWords.noDay(StopDayShown(day: .never)).hasPrefix("With this plan there's no date yet"))
         #expect(LifeWords.noDay(StopDayShown(isWorking: true)) == "Working out the date…")

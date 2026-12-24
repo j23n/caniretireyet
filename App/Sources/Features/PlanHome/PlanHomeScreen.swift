@@ -204,10 +204,9 @@ private struct PlanHomeView: View {
     /// "17 years of work, then 40 of your own".
     private func life(_ plan: PlanDocument) -> AmountSentence? {
         guard case .monday(let date) = shown.day, let birthDate = library.settings.person?.birthDate else { return nil }
-        let work = CalendarDate.today().wholeYears(to: date)
-        let after = plan.effectiveEndAge - birthDate.wholeYears(to: date)
-        guard work > 0, after > 0 else { return nil }
-        return AmountSentence("\(Wording.count(work, "year")) of work, then \(after) of your own")
+        let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: date,
+                            birthDate: birthDate, today: library.asOfDate)
+        return LifeWords.years(life.stages).map { AmountSentence($0) }
     }
 }
 
