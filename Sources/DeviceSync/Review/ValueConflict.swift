@@ -120,10 +120,12 @@ public struct PlanField: Sendable, Hashable {
         case ["spending", "retired"]: return PlanField("spending when retired", "What will you spend when retired?", .yearly)
         default: break
         }
-        if location.count == 4, location[0] == "spending", location[1] == "lines", let index = Int(location[2]),
-           plan.spending.lines.indices.contains(index) {
-            let line = plan.spending.lines[index]
-            let name = line.name ?? library.settings.category(line.effectiveGroup).name
+        func named(_ name: String?, or other: String) -> String { name.flatMap { $0.isEmpty ? nil : $0 } ?? other }
+        // A line has an ID, which is its place in the list
+        // (``LibraryDocument``).
+        if location.count == 4, location[0] == "spending", location[1] == "lines",
+           let line = plan.spending.lines.first(where: { $0.id.rawValue == location[2] }) {
+            let name = named(line.name, or: library.settings.category(line.effectiveGroup).name)
             switch location[3] {
             case "working": return PlanField("\(name) while working", "What will you spend on \(name) while working?", .yearly)
             case "retired": return PlanField("\(name) when retired", "What will you spend on \(name) when retired?", .yearly)
@@ -131,7 +133,6 @@ public struct PlanField: Sendable, Hashable {
             }
         }
         guard location.count == 3, let index = Int(location[1]) else { return nil }
-        func named(_ name: String?, or other: String) -> String { name.flatMap { $0.isEmpty ? nil : $0 } ?? other }
         switch (location[0], location[2]) {
         case ("work", "netIncome") where plan.work.indices.contains(index):
             let name = plan.work[index].name.map { " from \($0)" } ?? ""

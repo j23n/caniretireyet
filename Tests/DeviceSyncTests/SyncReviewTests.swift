@@ -214,6 +214,26 @@ import TestSupport
         #expect(try question.counts(in: library(of: mac)))
     }
 
+    /// A spending line's place in a conflict is its ID.
+    @Test func aPlansSpendingLineIsAskedAboutByName() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        let plan = try #require(try library(of: mac).settings.mainPlan)
+        try change(mac) { $0.plans[plan]?.spending.lines[0].working += 600 }
+        try await mac.sync.sync()
+        vault.clock.advance(60)
+        try change(phone) { $0.plans[plan]?.spending.lines[0].working += 1_200 }
+        try await vault.settle(mac, phone)
+        guard case .value(let question)? = try await review(on: mac, vault.clock).questions.first,
+              case .plan(plan, let field) = question.subject else {
+            Issue.record("no question about the plan")
+            return
+        }
+        #expect(field.measure == .yearly)
+        #expect(field.question == "What will you spend on Home while working?")
+        #expect(try question.applying("12000", to: library(of: mac))?.plans[plan]?.spending.lines[0].working == 12_000)
+    }
+
     @Test func aNoteIsSettledAndListedForAMonth() async throws {
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()
