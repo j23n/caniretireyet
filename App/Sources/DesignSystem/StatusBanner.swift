@@ -103,7 +103,7 @@ struct StatusBanner: View {
 }
 
 /// The library's own state as banners: an upgrade of its format, read-only,
-/// why it doesn't sync,
+/// what sync needs,
 /// a failed save, files that couldn't be read, conflicts that were merged or
 /// failed, and files a save copied to backups or kept because they changed
 /// elsewhere. Shows nothing when all is well. Screens put it at the top of
@@ -135,19 +135,16 @@ struct LibraryStatusBanners: View {
             }
             switch library.syncNotice {
             case .joinNeeded:
-                StatusBanner(.info, "Add this device", message: LibraryStoreError.joinNeeded.message,
-                             actionTitle: "Add") { navigation.show(.sync) }
-            case .removed:
-                StatusBanner(.warning, "This device doesn't sync any more",
-                             message: "It was removed on another device. Changes you make here stay here.",
-                             actionTitle: "Show details") { navigation.show(.sync) }
-            case .paused:
-                StatusBanner(.info, "Sync is paused",
-                             message: "iCloud Drive isn't available. Your changes are saved on this device and sync once it's back.")
-            case .deviceInQuestion:
-                StatusBanner(.warning, "A device you removed is back",
-                             message: "Your changes stay on this device until you say whether it may sync.",
-                             actionTitle: "Decide") { navigation.show(.sync) }
+                StatusBanner(.info, "Your library moved", message: LibraryStoreError.joinNeeded.message,
+                             actionTitle: "Show Sync") { navigation.show(.sync) }
+            case .needsYou:
+                StatusBanner(.warning, "Sync needs you",
+                             message: "Your changes stay on this device until you choose what to do.",
+                             actionTitle: "Show Sync") { navigation.show(.sync) }
+            case .isInICloudDrive:
+                StatusBanner(.info, "Your library isn't encrypted",
+                             message: "It's in iCloud Drive as files that Apple could read. Turn on sync to move it.",
+                             actionTitle: "Show Sync") { navigation.show(.sync) }
             case nil:
                 EmptyView()
             }
@@ -160,20 +157,20 @@ struct LibraryStatusBanners: View {
                 StatusBanner(
                     .warning, errors.count == 1 ? "A file couldn't be read" : "\(errors.count) files couldn't be read",
                     message: errors.prefix(3).map(\.description).joined(separator: "\n"), personal: .message,
-                    actionTitle: "Show details") { navigation.show(.sync) }
+                    actionTitle: "Show details") { navigation.show(.files) }
             }
             if !library.mergedConflicts.isEmpty {
                 let count = library.mergedConflicts.count
                 StatusBanner(
                     .info, count == 1 ? "A sync conflict was merged" : "\(count) sync conflicts were merged",
                     message: library.mergedConflicts.first?.summary, personal: .message,
-                    actionTitle: "Review") { navigation.show(.sync) }
+                    actionTitle: "Review") { navigation.show(.files) }
             }
             if !library.conflictFailures.isEmpty {
                 StatusBanner(
                     .warning, "A sync conflict couldn't be merged",
                     message: library.conflictFailures.map(\.path).joined(separator: ", "), personal: .message,
-                    actionTitle: "Show details") { navigation.show(.sync) }
+                    actionTitle: "Show details") { navigation.show(.files) }
             }
             if !library.saveNotices.isEmpty {
                 let count = library.saveNotices.count
@@ -181,7 +178,7 @@ struct LibraryStatusBanners: View {
                     .warning, count == 1 ? "Saving found a file changed elsewhere"
                         : "Saving found \(count) files changed elsewhere",
                     message: library.saveNotices.first?.summary, personal: .message,
-                    actionTitle: "Review") { navigation.show(.sync) }
+                    actionTitle: "Review") { navigation.show(.files) }
             }
         }
         .sheet(item: $shownUpgrade, onDismiss: { library.dismissUpgrade() }) { upgrade in

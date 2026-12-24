@@ -36,7 +36,7 @@ extension LibraryStore {
     /// Deletes an account with all its valuations, trades and bank lines, and what
     /// refers to it (``Library/removeReferences(to:)``). For mistakes only.
     /// The files it changes are backed up first (`delete-account`), so the
-    /// account can be restored from *Sync & backups*, and it waits for the
+    /// account can be restored from *Files & backups*, and it waits for the
     /// write.
     func deleteAccount(_ id: AccountID) async throws {
         _ = try await commit(backingUpAs: Self.deleteAccountBackupLabel) { library in
@@ -290,7 +290,7 @@ extension LibraryStore {
     /// Deletes one of `plan`'s baselines, which removes its file; the plan's
     /// other baselines and its headlines stay. The file is backed up first
     /// (`delete-baseline`), so the baseline can be restored from
-    /// *Sync & backups*, and it waits for the write.
+    /// *Files & backups*, and it waits for the write.
     func deleteBaseline(_ id: BaselineID, of plan: PlanID) async throws {
         _ = try await commit(backingUpAs: Self.deleteBaselineBackupLabel) { library in
             library.projections[plan]?.baselines[id] = nil

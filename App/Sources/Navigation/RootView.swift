@@ -1,6 +1,7 @@
 import Glance
 import Model
 import SwiftUI
+import SyncKitUI
 
 /// The app's root: launch, onboarding or the main navigation, which is a
 /// tab bar in compact width (iPhone) and a sidebar in regular width (iPad)
@@ -31,7 +32,6 @@ struct RootView: View {
                 guard phase == .active else { return }
                 lock.cover()
                 Task { await library.refreshFromDisk() }
-                encryptedSync.becameActive()
                 // A free month or a year may have ended while the app was away.
                 Task { await plus.refresh() }
             }
@@ -92,10 +92,12 @@ struct RootView: View {
     private var content: some View {
         if lock.isClosed {
             LockedView(lock: lock)
-        } else if showsSyncSetup {
-            NavigationStack { EncryptedSyncScreen() }
+        } else if encryptedSync.model.isGettingLibrary {
+            // This device joined: what it had makes way once all of it is here.
+            SyncArrivalView(model: encryptedSync.model)
+                .background(Palette.page)
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
-            // A new device may have a library to join instead of onboarding.
+            // A new device may have a library to join.
             LibraryOpeningView()
         } else if showsOnboarding {
             OnboardingScreen()
@@ -109,18 +111,6 @@ struct RootView: View {
                 mainNavigation
                     .modifier(AppPresentation())
             }
-        }
-    }
-
-    /// Whether the app asks for what this device needs before its library syncs
-    /// (docs/SYNC.md, "Setting up"): instead of onboarding on a new device of
-    /// someone who has a library, after onboarding for someone new, and once
-    /// after the update that moves everyone's library.
-    private var showsSyncSetup: Bool {
-        switch encryptedSync.setup {
-        case .gettingLibrary: true
-        case .join, .saveRecoveryCode: !encryptedSync.isSetupPostponed && !navigation.finishesOnboarding
-        case nil: false
         }
     }
 
@@ -247,10 +237,8 @@ private struct AppSheetView: View {
                             Button("Done") { dismiss() }
                         }
                     }
-                    // Sync & backups, pushed when a banner shows it (AppNavigation.show(_:)).
-                    .navigationDestination(isPresented: $navigation.showsSyncInSheet) {
-                        SyncScreen()
-                    }
+                    // Sync or Files & backups, pushed when a banner shows it (AppNavigation.show(_:)).
+                    .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
             }
         case .newAccount:
             NavigationStack {
@@ -265,12 +253,22 @@ private struct AppSheetView: View {
                 Group {
                     if navigation.isNewDesign { FilesScreen(file: file) } else { ImportScreen(file: file) }
                 }
-                    // Sync & backups, pushed over the import when one of its
+                    // Sync or Files & backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.
-                    .navigationDestination(isPresented: $navigation.showsSyncInSheet) {
-                        SyncScreen()
-                    }
+                    .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
             }
+        }
+    }
+}
+
+/// A page of Settings that a banner opens.
+struct LibraryPageView: View {
+    let page: LibraryPage
+
+    var body: some View {
+        switch page {
+        case .sync: SyncPage()
+        case .files: BackupsScreen()
         }
     }
 }

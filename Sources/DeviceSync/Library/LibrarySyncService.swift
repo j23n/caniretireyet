@@ -16,6 +16,8 @@ public protocol LibrarySyncHost: AnyObject, Sendable {
     /// A sync ran, so files may have changed. `report` is `nil` for one that
     /// failed, which may have changed some too.
     func didSync(_ report: LibrarySyncReport?) async
+    /// This device, which isn't in sync, looked whether another one is.
+    func didLookForLibrary() async
     /// This device joined or recovered the library in sync, which replaces the
     /// one that's open once all of it is here.
     func didJoin() async
@@ -134,7 +136,11 @@ public actor LibrarySyncService: SyncService {
 
     // MARK: Setting up, joining and recovering
 
-    public func vaultExists() async throws -> Bool { try await library.vaultExists() }
+    public func vaultExists() async throws -> Bool {
+        let library = try library
+        await host?.didLookForLibrary()
+        return try await library.vaultExists()
+    }
 
     /// A plain library in iCloud Drive moves into sync. The app goes on with
     /// the files on this device after the next ``sync()``.

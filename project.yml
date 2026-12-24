@@ -21,9 +21,10 @@
 # │    (<bundle id>.widgets) and the App Group they share with the app         │
 # │    (group.<bundle id>) follow the bundle id.                               │
 # │ 2. Generate the project again.                                             │
-# │ 3. In Xcode, Signing & Capabilities: check that iCloud → iCloud Documents  │
-# │    lists the container iCloud.<bundle id>, and that App Groups lists       │
-# │    group.<bundle id> for both the app and CanIRetireYetWidgets.            │
+# │ 3. In Xcode, Signing & Capabilities: check that iCloud has iCloud          │
+# │    Documents and CloudKit with the container iCloud.<bundle id>, that Push │
+# │    Notifications is there, and that App Groups lists group.<bundle id> for │
+# │    both the app and CanIRetireYetWidgets. Automatic signing adds them.     │
 # └──────────────────────────────────────────────────────────────────────────┘
 
 name: CanIRetireYet
@@ -62,6 +63,10 @@ packages:
   FeedbackKit:
     url: https://github.com/j23n/feedbackkit
     revision: 47902b322188462f383aafab00494d66de59e48c
+  # Sync's shared screens (docs/SYNC.md). The revision is Package.swift's: change both together.
+  SyncKit:
+    url: https://github.com/j23n/synckit.git
+    revision: a2805801f7d4e8b91406e2389040cc407607207f
 
 targets:
   CanIRetireYet:
@@ -120,8 +125,9 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "Last Monday"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
-        # What Face ID is for: the app's lock, and adding a device to sync.
-        INFOPLIST_KEY_NSFaceIDUsageDescription: "Opens the app when you turned on its lock, and confirms a new device."
+        # What Face ID is for: the app's lock, and what changes the devices in sync.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Opens the app when you turned on its lock, and confirms changes to your devices and your recovery code."
+        INFOPLIST_KEY_NSCameraUsageDescription: "Scans the code on your other device to join its library."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         # Every orientation on both, as Xcode 26 requires of an app that
@@ -132,7 +138,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        # iCloud Documents on both platforms; the Mac also gets the app sandbox.
+        # iCloud (CloudKit and iCloud Documents) and pushes on both platforms; the Mac also gets the app sandbox.
         CODE_SIGN_ENTITLEMENTS: App/Config/CanIRetireYet.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Config/CanIRetireYet-macOS.entitlements
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES
@@ -165,6 +171,8 @@ targets:
         product: Glance
       - package: FeedbackKit
         product: FeedbackKit
+      - package: SyncKit
+        product: SyncKitUI
       # The widgets, embedded in the app.
       - target: CanIRetireYetWidgets
 

@@ -91,7 +91,8 @@ final class AppPreferences {
         didSet { defaults.set(asksToOpen, forKey: Keys.asksToOpen) }
     }
 
-    @ObservationIgnored private let defaults: UserDefaults
+    /// Sync's screens keep what this device's person answered there too.
+    @ObservationIgnored let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

@@ -1,10 +1,9 @@
-import CloudSync
 import DeviceSync
 import Foundation
 
 /// Sync between copies of the app on one Mac: the Mac app and simulators, in
 /// a test profile, through a folder that stands in for the app's iCloud
-/// container (App/README.md, "Trying sync on one Mac"). It needs no Apple
+/// (App/README.md, "Trying sync on one Mac"). It needs no Apple
 /// Account and no signing, and never touches iCloud or the Keychain. Debug
 /// builds only.
 struct SyncTrial: Sendable {
@@ -16,10 +15,12 @@ struct SyncTrial: Sendable {
     var stateFolder: URL { profileFolder.appendingPathComponent("Sync", isDirectory: true) }
     var secrets: FileSecrets { FileSecrets(folder: profileFolder.appendingPathComponent("Keys", isDirectory: true)) }
 
-    /// `store`, which can't be reached while the container has a file named
-    /// `paused`: as if every device were offline.
-    func pausable(_ store: any ObjectStore) -> any ObjectStore {
-        PausableStore(base: store, mark: container.appendingPathComponent("paused"))
+    /// The folder in place of CloudKit, `Sync` in ``container``. It can't be
+    /// reached while the container has a file named `paused`: as if every
+    /// device were offline.
+    var store: any ObjectStore {
+        PausableStore(base: FolderObjectStore(folder: container.appendingPathComponent("Sync", isDirectory: true)),
+                      mark: container.appendingPathComponent("paused"))
     }
 
     private static let containerKey = "syncTrial.container"

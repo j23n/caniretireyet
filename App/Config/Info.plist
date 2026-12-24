@@ -53,6 +53,14 @@
 	<!-- The App Group shared with the widgets (AppGroup.swift), as in the entitlements. -->
 	<key>AppGroupIdentifier</key>
 	<string>$(APP_GROUP_IDENTIFIER)</string>
+	<!-- Whether this build is signed, and with which entitlements: only one that is may use CloudKit (CloudAccess.swift). -->
+	<key>SyncSigning</key>
+	<string>$(CODE_SIGNING_ALLOWED) $(CODE_SIGN_ENTITLEMENTS)</string>
+	<!-- iCloud wakes the app when another device wrote something. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>ITSAppUsesNonExemptEncryption</key>

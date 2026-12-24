@@ -22,7 +22,10 @@ struct CanIRetireYetApp: App {
     /// Of all the app's windows together.
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
+    @UIApplicationDelegateAdaptor private var pushes: PushListener
     @State private var switcherCovers = SwitcherCovers()
+    #else
+    @NSApplicationDelegateAdaptor private var pushes: PushListener
     #endif
 
     private var model: AppModel { session.model }
@@ -42,6 +45,13 @@ struct CanIRetireYetApp: App {
         .windowResizability(.contentMinSize)
         #endif
         .onChange(of: scenePhase, initial: true) { _, phase in
+            pushes.sync = { [session] in
+                await session.model.start()
+                await session.model.encryptedSync.syncAfterPush()
+            }
+            // Between the two, when another window or app is in front, it goes on.
+            if phase == .active { model.encryptedSync.setActive(true) }
+            if phase == .background { model.encryptedSync.setActive(false) }
             #if os(iOS)
             switcherCovers.start { [session] in session.model.lock }
             if phase == .background { model.lock.wentAway() }

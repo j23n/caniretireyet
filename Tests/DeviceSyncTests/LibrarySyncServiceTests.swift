@@ -24,6 +24,7 @@ private actor TestHost: LibrarySyncHost {
     func libraryContents() -> SyncContents? { contents }
     func title(of file: LibraryFile) -> String? { file == .settings ? "Your settings" : nil }
     func didSync(_ report: LibrarySyncReport?) { reports.append(report) }
+    func didLookForLibrary() {}
     func didJoin() { joined += 1 }
 }
 

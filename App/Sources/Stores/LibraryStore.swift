@@ -117,8 +117,8 @@ final class LibraryStore {
     private(set) var openingFailedWithoutICloud = false
     /// Whether the library is being opened or moved: edits are refused.
     private(set) var isRelocating = false
-    /// Why the library doesn't sync, for the banners (``EncryptedSyncStore``
-    /// sets it); `nil` while it does, or while that isn't worth saying.
+    /// What the banners say about sync (``EncryptedSyncStore`` sets it);
+    /// `nil` for nothing.
     private(set) var syncNotice: SyncNotice?
 
     // MARK: Plumbing
@@ -385,6 +385,15 @@ final class LibraryStore {
         await start()
     }
 
+    /// Opens the library on this device, where sync keeps it, also in place
+    /// of the one in iCloud Drive that it came from. What shows stays until
+    /// it's read.
+    func openSyncedLibrary() async {
+        guard let url = try? locator.localLibraryURL() else { return }
+        preferences?.libraryLocation = .local
+        await open(LibraryLocation(kind: .local, url: url))
+    }
+
     /// Opens the library in iCloud Drive instead of the one on this device
     /// before either syncs, e.g. once iCloud Drive is back after a library was
     /// started here without it. Setting up sync then moves that one, and copies
@@ -447,7 +456,7 @@ final class LibraryStore {
 
     /// Puts a backup's files back as they were, over any later edits,
     /// deletes the files it didn't have, and reloads them (*Restore…* in
-    /// *Sync & backups*). The files as they are now are copied first to
+    /// *Files & backups*). The files as they are now are copied first to
     /// `backups/<timestamp>-restore/`, so a restore can be restored away.
     /// Runs after the saves already queued. Refused for a backup of another
     /// format version, and while the library is read-only, except for a
@@ -880,18 +889,17 @@ final class LibraryStore {
     }
 }
 
-/// Why the library on this device doesn't sync (docs/SYNC.md).
+/// What the banners say about sync (docs/SYNC.md).
 enum SyncNotice: Equatable, Sendable {
-    /// Another device set up encrypted sync and this one hasn't joined. Edits
-    /// are refused until it does, because its library is replaced then.
+    /// The library that's open is the one in iCloud Drive, which another
+    /// device moved into sync. Edits are refused until this one joins, because
+    /// they'd go nowhere.
     case joinNeeded
-    /// Another device removed this one.
-    case removed
-    /// It synced, but iCloud Drive isn't available now.
-    case paused
-    /// A device that was removed is back, and sync sends nothing until the
-    /// person says whether it may stay.
-    case deviceInQuestion
+    /// Edits wait on this device until the person does what the Sync page says.
+    case needsYou
+    /// The library that's open is in iCloud Drive, as files that aren't
+    /// encrypted. Turning on sync moves it.
+    case isInICloudDrive
 }
 
 /// Why the library store refused or failed to do something.
@@ -934,8 +942,8 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
         case .busy:
             "The library is being opened or moved. Try again in a moment."
         case .joinNeeded:
-            "Your library syncs from another of your devices, and this one hasn't been added yet. You can look at the "
-                + "library here, and change it once this device is added."
+            "Another of your devices moved your library into sync, and this one hasn't joined yet. You can look at the "
+                + "library here, and change it once this device joined."
         }
     }
 

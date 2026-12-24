@@ -260,7 +260,7 @@ struct TodayPlanCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if mainPlanIsUnreadable {
-                Button("Show Details") { navigation.show(.sync) }
+                Button("Show Details") { navigation.show(.files) }
                     .buttonStyle(.borderedProminent)
             } else if library.sortedPlans.isEmpty {
                 Button("Create a plan") { createPlan() }

@@ -107,6 +107,7 @@ final class AppSession {
         isSwitching = true
         defer { isSwitching = false }
         await model.library.waitForPendingWrites()
+        await model.encryptedSync.close()
         model.library.close()
         var failure: (any Error)?
         do {
@@ -116,7 +117,9 @@ final class AppSession {
         }
         model = Self.makeModel(for: profiles)
         generation += 1
-        // The app stays active, so nothing else has the new model's lock ask.
+        // The app stays active, so nothing else has the new model's sync run
+        // and its lock ask.
+        model.encryptedSync.setActive(true)
         // The profile is open by then: the answer isn't waited for.
         Task { [model] in await model.lock.becameActive() }
         if let failure { throw failure }

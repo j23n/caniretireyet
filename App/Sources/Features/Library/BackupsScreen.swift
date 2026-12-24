@@ -6,12 +6,12 @@ import SwiftUI
 import AppKit
 #endif
 
-/// Library → Sync & backups (PLAN.md, "Resolving conflicts": merges are
+/// Settings, then *Files & backups* (PLAN.md, "Resolving conflicts": merges are
 /// listed so you can check them). Where the library is, whether it's
-/// saving or syncing, the conflicts merged since launch, files that
+/// saving, the conflicts merged since launch, files that
 /// couldn't be read, and the backups in `backups/`, each of which can be
 /// restored.
-struct SyncScreen: View {
+struct BackupsScreen: View {
     @Environment(LibraryStore.self) private var library
     @State private var backups: [Backup] = []
     /// The backup *Restore…* asks about.
@@ -32,11 +32,6 @@ struct SyncScreen: View {
 
     var body: some View {
         Form {
-            Section {
-                NavigationLink("Sync") { EncryptedSyncScreen() }
-            } footer: {
-                Text("Your library syncs through iCloud, encrypted so that only your devices can read it.")
-            }
             Section("Library") {
                 LibraryLocationRows()
                 LabeledContent("Status", value: statusText)
@@ -57,7 +52,7 @@ struct SyncScreen: View {
                 }
             }
 
-            // What two devices changed in a synced library is on the Sync screen.
+            // What two devices changed in a synced library is on the Sync page.
             if !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty {
                 Section {
                     ForEach(library.saveNotices) { notice in
@@ -164,7 +159,7 @@ struct SyncScreen: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle("Sync & backups")
+        .navigationTitle("Files & backups")
         .task(id: library.revision) {
             backups = await library.backups()
         }
@@ -235,7 +230,7 @@ struct SyncScreen: View {
 }
 
 /// Where the library is kept, and showing it in Files or Finder. Used by
-/// Settings and the Sync screen.
+/// Settings and *Files & backups*.
 struct LibraryLocationRows: View {
     @Environment(LibraryStore.self) private var library
     /// Why *Show in Files* didn't open the folder.
@@ -325,9 +320,9 @@ struct LibraryLocationRows: View {
     }
 }
 
-#Preview("Sync") {
+#Preview("Files & backups") {
     NavigationStack {
-        SyncScreen()
+        BackupsScreen()
     }
     .previewEnvironment()
 }
