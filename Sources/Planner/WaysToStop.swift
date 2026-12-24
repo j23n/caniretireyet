@@ -11,10 +11,12 @@ public struct WaysToStop: Hashable, Sendable {
     public var chance: Double
     /// Whether that reaches the plan's confidence level.
     public var works: Bool
-    /// When it works: how much more a month you could spend, from today for good.
+    /// When it works: how much more a month you could spend, from today for
+    /// good. `nil` when even a hundred times as much works.
     public var spendMore: Decimal?
     /// When it doesn't: how much less a month to spend, from today for good.
-    /// `nil` when even spending nothing isn't enough.
+    /// `nil` when even spending nothing isn't enough. What the plan spends
+    /// for a time only, its lines with dates, isn't cut.
     public var spendLess: Decimal?
     /// When it doesn't: how much more take-home pay a month to bring in
     /// until then. `nil` without work to come before that day, or when no

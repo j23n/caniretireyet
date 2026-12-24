@@ -273,13 +273,13 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
 
 - **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("30 Mondays sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
-- **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by their ID, name, account or first day. The totals of spending follow the lines of both: what no line is for is merged on its own. When something the trial changed is gone, such as a spending line, the trial ends.
+- **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by the first they have of an ID, a name, an account, a first day or age, and a year; two of the same, such as two events of one name, by their order. The totals of spending follow the lines of both: what no line is for is merged on its own. When something the trial changed is gone, such as a spending line, the trial ends.
 
 ### Picking a day
 
 `Planner.waysToStop(on:plan:library:)` answers "what would stopping at 50 take?" (`WaysToStop`; `retire plan date 50`). An age stands for the first Monday from that birthday. It gives the chance when nothing else changes, and then:
 
-- **When that's less than the confidence level**, three amounts, each enough on its own: how much less a month to spend, now and in retirement, for good; how much more take-home pay a month until that day, in every work phase; and how much more to have today, once, invested at the target mix as in [what retiring today needs](#assets-needed-to-retire-today).
+- **When that's less than the confidence level**, three amounts, each enough on its own: how much less a month to spend, now and in retirement, for good (neither goes below zero, and [lines with dates](#spending-lines) aren't cut); how much more take-home pay a month until that day, in every work phase; and how much more to have today, once, invested at the target mix as in [what retiring today needs](#assets-needed-to-retire-today).
 - **When it's enough**, how much more a month you could spend for good.
 
 Amounts a month come in steps of 10 and the one-time amount in steps of 1,000 (more for a currency with small units), rounded so that they're enough. The search uses the futures of [the earliest Monday](#the-earliest-monday), so a plan with one of the changes can stop on that day. There's no amount when even spending nothing isn't enough, when no work comes before the day, or above a hundred years of spending in all.
