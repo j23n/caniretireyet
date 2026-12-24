@@ -1276,8 +1276,26 @@ What tapping an account opens in the new design (`AccountPage`).
 - **On its color:** the emoji, the name, what it's worth in its own currency, the same in the library's when that's another one, and its change since the month before: "32 € more to pay than in October" for a debt. A closed account says when it closed. A stale one says under the card when its last value is from.
 - **On budget**, a switch, for an account that keeps bank transactions (`AccountKind.keepsBankLines`). Under it is what that means: "What goes in and out counts toward your month", or "It counts toward what you have and your date. Money you move here counts as kept." Other accounts say only what they count toward. Closed months stay as they were.
 - **Its six latest transactions**, whatever their month, and *All 7 Transactions*: a page of theirs by day, with a search. An account without any shows its last twelve months as bars instead, the latest one solid.
-- **One main button:** *See What's in It* for an account with trades, *Type the Balance* for one whose values are typed, else *Add a File…*. A closed account has none.
+- **What it holds, for an account with trades:** what you paid and how much it grew, with this year's dividends; a block and a row for each holding, "1.000 at 98,65 €" and "up 33%"; and its five latest trades. *All 24 Trades* opens today's details, and so does a trade that needs a look.
+- **One main button:** *Add a Trade* for an account with trades, *Type the Balance* for one whose values are typed, else *Add a File…*. A closed account has none.
 - **Everything about it** opens today's details ([Accounts](#accounts)): every value, editing, closing and deleting.
+
+### One holding
+
+What tapping a holding opens.
+
+- **On its color:** an emoji and color by what it's mostly in (shares, bonds, gold, crypto, property), its name, what it's worth, and its kind and ticker.
+- **"You're up 24.450 €"**, since the year it was first bought, and its price since then as a line. The dotted line is what you paid on average, when both are in one currency. A split starts the line again, since the price before it was for another number of pieces.
+- **Pieces, paid on average, the latest price** and, once the plan has a tax on investments, the tax if you sold all of it.
+- *Add a Trade*, *Set a Price…* and the holding's trades.
+
+### Adding a trade
+
+- **What it is:** buy, sell, dividend, money in, money out, interest, a fee or a tax.
+- **The top** says what you pay or get, with the fee and at the day's exchange rate, and how many pieces you have afterwards.
+- **What**, for a buy, a sale or a dividend: the holding the page was opened from, else the one bought last. *Something New…* adds one.
+- **Pieces** in a field, with a slider for a rough number: up to about four times the last purchase, or all you hold for a sale.
+- **The day, the price that day** (the latest known one until you type another) **and the fee.** A buy, a sale, a fee or a tax can be paid from another account, or into one ([TRADES.md](TRADES.md)). It starts as the last purchase was.
 
 ### Typing a balance
 

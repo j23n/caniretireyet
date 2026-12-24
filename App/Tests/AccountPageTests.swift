@@ -48,7 +48,7 @@ struct AccountPageTests {
         #expect(AccountStep(account(.property)) == .file)
         var broker = account(.brokerage)
         broker.valuation = .trades
-        #expect(AccountStep(broker) == .holdings)
+        #expect(AccountStep(broker) == .trade)
         broker.closed = "2026-01-31"
         #expect(AccountStep(broker) == nil)
     }

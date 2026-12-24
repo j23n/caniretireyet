@@ -63,20 +63,19 @@ extension AccountsHomeWords {
 
 /// The main thing to do on an account's page.
 enum AccountStep: Hashable, Sendable {
-    /// Its holdings and trades.
-    case holdings
+    case trade
     case typeBalance
     case file
 
     /// `nil` for a closed account.
     init?(_ account: Account) {
         guard !account.isClosed else { return nil }
-        self = account.recordsTrades ? .holdings : account.acceptsTypedValues ? .typeBalance : .file
+        self = account.recordsTrades ? .trade : account.acceptsTypedValues ? .typeBalance : .file
     }
 
     var title: String {
         switch self {
-        case .holdings: "See What’s in It"
+        case .trade: "Add a Trade"
         case .typeBalance: "Type the Balance"
         case .file: "Add a File…"
         }

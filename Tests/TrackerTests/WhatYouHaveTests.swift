@@ -65,6 +65,27 @@ struct WhatYouHaveTests {
         #expect(abs(exampleGrowth.total - change.total.change) < 1)
     }
 
+    /// A loan in dollars, paid off while a dollar was a euro and valued at
+    /// the end at half a euro: what was paid counts at the rate it was paid at.
+    @Test func aLoanInAnotherCurrency() throws {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
+            Account(id: "loan", name: "Loan", kind: .loan, currency: "USD", opened: "2020-01-01"),
+        ])
+        for (date, cash, loan): (CalendarDate, Decimal, Decimal) in [
+            ("2025-12-31", 5_000, -6_000), ("2026-06-30", 4_000, -5_000), ("2026-10-31", 4_000, -5_000),
+        ] {
+            library.upsert(Valuation(account: "conto", date: date, balance: cash))
+            library.upsert(Valuation(account: "loan", date: date, balance: loan))
+        }
+        for (date, rate): (CalendarDate, Decimal) in [("2025-12-31", 1), ("2026-06-30", 1), ("2026-10-31", 2)] {
+            library.upsert(FXRecord(base: .eur, quote: "USD", date: date, rate: rate))
+        }
+        let growth = try #require(Valuator(library: library).growthThisYear(asOf: "2026-10-31"))
+        #expect(growth.loansPaid == 1_000 && growth.saved == -1_000)
+        #expect(growth.total == 2_500)
+    }
+
     @Test func overTheYears() {
         let valuator = Valuator(library: Self.library([("conto", "2015-01-31", 100), ("conto", "2026-10-31", 200)]))
         let had = valuator.whatYouHad(through: "2026-11-20")

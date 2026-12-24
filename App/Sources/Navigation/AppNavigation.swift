@@ -155,6 +155,10 @@ enum AccountsPage: Hashable, Sendable {
     case transactions(AccountID)
     /// Typing what an account is worth.
     case balance(AccountID)
+    /// One thing an account holds.
+    case holding(AccountID, InstrumentID)
+    /// Typing a trade, of an instrument when it's given.
+    case trade(AccountID, InstrumentID?)
     /// Today's instruments and their prices.
     case prices
 }
@@ -474,6 +478,18 @@ final class AppNavigation {
     /// unless another file is waiting by then.
     func clearPendingImport(_ file: URL) {
         if pendingImport == file { pendingImport = nil }
+    }
+
+    /// Opens a page over the place of the new design that shows, for what
+    /// can't be a link, such as a block.
+    func push(_ page: some Hashable) {
+        let place = layout == .tabs ? tab : sidebarSelection == .soFar ? .soFar
+            : sidebarSelection == .plans ? .ahead : .accounts
+        switch place {
+        case .ahead: planPath.append(page)
+        case .soFar: budgetPath.append(page)
+        case .accounts, .today: accountsPath.append(page)
+        }
     }
 
     /// Opens a place of the new design from its bar. The one that's open

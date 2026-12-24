@@ -18,8 +18,9 @@ import SwiftUI
 /// `budgetLine` and `budgetChange`, its Budget;
 /// `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list, and
-/// `accountsOverTime`, `typedBalance` and `addAccount`, the new design's
-/// over time, the home's balance to type and a new account's kinds;
+/// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
+/// `addTrade`, the new design's over time, the home's balance to type, a
+/// new account's kinds, Directa's fund and a trade of it;
 /// `tradesAccount` or `cashAccount`, an account's
 /// details; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
@@ -92,6 +93,8 @@ struct ScreenLaunch {
         /// The new design's page to type the home's value, and its sheet to
         /// add an account.
         case typedBalance, addAccount
+        /// The new design's page of Directa's fund, and of a new trade of it.
+        case holding, addTrade
         /// Directa's details: a trades account's holdings, trades and statements.
         case tradesAccount
         /// Conto Fineco's details: a current account's values with money in,
@@ -271,6 +274,12 @@ struct ScreenLaunch {
             navigation.sidebarSelection = .accounts
             navigation.accountsPath.append(AccountID("casa"))
             navigation.accountsPath.append(AccountsPage.balance("casa"))
+        case .holding, .addTrade:
+            navigation.tab = .accounts
+            navigation.sidebarSelection = .accounts
+            navigation.accountsPath.append(AccountID("directa"))
+            navigation.accountsPath.append(screen == .holding ? AccountsPage.holding("directa", "vwce")
+                : .trade("directa", "vwce"))
         case .addAccount:
             navigation.tab = .accounts
             navigation.sidebarSelection = .accounts

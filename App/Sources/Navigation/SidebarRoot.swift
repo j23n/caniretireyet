@@ -373,6 +373,8 @@ extension View {
             case .details(let id): AccountDetailScreen(accountID: id)
             case .transactions(let id): AccountTransactionsScreen(id: id)
             case .balance(let id): AccountBalanceScreen(id: id)
+            case .holding(let account, let instrument): HoldingScreen(account: account, instrument: instrument)
+            case .trade(let account, let instrument): AddTradeScreen(account: account, instrument: instrument)
             case .prices: InstrumentsScreen()
             }
         }

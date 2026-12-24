@@ -3,8 +3,8 @@ import SwiftUI
 import Tracker
 
 /// One account in the new design (UI.md, "An account's page"): what it's
-/// worth, whether it's on budget, its latest transactions, and the way to
-/// bring it up to date.
+/// worth, whether it's on budget, its latest transactions or what it holds,
+/// and the way to bring it up to date.
 struct AccountPage: View {
     let id: AccountID
 
@@ -56,13 +56,17 @@ private struct AccountPageContent: View {
         header(item.date, today: today)
         if let stale = item.stale { self.stale(stale) }
         budget
-        let lines = library.valuator.lines(of: account.id, latest: 6, in: library.library)
-        if lines.isEmpty {
-            AccountMonthsCard(values: library.valuator.monthValues(of: account.id, through: item.date, count: 12,
-                                                                   in: .account),
-                              currency: account.currency, tint: tint)
+        if account.recordsTrades {
+            AccountHoldings(account: account, date: item.date)
         } else {
-            transactions(lines)
+            let lines = library.valuator.lines(of: account.id, latest: 6, in: library.library)
+            if lines.isEmpty {
+                AccountMonthsCard(values: library.valuator.monthValues(of: account.id, through: item.date, count: 12,
+                                                                       in: .account),
+                                  currency: account.currency, tint: tint)
+            } else {
+                transactions(lines)
+            }
         }
         if let step = AccountStep(account) { self.step(step) }
         NavigationLink(value: AccountsPage.details(account.id)) {
@@ -188,13 +192,13 @@ private struct AccountPageContent: View {
         let label = Text(verbatim: step.title).frame(maxWidth: .infinity)
         return Group {
             switch step {
-            case .holdings: NavigationLink(value: AccountsPage.details(account.id)) { label }
+            case .trade: NavigationLink(value: AccountsPage.trade(account.id, nil)) { label }
             case .typeBalance: NavigationLink(value: AccountsPage.balance(account.id)) { label }
             case .file: Button { navigation.startImport() } label: { label }
             }
         }
         .buttonStyle(.calm(.main))
-        .disabled(step != .holdings && !library.canEdit)
+        .disabled(!library.canEdit)
     }
 }
 
@@ -254,10 +258,12 @@ struct AccountTransactionsScreen: View {
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var search = ""
+    /// All of them, worked out once and not at every letter of a search.
+    @State private var all: [BudgetLine]?
 
     var body: some View {
         let words = TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)
-        let lines = words.found(search, in: library.valuator.lines(of: id, in: library.library))
+        let lines = words.found(search, in: all ?? [])
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
                 Text(verbatim: library.account(id)?.name ?? "")
@@ -266,7 +272,7 @@ struct AccountTransactionsScreen: View {
                     .privacySensitiveInFeedback()
                     .accessibilityAddTraits(.isHeader)
                 TransactionSearch(text: $search)
-                if lines.isEmpty {
+                if lines.isEmpty, all != nil {
                     Text("Nothing found")
                         .foregroundStyle(Palette.secondaryInk)
                 } else {
@@ -279,6 +285,7 @@ struct AccountTransactionsScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
+        .task(id: library.revision) { all = library.valuator.lines(of: id, in: library.library) }
         .navigationTitle("Transactions")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
