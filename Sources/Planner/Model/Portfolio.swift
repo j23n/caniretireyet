@@ -212,8 +212,9 @@ extension Portfolio {
                 group.values[part.assetClass, default: 0] += part.value
                 group.basis += part.basis ?? gainShare.map { part.value * (1 - $0) } ?? 0
             }
-            // A starting estimate has no purchase to record: real values replace it.
+            // A rough amount from first launch has no purchase to record: real values replace it.
             if gainShare == nil, !account.isStartingEstimate,
+               value.valuation?.note != StarterSetup.estimateValueNote,
                parts.contains(where: { $0.basis == nil && $0.value > 0 }) {
                 undocumented.append(account.name)
             }

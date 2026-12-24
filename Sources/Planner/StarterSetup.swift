@@ -120,6 +120,9 @@ public enum StarterSetup {
     /// An estimate account's note.
     static let estimateNote = "A round amount from first launch. Close it once your real accounts are imported."
 
+    /// The note of the values first launch records.
+    static let estimateValueNote = "Estimate from first launch"
+
     /// The state pension's name in a plan, and on the plan's cards.
     public static let statePensionName = "State pension"
 
@@ -189,7 +192,7 @@ public enum StarterSetup {
             // Debts are stored as negative balances.
             let balance = account.kind.isLiability ? -amount : amount
             library.upsert(Valuation(account: account.id, date: date, balance: balance,
-                                     note: "Estimate from first launch", source: .manual))
+                                     note: estimateValueNote, source: .manual))
         }
         return estimates.map(\.0.id)
     }
