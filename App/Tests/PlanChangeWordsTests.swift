@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Planner
 import Testing
 @testable import CanIRetireYet
 
@@ -70,6 +71,26 @@ struct PlanChangeWordsTests {
         #expect(PlanResultsText.spendingFrom(results, in: plan) == "once you stop")
         results.headline.earliestMonday = nil
         #expect(PlanResultsText.spendingFrom(results, in: plan) == "from 55")
+    }
+
+    /// A chapter's years go by the day you stop, as its ages do.
+    @MainActor
+    @Test func theChaptersYearsAreTheDaysOwn() async throws {
+        let preview = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-change-words-tests")
+        let library = preview.library.library
+        var plan = try #require(library.plans["base"])
+        var results = try #require(await preview.plans.run("base"))
+        plan.retirement.age = .earliest
+        results.headline.earliestAge = results.details.focus.age
+        results.headline.earliestMonday = "2042-11-10"
+        let model = try #require(PlanChaptersModel(plan: plan, library: library, results: results,
+                                                   today: preview.library.asOfDate))
+        let retired = try #require(model.chapters.chapters.firstIndex { $0.isRetired })
+        #expect(model.agesAndYears(ofChapterAt: retired).hasPrefix("54 to "))
+        #expect(model.agesAndYears(ofChapterAt: retired).contains(", 2042 to "))
+        #expect(model.agesAndYears(ofChapterAt: retired - 1).contains(" to 54, "))
+        #expect(model.agesAndYears(ofChapterAt: retired - 1).hasSuffix(" to 2042"))
+        #expect(model.span(ofChapterAt: retired).contains(" · 2042 to "))
     }
 
     @Test func aPillSaysSameAsNowWhenTheRoundedValuesMatch() {
