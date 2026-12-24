@@ -491,11 +491,12 @@ extension PreviewBuilder {
     }
 
     /// The bank lines kept in the library that could pay `card`: money out of
-    /// an account in the same currency that names the card, or neither an
+    /// a bank account in the same currency that names the card, or neither an
     /// account nor a category, since a line with a category bought something.
     private func bankLines(paying card: Account) -> [BankLine] {
-        let banks = library.accounts.values.filter { $0.kind.recordsMoneyInOut && $0.currency == card.currency }
-            .map(\.id).sorted()
+        let banks = library.accounts.values.filter {
+            $0.kind.recordsMoneyInOut && $0.kind.hasStatements && $0.currency == card.currency
+        }.map(\.id).sorted()
         return banks.flatMap { library.lines(for: $0) }.filter { line in
             guard !line.isRemoved, line.amount < 0,
                   line.statementClass == .spending || line.statementClass == .transfer else { return false }
@@ -847,12 +848,13 @@ extension PreviewBuilder {
 
     /// Whether an account's values follow from the money a statement of
     /// `statement` moves to and from it: a cash or savings account or a tax
-    /// pot valued by its balance, in the statement's currency. A card's
+    /// pot valued by its balance, in the statement's currency. A wallet's are
+    /// counted by hand, and follow from the bank's line itself. A card's
     /// statement moves no other account's values: the bank account that pays
     /// it has its own.
     static func followsMoves(_ account: Account, of statement: Account) -> Bool {
-        account.kind.recordsMoneyInOut && !account.recordsTrades && account.currency == statement.currency
-            && statement.kind != .creditCard
+        account.kind.recordsMoneyInOut && account.kind.hasStatements && !account.recordsTrades
+            && account.currency == statement.currency && statement.kind != .creditCard
     }
 
     /// The values of an account the file moved money into and out of
