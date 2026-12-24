@@ -60,12 +60,18 @@ public struct CategoryHistory: Sendable {
             return found
         }
         if let first = words.first, let counts = firstWords[first], counts.values.reduce(0, +) >= Self.fewest,
-           let found = most(counts, name: line.suggestedPhrase.split(separator: " ").first.map(String.init)),
+           let found = most(counts, name: Self.firstWord(of: line.suggestedPhrase)),
            found.sorted * 3 >= found.lines * 2 {
             return found
         }
         return CategoryWords.suggestion(for: line.text, settings: settings)
             .map { Suggestion(category: $0) }
+    }
+
+    /// The word that ``firstWords`` knows, as the bank writes it: "SUMUP"
+    /// of "SUMUP*Luca".
+    private static func firstWord(of phrase: String) -> String? {
+        phrase.split { !($0.isLetter || $0.isNumber) }.first.map(String.init)
     }
 
     private func most(_ counts: Counts, name: String?) -> Suggestion? {

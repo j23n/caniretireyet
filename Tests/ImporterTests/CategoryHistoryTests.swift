@@ -33,6 +33,7 @@ struct CategoryHistoryTests {
         #expect(Self.suggestion("SUMUP *Luca 0911", after: coffee) == nil)
         #expect(Self.suggestion("SUMUP *Luca 0911", after: coffee + [Self.line("c", "Sumup *Anna 3", "coffee")])
             == .init(category: "coffee", name: "SUMUP", sorted: 3, lines: 3))
+        #expect(Self.suggestion("SUMUP*Luca", after: coffee + [Self.line("c", "Sumup*Anna", "coffee")])?.name == "SUMUP")
         let mixed = coffee + [Self.line("c", "SUMUP *Anna 3", "market"), Self.line("d", "SUMUP *Otto 4", "gifts")]
         #expect(Self.suggestion("SUMUP *Luca 0911", after: mixed) == nil)
     }
