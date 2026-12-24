@@ -240,6 +240,12 @@ final class PlanStore {
         }
     }
 
+    /// The plan as `plan`'s latest results were calculated for it, before
+    /// any change saved since; `nil` without results.
+    func calculatedPlan(of plan: PlanID) -> PlanDocument? {
+        slot(plan, .base)?.basis.plan
+    }
+
     /// Works out how much longer you work for each group of `plan`'s
     /// spending (`PlanResults.groupTimes`), and keeps it with the plan's
     /// results on this device. Nothing without up-to-date results that have

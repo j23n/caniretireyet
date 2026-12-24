@@ -92,13 +92,14 @@ struct SpendingGroupScreen: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// How much longer you work for the group. While only its budget is
-    /// being tried, the day without it stays, so its time follows the
-    /// budget; with other changes it's the saved plan's.
+    /// How much longer you work for the group. While only its budget differs
+    /// from the plan the results are for, the day without it stays, so its
+    /// time follows the budget; with other changes it's the results'.
     private func weeks(_ without: StopDay, plan: PlanDocument, saved: PlanDocument, shown: StopDayShown,
                        results: PlanResults) -> Int? {
         guard let stop = results.headline.earliestMonday else { return nil }
-        var (tried, kept) = (plan, saved)
+        var (tried, kept) = (plan, plans.calculatedPlan(of: saved.id) ?? saved)
+        kept.name = tried.name
         tried.spending.removeGroup(group)
         kept.spending.removeGroup(group)
         let day = tried == kept ? shown.day ?? .monday(stop) : .monday(stop)
@@ -135,7 +136,7 @@ struct SpendingGroupScreen: View {
         CalmMonthlySlider(title: title, amount: plan.spending.amount(of: group, stage) / 12,
                           limit: CalmMonthlySlider.limit(for: saved.spending.amount(of: group, stage) / 12),
                           tint: tint.solid) { amount in
-            trials.change(saved.id) { $0.spending.setAmount(amount * 12, of: group, stage) }
+            trials.change(saved.id) { $0.spending.setAmount(amount * 12, of: group, stage, from: saved.spending) }
         }
     }
 

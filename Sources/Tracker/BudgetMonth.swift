@@ -108,11 +108,19 @@ public struct BudgetMonth: Hashable, Sendable {
 }
 
 extension Library {
-    /// The month the latest check-in closed, `nil` before the second one.
+    /// The latest month closed by a check-in: with its 16th between two of
+    /// them, so a value recorded early in a month doesn't close it. `nil`
+    /// before the second check-in.
     public var latestClosedMonth: YearMonth? {
         let dates = checkInDates
-        guard dates.count > 1 else { return nil }
-        return BudgetMonth.months(after: dates[dates.count - 2], through: dates[dates.count - 1]).last
+        for (before, last) in zip(dates, dates.dropFirst()).reversed() {
+            let closed = BudgetMonth.months(after: before, through: last).last { month in
+                let middle = month.firstDay.adding(days: 15)
+                return middle > before && middle <= last
+            }
+            if let closed { return closed }
+        }
+        return nil
     }
 
     /// The month the budget screens open on: the latest one with something
