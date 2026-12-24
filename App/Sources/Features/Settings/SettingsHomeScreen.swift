@@ -6,9 +6,17 @@ import SwiftUI
 /// Settings: today's, or the new design's once it's on.
 struct SettingsRoot: View {
     @Environment(AppPreferences.self) private var preferences
+    @Environment(AppLock.self) private var lock
 
     var body: some View {
-        if preferences.usesNewDesign { SettingsHomeScreen() } else { SettingsScreen() }
+        // The Mac's window of its own waits for the lock too.
+        if lock.isClosed {
+            LockedView(lock: lock)
+        } else if preferences.usesNewDesign {
+            SettingsHomeScreen()
+        } else {
+            SettingsScreen()
+        }
     }
 }
 
@@ -23,6 +31,7 @@ struct SettingsHomeScreen: View {
     @Environment(PlusStore.self) private var plus
     @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
+    @Environment(AppLock.self) private var lock
     @Environment(AppNavigation.self) private var navigation
     @Environment(AppSession.self) private var session: AppSession?
     @Environment(\.locale) private var locale
@@ -52,9 +61,17 @@ struct SettingsHomeScreen: View {
 
     private var switches: some View {
         @Bindable var preferences = preferences
+        @Bindable var lock = lock
         return VStack(alignment: .leading, spacing: Metrics.m) {
             SettingsSwitch(title: "Hide amounts", detail: "The day you can stop stays visible",
                            isOn: $preferences.hidesAmounts)
+            SettingsSwitch(title: LockMethod.device.title, detail: LockMethod.detail, isOn: $lock.asks)
+            if lock.needsPasscode {
+                Text(LockMethod.needsPasscode)
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             SettingsSwitch(title: "Remind me when a month ends", detail: SettingsWords.reminder(preferences.notes),
                            isOn: remindsMonthly)
             #if os(macOS)

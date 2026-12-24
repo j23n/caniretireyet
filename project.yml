@@ -115,6 +115,8 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "Last Monday"
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.finance
+        # What Face ID is for: the app's lock, and adding a device to sync.
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Opens the app when you turned on its lock, and confirms a new device."
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         # Every orientation on both, as Xcode 26 requires of an app that

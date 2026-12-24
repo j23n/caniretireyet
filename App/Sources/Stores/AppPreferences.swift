@@ -85,6 +85,12 @@ final class AppPreferences {
         didSet { defaults.set(hideInAppSwitcher, forKey: Keys.hideInAppSwitcher) }
     }
 
+    /// Whether the app asks for Face ID, Touch ID or the device's passcode
+    /// each time it's opened (``AppLock``), off until it's turned on.
+    var asksToOpen: Bool {
+        didSet { defaults.set(asksToOpen, forKey: Keys.asksToOpen) }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -112,6 +118,7 @@ final class AppPreferences {
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
         hideInAppSwitcher = defaults.bool(forKey: Keys.hideInAppSwitcher)
+        asksToOpen = defaults.bool(forKey: Keys.asksToOpen)
         hidesAmounts = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
     }
 
@@ -137,5 +144,6 @@ final class AppPreferences {
         static let showsMenuBarItem = "menuBar.shows"
         static let hideAmountsOnLaunch = "privacy.hideAmountsOnLaunch"
         static let hideInAppSwitcher = "privacy.hideInAppSwitcher"
+        static let asksToOpen = "privacy.asksToOpen"
     }
 }

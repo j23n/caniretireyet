@@ -13,6 +13,7 @@ struct RootView: View {
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
     @Environment(EncryptedSyncStore.self) private var encryptedSync
+    @Environment(AppLock.self) private var lock
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -21,7 +22,7 @@ struct RootView: View {
     var body: some View {
         content
             .overlay {
-                if preferences.hideInAppSwitcher && scenePhase != .active {
+                if coversInAppSwitcher && scenePhase != .active {
                     PrivacyCover()
                 }
             }
@@ -49,6 +50,15 @@ struct RootView: View {
             .onChange(of: preferences.usesNewDesign, initial: true) { _, isOn in
                 navigation.isNewDesign = isOn
             }
+    }
+
+    /// The app switcher shows no more than a locked app does.
+    private var coversInAppSwitcher: Bool {
+        #if os(iOS)
+        preferences.hideInAppSwitcher || preferences.asksToOpen
+        #else
+        preferences.hideInAppSwitcher
+        #endif
     }
 
     /// A widget or a note was tapped: net worth and the date open Today,
@@ -87,7 +97,9 @@ struct RootView: View {
     /// steps keep their answers while *See My Answer* opens the library.
     @ViewBuilder
     private var content: some View {
-        if showsSyncSetup {
+        if lock.isClosed {
+            LockedView(lock: lock)
+        } else if showsSyncSetup {
             NavigationStack { EncryptedSyncScreen() }
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join instead of onboarding.

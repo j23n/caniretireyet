@@ -375,15 +375,21 @@ private struct NotesSection: View {
 /// Hiding amounts.
 struct PrivacySection: View {
     @Environment(AppPreferences.self) private var preferences
+    @Environment(AppLock.self) private var lock
 
     var body: some View {
         @Bindable var preferences = preferences
+        @Bindable var lock = lock
         Section {
             Toggle("Hide amounts", isOn: $preferences.hidesAmounts)
             Toggle("Hide amounts when the app opens", isOn: $preferences.hideAmountsOnLaunch)
             #if os(iOS)
             Toggle("Cover the app in the app switcher", isOn: $preferences.hideInAppSwitcher)
             #endif
+            Toggle(LockMethod.device.title + " each time the app opens", isOn: $lock.asks)
+            if lock.needsPasscode {
+                Text(LockMethod.needsPasscode).foregroundStyle(Palette.warning)
+            }
         } header: {
             Text("Privacy")
         } footer: {

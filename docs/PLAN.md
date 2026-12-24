@@ -260,7 +260,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 
 ### Security and privacy
 
-- The files are deliberately plain text: anyone with access to your unlocked Mac can read them. That is the price of a file-based design. An optional Face ID lock (M3) protects the app itself.
+- The files are deliberately plain text: anyone with access to your unlocked Mac can read them. That is the price of a file-based design. An optional lock with Face ID, Touch ID or the passcode covers the app itself (UI.md, "The app's lock").
 - The files stay on each device, and what goes through iCloud is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost. The plain files that were in iCloud Drive before stay there until the person removes them ([SYNC.md](SYNC.md)).
 - Your real financial data never goes into this repository. The tests use a made-up example library.
 
@@ -321,7 +321,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 ### M3: Hardening and polish
 
 - Conflict merging, with the Sync screen. The schema guard. Clear errors for hand-edited files that don't parse.
-- A monthly reminder notification, Face ID lock, and CSV export.
+- A monthly reminder notification, a lock with Face ID (done), and CSV export.
 - The explanation of the gap to a baseline (done: on each year of Progress, [PROGRESS.md](PROGRESS.md#actual-vs-a-baseline)), and fetching an inflation index (any country's HICP, the euro area's, or the US or UK CPI).
 - Widgets for net worth and years to go: done, on the home screen, the lock screen and the Mac's desktop ([UI.md](UI.md#widgets)).
 - An RW/IVAFE helper that produces year-end values and holding periods for foreign accounts, for an Italian tax return.
