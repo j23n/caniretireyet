@@ -23,7 +23,8 @@ struct BudgetTransactionsView: View {
         if month.lines.isEmpty {
             empty
         } else {
-            search
+            @Bindable var navigation = navigation
+            TransactionSearch(text: $navigation.budgetPlace.search)
             VStack(alignment: .leading, spacing: Metrics.s) {
                 chips(words.filters(month), filter, words)
                 let categories = words.categories(filter, in: month)
@@ -35,11 +36,7 @@ struct BudgetTransactionsView: View {
                 AmountSentenceText(words.summary(lines, currency: month.currency))
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
-                LazyVStack(alignment: .leading, spacing: Metrics.l) {
-                    ForEach(TransactionWords.days(lines)) { day in
-                        self.day(day, words)
-                    }
-                }
+                TransactionDays(lines: lines, words: words)
             }
         }
         if month.lines.isEmpty || [.all, .notSorted].contains(filter), navigation.budgetPlace.search.isEmpty,
@@ -48,38 +45,7 @@ struct BudgetTransactionsView: View {
         }
     }
 
-    // MARK: Search and chips
-
-    private var search: some View {
-        @Bindable var navigation = navigation
-        return HStack(spacing: Metrics.s) {
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(Palette.secondaryInk)
-                .accessibilityHidden(true)
-            TextField("Shop or category", text: $navigation.budgetPlace.search)
-                .textFieldStyle(.plain)
-                .autocorrectionDisabled()
-                .foregroundStyle(Palette.ink)
-                .privacySensitiveInFeedback()
-            if !navigation.budgetPlace.search.isEmpty {
-                Button {
-                    navigation.budgetPlace.search = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(Palette.secondaryInk)
-                        .frame(width: Calm.touchTarget, height: Calm.touchTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Clear")
-            }
-        }
-        .font(.app(.body))
-        .padding(.leading, Metrics.l)
-        .padding(.trailing, Metrics.xs)
-        .frame(minHeight: Calm.touchTarget)
-        .background(Palette.card, in: Capsule(style: .continuous))
-    }
+    // MARK: Chips
 
     private func chips(_ filters: [BudgetLineFilter], _ shown: BudgetLineFilter, _ words: TransactionWords)
         -> some View {
@@ -116,34 +82,6 @@ struct BudgetTransactionsView: View {
                     }
                 }
             }
-        }
-    }
-
-    // MARK: The days
-
-    private func day(_ day: TransactionWords.Day, _ words: TransactionWords) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: words.day(day.date))
-                    .privacySensitiveInFeedback()
-                Spacer(minLength: Metrics.s)
-                if day.spent != 0 {
-                    AmountText(day.spent)
-                }
-            }
-            .font(.app(.callout))
-            .foregroundStyle(Palette.secondaryInk)
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-            VStack(spacing: Metrics.xs) {
-                ForEach(day.lines) { line in
-                    NavigationLink(value: BudgetPage.transaction(line.id)) {
-                        TransactionRow(line: line, words: words)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-            .calmCard()
         }
     }
 
@@ -186,6 +124,93 @@ struct BudgetTransactionsView: View {
                 .fixedSize(horizontal: false, vertical: true)
             Button("Money In and Out") { navigation.budgetPath.append(TodayPage.months) }
                 .buttonStyle(.calm(.quiet))
+        }
+        .calmCard()
+    }
+}
+
+/// A search for transactions, by the bank's text or their category.
+struct TransactionSearch: View {
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: Metrics.s) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(Palette.secondaryInk)
+                .accessibilityHidden(true)
+            TextField("Shop or category", text: $text)
+                .textFieldStyle(.plain)
+                .autocorrectionDisabled()
+                .foregroundStyle(Palette.ink)
+                .privacySensitiveInFeedback()
+            if !text.isEmpty {
+                Button {
+                    text = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(Palette.secondaryInk)
+                        .frame(width: Calm.touchTarget, height: Calm.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Clear")
+            }
+        }
+        .font(.app(.body))
+        .padding(.leading, Metrics.l)
+        .padding(.trailing, Metrics.xs)
+        .frame(minHeight: Calm.touchTarget)
+        .background(Palette.card, in: Capsule(style: .continuous))
+    }
+}
+
+/// Transactions by day, newest first, each opening its page.
+struct TransactionDays: View {
+    let lines: [BudgetLine]
+    let words: TransactionWords
+    /// Set for a list of several years, whose days then say theirs.
+    var today: CalendarDate?
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: Metrics.l) {
+            ForEach(TransactionWords.days(lines)) { day in
+                self.day(day)
+            }
+        }
+    }
+
+    private func day(_ day: TransactionWords.Day) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.s) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(verbatim: words.day(day.date, today: today))
+                    .privacySensitiveInFeedback()
+                Spacer(minLength: Metrics.s)
+                if day.spent != 0 {
+                    AmountText(day.spent)
+                }
+            }
+            .font(.app(.callout))
+            .foregroundStyle(Palette.secondaryInk)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            TransactionRows(lines: day.lines, words: words)
+        }
+    }
+}
+
+/// A card of transactions, each opening its page.
+struct TransactionRows: View {
+    let lines: [BudgetLine]
+    let words: TransactionWords
+
+    var body: some View {
+        VStack(spacing: Metrics.xs) {
+            ForEach(lines) { line in
+                NavigationLink(value: BudgetPage.transaction(line.id)) {
+                    TransactionRow(line: line, words: words)
+                }
+                .buttonStyle(.plain)
+            }
         }
         .calmCard()
     }
