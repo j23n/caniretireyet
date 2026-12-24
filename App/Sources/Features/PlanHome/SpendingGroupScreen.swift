@@ -132,9 +132,9 @@ struct SpendingGroupScreen: View {
 
     private func slider(_ title: String, _ stage: PlanSpending.Stage, plan: PlanDocument, saved: PlanDocument)
         -> some View {
-        CalmSlider(title: title, amount: plan.spending.amount(of: group, stage) / 12,
-                   limit: CalmSlider.limit(for: saved.spending.amount(of: group, stage) / 12),
-                   tint: tint.solid) { amount in
+        CalmMonthlySlider(title: title, amount: plan.spending.amount(of: group, stage) / 12,
+                          limit: CalmMonthlySlider.limit(for: saved.spending.amount(of: group, stage) / 12),
+                          tint: tint.solid) { amount in
             trials.change(saved.id) { $0.spending.setAmount(amount * 12, of: group, stage) }
         }
     }

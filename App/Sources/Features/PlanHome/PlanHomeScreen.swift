@@ -158,8 +158,21 @@ private struct PlanHomeView: View {
             CalmRow("Your life ahead", emoji: "🛤️", detail: life(plan)) {
                 navigation.planPath.append(PlanPage.whole(nil))
             }
+            CalmRow("How sure", emoji: "🎯", detail: sure(plan)) {
+                navigation.planPath.append(PlanPage.howSure)
+            }
+            let before = GoingWords.before(plans.dayHistory(of: plan.id), locale: locale)
+            CalmRow("How it's going", emoji: "📈", detail: before.map { AmountSentence($0) }) {
+                navigation.planPath.append(PlanPage.going)
+            }
         }
         .calmCard()
+    }
+
+    /// "The day has to work in 90 of 100 futures".
+    private func sure(_ plan: PlanDocument) -> AmountSentence {
+        let level = (plan.simulation.effectiveConfidence.doubleValue * 100).rounded()
+        return AmountSentence("The day has to work in \(Int(level)) of 100 futures")
     }
 
     /// "17 years of work, then 40 of your own".

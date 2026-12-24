@@ -92,6 +92,12 @@ enum PlanPage: Hashable, Sendable {
     case whole(PlanID?)
     /// One group of the main plan's spending.
     case group(CategoryID)
+    /// The futures the day works in.
+    case howSure
+    /// Shares and bonds until you stop and after.
+    case mix
+    /// How the day moved, and the milestones.
+    case going
 }
 
 /// Which navigation the root view shows.

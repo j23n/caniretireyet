@@ -1194,7 +1194,7 @@ It shows the main plan, or the first one, and calculates it on its own, as Ahead
 - **What spending costs in time.** A block for each group of the plan's [spending lines](PLANNER.md#spending-lines): how much longer you work to pay for it, "4.8 yr". The times come a few seconds after the day, and are kept with the plan's results on the device. Until then, and when there's no day, the blocks show the groups' budgets a month. The times don't add up, so there's no total. A plan with one total and no lines offers *Divide It*: lines from what you usually spend, tried like any change, that leave the date as it is.
 - **One suggestion**, when a group usually costs clearly less than its budget: "Travel runs 60 € a month under budget. Count on it and stop 12 Mondays sooner." *Use It* tries it. It needs three months of sorted spending (PLANNER.md, "What you usually spend"), and doesn't show while something is being tried.
 - **Your money** until the plan's end, in the middle one of the futures, with a mark on the day you stop and what you'd have then.
-- **Your life ahead** opens today's Ahead for the plan. So does everything in the app that opens another plan or a sheet of a plan.
+- **Your life ahead** opens today's Ahead for the plan. So does everything in the app that opens another plan or a sheet of a plan. **How sure** and **How it's going** open the pages below.
 
 ### A group of spending
 
@@ -1204,6 +1204,23 @@ Tapping a block opens the group's page.
 - **Two budgets a month to drag**, until you stop and after that, in steps of 10. They change the group's lines without dates in proportion. A line that starts or ends, such as a mortgage, stands under them and stays.
 - **Its categories this month**, each with what's spent, a bar and what's left or over. Within a twentieth of the budget it's "on budget".
 - **The month and the eleven before it** as bars with the budget as a line, and the month's five latest transactions. A closed month is held against the budget it closed with.
+
+### How sure
+
+- **A hundred futures** as cells: "It works in 90 of 100 futures". The orange ones are those where the money runs out, with the typical age it does. It's for the day at the top, so it's close to the level the plan asks for. When no day is sure enough it's for the last day tried.
+- **It has to work in**, from 60 to 98 of 100: the plan's confidence.
+- **Spend 10% less after bad years:** the plan's flexible spending, with the day it would give.
+
+### Shares and bonds
+
+A mix until you stop and one after, as blocks, each with a slider for its shares in steps of 5. After follows until, until it's set to something else. The rest of the mix keeps its proportions. Under each: a typical year, and a bad one, which one year in twenty is as bad as. Then what you hold today and how much to move to match. Changes the plan makes at an age are listed, and *Change Each Kind of Asset* opens today's target mix.
+
+### How it's going
+
+- **The day, and what it was** in the first month of the year: "In January it was 15 August 2044". A change being tried doesn't show here.
+- **A bar for each month** from where the day was to where it went. Sooner goes down.
+- **The months**, latest first: the day, and what the app knows changed with it: the plan, the app's calculations, and the larger of what you added and what markets did. A month from before answers had a day is left out. With one month there's nothing to compare, and it says so.
+- **Milestones:** the last two reached, the next with how far there, and two after it.
 
 ## How it's built
 

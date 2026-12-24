@@ -12,7 +12,8 @@ import SwiftUI
 /// `whatIf`, What if with the age lever moved; `newEvent`, a new event's
 /// sheet with *With this change*; `targetMix`, the Target mix sheet of the
 /// first plan with changes with age; `spendingGroup`, the new design's page
-/// of the main plan's groceries; `soFar`; `spending`, So far at
+/// of the main plan's groceries, and `howSure`, `mix` and `going`, its other
+/// pages; `soFar`; `spending`, So far at
 /// *Where your money went*; `accounts`, the accounts list;
 /// `tradesAccount` or `cashAccount`, an account's
 /// details; `checkIn`, the October check-in under way, from
@@ -73,6 +74,8 @@ struct ScreenLaunch {
         case targetMix
         /// Groceries of the main plan's spending, in the new design.
         case spendingGroup
+        /// The new design's pages over Plan.
+        case howSure, mix, going
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
@@ -209,6 +212,9 @@ struct ScreenLaunch {
         case .spendingGroup:
             navigation.showPlan()
             navigation.planPath.append(PlanPage.group("groceries"))
+        case .howSure, .mix, .going:
+            navigation.showPlan()
+            navigation.planPath.append(screen == .howSure ? PlanPage.howSure : screen == .mix ? .mix : .going)
         case .soFar, .spending:
             navigation.showSoFar()
         case .whatIf:
