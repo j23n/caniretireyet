@@ -12,23 +12,23 @@ A personal net-worth tracker and retirement planner for iPhone, iPad and Mac.
 
 You need a Mac with Xcode 26 and an Apple Developer account (for iCloud).
 
-1. **Generate the Xcode project.** It's generated from `project.yml` at the root and never committed:
+1. **Once per Mac:** `brew install xcodegen`, and put your Apple Developer team ID (developer.apple.com → Account → Membership details) in your shell's profile:
 
    ```sh
-   brew install xcodegen
+   export J23N_TEAM=ABCDE12345
+   ```
+
+2. **Get the app,** after a fresh clone and after every pull:
+
+   ```sh
+   git pull
    xcodegen
    open CanIRetireYet.xcodeproj
    ```
 
-   Run `xcodegen` (or `make project`) again after pulling changes that add or remove files or change `project.yml`: Xcode only sees them in a newly generated project. The `make` commands that build the app do this by themselves.
-2. **Set your team.** `make signing TEAM=ABCDE12345` writes your Apple Developer team ID (developer.apple.com → Account → Membership details) into `Signing.xcconfig` at the root; then generate again. The bundle identifier is j23n's, `com.j23n.caniretireyet`. To build your own copy under another team, put your own in the same file:
+   Then build in Xcode. `xcodegen` generates the project from `project.yml`; it's never committed. Where `Signing.xcconfig` is missing, `xcodegen` also writes your team into it. Git ignores that file, and `xcodegen` never changes one that's there.
 
-   ```
-   DEVELOPMENT_TEAM = ABCDE12345
-   APP_BUNDLE_IDENTIFIER = com.<yourdomain>.caniretireyet
-   ```
-
-   Git ignores the file and every generated project reads it (`App/Config/Project.xcconfig`), so Xcode doesn't ask for your team after each `xcodegen`, and a pull never touches it. Each build's build number is the number of commits (`make build-number`; j23n/apple-ci's README, "Build numbers"). In Xcode's *Signing & Capabilities*, check that *iCloud → iCloud Documents* lists the container `iCloud.<bundle id>`; the first build with automatic signing registers it.
+   The bundle identifier is j23n's, `com.j23n.caniretireyet`. To build your own copy under another team, add your own to `Signing.xcconfig`, `APP_BUNDLE_IDENTIFIER = com.<yourdomain>.caniretireyet`, and run `xcodegen` again. In Xcode's *Signing & Capabilities*, check that *iCloud → iCloud Documents* lists the container `iCloud.<bundle id>`; the first build with automatic signing registers it.
 3. **Run it** on the Mac, your iPhone and your iPad: one app covers all three (in Xcode, pick the device as the run destination). Sign in to the same iCloud account with iCloud Drive on. The first launch creates the library and asks you to save a recovery code. On your other devices, type the code that *Settings → Sync & backups → Sync → Add a Device* shows on the first.
 4. **Check the price sources once.** The providers are tested against recorded responses; this checks the live services from your network:
 

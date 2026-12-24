@@ -277,8 +277,8 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
   1. Join the **Apple Developer Program**, which is paid. iCloud requires it, and without it apps you install on your iPhone stop working after 7 days.
   2. Install Xcode and XcodeGen (`brew install xcodegen`).
   3. The bundle identifier is `com.j23n.caniretireyet`; a build under another team chooses its own, such as `com.<yourdomain>.caniretireyet`.
-  4. Put your team ID (and your own bundle identifier, if any) in `Signing.xcconfig` at the root (`DEVELOPMENT_TEAM = …`, `APP_BUNDLE_IDENTIFIER = …`; `make signing TEAM=…` writes the team), which git ignores and every generated project reads.
-  5. Run `xcodegen` at the root, then open the project.
+  4. Put `export J23N_TEAM=<your team ID>` in your shell's profile.
+  5. Run `xcodegen` at the root, then open the project. Where `Signing.xcconfig` is missing, `xcodegen` writes your team into it; your own bundle identifier, if any, goes there too (`APP_BUNDLE_IDENTIFIER = …`). Git ignores the file and every generated project reads it.
   6. In *Signing & Capabilities*, check iCloud → iCloud Documents lists the container `iCloud.<bundle id>`.
 
 ## 6. Milestones
