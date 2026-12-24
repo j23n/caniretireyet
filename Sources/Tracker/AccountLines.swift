@@ -31,7 +31,7 @@ extension Valuator {
         return shown.map { line in
             counted[line.key] ?? BudgetLine(
                 line: line, kind: .init(line.statementClass, category: line.spendingCategory, other: line.otherAccount),
-                spent: 0)
+                spent: 0, parts: line.countedParts)
         }
     }
 

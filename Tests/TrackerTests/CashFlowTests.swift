@@ -24,9 +24,30 @@ struct CashFlowTests {
         #expect(spending.lines(in: "groceries").map(\.line.date) == ["2026-09-19", "2026-09-05"])
         #expect(spending.unsortedLines.isEmpty)
         #expect(spending.unconverted.isEmpty)
-        // Childcare is in Children & family.
-        #expect(spending.categories(in: "children").map(\.category) == ["childcare"])
-        #expect(spending.amount(of: "childcare") == spending.amount(of: "children"))
+        // Childcare is in Children & family, and so are the toys that part of what Amazon charged was for.
+        #expect(spending.categories(in: "children").map(\.category) == ["childcare", "toys"])
+        #expect(spending.amount(of: "toys") == 120 && spending.amount(of: "shopping") == d("459.8"))
+        #expect(spending.lines(in: "toys").map(\.spent) == [120])
+    }
+
+    /// A line split over categories counts in each, and as one line in a
+    /// group that has two of its parts.
+    @Test func aSplitLineCountsInEachCategory() throws {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
+        ])
+        var line = BankLine(account: "conto", date: "2026-01-05", id: "a", amount: -60, statementClass: .spending)
+        line.split(into: [.init(amount: -10, category: "bakery"), .init(amount: -30, category: "supermarket"),
+                          .init(amount: -20, category: "clothes")])
+        library.upsert(line)
+        library.upsert(Valuation(account: "conto", date: "2025-12-31", balance: 1_000))
+        library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: 940, moneyIn: 0, moneyOut: 60))
+        let spending = Valuator(library: library).categorySpending(in: library, from: "2026-01-01",
+                                                                   through: "2026-01-31")
+        #expect(spending.entries == [.init(category: "groceries", amount: 40, lines: 1),
+                                     .init(category: "shopping", amount: 20, lines: 1)])
+        #expect(spending.categories(in: "groceries").map(\.amount) == [30, 10])
+        #expect(spending.lines(in: "groceries").map(\.spent) == [40])
     }
 
     /// A group counts its categories' lines and the lines that name only

@@ -61,6 +61,29 @@ struct UnknownKeysTests {
         #expect(json["includeIn"] == nil)
     }
 
+    @Test func unknownKeysInAPartOfALineFollowItsCategory() throws {
+        let folder = try TemporaryFolder.exampleLibrary()
+        let month = "history/2026/2026-10.json"
+        try folder.write(month, """
+            {
+              "lines": [
+                { "account": "conto-fineco", "amount": "-23", "category": "shopping", "class": "spending", "date": "2026-10-12", "id": "shop1abc", "parts": [{ "amount": "-15", "category": "shopping" }, { "amount": "-8", "category": "health", "receipt": "A-17" }] }
+              ],
+              "month": "2026-10"
+            }
+            """)
+        let previous = try folder.library.load().library
+        var library = previous
+        var line = try #require(library.lines(for: "conto-fineco").first { $0.id == "shop1abc" })
+        line.split(into: [LinePart(amount: -13, category: "health"), LinePart(amount: -10, category: "shopping")])
+        library.upsert(line)
+        try folder.library.save(library, previous: previous)
+
+        let parts = try #require(folder.json(month)["lines"]?.arrayValue?.first?["parts"]?.arrayValue)
+        #expect(parts.first?["receipt"] == "A-17" && parts.first?["amount"] == "-13")
+        #expect(parts.last?["receipt"] == nil)
+    }
+
     @Test func unknownKeysInRecordsFollowTheirRecordByKey() throws {
         let folder = try TemporaryFolder.exampleLibrary()
         try folder.write("history/2026/2026-10.json", """

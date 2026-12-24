@@ -99,6 +99,7 @@ import TestSupport
         ("Position", Position.knownKeys, "history-month.schema.json", "/$defs/position"),
         ("Trade", Trade.knownKeys, "history-month.schema.json", "/$defs/trade"),
         ("BankLine", BankLine.knownKeys, "history-month.schema.json", "/$defs/bankLine"),
+        ("LinePart", LinePart.knownKeys, "history-month.schema.json", "/$defs/linePart"),
         ("PriceRecord", PriceRecord.knownKeys, "history-month.schema.json", "/$defs/price"),
         ("FXRecord", FXRecord.knownKeys, "history-month.schema.json", "/$defs/fx"),
         ("IndexRecord", IndexRecord.knownKeys, "history-month.schema.json", "/$defs/index"),

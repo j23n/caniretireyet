@@ -129,6 +129,7 @@
       "date": "2026-09-26",
       "id": "pz6d3pt5",
       "import": "2026-09-30 k3f9q2ab MacBook",
+      "parts": [{ "amount": "-459.8", "category": "shopping" }, { "amount": "-120", "category": "toys" }],
       "source": "import",
       "text": "Amazon EU"
     },

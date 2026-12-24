@@ -6,7 +6,8 @@ public struct BudgetLine: Hashable, Sendable, Identifiable {
     /// What the line is to the budget, which its class alone doesn't say: a
     /// transfer to a mortgage is spent, and one to a tax pot is tax.
     public enum Kind: Hashable, Sendable {
-        /// Spent, or paid back, on a category; `nil` for one not sorted.
+        /// Spent, or paid back, on a category; `nil` for one not sorted. A
+        /// line split over categories names the one with the most.
         case spent(CategoryID?)
         case cameIn
         case tax
@@ -26,6 +27,17 @@ public struct BudgetLine: Hashable, Sendable, Identifiable {
     /// What it adds to what was spent, in the base currency: below zero for
     /// money paid back, zero for what isn't spending.
     public var spent: Decimal
+    /// What it's split into, for spending split over categories; those of
+    /// the category alone in a list for one (``BudgetMonth/lines(_:)``).
+    /// Empty for a line that isn't split.
+    public var parts: [LinePart] = []
+
+    /// In the account's currency, money in positive: the line's, or its
+    /// ``parts``' in a list for a category.
+    public var amount: Decimal { parts.isEmpty ? line.amount : parts.reduce(0) { $0 + $1.amount } }
+
+    /// Whether it's only a part of its line, in a list for a category.
+    public var isPart: Bool { amount != line.amount }
 
     public var id: BankLineKey { line.key }
 
@@ -53,9 +65,24 @@ public enum BudgetLineFilter: Hashable, Sendable {
 }
 
 extension BudgetMonth {
-    /// The month's lines that `filter` shows, newest first.
+    /// The month's lines that `filter` shows, newest first. A list for a
+    /// category has only what a split line spent on it.
     public func lines(_ filter: BudgetLineFilter) -> [BudgetLine] {
-        lines.filter { shows($0, filter) }
+        let shown = lines.filter { shows($0, filter) }
+        guard case .category(let id) = filter else { return shown }
+        return shown.map { line in
+            let parts = line.parts.filter { isCategory($0.category, in: id) }
+            guard let largest = LinePart.largest(of: parts), parts.count < line.parts.count else { return line }
+            var part = line
+            part.parts = parts
+            part.kind = .spent(largest.category)
+            part.spent = line.spent * part.amount / line.line.amount
+            return part
+        }
+    }
+
+    private func isCategory(_ category: CategoryID, in id: CategoryID) -> Bool {
+        category == id || spending.group(of: category) == id
     }
 
     private func shows(_ line: BudgetLine, _ filter: BudgetLineFilter) -> Bool {
@@ -64,7 +91,8 @@ extension BudgetMonth {
         case (.toCheck, _): line.isToCheck
         case (.notSorted, .spent(nil)), (.cameIn, .cameIn), (.cameIn, .oneOff), (.tax, .tax), (.moved, .moved),
              (.notCounted, .notCounted), (.removed, .removed): true
-        case (.category(let id), .spent(let category?)): category == id || spending.group(of: category) == id
+        case (.category(let id), .spent(let category?)):
+            isCategory(category, in: id) || line.parts.contains { isCategory($0.category, in: id) }
         default: false
         }
     }

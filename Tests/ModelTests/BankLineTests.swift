@@ -40,6 +40,38 @@ struct BankLineTests {
         #expect(try plain.decode(as: BankLine.self).text == "")
     }
 
+    @Test func aLineIsSplitOverCategories() throws {
+        var line = Self.rent
+        line.split(into: [LinePart(amount: -300, category: "bills"), LinePart(amount: -600, category: "rent")])
+        #expect(line.category == "rent")
+        #expect(line.countedParts.map(\.category) == ["bills", "rent"])
+        let json = try JSONValue(encoding: line)
+        #expect(json["parts"] == [["amount": "-300", "category": "bills"], ["amount": "-600", "category": "rent"]])
+        #expect(try json.decode(as: BankLine.self) == line)
+    }
+
+    /// Parts that don't fit the line any more count for nothing, such as
+    /// after an app that doesn't know them sorted it into another category.
+    @Test func partsThatDontFitTheLineDontCount() {
+        var line = Self.rent
+        let parts = [LinePart(amount: -300, category: "bills"), LinePart(amount: -600, category: "rent")]
+        line.split(into: parts)
+        func changed(_ change: (inout BankLine) -> Void) -> [LinePart] {
+            var copy = line
+            change(&copy)
+            return copy.countedParts
+        }
+        #expect(changed { $0.category = "health" }.isEmpty)
+        #expect(changed { $0.category = nil }.isEmpty)
+        #expect(changed { $0.amount = -800 }.isEmpty)
+        #expect(changed { $0.statementClass = .tax }.isEmpty)
+        #expect(changed { $0.removed = true }.isEmpty)
+        #expect(changed { $0.parts = [LinePart(amount: -900, category: "rent")] }.isEmpty)
+        #expect(changed { $0.parts = [LinePart(amount: 300, category: "bills"),
+                                      LinePart(amount: -1_200, category: "rent")] }.isEmpty)
+        #expect(changed { $0.note = "March" } == parts)
+    }
+
     @Test func aClassANewerAppWroteIsKept() throws {
         let json: JSONValue = ["account": "conto", "amount": "12", "class": "cashback", "date": "2026-03-05",
                                "id": "x"]

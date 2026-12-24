@@ -52,8 +52,8 @@ struct SpendingCommandTests {
         #expect(categories.first?["id"] as? String == "children")
         #expect(categories.first?["name"] as? String == "Children & family")
         let parts = try #require(categories.first?["categories"] as? [[String: Any]])
-        #expect(parts.map { $0["name"] as? String } == ["Childcare"])
-        #expect(categories.first?["amount"] as? String == "1250")
+        #expect(parts.map { $0["name"] as? String } == ["Childcare", "Toys"])
+        #expect(categories.first?["amount"] as? String == "1370")
         #expect(categories.map { $0["id"] as? String }.contains("groceries"))
         #expect(json["notSorted"] as? String == "7014.3")
     }
