@@ -213,8 +213,9 @@ struct ReturnModel: Sendable {
 ///
 /// Run `r` always draws from its own seeded streams, so the first 200 runs
 /// of a fast run are the first 200 runs of the full one. Each calendar year
-/// has a stream of its own, so a run keeps its future when the plan starts
-/// a year later: a new year doesn't move the answer by luck.
+/// has a stream of its own, and so does each uncertain event, so a run keeps
+/// its future when the plan starts a year later and what's past drops out: a
+/// new year doesn't move the answer by luck.
 struct MarketScenarios: Sendable {
     let runs: Int
     let years: Int
@@ -238,8 +239,8 @@ struct MarketScenarios: Sendable {
     let expectedEvents: UInt64
 
     /// - Parameter firstYear: the calendar year of the first of `fractions`.
-    init(model: ReturnModel, fractions: [Double], firstYear: Int = 0, runs: Int, seed: UInt64,
-         eventProbabilities: [Double]) {
+    init(model: ReturnModel, fractions: [Double], firstYear: Int, runs: Int, seed: UInt64,
+         events: [UncertainEvent]) {
         self.runs = runs
         years = fractions.count
         classes = model.classes.count
@@ -275,19 +276,16 @@ struct MarketScenarios: Sendable {
         self.fractions = fractions
 
         var masks = [UInt64](repeating: 0, count: runs)
-        if !eventProbabilities.isEmpty {
+        for (bit, event) in events.enumerated() {
             for run in 0..<runs {
-                var generator = Xoshiro256StarStar(seed: seed, stream: RandomStream.events, index: run)
-                var mask: UInt64 = 0
-                for (bit, probability) in eventProbabilities.enumerated() where generator.nextUnit() < probability {
-                    mask |= 1 << UInt64(bit)
-                }
-                masks[run] = mask
+                var generator = Xoshiro256StarStar(
+                    seed: seed, stream: RandomStream.event(index: event.index), index: run)
+                if generator.nextUnit() < event.probability { masks[run] |= 1 << UInt64(bit) }
             }
         }
         eventMasks = masks
         var expectedEvents: UInt64 = 0
-        for (bit, probability) in eventProbabilities.enumerated() where probability >= 0.5 {
+        for (bit, event) in events.enumerated() where event.probability >= 0.5 {
             expectedEvents |= 1 << UInt64(bit)
         }
         self.expectedEvents = expectedEvents

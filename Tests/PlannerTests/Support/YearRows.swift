@@ -122,7 +122,7 @@ func scenarios(of plan: PlanDocument, library: Library, options: PlannerOptions)
     -> (model: PlanModel, scenarios: MarketScenarios) {
     let model = try #require(PlanInterpreter.interpret(plan: plan, library: library, options: options).0)
     let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction),
-                                    firstYear: model.frames[0].year, runs: model.runs,
-                                    seed: model.seed, eventProbabilities: model.uncertainEventProbabilities)
+                                    firstYear: model.firstYear, runs: model.runs,
+                                    seed: model.seed, events: model.uncertainEvents)
     return (model, scenarios)
 }

@@ -40,8 +40,9 @@ extension Planner {
         let (interpreted, issues) = PlanInterpreter.interpret(plan: plan, library: library, options: options)
         guard let model = interpreted else { throw PlannerError.invalidPlan(issues) }
         let age = min(max(retirementAge ?? model.planAge ?? model.currentAge, model.currentAge), model.endAge - 1)
-        let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction), runs: 1,
-                                        seed: model.seed, eventProbabilities: model.uncertainEventProbabilities)
+        let scenarios = MarketScenarios(model: model.returns, fractions: model.frames.map(\.fraction),
+                                        firstYear: model.firstYear, runs: 1, seed: model.seed,
+                                        events: model.uncertainEvents)
         var simulator = PathSimulator(model: model, schedule: AgeSchedule(model: model, age: age),
                                       scenarios: scenarios, start: model.portfolio)
         let (outcome, years) = simulator.detailedRun(nil, spending: model.spending.retired)
