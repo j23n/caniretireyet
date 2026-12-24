@@ -11,6 +11,8 @@ struct PlusPaywall: View {
     var feature: PlusFeature?
 
     @Environment(PlusStore.self) private var plus
+    /// Without one, as in a preview, it's today's.
+    @Environment(AppNavigation.self) private var navigation: AppNavigation?
     @Environment(\.purchase) private var purchase
     @Environment(\.dismiss) private var dismiss
     /// The product being bought.
@@ -20,62 +22,72 @@ struct PlusPaywall: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: Metrics.xl) {
-                    VStack(alignment: .leading, spacing: Metrics.s) {
-                        Text(feature?.title ?? "Plus")
-                            .font(.app(.title2).bold())
-                            .foregroundStyle(Palette.ink)
-                        Text("Tracking, check-ins, import, widgets and one plan with its answer are free. "
-                            + "Plus adds what you need to plan more than one future.")
-                            .foregroundStyle(Palette.secondaryInk)
+            content
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Not Now") { dismiss() }
                     }
-                    .fixedSize(horizontal: false, vertical: true)
-                    VStack(alignment: .leading, spacing: Metrics.m) {
-                        ForEach(PlusFeatureLine.all) { line in
-                            PlusFeatureRow(line: line)
-                        }
-                    }
-                    purchaseButtons
-                    VStack(alignment: .leading, spacing: Metrics.s) {
-                        if let message {
-                            Text(message)
-                                .foregroundStyle(Palette.ink)
-                        }
-                        Text("Yearly renews each year until you cancel it in your Apple Account's subscriptions. "
-                            + "Your plans and files are yours either way: if Plus ends, they open as before, "
-                            + "and only what Plus adds locks again.")
-                            .foregroundStyle(Palette.secondaryInk)
-                        Button("Restore Purchases") { restore() }
-                            .buttonStyle(.borderless)
-                            .disabled(isRestoring || buying != nil)
-                    }
-                    .font(.app(.footnote))
-                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .padding(Metrics.l)
-                .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-                .frame(maxWidth: .infinity)
-            }
-            .background(Palette.page)
-            .navigationTitle("Plus")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Not Now") { dismiss() }
+                .onChange(of: plus.hasPlus) { _, hasPlus in
+                    // Bought here, restored, or approved while the paywall was open.
+                    if hasPlus { dismiss() }
                 }
-            }
-            .task { await plus.loadPrices() }
-            .onChange(of: plus.hasPlus) { _, hasPlus in
-                // Bought here, restored, or approved while the paywall was open.
-                if hasPlus { dismiss() }
-            }
         }
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 520)
         #endif
+    }
+
+    /// The new design's page, or today's.
+    @ViewBuilder
+    private var content: some View {
+        if navigation?.isNewDesign == true { PlusPage(feature: feature) } else { todays }
+    }
+
+    private var todays: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Metrics.xl) {
+                VStack(alignment: .leading, spacing: Metrics.s) {
+                    Text(feature?.title ?? "Plus")
+                        .font(.app(.title2).bold())
+                        .foregroundStyle(Palette.ink)
+                    Text("Tracking, check-ins, import, widgets and one plan with its answer are free. "
+                        + "Plus adds what you need to plan more than one future.")
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: Metrics.m) {
+                    ForEach(PlusFeatureLine.all) { line in
+                        PlusFeatureRow(line: line)
+                    }
+                }
+                purchaseButtons
+                VStack(alignment: .leading, spacing: Metrics.s) {
+                    if let message {
+                        Text(message)
+                            .foregroundStyle(Palette.ink)
+                    }
+                    Text("Yearly renews each year until you cancel it in your Apple Account's subscriptions. "
+                        + "Your plans and files are yours either way: if Plus ends, they open as before, "
+                        + "and only what Plus adds locks again.")
+                        .foregroundStyle(Palette.secondaryInk)
+                    Button("Restore Purchases") { restore() }
+                        .buttonStyle(.borderless)
+                        .disabled(isRestoring || buying != nil)
+                }
+                .font(.app(.footnote))
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Metrics.l)
+            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Palette.page)
+        .navigationTitle("Plus")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .task { await plus.loadPrices() }
     }
 
     /// Yearly first, with its free month when this person may have it,
