@@ -85,7 +85,7 @@ struct AccountsScreen: View {
                 }
             }
             .navigationDestination(isPresented: $showsInstruments) {
-                InstrumentsScreen()
+                InstrumentsScreen().clearsBars()
             }
             .sheet(item: $action) { action in
                 AccountActionSheet(action: action)

@@ -230,7 +230,10 @@ struct DeterministicTests {
 
         // A balance with no purchase cost and no estimate: 10,000 / 0.8 sold.
         #expect(close(result.expectedValue(in: 2026), 87_500))
-        #expect(result.issues.contains { $0.code == "planner.unknownCostBasis" && !$0.isError })
+        let issue = try #require(result.issues.first { $0.code == "planner.unknownCostBasis" })
+        #expect(!issue.isError)
+        // The app puts its own words in place of these (PlanIssueText).
+        #expect(issue.message.contains("in the plan (portfolio.unrealizedGainShare)"))
     }
 
     @Test func investmentIncomeIsTaxedTheFollowingYear() async throws {

@@ -1149,7 +1149,7 @@ The glance: how am I doing, without opening the app. On the home screen of the i
 
 The app opens in the new design. *Use the new design* in Settings, a setting of the device, goes back to the old one, which the sections above call today's: its Today, So far and Ahead, and the pages they open. Both designs read the same library, and share onboarding, notes and the pages that have no section of their own here.
 
-**Places.** On the phone a floating bar holds three, with a round "+" beside it. Tapping the place that's open goes back to its first page. On the Mac and iPad they're in [the sidebar](#the-mac-and-ipad), with "+" at its foot.
+**Places.** On the phone a floating bar holds three, with a round "+" beside it. Every page scrolls clear of it, and of the bar of a change being tried. Tapping the place that's open goes back to its first page. On the Mac and iPad they're in [the sidebar](#the-mac-and-ipad), with "+" at its foot.
 
 - **Plan:** the date, what each group of spending costs in working time, what if, and life ahead.
 - **Budget:** a month, a year and a month's transactions.
