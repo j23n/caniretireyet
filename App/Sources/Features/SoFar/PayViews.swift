@@ -80,7 +80,7 @@ struct PayRing: View {
                     if let planRate {
                         Text(verbatim: "plan \(AmountFormat.percent(planRate, digits: 0, locale: locale))")
                             .font(.app(.caption2))
-                            .foregroundStyle(Palette.accent)
+                            .foregroundStyle(Palette.blue)
                     }
                 }
                 .lineLimit(1)
@@ -101,7 +101,7 @@ extension PayLine.Kind {
         case .pension: Palette.green.opacity(0.5)
         case .tax: Palette.orange
         case .spent: Palette.orange.opacity(0.5)
-        case .saved: Palette.accent
+        case .saved: Palette.blue
         case .markets: Palette.aqua
         case .oneOff: Palette.yellow
         case .total: Palette.ink

@@ -14,8 +14,8 @@ import SwiftUI
 ///   use ``stroke(for:)``: in light mode orange, aqua, yellow and magenta
 ///   have a darker step of the same hue there, so every mark reaches 3:1 on
 ///   the card and on the page. Washes keep the lighter step (``color(for:)``).
-/// - **Everything else** in a chart is one hue, ``accent`` (blue), with labels.
-///   Buttons, links and selections are teal (``Calm``).
+/// - **Everything else** in a chart is one hue, ``accent`` (the design's
+///   teal), with labels.
 /// - **Actual history** is drawn in ``ink``, never a series colour.
 /// - **Changes** use ``positive`` and ``negative`` text (``change(_:)``),
 ///   always with a sign and an arrow (see `DeltaText`); **status** colours
@@ -59,10 +59,7 @@ enum Palette {
     // MARK: Roles
 
     /// The one hue for single-series charts and fan charts.
-    static let accent = blue
-    /// A deeper step of ``accent`` that stands out on it. Darker in light
-    /// mode, brighter in dark mode.
-    static let accentDeep = Color("AccentDeep")
+    static let accent = Calm.link
     /// Actual history, and primary text.
     static let ink = Color("InkPrimary")
     static let secondaryInk = Color("InkSecondary")

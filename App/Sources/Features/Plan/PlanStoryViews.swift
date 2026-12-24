@@ -111,8 +111,8 @@ struct PlanChapterMoneyBar: View {
 
     static func color(_ role: PlanChapterStory.Bar.Role) -> Color {
         switch role {
-        case .spent, .pay: Palette.accent.opacity(0.45)
-        case .saved: Palette.accent
+        case .spent, .pay: Palette.blue.opacity(0.45)
+        case .saved: Palette.blue
         case .fromSavings: Palette.orange.opacity(0.6)
         case .tax: Palette.orangeStroke
         case .pensions: Palette.violet.opacity(0.55)

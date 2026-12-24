@@ -457,7 +457,7 @@ struct MonthLineChip: View {
         if line.isRemoved { return Palette.secondaryInk }
         switch line.statementClass {
         case .income, .interest: return Palette.positive
-        case .transfer: return Palette.accent
+        case .transfer: return Palette.blue
         case .tax: return Palette.violet
         default: return Palette.ink
         }

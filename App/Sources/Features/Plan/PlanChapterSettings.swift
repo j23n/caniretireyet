@@ -39,7 +39,7 @@ struct PlanSettingRow: Hashable, Identifiable {
             switch self {
             case .work: Palette.mutedInk
             case .spending: Palette.orange
-            case .saving: Palette.accent
+            case .saving: Palette.blue
             case .event: Palette.green
             case .pension: Palette.violet
             case .retirement: Palette.red

@@ -179,9 +179,9 @@ struct PlanYearChartCard: View {
 // MARK: - The year's chart
 
 /// One year's chart (UI.md, "The year"): your money through it (the ink line,
-/// a dot at each check-in, a blue one at the last) against what you planned
-/// in January (dashed, in blue, labelled "planned in January" where it
-/// starts), the space between them washed in blue where you're ahead and
+/// a dot at each check-in, a teal one at the last) against what you planned
+/// in January (dashed, in teal, labelled "planned in January" where it
+/// starts), the space between them washed in teal where you're ahead and
 /// orange where behind, a flag where you passed a milestone, the gridlines'
 /// amounts at the edge and the months' initials along the bottom.
 struct PlanYearCardView: View {
@@ -363,7 +363,7 @@ struct PlanYearCardView: View {
     /// Your money (UI.md, "The year"): solid into each check-in, lighter
     /// where it's valued from what you held and its prices, dotted where a
     /// price or a rate is missing (those holdings count as zero); a dot at
-    /// each check-in and a larger blue one at the last point.
+    /// each check-in and a larger teal one at the last point.
     private func drawMoney(in context: inout GraphicsContext, _ scale: PlanStripScale) {
         enum Kind { case checkIn, prices, missing }
         // Each run of segments drawn alike is one path: the lighter line,

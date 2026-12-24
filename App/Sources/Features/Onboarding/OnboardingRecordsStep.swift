@@ -265,7 +265,7 @@ private struct ExampleBars: View {
                 .stroke(Palette.accent, style: StrokeStyle(lineWidth: 2, dash: [5, 4]))
                 Text("your plan's \(AmountFormat.percent(planned, digits: 0, locale: locale))")
                     .font(.app(.caption2))
-                    .foregroundStyle(Palette.accentDeep)
+                    .foregroundStyle(Palette.accent)
                     .frame(width: proxy.size.width, alignment: .trailing)
                     .offset(y: planY - 16)
             }
