@@ -29,7 +29,7 @@ struct HoldingTests {
         return library
     }
 
-    private func row(_ library: Library, on date: CalendarDate = "2026-11-30") -> AccountHoldingRow? {
+    private func onlyRow(_ library: Library, on date: CalendarDate = "2026-11-30") -> AccountHoldingRow? {
         Valuator(library: library).holdings(of: "broker", on: date).first
             .map { AccountHoldingRow(holding: $0, name: "World shares", unit: .share) }
     }
@@ -42,7 +42,7 @@ struct HoldingTests {
 
     @Test func whatItSays() throws {
         let library = library([buy("2024-03-01", 100, "80")], prices: [("2024-03-01", "80"), ("2026-11-30", "98.65")])
-        let row = try #require(row(library))
+        let row = try #require(onlyRow(library))
         #expect(words.pieces(row).text == "100 at $98.65")
         #expect(words.gain(1_865).text == "You’re up $1,865" && words.gain(-20).text == "You’re down $20")
         #expect(words.gain(0).text == "It’s worth what you paid")
@@ -54,7 +54,7 @@ struct HoldingTests {
 
     @Test func aLossPaysNoTax() throws {
         let library = library([buy("2024-03-01", 10, "80")], prices: [("2026-11-30", "70")])
-        #expect(HoldingWords.taxIfSold(try #require(row(library)), rate: d("0.26")) == 0)
+        #expect(HoldingWords.taxIfSold(try #require(onlyRow(library)), rate: d("0.26")) == 0)
     }
 
     @Test func anInstrumentsLook() {
@@ -74,7 +74,7 @@ struct HoldingTests {
             ("2023-12-31", "70"), ("2024-06-30", "85"), ("2025-06-30", "99"), ("2026-11-30", "110"),
         ]
         let library = library(trades, prices: prices)
-        let row = try #require(row(library))
+        let row = try #require(onlyRow(library))
         let line = PriceLine(row, prices: library.prices(for: "world"), trades: trades, currency: "USD",
                              through: "2026-11-30")
         #expect(line.points.map(\.value) == [85, 99, 110])
@@ -91,7 +91,7 @@ struct HoldingTests {
         let trades = [buy("2024-03-01", 100, "80"),
                       Trade(account: "broker", date: "2025-01-10", type: .split, instrument: "world", ratio: 2)]
         let library = library(trades, prices: [("2024-06-30", "85"), ("2025-01-31", "45"), ("2026-11-30", "50")])
-        let line = PriceLine(try #require(row(library)), prices: library.prices(for: "world"), trades: trades,
+        let line = PriceLine(try #require(onlyRow(library)), prices: library.prices(for: "world"), trades: trades,
                              currency: "USD", through: "2026-11-30")
         #expect(line.points.map(\.value) == [45, 50] && line.paid == 40)
     }

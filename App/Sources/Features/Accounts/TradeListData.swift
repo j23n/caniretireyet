@@ -286,6 +286,16 @@ struct TradeHoldings: Hashable, Sendable {
 
     /// `rows` (from ``Valuator/holdings(of:on:)``) and `cash`, with each
     /// position's share of the total.
+    /// What `account` holds on `date`.
+    init(of account: AccountID, on date: CalendarDate, library: Library, valuator: Valuator) {
+        let rows = valuator.holdings(of: account, on: date).map { holding in
+            let instrument = library.instruments[holding.instrument]
+            return AccountHoldingRow(holding: holding, name: instrument?.name ?? holding.instrument.rawValue,
+                                     unit: instrument?.unit)
+        }
+        self.init(rows: rows, cash: valuator.tradeCash(of: account, on: date))
+    }
+
     init(rows: [AccountHoldingRow], cash: Decimal?) {
         let known = rows.compactMap(\.amount).reduce(0, +)
         let total = known + (cash ?? 0)

@@ -11,18 +11,18 @@ struct AccountHoldings: View {
     let date: CalendarDate
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppPreferences.self) private var preferences
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
 
     private var words: HoldingWords { HoldingWords(currency: account.currency, locale: locale) }
 
     var body: some View {
-        let data = AccountDetailData(account: account, library: library.library, valuator: library.valuator,
-                                     today: .today(), stalenessThreshold: preferences.stalenessThreshold)
-        if !data.tradeIssues.isEmpty { issues(data.tradeIssues) }
-        if let holdings = data.tradeHoldings, !holdings.rows.isEmpty {
-            growth(holdings, income: data.incomeYears.first { $0.year == date.year })
+        let problems = TradeIssueNote.notes(for: account.id, library: library.library, valuator: library.valuator)
+        if !problems.isEmpty { issues(problems) }
+        let holdings = TradeHoldings(of: account.id, on: date, library: library.library, valuator: library.valuator)
+        if !holdings.rows.isEmpty {
+            growth(holdings, income: TradeIncomeYear.years(of: account.id, valuator: library.valuator)
+                .first { $0.year == date.year })
             BlockMap(blocks: blocks(holdings), height: 230) { block in
                 guard block.id != Self.cash else { return }
                 navigation.push(AccountsPage.holding(account.id, InstrumentID(rawValue: block.id)))

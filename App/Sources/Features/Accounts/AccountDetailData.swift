@@ -302,13 +302,8 @@ struct AccountDetailData: Hashable, Sendable {
             AccountSavedTick(date: $0.date, amount: $0.amount)
         }
         if account.recordsTrades {
-            let rows = valuator.holdings(of: account.id, on: date).map { holding in
-                let instrument = library.instruments[holding.instrument]
-                return AccountHoldingRow(holding: holding, name: instrument?.name ?? holding.instrument.rawValue,
-                                         unit: instrument?.unit)
-            }
+            let trades = TradeHoldings(of: account.id, on: date, library: library, valuator: valuator)
             cash = valuator.tradeCash(of: account.id, on: date)
-            let trades = TradeHoldings(rows: rows, cash: cash)
             tradeHoldings = trades
             holdings = trades.rows
             incomeYears = TradeIncomeYear.years(of: account.id, valuator: valuator)

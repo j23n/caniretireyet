@@ -20,7 +20,8 @@ struct AddTradeScreen: View {
     @State private var filledPrice = ""
     @State private var newInstrument: InstrumentEditTarget?
     /// The instruments before *Something New…*, to choose the one it adds.
-    @State private var instrumentsBefore: Set<InstrumentID> = []
+    /// The instruments there were when *Something New…* was chosen.
+    @State private var instrumentsBefore: Set<InstrumentID>?
     @State private var isLoaded = false
     @State private var isSaving = false
     @State private var error: String?
@@ -53,12 +54,16 @@ struct AddTradeScreen: View {
         .onAppear(perform: load)
         .onChange(of: draft.instrument) { fillPrice() }
         .onChange(of: draft.date) { fillPrice() }
-        .onChange(of: library.library.instruments.count) { old, new in
+        .onChange(of: library.library.instruments.count) {
             // An instrument made with *Something New…* is the one chosen.
-            guard new > old, !instrumentsBefore.isEmpty || old == 0,
-                  let added = library.library.instruments.keys.first(where: { !instrumentsBefore.contains($0) })
-            else { return }
+            guard let before = instrumentsBefore,
+                  let added = library.library.instruments.keys.first(where: { !before.contains($0) }) else { return }
             draft.instrument = added
+            instrumentsBefore = nil
+        }
+        .onChange(of: newInstrument == nil) { _, isClosed in
+            // Canceled, so one that arrives later isn't the one asked for.
+            if isClosed, instrumentsBefore == Set(library.library.instruments.keys) { instrumentsBefore = nil }
         }
     }
 

@@ -56,15 +56,17 @@ private struct AccountPageContent: View {
         header(item.date, today: today)
         if let stale = item.stale { self.stale(stale) }
         budget
-        let lines = library.valuator.lines(of: account.id, latest: 6, in: library.library)
         if account.recordsTrades {
             AccountHoldings(account: account, date: item.date)
-        } else if lines.isEmpty {
-            AccountMonthsCard(values: library.valuator.monthValues(of: account.id, through: item.date, count: 12,
-                                                                   in: .account),
-                              currency: account.currency, tint: tint)
         } else {
-            transactions(lines)
+            let lines = library.valuator.lines(of: account.id, latest: 6, in: library.library)
+            if lines.isEmpty {
+                AccountMonthsCard(values: library.valuator.monthValues(of: account.id, through: item.date, count: 12,
+                                                                       in: .account),
+                                  currency: account.currency, tint: tint)
+            } else {
+                transactions(lines)
+            }
         }
         if let step = AccountStep(account) { self.step(step) }
         NavigationLink(value: AccountsPage.details(account.id)) {
