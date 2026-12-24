@@ -13,6 +13,7 @@ struct ExpensesAheadTests {
             PlanEvent(name: "An inheritance", timing: .year(2030), amount: 50_000),
             PlanEvent(name: "A roof", timing: .year(2027), amount: -12_000, month: 11),
             PlanEvent(name: "A trip", timing: .year(2026), amount: -3_000),
+            PlanEvent(name: "After the plan", timing: .year(2090), amount: -3_000),
             PlanEvent(name: "Gone", timing: .year(2026), amount: -3_000, month: 10),
         ]
         let library = Library()

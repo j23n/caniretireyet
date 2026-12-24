@@ -26,12 +26,23 @@ extension PlanSpending {
         }
     }
 
+    /// Whether `group`'s budget after you stop goes along with a change of
+    /// the one until then: the two are the same, in `saved` too if it has
+    /// the group. Stepping onto the other amount doesn't tie them together.
+    private func goesAlong(_ group: CategoryID, _ saved: PlanSpending) -> Bool {
+        func isSame(_ spending: PlanSpending) -> Bool {
+            spending.amount(of: group, .working) == spending.amount(of: group, .retired)
+        }
+        return isSame(self) && (saved.budgetLines(of: group).isEmpty || isSame(saved))
+    }
+
     /// Sets `group`'s budget until you stop. Its categories keep their
     /// proportions: those of `saved`, unless they were changed on their own.
-    /// The budget after you stop goes along while the two are the same.
+    /// The budget after you stop goes along while the two are the same, in
+    /// `saved` too.
     public mutating func setBudget(_ amount: Decimal, of group: CategoryID, from saved: PlanSpending) {
         let now = self.amount(of: group, .working)
-        let goesAlong = now == self.amount(of: group, .retired)
+        let goesAlong = self.goesAlong(group, saved)
         var inProportion = saved
         inProportion.setAmount(now, of: group, .working)
         let isDivided = !budgetLines(of: group).allSatisfy(\.categories.isEmpty)
@@ -44,9 +55,9 @@ extension PlanSpending {
 
     /// Sets the part of `group`'s budget that's for `category`, or for `nil`
     /// the undivided part, and moves the group's budget by as much. The
-    /// budget after you stop goes along while the two are the same. A group
-    /// without a budget gets one, which goes again when it spends nothing
-    /// and `saved` doesn't have it.
+    /// budget after you stop goes along while the two are the same, in
+    /// `saved` too. A group without a budget gets one, which goes again when
+    /// it spends nothing and `saved` doesn't have it.
     public mutating func setBudget(_ amount: Decimal, of category: CategoryID?, in group: CategoryID,
                                    from saved: PlanSpending) {
         let amount = max(0, amount)
@@ -60,7 +71,7 @@ extension PlanSpending {
             }
             return
         }
-        let goesAlong = self.amount(of: group, .working) == self.amount(of: group, .retired)
+        let goesAlong = self.goesAlong(group, saved)
         var left = amount - budget(of: category, in: group)
         // The line that has the category first; what one line can't give comes from the next.
         let order = budgetLines(of: group).sorted { a, b in
@@ -112,14 +123,15 @@ extension PlanSpending {
 
     /// Sets what no line is for ("Everything else"), and moves the total by
     /// as much. What it is after you stop goes along with a change until
-    /// then while the two are the same.
-    public mutating func setRest(_ amount: Decimal, _ stage: Stage = .working) {
+    /// then while the two are the same, in `saved` too.
+    public mutating func setRest(_ amount: Decimal, _ stage: Stage = .working, from saved: PlanSpending) {
         guard stage == .working else {
             retired = max(0, retired + max(0, amount) - rest(.retired))
             return
         }
         let change = max(0, amount) - rest(.working)
-        if rest(.working) == rest(.retired) { retired = max(0, retired + change) }
+        let goesAlong = rest(.working) == rest(.retired) && saved.rest(.working) == saved.rest(.retired)
+        if goesAlong { retired = max(0, retired + change) }
         working = max(0, working + change)
     }
 }

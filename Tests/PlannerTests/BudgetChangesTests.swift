@@ -43,6 +43,28 @@ struct BudgetChangesTests {
         #expect(spending.lines[2].working == 2_400 && spending.lines[2].retired == 3_000)
     }
 
+    /// Eating out steps onto what it is later, 250, and past it. That
+    /// doesn't make the later budget follow, so stepping back ends the change.
+    @Test func steppingPastTheLaterBudgetLeavesIt() {
+        var saved = Self.saved
+        saved.lines[2].categories = ["lunches": 3_600]
+        saved.retired = saved.working - 1_200
+        #expect(saved.rest(.retired) < saved.rest(.working))
+        let later = saved.rest(.retired)
+        var (group, category, rest) = (saved, saved, saved)
+        for amount: Decimal in [3_000, 2_400, 3_000, 3_600] {
+            group.setBudget(amount, of: "eating-out", from: saved)
+            category.setBudget(amount, of: "lunches", in: "eating-out", from: saved)
+            #expect(group.amount(of: "eating-out", .retired) == 3_000)
+            #expect(category.amount(of: "eating-out", .retired) == 3_000)
+        }
+        for amount in [later, later - 120, later, saved.rest(.working)] {
+            rest.setRest(amount, from: saved)
+            #expect(rest.rest(.retired) == later)
+        }
+        #expect(group == saved && category == saved && rest == saved)
+    }
+
     @Test func aCategoryMovesItsGroup() {
         var spending = Self.saved
         spending.setBudget(1_080, of: "energy", in: "home", from: Self.saved)
@@ -98,12 +120,12 @@ struct BudgetChangesTests {
 
     @Test func everythingElse() {
         var spending = Self.saved
-        spending.setRest(7_200)
+        spending.setRest(7_200, from: Self.saved)
         #expect(spending.rest(.working) == 7_200 && spending.rest(.retired) == 7_200)
         #expect(spending.lines == Self.saved.lines)
-        spending.setRest(8_400)
+        spending.setRest(8_400, from: Self.saved)
         #expect(spending == Self.saved)
-        spending.setRest(6_000, .retired)
+        spending.setRest(6_000, .retired, from: Self.saved)
         #expect(spending.rest(.working) == 8_400 && spending.rest(.retired) == 6_000)
     }
 
