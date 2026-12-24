@@ -1,5 +1,8 @@
 {
   "baseCurrency": "USD",
+  "categories": [
+    { "color": "teal", "emoji": "✈️", "fillsUpSince": "2026-01", "fullAt": "2000", "id": "travel", "name": "Travel" }
+  ],
   "mainPlan": "base",
   "person": { "birthDate": "1988-04-12", "name": "Alex Example" },
   "schemaVersion": 5,

@@ -242,6 +242,16 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 - **Against its budget** (`BudgetMonth.uses(of:)`): each group with a budget, and everything else together, which is the groups without one, what's not sorted and what the budget has for no group. They add up to what was spent and to the budget. A group's categories stand against the parts its lines give them (`PlanDocument.monthBudget(ofCategoriesIn:for:birthDate:)`).
 - **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept, each group's spending month by month, and what was kept as a share of what came in. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
 
+### Filling up
+
+A group can save up for later, such as Travel for a big trip: what its budget leaves each month is kept (`SpendingCategory.fillsUpSince`, Tracker's `FillingUp`). Any other group starts over every month.
+
+- **Each month** adds the budget, less what was spent. A month that spends more than its budget takes the rest from what's saved, and goes over only once that's gone.
+- **Full:** with `fullAt`, it saves up to that. What the budget leaves beyond it is left over. A limit lower than what's saved doesn't take anything away.
+- **It starts at zero** in the month of `fillsUpSince`, and counts each month against the budget it was closed with, else the plan's.
+- **A month's result** (`BudgetResult`): what's left over is the budget less what was spent and what was put aside, plus what of the spending was saved up before. So money put aside for a trip isn't left over, and paying the trip isn't going over.
+- **It never moves the last Monday:** the plan spends the whole budget in any case, whether it's saved up first or not. Nothing about it is stored but the setting, so changing a line works the months out again.
+
 ### Regular payments
 
 What's paid every month or once a year, such as rent, a loan, a subscription or insurance (Tracker's `RegularPayments`). It's worked out from the spending lines of the last 26 budget months, and nothing about it is stored.
@@ -271,7 +281,7 @@ A card's purchases and the payment of its bill are the same money. A card on bud
 
 - **Valuations:** an optional `saved` field, and optional `moneyIn` and `moneyOut` for cash and savings accounts ([Money in and out](#money-in-and-out)).
 - **Monthly history files:** a list of `indices` (consumer price index values).
-- **Bank lines** in the monthly history files: an optional `category` on spending lines; **`library.json`:** an optional `categories` list ([Where your money went](#where-your-money-went)).
+- **Bank lines** in the monthly history files: an optional `category` on spending lines; **`library.json`:** an optional `categories` list ([Where your money went](#where-your-money-went)), whose groups can save up ([Filling up](#filling-up)).
 - **A new `projections/` folder:** baselines and headlines. They are the one deliberate exception to "only inputs are stored", because they record what you expected at the time.
 
 Details are in the [schemas](schema/).

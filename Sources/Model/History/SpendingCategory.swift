@@ -28,16 +28,29 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
     /// The group it belongs to; `nil` for a group. Read it with
     /// ``LibrarySettings/group(of:)``, which knows whether the group exists.
     public var parent: CategoryID?
+    /// The first month whose unspent budget is kept for later, for a group
+    /// that saves up, such as Travel for a big trip (docs/PROGRESS.md,
+    /// "Filling up"). `nil` for one that starts over every month.
+    public var fillsUpSince: YearMonth?
+    /// What a group that saves up keeps at most, in the base currency; what
+    /// its budget leaves beyond that is left over. `nil` for no limit.
+    public var fullAt: Decimal?
 
     public init(id: CategoryID, name: String, emoji: String? = nil, color: CategoryColor? = nil,
-                hidden: Bool? = nil, parent: CategoryID? = nil) {
+                hidden: Bool? = nil, parent: CategoryID? = nil, fillsUpSince: YearMonth? = nil,
+                fullAt: Decimal? = nil) {
         self.id = id
         self.name = name
         self.emoji = emoji
         self.color = color
         self.hidden = hidden
         self.parent = parent
+        self.fillsUpSince = fillsUpSince
+        self.fullAt = fullAt
     }
+
+    /// Whether what its budget leaves is kept for later (``fillsUpSince``).
+    public var fillsUp: Bool { fillsUpSince != nil }
 
     /// Whether it's hidden from the lists to choose from (``hidden``).
     public var isHidden: Bool { hidden ?? false }
@@ -112,7 +125,7 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case id, name, emoji, color, hidden, parent
+        case id, name, emoji, color, hidden, parent, fillsUpSince, fullAt
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -125,6 +138,8 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
         color = try c.decodeIfPresent(CategoryColor.self, forKey: .color)
         hidden = try c.decodeIfPresent(Bool.self, forKey: .hidden)
         parent = try c.decodeIfPresent(CategoryID.self, forKey: .parent)
+        fillsUpSince = try c.decodeIfPresent(YearMonth.self, forKey: .fillsUpSince)
+        fullAt = try c.decodeDecimalIfPresent(forKey: .fullAt)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -135,6 +150,8 @@ public struct SpendingCategory: Codable, Hashable, Sendable, Identifiable, Known
         try c.encodeIfPresent(color, forKey: .color)
         if isHidden { try c.encode(true, forKey: .hidden) }
         try c.encodeIfPresent(parent, forKey: .parent)
+        try c.encodeIfPresent(fillsUpSince, forKey: .fillsUpSince)
+        try c.encodeDecimalIfPresent(fullAt, forKey: .fullAt)
     }
 }
 
