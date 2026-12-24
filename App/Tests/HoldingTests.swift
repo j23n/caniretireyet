@@ -4,7 +4,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What an account holds in the new design (UI.md, "One holding" and
+/// What an account holds (UI.md, "One holding" and
 /// "Adding a trade"): its words, the price line and the pieces slider.
 /// Made-up trades.
 struct HoldingTests {

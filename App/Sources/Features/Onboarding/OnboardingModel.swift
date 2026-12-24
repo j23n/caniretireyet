@@ -41,7 +41,7 @@ final class OnboardingModel {
         case type
         /// Import statements: the import replaces the estimates.
         case importFiles
-        /// Keep the rough amounts for now; Today says how to update them.
+        /// Keep the rough amounts for now; Plan says how to update them.
         case later
     }
 

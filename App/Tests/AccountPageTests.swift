@@ -4,7 +4,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// One account in the new design (UI.md, "An account's page"), typing its
+/// One account (UI.md, "An account's page"), typing its
 /// balance and adding one. Made-up accounts.
 struct AccountPageTests {
     private let locale = Locale(identifier: "en_US")

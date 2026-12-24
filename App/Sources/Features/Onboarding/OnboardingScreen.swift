@@ -27,7 +27,7 @@ import SyncKitUI
 ///    the estimates your accounts; *Import Files…* pushes the import on
 ///    the tour's own stack.
 /// 8. Reminders: the monthly note, the widget and the disclaimer
-///    (``OnboardingNotesStep``); *Start* opens Today.
+///    (``OnboardingNotesStep``); *Start* opens Plan.
 ///
 /// On the Mac and iPad the money and pension steps have a quick
 /// estimate beside them (``OnboardingEstimatePanel``). What's typed lives
@@ -166,7 +166,7 @@ struct OnboardingScreen: View {
                     .foregroundStyle(Palette.secondaryInk)
                     .monospacedDigit()
                 ProgressView(value: Double(number), total: Double(OnboardingStep.count))
-                    .tint(Palette.accent)
+                    .tint(Calm.link)
                     .accessibilityHidden(true)
             }
             .padding(.horizontal, Metrics.xl)
@@ -206,7 +206,7 @@ struct OnboardingScreen: View {
             EmptyView()
         case .you, .money:
             Button("Continue") { advance() }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .keyboardShortcut(.defaultAction)
                 .disabled(!model.canContinue)
         case .later:
@@ -221,12 +221,12 @@ struct OnboardingScreen: View {
                     Text("See My Answer")
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .mainAction()
             .keyboardShortcut(.defaultAction)
             .disabled(model.isCreating || !model.canContinue)
         case .answer, .records:
             Button("Continue") { advance() }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .keyboardShortcut(.defaultAction)
         case .keepUp:
             keepUpButtons
@@ -249,7 +249,7 @@ struct OnboardingScreen: View {
                         .buttonStyle(.bordered)
                 }
                 Button("Import Files…") { path.append(.importFile) }
-                    .buttonStyle(.borderedProminent)
+                    .mainAction()
                     .disabled(!library.canEdit)
             }
         case .type:
@@ -263,12 +263,12 @@ struct OnboardingScreen: View {
                     Text("Continue")
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .mainAction()
             .keyboardShortcut(.defaultAction)
             .disabled(isAdopting || (!library.canEdit && !library.library.openStartingEstimates.isEmpty))
         case .later:
             Button("Continue") { advance() }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .keyboardShortcut(.defaultAction)
         }
     }
@@ -356,7 +356,7 @@ struct OnboardingRow<Accessory: View>: View {
         HStack(alignment: .top, spacing: Metrics.m) {
             Image(systemName: systemImage)
                 .font(.app(.title2))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Metrics.xs) {

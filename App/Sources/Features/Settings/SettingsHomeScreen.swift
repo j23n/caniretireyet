@@ -3,43 +3,24 @@ import Importer
 import Model
 import SwiftUI
 
-/// Settings: today's, or the new design's once it's on. The `NavigationStack`
-/// it's in takes `.designTint()`.
+/// Settings, once the app is open: the Mac's window of its own waits for the
+/// lock too. Its `NavigationStack` takes the app's tint, `Calm.link`, because
+/// the pages it pushes take theirs from there and not from its first page.
 struct SettingsRoot: View {
-    @Environment(AppPreferences.self) private var preferences
     @Environment(AppLock.self) private var lock
 
     var body: some View {
         Group {
-            // The Mac's window of its own waits for the lock too.
             if lock.isClosed {
                 LockedView(lock: lock)
-            } else if preferences.usesNewDesign {
-                SettingsHomeScreen()
             } else {
-                SettingsScreen()
+                SettingsHomeScreen()
             }
         }
     }
 }
 
-extension View {
-    /// The tint of the design that shows, for what's outside `CalmRoot`: a
-    /// sheet, or the Mac's Settings window. Set it on the `NavigationStack`,
-    /// because the pages it pushes take their tint from there and not from
-    /// its first page.
-    func designTint() -> some View { modifier(DesignTint()) }
-}
-
-private struct DesignTint: ViewModifier {
-    @Environment(AppPreferences.self) private var preferences
-
-    func body(content: Content) -> some View {
-        content.tint(preferences.usesNewDesign ? Calm.link : Palette.accent)
-    }
-}
-
-/// The new design's Settings (UI.md, "The Settings page"): what's switched
+/// Settings (UI.md, "Settings"): what's switched
 /// most, then a row for each thing with what it's set to. The rows open
 /// pages of their own; the ones that belong to Budget or Plan go there.
 /// Present it inside a `NavigationStack`.
@@ -135,7 +116,7 @@ struct SettingsHomeScreen: View {
             isPersonal: true) {
             SettingsForm("You") { YouSection() }
         }
-        row("Plus", "⭐️", .orange, plus.hasPlus ? PlusSection.status(plus.access) : PlusWords.teaser,
+        row("Plus", "⭐️", .orange, plus.hasPlus ? PlusWords.status(plus.access) : PlusWords.teaser,
             isPersonal: plus.hasPlus) { PlusPage() }
     }
 
@@ -169,9 +150,6 @@ struct SettingsHomeScreen: View {
 
     @ViewBuilder
     private var app: some View {
-        row("The new design", "🎨", nil, "On. The old one is still here") {
-            SettingsForm("New design") { NewDesignSection() }
-        }
         row("About", "ℹ️", nil, "The version, licenses and your files") {
             SettingsForm("About") {
                 Section { NavigationLink("About the library's files") { LibraryFilesHelp() } }
@@ -235,7 +213,7 @@ private struct SettingsSwitch: View {
     }
 }
 
-/// A page with some of today's settings.
+/// A page with some of the settings.
 private struct SettingsForm<Content: View>: View {
     let title: String
     let content: Content
@@ -252,6 +230,6 @@ private struct SettingsForm<Content: View>: View {
     }
 }
 
-#Preview("Settings, in the new design") {
+#Preview("Settings") {
     NavigationStack { SettingsHomeScreen() }.previewEnvironment()
 }

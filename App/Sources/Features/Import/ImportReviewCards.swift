@@ -401,14 +401,14 @@ private struct ImportNewBadge: View {
         if isCompact {
             Text("New")
                 .font(.app(.caption))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
         } else {
             Text("New")
                 .font(.app(.caption))
-                .foregroundStyle(Palette.accent)
+                .foregroundStyle(Calm.link)
                 .padding(.horizontal, 6)
                 .padding(.vertical, 1)
-                .background(Palette.accent.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                .background(Calm.link.opacity(0.1), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
         }
     }
 }
@@ -444,7 +444,7 @@ struct ImportReviewBottomBar: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .controlSize(.large)
                 .disabled(!canImport)
             }
@@ -472,7 +472,7 @@ struct ImportReviewBottomBar: View {
                 Button("Import") {
                     Task { await model.runImport(in: library) }
                 }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canImport)
             }

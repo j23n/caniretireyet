@@ -23,11 +23,10 @@ struct CheckInStatus: Hashable, Sendable {
 
     var isOpen: Bool { openDate != nil }
 
-    /// Whether a check-in is due or under way: the tab bar's accessory and
-    /// the sidebar's dot show, and *Check In* leaves Today's toolbar.
+    /// Whether a check-in is due or under way: the "+" has a dot.
     var isActive: Bool { isDue || isOpen }
 
-    /// One line for the accessory: "Continue check-in · 31 Oct", "October
+    /// One line for VoiceOver on the "+": "Continue check-in · 31 Oct", "October
     /// check-in · due in 3 days", "Last check-in 30 Sep · next 31 Oct".
     func summary(locale: Locale = .current) -> String {
         if let openDate {
@@ -44,21 +43,6 @@ struct CheckInStatus: Hashable, Sendable {
         }
         return "Last check-in \(AmountFormat.shortDate(lastCheckIn, locale: locale)) · next "
             + AmountFormat.shortDate(nextCheckIn, locale: locale)
-    }
-}
-
-extension CheckInStatus {
-    /// Today's check-in tile: "31 Oct" and "in 6 days", "today", "ready to
-    /// start" once it has passed; "Under way" and "Continue" while one is open.
-    func tileWords(locale: Locale = .current) -> (figure: String, caption: String) {
-        if openDate != nil { return ("Under way", "Continue") }
-        let date = AmountFormat.shortDate(nextCheckIn, locale: locale)
-        switch daysUntilDue {
-        case 2...: return (date, "in \(Wording.count(daysUntilDue, "day"))")
-        case 1: return (date, "tomorrow")
-        case 0: return (date, "today")
-        default: return (date, "ready to start")
-        }
     }
 }
 

@@ -4,42 +4,41 @@ import Model
 import Testing
 @testable import CanIRetireYet
 
-/// The new design's places (UI.md, "The new design"): what opens a page of
+/// The app's places (UI.md, "The design"): what opens a page of
 /// today's design opens the place it's in.
 @MainActor
 struct NewDesignNavigationTests {
     private func navigation(_ layout: NavigationLayout = .tabs) -> AppNavigation {
         let navigation = AppNavigation()
         navigation.layout = layout
-        navigation.isNewDesign = true
         return navigation
     }
 
-    @Test func todayIsPlan() {
+    @Test func theAppOpensOnPlan() {
         let navigation = navigation()
-        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans)
-        navigation.showSoFar()
-        #expect(navigation.tab == .soFar)
-        navigation.showToday()
-        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans)
+        #expect(navigation.tab == .plan && navigation.sidebarSelection == .plan)
+        navigation.showYear()
+        #expect(navigation.tab == .budget)
+        navigation.showPlan()
+        #expect(navigation.tab == .plan && navigation.sidebarSelection == .plan)
     }
 
     @Test func accountsHaveTheirOwnTab() {
         let navigation = navigation()
         navigation.showAccount("conto-fineco")
         #expect(navigation.tab == .accounts && navigation.accountsPath.count == 1)
-        #expect(navigation.todayPath.isEmpty)
+        #expect(navigation.planPath.isEmpty)
         navigation.showAccounts()
         #expect(navigation.tab == .accounts && navigation.accountsPath.isEmpty)
         navigation.showMonths()
-        #expect(navigation.tab == .soFar && navigation.budgetPath.count == 1)
+        #expect(navigation.tab == .budget && navigation.budgetPath.count == 1)
     }
 
     @Test func thePlaceThatsOpenGoesBackToItsFirstPage() {
         let navigation = navigation()
         navigation.showAccount("conto-fineco")
         navigation.select(.plan)
-        navigation.showSoFar()
+        navigation.showYear()
         navigation.showPlan(at: PlanRoute(sheet: .newEvent))
         navigation.select(.accounts)
         #expect(navigation.accountsPath.count == 1)
@@ -70,7 +69,7 @@ struct NewDesignNavigationTests {
         let navigation = navigation(layout)
         navigation.showAccounts()
         navigation.showPlanPage(.somethingAhead)
-        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans && navigation.planPath.count == 1)
+        #expect(navigation.tab == .plan && navigation.sidebarSelection == .plan && navigation.planPath.count == 1)
         navigation.showPlanPage(.pickDay)
         #expect(navigation.planPath.count == 1)
     }
@@ -79,9 +78,9 @@ struct NewDesignNavigationTests {
     func anotherPlanOrASheetOpensOverPlan(_ layout: NavigationLayout) {
         let navigation = navigation(layout)
         navigation.showPlan()
-        #expect(navigation.tab == .ahead && navigation.sidebarSelection == .plans && navigation.planPath.isEmpty)
+        #expect(navigation.tab == .plan && navigation.sidebarSelection == .plan && navigation.planPath.isEmpty)
         navigation.showPlan("part-time-from-50")
-        #expect(navigation.sidebarSelection == .plans && navigation.planPath.count == 1)
+        #expect(navigation.sidebarSelection == .plan && navigation.planPath.count == 1)
         navigation.showPlan(at: PlanRoute(sheet: .newEvent))
         #expect(navigation.planPath.count == 1 && navigation.planRoute?.sheet == .newEvent)
         navigation.showPlan()
@@ -99,12 +98,12 @@ struct NewDesignNavigationTests {
         #expect(navigation.planPath.isEmpty)
     }
 
-    /// What opens So far opens Budget's year, and Budget again its latest month.
+    /// Budget opens on a year, on So far over it, and again on its latest month.
     @Test(arguments: [NavigationLayout.tabs, .sidebar])
-    func soFarIsBudgetsYear(_ layout: NavigationLayout) {
+    func theYearIsBudgets(_ layout: NavigationLayout) {
         let navigation = navigation(layout)
-        navigation.showSoFar(year: 2025)
-        #expect(navigation.tab == .soFar && navigation.sidebarSelection == .soFar)
+        navigation.showYear(2025)
+        #expect(navigation.tab == .budget && navigation.sidebarSelection == .budget)
         #expect(navigation.budgetPlace == BudgetPlace(part: .year, year: 2025))
         #expect(navigation.soFarOpening == nil)
         navigation.showSoFarOverBudget(year: 2025)
@@ -151,36 +150,18 @@ struct NewDesignNavigationTests {
         let navigation = navigation(.sidebar)
         let library = PreviewLibrary.library
         navigation.sidebarSelection = .account("directa")
-        navigation.libraryChanged(library, today: "2026-11-30")
+        navigation.libraryChanged(library)
         #expect(navigation.sidebarSelection == .account("directa"))
         var without = library
         without.accounts["directa"] = nil
         without.plans = [:]
-        navigation.libraryChanged(without, today: "2026-11-30")
+        navigation.libraryChanged(without)
         #expect(navigation.sidebarSelection == .accounts)
         navigation.sidebarSelection = .life
-        navigation.libraryChanged(library, today: "2026-11-30")
+        navigation.libraryChanged(library)
         #expect(navigation.sidebarSelection == .life)
-        navigation.libraryChanged(without, today: "2026-11-30")
-        #expect(navigation.sidebarSelection == .plans)
-    }
-
-    @Test func turningItOffLeavesNoRowBehind() {
-        let navigation = navigation(.sidebar)
-        navigation.sidebarSelection = .account("directa")
-        navigation.isNewDesign = false
-        #expect(navigation.sidebarSelection == .accounts)
-        navigation.isNewDesign = true
-        navigation.sidebarSelection = .ideas
-        navigation.isNewDesign = false
-        #expect(navigation.sidebarSelection == .plans)
-    }
-
-    @Test func turningItOffLeavesNoTabBehind() {
-        let navigation = navigation()
-        navigation.showAccounts()
-        navigation.isNewDesign = false
-        #expect(navigation.tab == .today)
+        navigation.libraryChanged(without)
+        #expect(navigation.sidebarSelection == .plan)
     }
 
     @Test func theCheckInEndsOnPlanInTheSidebar() {
@@ -188,18 +169,7 @@ struct NewDesignNavigationTests {
         navigation.startCheckIn()
         #expect(navigation.sidebarSelection == .checkIn)
         navigation.finishCheckIn()
-        #expect(navigation.sidebarSelection == .plans)
-    }
-
-    @Test func theSettingIsKeptOnTheDevice() throws {
-        let suite = "new-design-tests"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let preferences = AppPreferences(defaults: defaults)
-        #expect(preferences.usesNewDesign)
-        preferences.usesNewDesign = false
-        #expect(!AppPreferences(defaults: defaults).usesNewDesign)
+        #expect(navigation.sidebarSelection == .plan)
     }
 
     @Test(arguments: [NavigationLayout.tabs, .sidebar])
@@ -243,7 +213,6 @@ struct NewDesignNavigationTests {
     /// On the Mac Settings is a window, so there's no sheet to wait for.
     @Test func settingsGoesOnToAPlaceOfTheApp() {
         let navigation = AppNavigation()
-        navigation.isNewDesign = true
         navigation.closeSettings { $0.showPlan(at: PlanRoute(exportsCalculations: true)) }
         #expect(navigation.sheet == nil && navigation.planPath.count == 1)
         #expect(navigation.planRoute?.exportsCalculations == true)
@@ -261,26 +230,18 @@ struct NewDesignNavigationTests {
         #expect(navigation.sheet == nil && navigation.isCheckInPresented)
     }
 
-    /// The widgets show the month Budget opens on, against its budget, in
-    /// the design the app shows.
-    @Test func theWidgetsFollowTheBudgetAndTheDesign() throws {
-        let suite = "new-design-widgets-tests"
+    /// The widgets show the month Budget opens on, against its budget.
+    @Test func theWidgetsFollowTheBudget() throws {
+        let suite = "navigation-widgets-tests"
         UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
         let model = AppModel.preview(defaults: suite)
-        #expect(model.navigation.isNewDesign)
-        #expect(try #require(model.widgets.snapshot()).usesNewDesign == true)
-        let inputs = model.widgets.inputs
-        model.preferences.usesNewDesign.toggle()
-        defer { model.preferences.usesNewDesign.toggle() }
-        #expect(model.widgets.inputs != inputs)
         let snapshot = try #require(model.widgets.snapshot())
-        #expect(snapshot.usesNewDesign == false)
         let budget = try #require(snapshot.budget)
         let month = model.budgets.month(model.budgets.latestMonth)
+        #expect(budget.month == month.month && budget.kept == month.kept && budget.spent == month.spent)
         // The Mac's menu bar says the day as the widgets do.
         let locale = Locale(identifier: "en_US")
         let stop = try #require(model.widgets.stop(locale: locale))
-        #expect(stop == model.widgets.snapshot()?.stop(on: .today(), locale: locale))
-        #expect(budget.month == month.month && budget.kept == month.kept && budget.spent == month.spent)
+        #expect(stop == snapshot.stop(on: .today(), locale: locale))
     }
 }

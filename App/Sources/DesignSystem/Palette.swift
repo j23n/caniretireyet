@@ -14,7 +14,8 @@ import SwiftUI
 ///   use ``stroke(for:)``: in light mode orange, aqua, yellow and magenta
 ///   have a darker step of the same hue there, so every mark reaches 3:1 on
 ///   the card and on the page. Washes keep the lighter step (``color(for:)``).
-/// - **Everything else** is one hue, ``accent`` (blue), with labels.
+/// - **Everything else** in a chart is one hue, ``accent`` (the design's
+///   teal), with labels.
 /// - **Actual history** is drawn in ``ink``, never a series colour.
 /// - **Changes** use ``positive`` and ``negative`` text (``change(_:)``),
 ///   always with a sign and an arrow (see `DeltaText`); **status** colours
@@ -37,8 +38,7 @@ enum Palette {
 
     // MARK: Line steps
     //
-    // Charts sit on the card (#ffffff) or, like Today's history, on
-    // the page (#f2f2f7). On the card aqua, yellow and magenta reach only
+    // Charts sit on the card (#ffffff) or on the page (#f2f2f7). On the card aqua, yellow and magenta reach only
     // 2.7, 2.1 and 2.6:1, and on the page orange only 2.9:1 too, so their
     // lines take a darker step of the same hue: orange, aqua and magenta
     // the palette's dark-mode steps (3.5, 3.1 and 3.6:1 on the page);
@@ -59,11 +59,7 @@ enum Palette {
     // MARK: Roles
 
     /// The one hue for single-series charts and fan charts.
-    static let accent = blue
-    /// A deeper step of ``accent`` that stands out on it: the second lap of
-    /// Today's readiness ring, past 100%. Darker in light mode,
-    /// brighter in dark mode.
-    static let accentDeep = Color("AccentDeep")
+    static let accent = Calm.link
     /// Actual history, and primary text.
     static let ink = Color("InkPrimary")
     static let secondaryInk = Color("InkSecondary")
@@ -88,7 +84,7 @@ enum Palette {
 
     // MARK: Surfaces
 
-    /// Behind cards on Today and other scrolling pages.
+    /// Behind cards on scrolling pages.
     static let page = Color("SurfacePage")
     /// Cards and charts: content sits on plain surfaces.
     static let card = Color("SurfaceCard")
@@ -158,8 +154,7 @@ enum Metrics {
     static let barRadius: CGFloat = 4
     /// The largest a readable page gets on a wide window.
     static let readableWidth: CGFloat = 760
-    /// The largest a page of cards side by side gets on a wide window
-    /// (Today on the Mac and iPad).
+    /// The largest a page of cards side by side gets on a wide window.
     static let wideReadableWidth: CGFloat = 1120
     /// The opacity of an answer from out-of-date results.
     static let dimmedOpacity = 0.7

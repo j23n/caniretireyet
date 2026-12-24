@@ -2,7 +2,7 @@ import Foundation
 import Model
 import Tracker
 
-/// What the "+" of the new design adds, in the order of its tiles
+/// What the "+" adds, in the order of its tiles
 /// (``AddScreen``).
 enum AddChoice: Hashable, Sendable, CaseIterable, Identifiable {
     case files, cash, balance, trade, somethingAhead, account

@@ -138,7 +138,7 @@ struct BudgetTransactionsView: View {
                 .font(.app(.callout))
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Money In and Out") { navigation.budgetPath.append(TodayPage.months) }
+            Button("Money In and Out") { navigation.budgetPath.append(AccountsPage.months) }
                 .buttonStyle(.calm(.quiet))
         }
         .calmCard()

@@ -3,7 +3,7 @@ import Model
 import Testing
 @testable import CanIRetireYet
 
-/// What the "+" of the new design offers (UI.md, "Adding").
+/// What the "+" offers (UI.md, "Adding").
 struct AddTests {
     private let today: CalendarDate = "2026-11-15"
 

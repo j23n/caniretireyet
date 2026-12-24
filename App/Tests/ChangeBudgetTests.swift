@@ -4,7 +4,7 @@ import Planner
 import Testing
 @testable import CanIRetireYet
 
-/// Changing the budget in the new design (UI.md, "Changing the budget").
+/// Changing the budget (UI.md, "Changing the budget").
 @MainActor
 struct ChangeBudgetTests {
     private let english = Locale(identifier: "en_US")

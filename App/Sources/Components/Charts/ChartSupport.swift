@@ -494,7 +494,7 @@ struct ChartLegendLabel: View {
 /// bands, with a cue when a band runs off the top.
 struct ProjectionLegend: View {
     var showsActual = true
-    /// Today draws the projected median dashed after a solid history.
+    /// Whether the projected median is dashed, after a solid history.
     var dashedMedian = false
     var clipsBand = false
 
@@ -515,112 +515,6 @@ struct ProjectionLegend: View {
         items.append(ChartLegendItem(name: "25–75%", swatch: .band(opacity: Self.innerBand)))
         items.append(ChartLegendItem(name: "10–90%", swatch: .band(opacity: Self.outerBand)))
         return items
-    }
-}
-
-/// A short caption under a chart with an ⓘ that shows the full explanation
-/// in a popover, instead of a paragraph under the chart.
-struct ChartCaption: View {
-    let text: String
-    let detail: String
-    @State private var showsDetail = false
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.xs) {
-            Text(text)
-                .font(.app(.footnote))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
-            Button {
-                showsDetail = true
-            } label: {
-                Image(systemName: "info.circle")
-                    .font(.app(.footnote))
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("About this chart")
-            .popover(isPresented: $showsDetail) {
-                Text(detail)
-                    .font(.app(.body))
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(Metrics.l)
-                    .frame(idealWidth: 320, maxWidth: 360, alignment: .leading)
-                    .presentationCompactAdaptation(.popover)
-            }
-        }
-    }
-}
-
-// MARK: - Time span
-
-/// One control for a chart's time span (UI.md, "Today"): how far back
-/// (1Y, 3Y, 5Y, All) and, while the future is shown, how far ahead (to
-/// retirement, or retirement + 5, 10, 20 or 30 years; once retirement is
-/// behind, 5, 10, 20 or 30 years from today).
-struct TimeSpanMenu: View {
-    @Binding var range: HistoryRange
-    /// The horizon in use, `nil` while the future isn't shown (see
-    /// ``AppPreferences/horizonBinding(start:retirement:)``).
-    var horizon: Binding<FutureHorizon>?
-    /// The horizons that make sense for the plan
-    /// (``FutureHorizon/choices(start:retirement:)``).
-    var choices: [FutureHorizon]
-    /// A shorter label, for an iPhone.
-    var compact = false
-
-    var body: some View {
-        Menu {
-            Section("History") {
-                Picker("History", selection: $range) {
-                    ForEach(HistoryRange.allCases, id: \.self) { option in
-                        Text(option.menuTitle).tag(option)
-                    }
-                }
-                .pickerStyle(.inline)
-            }
-            if let horizon {
-                Section("Future") {
-                    Picker("Future", selection: horizon) {
-                        ForEach(choices, id: \.self) { option in
-                            Text(option.title(fromRetirement: fromRetirement)).tag(option)
-                        }
-                    }
-                    .pickerStyle(.inline)
-                }
-            }
-        } label: {
-            Label(timeSpanTitle(range: range, horizon: horizon?.wrappedValue, fromRetirement: fromRetirement,
-                                compact: compact),
-                  systemImage: "calendar")
-                .font(.app(.subheadline))
-                .monospacedDigit()
-        }
-        .fixedSize()
-        .accessibilityLabel("Time span")
-        .accessibilityValue(accessibilityValue)
-    }
-
-    /// Whether the horizons count from retirement: while *To retirement*
-    /// is offered, that is while retirement is ahead.
-    private var fromRetirement: Bool {
-        choices.contains(.toRetirement)
-    }
-
-    private var accessibilityValue: String {
-        guard let horizon else { return range.spokenTitle }
-        let title = horizon.wrappedValue.title(fromRetirement: fromRetirement)
-        return "\(range.spokenTitle) back, \(title.lowercased()) ahead"
-    }
-}
-
-extension AppPreferences {
-    /// The future horizon as the time span menu shows and sets it: the
-    /// horizon in use (*To retirement* becomes the standard horizon once
-    /// retirement isn't ahead); a choice is remembered.
-    func horizonBinding(start: Date, retirement: Date?) -> Binding<FutureHorizon> {
-        Binding(get: { self.futureHorizon.effective(start: start, retirement: retirement) },
-                set: { self.futureHorizon = $0 })
     }
 }
 

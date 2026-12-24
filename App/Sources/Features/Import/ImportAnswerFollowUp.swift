@@ -202,7 +202,7 @@ struct ImportAnswerFollowUp: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .privacySensitiveInFeedback()
-            // Inside the tour, Today comes after its last step.
+            // Inside the tour, Plan comes after its last step.
             if !navigation.finishesOnboarding {
                 Button("Open Plan", action: openPlan)
                     .buttonStyle(.bordered)

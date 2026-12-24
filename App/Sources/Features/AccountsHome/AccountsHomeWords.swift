@@ -2,7 +2,7 @@ import Foundation
 import Model
 import Tracker
 
-/// The words, emojis and colors of the new design's Accounts
+/// The words, emojis and colors of Accounts
 /// (``AccountsHomeScreen``).
 struct AccountsHomeWords {
     let currency: CurrencyCode

@@ -143,7 +143,7 @@ struct PlanMilestoneRow: View {
                 } else {
                     Image(systemName: isReached ? "flag.fill" : "flag")
                         .font(.app(.caption))
-                        .foregroundStyle(isReached ? Palette.accent : Palette.secondaryInk)
+                        .foregroundStyle(isReached ? Calm.link : Palette.secondaryInk)
                 }
             }
             .accessibilityHidden(true)

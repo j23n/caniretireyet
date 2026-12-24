@@ -2,7 +2,7 @@ import Importer
 import Model
 import SwiftUI
 
-/// Bringing in a bank's files in the new design (UI.md, "Files from the
+/// Bringing in a bank's files (UI.md, "Files from the
 /// bank"): how many lines there are, what becomes of each, and what still
 /// needs an answer. Nothing is saved until the main button is tapped, and
 /// the page then goes on to sorting.

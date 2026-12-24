@@ -88,7 +88,7 @@ struct PageTable<Item: Identifiable, Header: View, Row: View, Menu: View>: View 
         .frame(height: lineHeight)
         .background {
             RoundedRectangle(cornerRadius: 5, style: .continuous)
-                .fill(isSelected ? Palette.accent.opacity(0.18)
+                .fill(isSelected ? Calm.link.opacity(0.18)
                     : index.isMultiple(of: 2) ? Color.clear : Palette.page.opacity(0.7))
         }
         .contentShape(Rectangle())

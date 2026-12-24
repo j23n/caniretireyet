@@ -3,7 +3,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Net worth over time (UI.md, "History chart"); Today always
+/// Net worth over time (UI.md, "History chart"); Accounts
 /// passes it stacked by asset class.
 ///
 /// - With `stacked` series (e.g. by asset class) it draws stacked areas,
@@ -351,7 +351,7 @@ struct ChartPlaceholder: View {
         ChartMarker(date: end.adding(years: 21).dateValue, label: "State pension 67", systemImage: "building.columns"),
         ChartMarker(date: end.adding(years: 22).dateValue, label: "BMW 60", systemImage: "building.columns"),
     ]
-    // As Today has them: net worth, and plan assets with the future.
+    // Net worth, and plan assets with the future.
     let netWorth = HistoryChartData(valuator: valuator, through: end, range: .all)
     let planAssets = HistoryChartData(valuator: valuator, through: end, range: .all, projection: fan, markers: markers)
     // Made-up: a dollar account's rate is missing for the first five months, so equity is partly left out.

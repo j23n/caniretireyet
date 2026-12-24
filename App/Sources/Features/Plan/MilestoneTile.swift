@@ -1,0 +1,272 @@
+import Glance
+import Model
+import Planner
+import SwiftUI
+import Tracker
+
+/// What the next-milestone tile shows (UI.md, "Tiles").
+enum MilestoneTileContent {
+    /// Passed at the latest check-in: the newest, the others newest first,
+    /// and the next one ahead.
+    case passed(ReachedMilestone, also: [ReachedMilestone], next: NextMilestone?)
+    /// The next milestone, with when the median future typically reaches
+    /// it, the last one passed, the one after it, and how far there it was
+    /// at the check-in before when that was further (markets fell back).
+    case next(NextMilestone, date: CalendarDate?, last: ReachedMilestone?, after: ProjectedMilestone?,
+              before: (progress: Double, date: CalendarDate)?)
+    /// None ahead; `calculated` says whether the plan has results.
+    case empty(calculated: Bool)
+
+    /// The milestones passed at `latestCheckIn` (since the check-in before
+    /// it, `previousCheckIn`), else the next one. `assetsBefore` are the
+    /// plan assets at the check-in before.
+    init(_ milestones: PlanMilestones, hasResults: Bool, latestCheckIn: CalendarDate?,
+         previousCheckIn: CalendarDate?, assetsBefore: Decimal?) {
+        if let latestCheckIn {
+            let passed = milestones.passed(since: previousCheckIn, through: latestCheckIn)
+            if let newest = passed.last {
+                self = .passed(newest, also: Array(passed.dropLast().reversed()), next: milestones.next)
+                return
+            }
+        }
+        guard let next = milestones.next else {
+            self = .empty(calculated: hasResults)
+            return
+        }
+        var before: (progress: Double, date: CalendarDate)?
+        if let previousCheckIn, let assetsBefore,
+           let progress = PlanMilestones.progress(toward: next.milestone, assets: assetsBefore),
+           progress > next.progress + 0.005 {
+            before = (progress, previousCheckIn)
+        }
+        self = .next(next, date: milestones.nextDate, last: milestones.reached.last, after: milestones.afterNext,
+                     before: before)
+    }
+}
+
+extension Milestone {
+    /// Its tile's tint: butter for round amounts, mint for years of
+    /// spending, lilac for shares of what retiring today needs, peach for
+    /// the crossover, sky for the coast point.
+    var tileTint: TileTint {
+        switch kind {
+        case .roundAmount: .butter
+        case .yearsOfSpending: .mint
+        case .shareOfNeeded: .lilac
+        case .crossover: .peach
+        case .coastPoint: .sky
+        }
+    }
+
+    /// Its emoji, beside its name on a tile: 💰 🛋️ 🧩 ⚖️ ⛵, and 🏖️ for all of
+    /// what retiring today needs.
+    var tileEmoji: String {
+        switch kind {
+        case .roundAmount: "💰"
+        case .yearsOfSpending: "🛋️"
+        case .shareOfNeeded(let numerator, let denominator): numerator == denominator ? "🏖️" : "🧩"
+        case .crossover: "⚖️"
+        case .coastPoint: "⛵"
+        }
+    }
+}
+
+/// The next milestone as a tile (UI.md, "Tiles"), small (2 × 2) or wide
+/// (2 × 4): tinted by its kind, with its emoji, its name, how far there as
+/// a bar and when it typically comes; the wide one adds the last one passed
+/// and the one after. Passed at the latest check-in, it turns pink until
+/// the next check-in.
+struct MilestoneTile: View {
+    let content: MilestoneTileContent
+    var size: TileSize = .small
+    /// The main plan's name, before it has results.
+    let planName: String
+    let today: CalendarDate
+
+    @Environment(\.baseCurrency) private var currency
+    @Environment(\.locale) private var locale
+
+    /// A milestone this close is "Almost there".
+    static let almostThere = 0.95
+
+    var body: some View {
+        let text = PlanMilestoneText(currency: currency, locale: locale)
+        switch content {
+        case .passed(let newest, let also, let next):
+            passed(newest, also: also, next: next, text: text)
+        case .next(let next, let date, let last, let after, let before):
+            ahead(next, date: date, last: last, after: after, before: before, text: text)
+        case .empty(let calculated):
+            ColorTile {
+                TileLabel("Milestones", emoji: calculated ? "🌅" : "🧮")
+                Spacer(minLength: Metrics.s)
+                Text(verbatim: calculated ? "No more before the plan's end."
+                                          : "Your next milestone shows once \(planName) is calculated.")
+                    .font(.app(.subheadline))
+                    .opacity(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitiveInFeedback(!calculated)
+            }
+        }
+    }
+
+    // MARK: Ahead
+
+    private func ahead(_ next: NextMilestone, date: CalendarDate?, last: ReachedMilestone?,
+                       after: ProjectedMilestone?, before: (progress: Double, date: CalendarDate)?,
+                       text: PlanMilestoneText) -> some View {
+        let milestone = next.milestone
+        let isWide = size == .wide
+        let percent = AmountFormat.percent(next.progress, digits: 0, locale: locale)
+        return ColorTile(tint: milestone.tileTint) {
+            TileLabel(next.progress >= Self.almostThere ? "Almost there" : "Next milestone",
+                      emoji: milestone.tileEmoji)
+            Spacer(minLength: Metrics.s)
+            HStack(alignment: .lastTextBaseline, spacing: Metrics.m) {
+                AmountSentenceText(text.name(milestone))
+                    .font(.figure)
+                    .lineLimit(isWide ? 2 : 3)
+                    .minimumScaleFactor(0.7)
+                    .fixedSize(horizontal: false, vertical: true)
+                if isWide {
+                    Spacer(minLength: 0)
+                    Text(verbatim: percent)
+                        .font(.figure)
+                        .monospacedDigit()
+                        .privacySensitiveInFeedback()
+                }
+            }
+            if isWide, let date {
+                TileCaption(verbatim: "typically \(PlanMilestoneText.when(date))")
+                    .privacySensitiveInFeedback()
+                    .padding(.top, 2)
+            }
+            TileBar(progress: next.progress, before: before?.progress)
+                .padding(.top, 10)
+            Group {
+                if isWide {
+                    HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                        wideFooter(last: last, after: after, before: before, text: text)
+                    }
+                } else {
+                    let there = Text(verbatim: "\(percent) there")
+                        .font(.app(.footnote).weight(.semibold))
+                        .monospacedDigit()
+                        .privacySensitiveInFeedback()
+                    if let date {
+                        LineOrStack(there, Text(verbatim: PlanMilestoneText.when(date))
+                            .font(.app(.footnote))
+                            .opacity(0.8)
+                            .privacySensitiveInFeedback(), spread: true)
+                    } else {
+                        there
+                    }
+                }
+            }
+            .lineLimit(1)
+            .padding(.top, 7)
+        }
+    }
+
+    /// Under a wide tile's bar: how far there it was at the check-in before
+    /// when markets fell back, else the last one passed; and the one after.
+    @ViewBuilder
+    private func wideFooter(last: ReachedMilestone?, after: ProjectedMilestone?,
+                            before: (progress: Double, date: CalendarDate)?, text: PlanMilestoneText) -> some View {
+        Group {
+            if let before {
+                Text(verbatim: "\(AmountFormat.percent(before.progress, digits: 0, locale: locale)) in "
+                     + GlanceText.month(before.date, relativeTo: today, locale: locale))
+                    .privacySensitiveInFeedback()
+            } else if let last {
+                AmountSentenceText("Last: \(last.milestone.tileEmoji) " + text.name(last.milestone)
+                                   + AmountSentence(", \(GlanceText.shortMonthAndYear(last.date, locale: locale))"))
+            }
+            Spacer(minLength: Metrics.s)
+            if let after {
+                AmountSentenceText("Then: \(after.milestone.tileEmoji) " + text.name(after.milestone))
+            }
+        }
+        .font(.app(.footnote))
+        .opacity(0.8)
+    }
+
+    // MARK: Passed
+
+    private func passed(_ newest: ReachedMilestone, also: [ReachedMilestone], next: NextMilestone?,
+                        text: PlanMilestoneText) -> some View {
+        let isWide = size == .wide
+        let month = GlanceText.month(newest.date, relativeTo: today, locale: locale)
+        let count = also.count + 1
+        return ColorTile(tint: .pink) {
+            TileLabel(count == 1 ? "Passed in \(month)" : "\(count) passed in \(month)",
+                      emoji: newest.milestone.tileEmoji == "🏖️" ? "🏖️" : "🎉")
+                .privacySensitiveInFeedback()
+            Spacer(minLength: Metrics.s)
+            if also.isEmpty {
+                passedOne(newest.milestone, text: text)
+            } else {
+                VStack(alignment: .leading, spacing: Metrics.xs) {
+                    ForEach([newest] + also.prefix(isWide ? 2 : 1), id: \.id) { reached in
+                        AmountSentenceText("\(reached.milestone.tileEmoji) " + text.name(reached.milestone))
+                            .font(.app(.headline))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    if also.count > (isWide ? 2 : 1) {
+                        Text("and \(also.count - (isWide ? 2 : 1)) more")
+                            .font(.app(.footnote))
+                            .opacity(0.8)
+                            .privacySensitiveInFeedback()
+                    }
+                }
+            }
+            if let next {
+                let progress = isWide ? AmountSentence(", \(text.progress(next))") : AmountSentence()
+                AmountSentenceText("Next: \(next.milestone.tileEmoji) " + text.name(next.milestone) + progress)
+                    .font(.app(.footnote))
+                    .opacity(0.8)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 6)
+            }
+        }
+    }
+
+    /// One milestone passed: the coast point as its age, the others by name,
+    /// with what it means on a wide tile and for all of what retiring today
+    /// needs.
+    @ViewBuilder
+    private func passedOne(_ milestone: Milestone, text: PlanMilestoneText) -> some View {
+        if case .coastPoint(let age) = milestone.kind {
+            Text(verbatim: "\(age)")
+                .font(.figure)
+                .monospacedDigit()
+                .privacySensitiveInFeedback()
+            Text("Saving nothing more, you could still retire at \(age).")
+                .font(.app(.footnote))
+                .opacity(0.85)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .privacySensitiveInFeedback()
+        } else {
+            AmountSentenceText(text.name(milestone))
+                .font(.figure)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
+            if milestone.tileEmoji == "🏖️" {
+                Text("You could stop now.")
+                    .font(.app(.footnote))
+                    .opacity(0.85)
+                    .privacySensitiveInFeedback()
+            } else if size == .wide, let detail = text.detail(milestone) {
+                AmountSentenceText(detail)
+                    .font(.app(.footnote))
+                    .opacity(0.85)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}

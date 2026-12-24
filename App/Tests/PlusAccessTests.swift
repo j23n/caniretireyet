@@ -34,7 +34,7 @@ struct PlusAccessTests {
         let access = PlusAccess(purchases: [yearly(expires: end)], at: now)
         #expect(access == .yearly(renewsAt: end))
         #expect(access.hasPlus)
-        #expect(PlusSection.status(access, at: now).hasPrefix("Yearly, renews "))
+        #expect(PlusWords.status(access, at: now).hasPrefix("Yearly, renews "))
     }
 
     /// The App Store lists a subscription in its Billing Grace Period, after
@@ -46,12 +46,12 @@ struct PlusAccessTests {
         let access = PlusAccess(purchases: [yearly(expires: ended)], at: now)
         #expect(access == .yearly(renewsAt: ended))
         #expect(access.hasPlus)
-        #expect(PlusSection.status(access, at: now) == "Yearly, renewal pending")
+        #expect(PlusWords.status(access, at: now) == "Yearly, renewal pending")
 
         let trialEnded = PlusAccess(purchases: [yearly(expires: ended, trial: true)], at: now)
         #expect(trialEnded == .trial(endsAt: ended))
         #expect(trialEnded.hasPlus)
-        #expect(PlusSection.status(trialEnded, at: now) == "Yearly, renewal pending")
+        #expect(PlusWords.status(trialEnded, at: now) == "Yearly, renewal pending")
     }
 
     @Test func lifetimeIsPlus() {
@@ -103,11 +103,5 @@ struct PlusAccessTests {
     func aFeatureNeedsPlusUnlessItsFree(_ feature: PlusFeature) {
         #expect(PlusStore(access: .lifetime).has(feature))
         #expect(PlusStore(access: .free).has(feature) == PlusFeature.free.contains(feature))
-    }
-
-    @Test func theYearlyPriceSaysTheFreeMonth() {
-        #expect(PlusPaywall.yearlyDetail(.sample) == "First month free, then 34,99 € a year")
-        let used = PlusPrices(yearly: "34,99 €", lifetime: "99,99 €")
-        #expect(PlusPaywall.yearlyDetail(used) == "34,99 € a year")
     }
 }

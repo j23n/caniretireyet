@@ -64,7 +64,7 @@ struct MonthLineEditor: View {
                 Button(line.isConfirmed ? "Save" : "Confirm") {
                     save()
                 }
-                .buttonStyle(.borderedProminent)
+                .mainAction()
                 .disabled(line.isRemoved)
             }
             .disabled(!library.canEdit)
@@ -131,12 +131,12 @@ struct MonthLineEditor: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 36)
-                .foregroundStyle(isChosen ? Palette.accentDeep : Palette.ink)
-                .background(isChosen ? Palette.accent.opacity(0.15) : Palette.card,
+                .foregroundStyle(isChosen ? Calm.link : Palette.ink)
+                .background(isChosen ? Calm.link.opacity(0.15) : Palette.card,
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(isChosen ? Palette.accent : Palette.border, lineWidth: 1)
+                        .strokeBorder(isChosen ? Calm.link : Palette.border, lineWidth: 1)
                 }
         }
         .buttonStyle(.plain)

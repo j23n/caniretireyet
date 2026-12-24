@@ -5,7 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// The new design's Budget (UI.md, "The Budget screen"): its words, and the
+/// Budget (UI.md, "The Budget screen"): its words, and the
 /// months, years and budgets ``BudgetStore`` gives it.
 @MainActor
 struct BudgetScreenTests {

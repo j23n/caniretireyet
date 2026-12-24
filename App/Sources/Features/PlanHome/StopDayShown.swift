@@ -2,7 +2,7 @@ import Foundation
 import Model
 import Planner
 
-/// The day you could stop as the new design shows it: with the change being
+/// The day you could stop as the app shows it: with the change being
 /// tried, else the plan's latest.
 struct StopDayShown: Equatable {
     /// `nil` before the plan has an answer.

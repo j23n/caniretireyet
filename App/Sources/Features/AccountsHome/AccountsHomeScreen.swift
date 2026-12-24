@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Accounts in the new design (UI.md, "The Accounts screen"): what you have
+/// Accounts (UI.md, "The Accounts screen"): what you have
 /// as blocks and the accounts on and off budget, or how it grew, and above
 /// them what needs attention.
 struct AccountsHomeScreen: View {
@@ -20,7 +20,7 @@ struct AccountsHomeScreen: View {
             } else {
                 let part: AccountsPart = isSplit ? .now : navigation.accountsPart
                 header(have, part: part, today: today)
-                TodayAttentionCard(today: today)
+                AttentionCard(today: today)
                 if !isSplit {
                     Picker("Show", selection: $navigation.accountsPart) {
                         Text("Now").tag(AccountsPart.now)
@@ -120,7 +120,7 @@ private struct AccountsNowView: View {
     var body: some View {
         let words = AccountsHomeWords(currency: library.baseCurrency, locale: locale)
         let list = AccountList(library: library.library, valuator: library.valuator, today: today,
-                               stalenessThreshold: preferences.stalenessThreshold, includesSparklines: false)
+                               stalenessThreshold: preferences.stalenessThreshold)
         let items = list.sections.flatMap(\.items)
         VStack(alignment: .leading, spacing: Metrics.s) {
             BlockMap(blocks: blocks, height: 300, open: open(_:))
@@ -209,17 +209,17 @@ private struct AccountsNowView: View {
         }
     }
 
-    /// What has no screen of the new design yet.
+    /// More about the accounts.
     private var more: some View {
         VStack(spacing: Metrics.xs) {
             CalmRow("How it’s spread", emoji: "🧭", detail: "By asset, currency, bank and country") {
-                navigation.accountsPath.append(TodayPage.accounts)
+                navigation.accountsPath.append(AccountsPage.all)
             }
             CalmRow("Prices", emoji: "🏷️", detail: "Funds, shares and coins you hold") {
                 navigation.accountsPath.append(AccountsPage.prices)
             }
             CalmRow("Money in and out", emoji: "🗓️", detail: "Each account’s months") {
-                navigation.accountsPath.append(TodayPage.months)
+                navigation.accountsPath.append(AccountsPage.months)
             }
         }
         .calmCard()
@@ -240,7 +240,7 @@ struct AccountsPartScreen: View {
         let tint = BlockTint(AccountsHomeWords.color(part))
         let items = library.library.accounts(in: part, on: today).sortedForDisplay().map {
             AccountListItem(account: $0, valuator: library.valuator, date: today,
-                            stalenessThreshold: preferences.stalenessThreshold, includesSparkline: false)
+                            stalenessThreshold: preferences.stalenessThreshold)
         }
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {

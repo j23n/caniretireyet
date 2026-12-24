@@ -140,14 +140,14 @@ private struct AccountKindGrid: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundStyle(isSelected ? Palette.accent : Palette.ink)
+        .foregroundStyle(isSelected ? Calm.link : Palette.ink)
         .frame(maxWidth: .infinity, minHeight: 64)
         .padding(Metrics.xs)
-        .background(isSelected ? Palette.accent.opacity(0.12) : Palette.page,
+        .background(isSelected ? Calm.link.opacity(0.12) : Palette.page,
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(isSelected ? Palette.accent : Palette.border, lineWidth: isSelected ? 1.5 : 1)
+                .strokeBorder(isSelected ? Calm.link : Palette.border, lineWidth: isSelected ? 1.5 : 1)
         }
         .contentShape(Rectangle())
     }

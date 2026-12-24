@@ -89,7 +89,7 @@ struct OutlinedAmountField: View {
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
-                .foregroundStyle(isEstimate ? Palette.accent : Palette.ink)
+                .foregroundStyle(isEstimate ? Calm.link : Palette.ink)
                 #if os(iOS)
                 .numberKeyboard(.numbersAndPunctuation)
                 #endif
@@ -217,7 +217,7 @@ extension View {
             .padding(.vertical, 6)
             .overlay {
                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(isFocused || isEstimate ? Palette.accent : Palette.border,
+                    .strokeBorder(isFocused || isEstimate ? Calm.link : Palette.border,
                                   style: StrokeStyle(lineWidth: isFocused ? 2 : 1,
                                                      dash: isEstimate && !isFocused ? [4, 3] : []))
             }

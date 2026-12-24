@@ -1,7 +1,7 @@
 import StoreKit
 import SwiftUI
 
-/// Plus in the new design (UI.md, "Plus"): what's free for good, what Plus
+/// Plus (UI.md, "Plus"): what's free for good, what Plus
 /// adds, and the two ways to pay. Settings pushes it, and the paywall is
 /// the same page in a sheet (``PlusPaywall``).
 struct PlusPage: View {
@@ -26,7 +26,7 @@ struct PlusPage: View {
                 }
                 .calmCard()
                 if plus.hasPlus {
-                    line("You have Plus", PlusSection.status(plus.access))
+                    line("You have Plus", PlusWords.status(plus.access))
                         .privacySensitiveInFeedback()
                         .calmCard()
                 } else {

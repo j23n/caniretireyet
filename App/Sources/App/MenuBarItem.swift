@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The Mac's menu bar item (UI.md, "The menu bar item"): the day you can
 /// stop, and under it the month's blocks with ways into the app. It shows
-/// with the new design, once it's turned on in Settings; dragging it out of
-/// the menu bar turns it off.
+/// once it's turned on in Settings; dragging it out of the menu bar turns it
+/// off.
 struct MenuBarItem: Scene {
     let model: AppModel
 
@@ -29,14 +29,9 @@ struct MenuBarItem: Scene {
 
     private var isShown: Binding<Bool> {
         let preferences = model.preferences
-        // Read here, not in the getter, so the scene follows both.
-        let isOn = preferences.usesNewDesign && preferences.showsMenuBarItem
-        return Binding {
-            isOn
-        } set: { isOn in
-            // Switching the design takes it away too, but keeps the choice.
-            if preferences.usesNewDesign { preferences.showsMenuBarItem = isOn }
-        }
+        // Read here, not in the getter, so the scene follows it.
+        let isOn = preferences.showsMenuBarItem
+        return Binding { isOn } set: { preferences.showsMenuBarItem = $0 }
     }
 }
 

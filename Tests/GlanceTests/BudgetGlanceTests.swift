@@ -98,22 +98,21 @@ struct StopGlanceTests {
     }
 }
 
-struct NewDesignSnapshotTests {
+struct BudgetSnapshotTests {
     private let plain = GlanceSnapshot(currency: .eur, netWorth: nil, allocation: [], retirement: nil,
                                        checkIn: CheckInGlance(last: "2026-11-30", next: "2026-12-31"))
 
-    /// An app from before the new design writes neither.
-    @Test func aSnapshotWithoutTheNewFieldsReads() throws {
+    /// An app from before budgets writes none.
+    @Test func aSnapshotWithoutABudgetReads() throws {
         let data = try GlanceFile.data(for: plain)
         let text = String(decoding: data, as: UTF8.self)
-        #expect(!text.contains("budget") && !text.contains("usesNewDesign"))
+        #expect(!text.contains("budget"))
         let read = try #require(GlanceFile.snapshot(from: data))
-        #expect(read.budget == nil && read.usesNewDesign == nil)
+        #expect(read.budget == nil)
     }
 
     @Test func theBudgetRoundTrips() throws {
         var snapshot = plain
-        snapshot.usesNewDesign = true
         snapshot.budget = BudgetGlance(month: "2026-12", groups: [group("home", 780, of: 780), group("health", 12.5)],
                                        kept: -40, tax: 10, notSorted: 3, spent: 795.5, budget: 1900)
         #expect(GlanceFile.snapshot(from: try GlanceFile.data(for: snapshot)) == snapshot)

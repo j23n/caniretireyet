@@ -121,8 +121,7 @@ struct AheadView: View {
 
     // MARK: iPhone
 
-    /// The plan menu and the eye in the bar on iPhone, as Today has its
-    /// buttons there.
+    /// The plan menu and the eye in the bar on iPhone.
     @ToolbarContentBuilder
     private var narrowToolbar: some ToolbarContent {
         if !layout.isWide {
@@ -143,7 +142,7 @@ struct AheadView: View {
             tryAgain(state: state)
             if let plan = session.plan {
                 AheadAnswerCard(session: session, plan: plan, showsChart: true,
-                                onWhatIf: { showsWhatIf = true }, onSoFar: { navigation.showSoFar() })
+                                onWhatIf: { showsWhatIf = true }, onSoFar: { navigation.showYear() })
                 PlanResultWarnings(session: session)
                 if let results = state.results {
                     PlanResultTiles(session: session, results: results, milestones: derived.milestones)
@@ -167,7 +166,7 @@ struct AheadView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: Metrics.m) {
                         AheadAnswerCard(session: session, plan: plan, showsChart: false,
-                                        onSoFar: { navigation.showSoFar() })
+                                        onSoFar: { navigation.showYear() })
                             .frame(minWidth: Self.leversWidth)
                         PlanLeversCard(session: session)
                             .frame(width: Self.leversWidth)
@@ -175,7 +174,7 @@ struct AheadView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: Metrics.m) {
                         AheadAnswerCard(session: session, plan: plan, showsChart: false,
-                                        onSoFar: { navigation.showSoFar() })
+                                        onSoFar: { navigation.showYear() })
                         PlanLeversCard(session: session)
                     }
                 }
@@ -343,7 +342,7 @@ struct AheadAnswerCard: View {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                     Text(session.hasWhatIf ? "Your last Monday, with the levers" : "Your last Monday")
                         .font(.app(.subheadline))
-                        .foregroundStyle(session.hasWhatIf ? Palette.accent : Palette.secondaryInk)
+                        .foregroundStyle(session.hasWhatIf ? Calm.link : Palette.secondaryInk)
                         .lineLimit(1)
                     Spacer(minLength: Metrics.s)
                     if session.isRunningWhatIf {
@@ -422,8 +421,7 @@ struct AheadAnswerCard: View {
                             .font(.app(.subheadline).weight(.semibold))
                             .padding(.horizontal, Metrics.xs)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(session.hasWhatIf ? Palette.accent : Palette.accent.opacity(0.85))
+                    .mainAction()
                     .accessibilityHint("Shows the levers that move your date")
                 }
                 if let gap {

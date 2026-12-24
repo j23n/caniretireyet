@@ -336,12 +336,12 @@ private struct ImportDropMoreZone: View {
                 .accessibilityHidden(true)
             Text("Drop more statements here")
         }
-        .foregroundStyle(isTargeted ? Palette.accent : Palette.secondaryInk)
+        .foregroundStyle(isTargeted ? Calm.link : Palette.secondaryInk)
         .frame(maxWidth: .infinity)
         .frame(height: 52)
         .background {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(isTargeted ? Palette.accent : Palette.border,
+                .strokeBorder(isTargeted ? Calm.link : Palette.border,
                               style: StrokeStyle(lineWidth: isTargeted ? 2 : 1.5, dash: [6, 4]))
         }
     }
@@ -448,7 +448,7 @@ private struct ImportBetweenNoteIcon: View {
             switch note.kind {
             case .transfers where !compact:
                 Image(systemName: "arrow.left.arrow.right")
-                    .foregroundStyle(Palette.accent)
+                    .foregroundStyle(Calm.link)
             case .gap, .overlap:
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(Palette.warning)

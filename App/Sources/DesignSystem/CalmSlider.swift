@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 
 /// Something to drag: its title, its value and the slider
-/// (UI.md, "The new design").
+/// (UI.md, "The design").
 struct CalmSlider: View {
     let title: String
     let value: AmountSentence

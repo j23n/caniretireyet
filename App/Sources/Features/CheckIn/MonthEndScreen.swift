@@ -2,9 +2,8 @@ import Model
 import SwiftUI
 import Tracker
 
-/// The end of a month in the new design (UI.md, "The end of a month"): what
-/// each account still needs, then what changed. The same check-in as
-/// ``CheckInScreen``, with the new design's pages: a full-screen cover on
+/// The end of a month (UI.md, "The end of a month"): what
+/// each account still needs, then what changed. A full-screen cover on
 /// iPhone, and the sidebar's page on the Mac and iPad.
 struct MonthEndScreen: View {
     @Environment(CheckInStore.self) private var checkIn

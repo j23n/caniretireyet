@@ -60,14 +60,6 @@ public struct SpendingTime: Hashable, Sendable {
         "about " + Self.amount(count, unit.noun)
     }
 
-    /// `days` more in this one's unit, as a count: "about 7 more" (or "about
-    /// 2½ more"); `nil` when that rounds to nothing.
-    public func more(days other: Double) -> String? {
-        let count = Self.rounded(other / unit.days)
-        guard count > 0 else { return nil }
-        return "about \(Self.number(count)) more"
-    }
-
     /// Below 4, to the nearest half; from 4, to the nearest whole.
     static func rounded(_ value: Double) -> Double {
         value < 3.75 ? (value * 2).rounded() / 2 : value.rounded()
@@ -89,45 +81,5 @@ public struct SpendingTime: Hashable, Sendable {
         if value == 1 { return noun == "year" ? "a year" : "a \(noun)" }
         if value == 0.5 { return "half a \(noun)" }
         return "\(number(value)) \(noun)s"
-    }
-}
-
-/// What a check-in, a month or a year added, said as time of the plan's
-/// expenses (UI.md, "Saving as time"): "about 2½ weeks of expenses.
-/// Markets added about 7 more."
-public struct SavingAsTime: Hashable, Sendable {
-    /// What was saved: new money.
-    public var saved: SpendingTime
-    /// What markets added (positive) or took (negative), in days.
-    public var marketDays: Double
-
-    /// `nil` unless something was saved and the plan has a retirement spending.
-    public init?(saved: Decimal, markets: Decimal, yearlySpending: Decimal?) {
-        guard let yearlySpending, let time = SpendingTime(amount: saved, yearlySpending: yearlySpending) else {
-            return nil
-        }
-        self.saved = time
-        marketDays = (markets / yearlySpending).doubleValue * SpendingTime.Unit.year.days
-    }
-
-    /// What follows the amount saved: "about 2½ weeks of expenses".
-    public var savedText: String {
-        "\(saved.text) of expenses"
-    }
-
-    /// "Markets added about 7 more.", "Markets took about a week.", or `nil`
-    /// when they moved less than half the unit's worth.
-    public var marketsSentence: String? {
-        if marketDays > 0 {
-            return saved.more(days: marketDays).map { "Markets added \($0)." }
-        }
-        guard let took = SpendingTime(days: -marketDays) else { return nil }
-        return "Markets took \(took.text)."
-    }
-
-    /// The whole thing without the amount: "You saved about 2½ weeks of
-    /// expenses. Markets added about 7 more."
-    public var sentence: String {
-        ["You saved \(savedText).", marketsSentence].compactMap(\.self).joined(separator: " ")
     }
 }

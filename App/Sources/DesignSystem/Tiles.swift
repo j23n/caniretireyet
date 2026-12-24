@@ -254,9 +254,6 @@ extension View {
 ///     }
 struct TileGrid: Layout {
     var spacing: CGFloat = Metrics.m
-    /// Whether the rows grow to fill a height offered beyond what they
-    /// need, as beside Today's answer, so the two end together.
-    var fillsHeight = false
 
     /// The narrowest a small tile gets before a row drops to fewer slots: a
     /// little under an iPhone's in portrait, so iPhones keep two slots and
@@ -275,24 +272,12 @@ struct TileGrid: Layout {
         // A stack measuring how far the grid stretches offers it infinity:
         // the rows are laid out at the readable width then.
         let width = proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? Metrics.readableWidth
-        let height = Self.height(of: rows(of: subviews, width: width), spacing: spacing)
-        if fillsHeight, let offered = proposal.height, offered.isFinite, offered > height {
-            return CGSize(width: width, height: offered)
-        }
-        return CGSize(width: width, height: height)
+        return CGSize(width: width, height: Self.height(of: rows(of: subviews, width: width), spacing: spacing))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var rows = rows(of: subviews, width: bounds.width)
-        let height = Self.height(of: rows, spacing: spacing)
-        if fillsHeight, bounds.height > height, !rows.isEmpty {
-            let extra = (bounds.height - height) / CGFloat(rows.count)
-            for index in rows.indices {
-                rows[index].height += extra
-            }
-        }
         var y = bounds.minY
-        for row in rows {
+        for row in rows(of: subviews, width: bounds.width) {
             var x = bounds.minX
             for cell in row.cells {
                 let height = cell.indices.count > 1 || subviews[cell.indices[0]][TileSizeKey.self] == .half

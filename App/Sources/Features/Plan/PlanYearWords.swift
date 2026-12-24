@@ -668,4 +668,3 @@ struct PlanYearCheckIns: View {
         return change < 0 ? Palette.accent : Palette.orangeStroke
     }
 }
-

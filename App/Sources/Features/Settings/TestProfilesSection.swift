@@ -68,7 +68,7 @@ struct TestProfilesSection: View {
                 Text(title).foregroundStyle(Palette.ink)
                 Spacer()
                 if profiles.active == profile {
-                    Image(systemName: "checkmark").foregroundStyle(Palette.accent)
+                    Image(systemName: "checkmark").foregroundStyle(Calm.link)
                 }
             }
             .contentShape(Rectangle())

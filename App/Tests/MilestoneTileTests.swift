@@ -1,14 +1,12 @@
 import Foundation
-import Glance
 import Model
 import Planner
 import Testing
 @testable import CanIRetireYet
 
-/// Today's tiles (UI.md, "Tiles"), on the example library
-/// (``PreviewLibrary``): which state the milestone tile shows, and the
-/// values of the net worth tile's line.
-struct TodayTilesTests {
+/// The next milestone's tile (UI.md, "Tiles"), on the example library
+/// (``PreviewLibrary``): which state it shows.
+struct MilestoneTileTests {
     private let latest = PreviewLibrary.latestCheckIn
 
     private func milestones(reached: [ReachedMilestone] = []) throws -> PlanMilestones {
@@ -65,18 +63,5 @@ struct TodayTilesTests {
         } else {
             #expect(before(amount) == nil)
         }
-    }
-
-    /// On the main actor, as `NetWorthTile` is a view.
-    @MainActor
-    @Test func theNetWorthLineEndsToday() {
-        let history = [GlancePoint(date: "2026-08-31", value: 100), GlancePoint(date: "2026-09-30", value: 110)]
-        var netWorth = NetWorthGlance(date: "2026-09-30", total: 110, isComplete: true, sinceLastCheckIn: nil,
-                                      thisYear: nil, history: history)
-        #expect(NetWorthTile.values(netWorth) == [100, 110])
-        // Weeks after the last month end, today's value closes the line.
-        netWorth.date = "2026-10-24"
-        netWorth.total = 115
-        #expect(NetWorthTile.values(netWorth) == [100, 110, 115])
     }
 }

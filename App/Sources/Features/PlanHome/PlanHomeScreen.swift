@@ -2,7 +2,7 @@ import Model
 import Planner
 import SwiftUI
 
-/// Plan in the new design (UI.md, "The Plan screen"): the day you could
+/// Plan (UI.md, "The Plan screen"): the day you could
 /// stop, how much longer you work for each group of spending, one thing
 /// that would move the day, your money until the plan's end, and the pages
 /// behind them. It shows the main plan, or the first.
@@ -34,7 +34,7 @@ private struct PlanHomeView: View {
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Calculates the plan, as today's Ahead does.
+    /// Calculates the plan.
     @State private var session: PlanSession
 
     init(planID: PlanID, library: LibraryStore, plans: PlanStore) {
@@ -67,7 +67,7 @@ private struct PlanHomeView: View {
                     .buttonStyle(.calm(.quiet))
                     .disabled(!session.canEdit)
             }
-            if let bridge = TodayAttention.bridge(session.baseResults?.details.focus.bridges.first) {
+            if let bridge = Attention.bridge(session.baseResults?.details.focus.bridges.first) {
                 StatusBanner(.warning, bridge.title, message: bridge.detail, personal: .message)
             }
             PlanResultWarnings(session: session)

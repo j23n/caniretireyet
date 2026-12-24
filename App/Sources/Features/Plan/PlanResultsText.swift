@@ -34,7 +34,6 @@ enum PlanResultsText {
     /// The most times today's plan assets the planner looks for, as words: "20".
     static var searchedScale: String { String(Int(AssetsNeeded.maximumScale)) }
 
-
     /// "58% of what you'd need to retire today": today's plan assets
     /// against what retiring today with the plan's confidence needs
     /// (PLANNER.md, "Assets needed to retire today"). `nil` when there's no
