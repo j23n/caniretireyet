@@ -67,6 +67,13 @@ final class WidgetStore {
         return snapshot
     }
 
+    /// The day you could stop with the main plan, as the widgets of the new
+    /// design say it, for the Mac's menu bar. `nil` before there's an answer.
+    func stop(on today: CalendarDate = .today(), locale: Locale) -> StopGlance? {
+        guard library.phase == .ready, let answer = plans.mainHeadline else { return nil }
+        return StopGlance(answer, birthDate: library.settings.person?.birthDate, today: today, locale: locale)
+    }
+
     /// The month Budget opens on, against the main plan's budget or the
     /// first one's, without a change that's only being tried.
     private func budget() -> BudgetGlance? {

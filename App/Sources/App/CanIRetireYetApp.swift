@@ -8,8 +8,8 @@ import SwiftUI
 /// One `AppModel` holds every store; each scene injects them with
 /// `.appEnvironment(model)`, and the `AppSession` that holds the model,
 /// which replaces it when a test profile is opened or left. The Mac also
-/// gets the Settings window (⌘,), and every platform gets the menu
-/// commands (UI.md, "Menu commands").
+/// gets the Settings window (⌘,) and the menu bar item, and every platform
+/// gets the menu commands (UI.md, "Menu commands").
 ///
 /// **The Mac window** opens at 1200 × 800 and can be made as small as
 /// 900 × 600. A window can't be smaller than the minimum size of its
@@ -23,7 +23,7 @@ struct CanIRetireYetApp: App {
     private var model: AppModel { session.model }
 
     var body: some Scene {
-        WindowGroup {
+        WindowGroup(id: AppWindow.id) {
             #if os(macOS)
             FixedMinimumSize(minWidth: 900, minHeight: 600) {
                 root
@@ -52,6 +52,8 @@ struct CanIRetireYetApp: App {
             .environment(session)
             .frame(minWidth: 480, idealWidth: 560, minHeight: 420, idealHeight: 620)
         }
+
+        MenuBarItem(model: model)
         #endif
     }
 

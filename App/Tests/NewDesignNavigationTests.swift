@@ -272,6 +272,9 @@ struct NewDesignNavigationTests {
         #expect(model.widgets.inputs != inputs)
         let budget = try #require(try #require(model.widgets.snapshot()).budget)
         let month = model.budgets.month(model.budgets.latestMonth)
+        // The Mac's menu bar says the day as the widgets do.
+        let locale = Locale(identifier: "en_US")
+        #expect(model.widgets.stop(locale: locale) == model.widgets.snapshot()?.stop(on: .today(), locale: locale))
         #expect(budget.month == month.month && budget.kept == month.kept && budget.spent == month.spent)
     }
 }

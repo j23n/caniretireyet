@@ -60,6 +60,12 @@ final class AppPreferences {
         didSet { defaults.set(usesNewDesign, forKey: Keys.usesNewDesign) }
     }
 
+    /// Whether the Mac's menu bar shows the day you can stop (UI.md, "The
+    /// menu bar item"), off until it's turned on in Settings.
+    var showsMenuBarItem: Bool {
+        didSet { defaults.set(showsMenuBarItem, forKey: Keys.showsMenuBarItem) }
+    }
+
     // MARK: Hiding amounts (UI.md, "Privacy")
 
     /// Whether amounts are hidden right now: what the eye button and ⌘⇧H
@@ -103,6 +109,7 @@ final class AppPreferences {
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
         usesNewDesign = defaults.bool(forKey: Keys.usesNewDesign)
+        showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
         hideInAppSwitcher = defaults.bool(forKey: Keys.hideInAppSwitcher)
         hidesAmounts = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
@@ -127,6 +134,7 @@ final class AppPreferences {
         static let notesOffered = "notes.offered"
         static let futureHorizon = "charts.futureHorizon"
         static let usesNewDesign = "design.new"
+        static let showsMenuBarItem = "menuBar.shows"
         static let hideAmountsOnLaunch = "privacy.hideAmountsOnLaunch"
         static let hideInAppSwitcher = "privacy.hideInAppSwitcher"
     }

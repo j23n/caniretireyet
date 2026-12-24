@@ -3,9 +3,6 @@ import Model
 import Observation
 import SwiftUI
 import Tracker
-#if os(macOS)
-import AppKit
-#endif
 
 /// The iPhone's tabs (UI.md, "Navigation").
 enum AppTab: String, Hashable, Sendable, CaseIterable {
@@ -505,12 +502,7 @@ final class AppNavigation {
         guard sheet == .settings else {
             next(self)
             #if os(macOS)
-            // Front to back, so the window used last; a minimized one isn't in it.
-            let isAnother: (NSWindow) -> Bool = { $0 !== NSApp.keyWindow && $0.canBecomeMain }
-            let window = NSApp.orderedWindows.first(where: isAnother)
-                ?? NSApp.windows.first { $0.isMiniaturized && isAnother($0) }
-            window?.deminiaturize(nil)
-            window?.makeKeyAndOrderFront(nil)
+            AppWindow.bringForward(from: NSApp.keyWindow)
             #endif
             return
         }

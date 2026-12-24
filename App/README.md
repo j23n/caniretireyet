@@ -297,6 +297,10 @@ Every view has a `#Preview`. `.previewEnvironment()` injects in-memory stores ho
 
 `make screenshots-us` takes only the US person's screens, for the website and the App Store, and zips them in `.build/us-screenshots`. The Mac's come from the screen tests. The iPhone's and iPad's are the simulators' own screenshots of the app opened with `-screenLibrary us -screen …`, so they have the status bar and the bars' glass, which a view drawn by a test doesn't. Both targets set the language and region to US English, whatever the Mac's are. The app shows the library as of the day you run it: when the check-in shown is months old, add months to `ExampleLibraryUS` first.
 
+## The menu bar item
+
+`MenuBarItem` (`App/MenuBarItem.swift`, the Mac only) is a `MenuBarExtra` with a window: its label is `WidgetStore.stop(on:locale:)`, the widgets' `StopGlance`, and `MenuBarPanel` draws the month with `BudgetBlocks` and `BlockMap`. It's there while the new design and `AppPreferences.showsMenuBarItem` are on. `AppWindow` brings the main window forward, for it and for Settings' links; without one, `openWindow` opens the `WindowGroup` (`AppWindow.id`). The panel closes as soon as you click elsewhere, so files can't be dropped on it: *Bring in files* opens the page that takes them.
+
 ## Widgets
 
 `Widgets/` is the `CanIRetireYetWidgets` extension (WidgetKit, iPhone, iPad and Mac), embedded in the app. It links `Model` and `Glance` only, and compiles in the app's `AmountFormat.swift` (amounts read the same), `Palette.swift` (the same colours, from the asset catalog's colour sets) and `Shared/` (`AppGroup.swift`, `AmountSentence` and `AmountRedaction` for hiding amounts, `Dusk.swift`, and the new design's colors, `CalmColors.swift`).
