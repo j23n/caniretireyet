@@ -1256,7 +1256,7 @@ For a shop that sells more than one thing. The bank's amount stays; only what it
 - **Two blocks** in their groups' colors, as wide as their amounts, or the same while amounts are hidden.
 - **The first part** is typed, or moved with the slider in round steps. The rest is the second part's.
 - **What each is for:** any group or category. It starts with the transaction's own and what the month spent the most on in another group.
-- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category.
+- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category. A file can have a line with more than two parts; the page says that all but the first become the rest.
 - **In a month's transactions** it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
 
 ### Changing the budget

@@ -193,6 +193,10 @@ struct MonthLineEdit: Hashable, Sendable {
         phrase = line.suggestedPhrase
     }
 
+    /// Whether it's saved split over ``parts``. Something that isn't
+    /// spending has none, though they're kept until then.
+    var isSplit: Bool { statementClass == .spending && !parts.isEmpty }
+
     /// Both of the above, as the new design's page offers them.
     var isForAll: Bool {
         get { appliesToSimilar || remembers }
@@ -215,9 +219,9 @@ struct MonthLineEdit: Hashable, Sendable {
 
     /// Whether the editor offers *The same for the other lines* and
     /// *Remember it*: always on the Mac and iPad, on iPhone only for money
-    /// moved.
+    /// moved. Not for a split line, which says nothing about the others.
     func offersSimilar(isWide: Bool) -> Bool {
-        isWide || statementClass == .transfer
+        !isSplit && (isWide || statementClass == .transfer)
     }
 
     /// Turns off ``appliesToSimilar`` and ``remembers`` while the editor
@@ -241,7 +245,7 @@ struct MonthLineEdit: Hashable, Sendable {
         -> [BankLine] {
         var lines = [line]
         // How one was split says nothing about the others.
-        if appliesToSimilar, parts.isEmpty {
+        if appliesToSimilar, !isSplit {
             lines += library.lines(of: line.account, matching: phrase, after: from, through: through)
                 .filter { $0.key != line.key && !$0.isConfirmed }
         }
@@ -255,7 +259,7 @@ struct MonthLineEdit: Hashable, Sendable {
                 : similar.statementClass == statementClass ? similar.category : nil
             if statementClass != similar.statementClass || changed.category != similar.category { changed.parts = nil }
             if similar.key == line.key, statementClass == .spending {
-                if parts.isEmpty { changed.parts = nil } else { changed.split(into: parts) }
+                if isSplit { changed.split(into: parts) } else { changed.parts = nil }
             }
             changed.confirmed = true
             if similar.key == line.key { changed.note = trimmed.isEmpty ? nil : trimmed }
@@ -283,7 +287,7 @@ struct MonthLineEdit: Hashable, Sendable {
     func apply(to line: BankLine, after from: CalendarDate?, through: CalendarDate, library: inout Library) {
         let lines = changedLines(line, after: from, through: through, library: library)
         library.save(lines)
-        if remembers, parts.isEmpty, !phrase.trimmingCharacters(in: .whitespaces).isEmpty {
+        if remembers, !isSplit, !phrase.trimmingCharacters(in: .whitespaces).isEmpty {
             library.rememberStatementRule(statementClass, other: other, category: category, for: phrase,
                                           account: line.account)
         }

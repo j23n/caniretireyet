@@ -332,7 +332,7 @@ The lines of the statement of a cash or savings account, a tax pot or a credit c
 
 - its **account**, its **date** (the day the bank booked it) and its **amount**: money in positive, money out negative, in the account's currency. Each line keeps its own date, whatever check-ins the account has: check-ins are when balances are compared, not the shape of the data;
 - the bank's **text**, its description and counterparty as the file writes them;
-- what it **is** (`class`): income, spending, tax, interest, a one-off, money moved between your accounts (`transfer`, with the other account in `otherAccount` when it's known, as for spending that pays a card, a loan or a mortgage) or not counted (`ignore`). A line isn't split: a note says what a mixed line was;
+- what it **is** (`class`): income, spending, tax, interest, a one-off, money moved between your accounts (`transfer`, with the other account in `otherAccount` when it's known, as for spending that pays a card, a loan or a mortgage) or not counted (`ignore`);
 - for spending, its **category** (`category`), such as `groceries`: one of the library's spending categories ([Categories](#categories)), to show where the money went. Only a spending line that isn't removed counts in one (`BankLine.spendingCategory`);
 - for spending on more than one thing, its **parts** (`parts`): how it's [split over categories](#categories). The bank's own amount never changes, so importing the statement again still finds the line;
 - a **note**; whether it was **removed**, such as a line a bank's export has twice: it stays in the file, so importing the statement again doesn't bring it back, but counts in nothing; and whether what it is was **confirmed**, or is still the import's suggestion.
