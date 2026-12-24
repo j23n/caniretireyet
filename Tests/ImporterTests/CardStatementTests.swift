@@ -266,6 +266,27 @@ struct CardStatementTests {
         #expect(lines["visa"]?.filter { $0.source == .paired("conto") }.map(\.amount) == [200])
     }
 
+    /// Nothing in the card's file says which sign is a purchase, and the bank
+    /// paid both amounts that week: the line that names the card settles it.
+    @Test func theBankLineNamingTheCardSettlesItsSigns() throws {
+        let bank = """
+            Date,Description,Amount
+            2026-01-10,SDD 1234,-60.00
+            2026-01-15,Addebito Visa Oro,-200.00
+            """
+        let card = """
+            Date,Description,Amount
+            2026-01-10,Esselunga Milano,60.00
+            2026-01-15,Movimento 4411,-200.00
+            """
+        let imported = try Self.preview(bank, account: "conto").apply(to: Self.library()).library
+        #expect(try Self.preview(card, in: imported).lines.map(\.amount) == [-60, 200])
+        // Without it, either could have paid the card, and the file's signs stay.
+        let unnamed = try Self.preview(bank.replacingOccurrences(of: "Addebito Visa Oro", with: "SDD 4411"),
+                                       account: "conto").apply(to: Self.library()).library
+        #expect(try Self.preview(card, in: unnamed).lines.map(\.amount) == [60, -200])
+    }
+
     @Test func importingBothCountsEachPurchaseOnce() {
         let before = Self.library(owes: -200)
         let batch = Self.batch([("fineco-conto.csv", Self.bank), ("fineco-carta.csv", Self.card)], library: before)
@@ -314,6 +335,23 @@ struct CardStatementTests {
         })
         let again = try Self.preview(csv, account: "conto", in: library)
         #expect(again.lines.map(\.otherAccount) == ["visa", "visa"])
+    }
+
+    /// Only a debt is paid: a line kept as a move to savings and then sorted
+    /// as spending pays none.
+    @Test func spendingThatWasAMoveToSavingsPaysNoDebt() throws {
+        let csv = "Date,Description,Amount\n2026-01-20,SDD 1234,-90.00\n"
+        var library = Self.library()
+        library.accounts["risparmi"] = Account(id: "risparmi", name: "Risparmi", kind: .savings, currency: .eur,
+                                               opened: "2020-01-01")
+        library.save(try Self.preview(csv, account: "conto", in: library).lines.map { line in
+            var line = line
+            line.statementClass = .spending
+            line.otherAccount = "risparmi"
+            line.confirmed = true
+            return line
+        })
+        #expect(try Self.preview(csv, account: "conto", in: library).lines.map(\.otherAccount) == [nil])
     }
 
     // MARK: - Whose statement
