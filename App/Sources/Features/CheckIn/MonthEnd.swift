@@ -45,6 +45,9 @@ struct MonthEnd: Hashable, Sendable {
         var page: Page
         /// Whether the app is still working on it.
         var isWorking = false
+
+        /// Whether nothing is left to do or to wait for.
+        var isDone: Bool { action == nil && !isWorking }
     }
 
     /// Spending of an account that has no category yet, and the latest
