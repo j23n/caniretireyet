@@ -1190,7 +1190,7 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 
 ### The Mac and iPad
 
-**The sidebar** has Plan, *Life ahead*, *What if*, Budget and Accounts, then the open accounts, *On budget* and *Off budget*, each with its color and what it's worth, and *Bring In Files*. *Life ahead* and *What if* are there once there's a plan. An account's row opens its page. A page without a row keeps its place's selected.
+**The sidebar** has Plan, *Life ahead*, *What if*, Budget and Accounts, then the open accounts, *On budget* and *Off budget*, each with its color and what it's worth, and *Bring In Files*. *Life ahead* and *What if* are there once there's a plan. An account's row opens its page. While a page without a row is open, such as a closed account's, none is selected.
 
 **Two columns.** Where the page beside the sidebar is at least 820 pt wide, these show two things side by side, and each scrolls on its own. In a narrower window they're one page, as on the phone.
 
@@ -1201,7 +1201,7 @@ The page, cards and text keep [the app's colors](#design-system). A category's c
 | Budget, transactions | The list | [The one chosen](#one-transaction). It stays there once it's saved, while the list has it |
 | Accounts | What you have now and the accounts | How it grew |
 
-The right side begins with the group with the largest budget, or the plan's first while amounts are hidden, and with the first transaction of the list. A year of the budget, *Life ahead* with its parts side by side, and *What if* with its tiles in a row take the whole width.
+The right side begins with the group with the largest block, or the first one while amounts are hidden, and with the first transaction of the list. A year of the budget, *Life ahead* with its parts side by side, and *What if* with its tiles in a row take the whole width.
 
 ### Widgets of the new design
 

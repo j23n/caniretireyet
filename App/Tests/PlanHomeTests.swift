@@ -132,3 +132,21 @@ struct PlanHomeTests {
         #expect(budgets.month("2026-09") != before)
     }
 }
+
+/// The blocks of the Plan screen.
+struct GroupBlocksTests {
+    /// Rent until a day is a line on top of the group's budget: its block
+    /// is as large as what it costs now.
+    @Test func aDatedLineCountsWhileItIsInForce() {
+        var plan = try #require(PreviewLibrary.library.plans.values.first)
+        plan.spending.lines = [
+            PlanSpendingLine(id: "groceries", working: 6000, retired: 6000),
+            PlanSpendingLine(id: "home", working: 12000, retired: 0, until: "2090-01-01"),
+            PlanSpendingLine(id: "travel", working: 90000, retired: 0, until: "2020-01-01"),
+        ]
+        let blocks = GroupBlocks(plan: plan, results: nil, settings: LibrarySettings(), locale: .current)
+        #expect(!blocks.areTimes)
+        #expect(blocks.groups.map(\.id).sorted() == ["groceries", "home"])
+        #expect(SideChoice.group(nil, in: blocks.groups, hidesAmounts: false) == "home")
+    }
+}
