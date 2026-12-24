@@ -9,6 +9,9 @@ struct SplitDraft: Hashable, Sendable {
     let total: Decimal
     var first: CategoryID
     var second: CategoryID
+    /// How many parts the line has now: a file can have more than the two
+    /// this page makes.
+    let count: Int
     /// The first part, without a sign; `nil` for something that isn't an
     /// amount.
     var amount: Decimal?
@@ -18,6 +21,7 @@ struct SplitDraft: Hashable, Sendable {
     init(_ line: BankLine, month: BudgetMonth, settings: LibrarySettings) {
         total = line.amount
         let parts = line.countedParts
+        count = parts.count
         if parts.count > 1 {
             (first, second, amount) = (parts[0].category, parts[1].category, abs(parts[0].amount))
         } else {
@@ -47,6 +51,11 @@ struct SplitDraft: Hashable, Sendable {
         guard let amount else { return nil }
         if first == second { return "Both parts are for the same category." }
         return amount <= 0 || amount >= abs(total) ? "Each part needs some of it." : nil
+    }
+
+    /// What becomes of the parts beyond two.
+    var note: String? {
+        count > 2 ? "It has \(count) parts now. This page makes two, so all but the first become the rest." : nil
     }
 
     /// How much of the width the first part's block has: never so little

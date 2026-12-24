@@ -71,6 +71,38 @@ struct SplitTests {
         #expect(usual.position(of: 40) == 23 && usual.position(of: nil) == 0)
     }
 
+    /// A split line that turns out to be money moved: the others follow and
+    /// it's remembered, as for any line.
+    @Test func aSplitLineThatWasMoved() throws {
+        var library = Self.library
+        library.importProfiles["bank"] = ImportProfile(id: "bank", name: "Bank", layout: .statement,
+                                                       constants: .init(account: "conto"))
+        var line = try #require(library.lines(for: "conto").first { $0.id == "drugstore" })
+        line.split(into: [LinePart(amount: -15, category: "shopping"), LinePart(amount: -8, category: "drugstore")])
+        library.save([line])
+        var edit = MonthLineEdit(line)
+        #expect(edit.isSplit && !edit.offersSimilar(isWide: true))
+        edit.statementClass = .transfer
+        #expect(!edit.isSplit && edit.offersSimilar(isWide: true))
+        edit.isForAll = true
+        edit.apply(to: line, after: "2026-10-31", through: "2026-11-30", library: &library)
+        let moved = library.lines(for: "conto").filter { $0.statementClass == .transfer }
+        #expect(Set(moved.map(\.id)) == ["drugstore", "again"] && moved.allSatisfy { $0.parts == nil })
+        #expect(library.importProfiles["bank"]?.rules.map(\.statementClass) == [.transfer])
+    }
+
+    /// A file can have more parts than the page makes.
+    @Test func threeParts() throws {
+        var library = Self.library
+        var line = try #require(library.lines(for: "conto").first { $0.id == "drugstore" })
+        line.split(into: [LinePart(amount: -10, category: "shopping"), LinePart(amount: -8, category: "drugstore"),
+                          LinePart(amount: -5, category: "gifts")])
+        library.save([line])
+        let draft = try Self.draft("drugstore", in: library)
+        #expect(draft.note != nil && draft.parts?.map(\.amount) == [-10, -13])
+        #expect(try Self.draft("what").note == nil)
+    }
+
     @Test func splittingItAndPuttingItBack() throws {
         var library = Self.library
         let line = try #require(library.lines(for: "conto").first { $0.id == "drugstore" })

@@ -91,7 +91,7 @@ private struct SplitEditor: View {
         .foregroundStyle(Palette.ink)
         .calmCard()
         .disabled(!library.canEdit)
-        if let problem = error ?? draft.problem {
+        if let problem = error ?? draft.problem ?? draft.note {
             Text(verbatim: problem)
                 .font(.app(.callout))
                 .foregroundStyle(error == nil ? Palette.secondaryInk : Palette.critical)

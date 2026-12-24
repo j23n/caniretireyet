@@ -80,6 +80,7 @@ private struct TransactionEditor: View {
         header
             .onChange(of: What(edit)) { _, _ in changedKind = kindOnceSaved }
             .onChange(of: line) { old, line in
+                guard line.countedParts != old.countedParts else { return }
                 // It was split on its page. What's typed here and not saved yet stays.
                 let note = edit.note
                 let isTyped = edit.note != MonthLineEdit(old).note
@@ -182,7 +183,7 @@ private struct TransactionEditor: View {
 
     private var chosenGroup: CategoryID? { edit.category.map(library.settings.group(of:)) }
 
-    private var isSplit: Bool { edit.statementClass == .spending && !edit.parts.isEmpty }
+    private var isSplit: Bool { edit.isSplit }
 
     /// Both of a split one's, else the chosen one.
     private var chosenGroups: Set<CategoryID> {
