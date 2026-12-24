@@ -257,15 +257,16 @@ extension LibrarySettings {
     }
 
     /// Adds a category of your own named `name`, with an ID made from it, and
-    /// returns its ID.
+    /// returns its ID: one of `parent`'s, or a group without it.
     @discardableResult
-    public mutating func addCategory(name: String, emoji: String?, color: CategoryColor?) -> CategoryID {
+    public mutating func addCategory(name: String, emoji: String?, color: CategoryColor?,
+                                     parent: CategoryID? = nil) -> CategoryID {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let id = CategoryID.make(from: trimmed.isEmpty ? "category" : trimmed, existing: allCategories.map(\.id))
         let emoji = emoji?.trimmingCharacters(in: .whitespacesAndNewlines)
         var own = categories ?? []
         own.append(SpendingCategory(id: id, name: trimmed.isEmpty ? id.rawValue : trimmed,
-                                    emoji: emoji?.isEmpty == false ? emoji : nil, color: color))
+                                    emoji: emoji?.isEmpty == false ? emoji : nil, color: color, parent: parent))
         categories = own
         return id
     }
