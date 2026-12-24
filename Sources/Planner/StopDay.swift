@@ -14,6 +14,14 @@ public enum StopDay: Hashable, Sendable, Codable {
     public var date: CalendarDate? {
         if case .monday(let date) = self { date } else { nil }
     }
+
+    /// The weeks from this day to `later`, negative when that one is sooner,
+    /// for a plan that starts on `start`. `nil` when either is never.
+    public func weeks(until later: StopDay, from start: CalendarDate) -> Int? {
+        func day(_ stop: StopDay) -> CalendarDate? { stop == .now ? start : stop.date }
+        guard let first = day(self), let last = day(later) else { return nil }
+        return first.days(to: last) / 7
+    }
 }
 
 extension Planner {
@@ -57,7 +65,7 @@ extension Engine {
     /// The first Monday on or after the birthday at `age`, none before
     /// ``firstMonday``.
     func monday(at age: Int) -> CalendarDate {
-        max(firstMonday, model.birthDate.adding(years: age).adding(days: 6).mondayOnOrBefore)
+        Planner.monday(atAge: age, birthDate: model.birthDate, start: model.startDate)
     }
 
     /// When you could stop: out from `near` in steps that grow, from half a

@@ -55,6 +55,7 @@ swift run retire budget --library <folder> --month 2026-11      # one month of t
 swift run retire prices --library <folder> --fill-history --dry-run  # past prices; without --dry-run writes
 swift run retire plan --library <folder> --years                 # the answer, and the median run by year
 swift run retire plan show --library <folder>                    # the plan's inputs
+swift run retire plan date 50 --library <folder>                 # what stopping at 50 would take
 swift run retire plan debug --library <folder> --anonymize --output report.md   # every calculation, to share
 swift run retire plan pace --library <folder>                    # how much you've saved, the last 12 months
 swift run retire audit --library <folder> --check                # where the numbers disagree; --amounts adds them
