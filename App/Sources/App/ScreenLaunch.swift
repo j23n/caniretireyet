@@ -16,7 +16,8 @@ import SwiftUI
 /// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
 /// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
 /// `budgetLine`, `budgetSplit`, `budgetSort`, `budgetChange` and
-/// `budgetRegular`, its Budget;
+/// `budgetRegular`, its Budget; `monthSorted` and `monthClosed`, the end
+/// of a month after `checkIn`;
 /// `add`, what its "+" adds; `paidInCash` and `countCash`, a wallet's two
 /// pages; `files`, a bank's file it brings in;
 /// `soFar`; `spending`, So far at
@@ -112,8 +113,12 @@ struct ScreenLaunch {
         /// Conto Fineco's details: a current account's values with money in,
         /// money out and what moved.
         case cashAccount
-        /// The check-in, under way (``CheckInPreviewData/fill(_:)``).
+        /// The check-in, under way (``CheckInPreviewData/fill(_:)``); in the
+        /// new design, what the month still needs.
         case checkIn
+        /// The new design's September once it's sorted, and what October's
+        /// check-in changed.
+        case monthSorted, monthClosed
 
         /// The account whose details the screen shows; `nil` for the others.
         var account: AccountID? {
@@ -274,7 +279,7 @@ struct ScreenLaunch {
                 navigation.budgetPath.append(BudgetPage.transaction(last.key))
                 if screen == .budgetSplit { navigation.budgetPath.append(BudgetPage.split(last.key)) }
             }
-        case .budgetSort:
+        case .budgetSort, .monthSorted:
             navigation.showBudget()
             if let last = library.months.values.filter({ !$0.lines.isEmpty }).map(\.month).max() {
                 navigation.budgetPath.append(BudgetPage.sort(last))
@@ -345,8 +350,17 @@ struct ScreenLaunch {
             // Both layouts', as above.
             navigation.isCheckInPresented = true
             navigation.sidebarSelection = .checkIn
+        case .monthClosed:
+            CheckInPreviewData.fill(model)
+            Task {
+                // Saving it calculates the plan.
+                _ = try? await model.checkIn.save()
+                navigation.isCheckInSaved = true
+                navigation.isCheckInPresented = true
+                navigation.sidebarSelection = .checkIn
+            }
         }
-        if calculates, let main {
+        if calculates, screen != .monthClosed, let main {
             // As the root view does once a library is open; a library in
             // memory is open from the start. What if then moves the age
             // lever two years sooner and runs it, as letting go of it does.

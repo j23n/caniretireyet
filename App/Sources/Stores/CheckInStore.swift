@@ -30,6 +30,9 @@ final class CheckInStore {
     /// with each one's source and time, or why it failed.
     private(set) var priceList: FetchedPrices?
     private(set) var isFetchingPrices = false
+    /// What the last check-in saved, until ``forgetSaved()``, for the new
+    /// design's page of what changed.
+    private(set) var saved: CheckInSaveResult?
 
     private let library: LibraryStore
     private let prices: PriceStore
@@ -101,6 +104,7 @@ final class CheckInStore {
     /// in Settings.
     func begin(on date: CalendarDate? = nil) {
         let date = date ?? self.date ?? suggestedDate
+        saved = nil
         if date != self.date {
             fetchTask?.cancel()
             fetchTask = nil
@@ -178,9 +182,14 @@ final class CheckInStore {
         cancel()
         let later = Self.laterCheckIn(than: date, in: library.library)
         if later == nil { plans.recordCheckInAnswer(on: date) }
-        return CheckInSaveResult(date: date, netWorth: summary.netWorth.total, change: summary.change?.total,
-                                 laterCheckIn: later)
+        let result = CheckInSaveResult(date: date, netWorth: summary.netWorth.total, change: summary.change?.total,
+                                       laterCheckIn: later)
+        saved = result
+        return result
     }
+
+    /// Once the page of what changed is closed.
+    func forgetSaved() { saved = nil }
 
     /// The library's latest check-in when it's after `date`, i.e. when a
     /// check-in on `date` is a past one: then saving it records no answer

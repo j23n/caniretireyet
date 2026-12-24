@@ -281,7 +281,7 @@ struct SidebarDetail: View {
             }
         case .checkIn:
             NavigationStack {
-                CheckInScreen()
+                if navigation.isNewDesign { MonthEndScreen() } else { CheckInScreen() }
             }
         case .accountGroup(let group):
             NavigationStack(path: $navigation.accountsPath) {

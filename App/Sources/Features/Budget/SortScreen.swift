@@ -13,6 +13,8 @@ struct SortScreen: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
+    @Environment(CheckInStore.self) private var checkIn
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
@@ -28,7 +30,14 @@ struct SortScreen: View {
     @State private var starts = Memo<AlwaysKey, Bool>()
     @State private var error: String?
 
-    init(month: YearMonth) { _month = State(initialValue: month) }
+    /// Whether it's a part of finishing the month, which goes on once
+    /// they're sorted.
+    private let isMonthEnd: Bool
+
+    init(month: YearMonth, isMonthEnd: Bool = false) {
+        _month = State(initialValue: month)
+        self.isMonthEnd = isMonthEnd
+    }
 
     var body: some View {
         let month = budgets.month(self.month)
@@ -198,29 +207,51 @@ struct SortScreen: View {
         let range = budgets.monthRange
         let earlier = SortQueue.earlier(than: self.month, in: budgets.months(12, through: self.month)
             .filter { range.contains($0.month) })
+        let closes = closesMonth(month.month)
         return VStack(alignment: .leading, spacing: Metrics.l) {
-            Text(verbatim: putOff == 0 ? "🎉" : "🕰️")
-                .font(.app(.largeTitle))
-                .accessibilityHidden(true)
-            Text(verbatim: SortWords.done(putOff: putOff))
-                .font(.app(.title2).bold())
-                .foregroundStyle(Palette.ink)
-            FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
-                if putOff > 0 {
-                    Button("Sort Them Now") { queue.startAgain() }
+            if putOff == 0, !month.isEmpty {
+                MonthSortedView(month: month)
+            } else {
+                VStack(alignment: .leading, spacing: Metrics.l) {
+                    Text(verbatim: putOff == 0 ? "🎉" : "🕰️")
+                        .font(.app(.largeTitle))
+                        .accessibilityHidden(true)
+                    Text(verbatim: SortWords.done(putOff: putOff))
+                        .font(.app(.title2).bold())
+                        .foregroundStyle(Palette.ink)
                 }
-                if let earlier {
-                    Button(SortWords.more(earlier, today: .today(), locale: locale)) {
-                        self.month = earlier.month
-                        queue.startAgain()
-                    }
-                    .privacySensitiveInFeedback()
-                }
-                Button("Done") { dismiss() }
+                .calmCard()
             }
-            .buttonStyle(.calm(.quiet))
+            if putOff > 0 || earlier != nil {
+                FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
+                    if putOff > 0 {
+                        Button("Sort Them Now") { queue.startAgain() }
+                    }
+                    if let earlier {
+                        Button(SortWords.more(earlier, today: .today(), locale: locale)) {
+                            self.month = earlier.month
+                            queue.startAgain()
+                        }
+                        .privacySensitiveInFeedback()
+                    }
+                }
+                .buttonStyle(.calm(.quiet))
+            }
+            if closes {
+                Button { navigation.finishMonth() } label: { Text("See What Changed").frame(maxWidth: .infinity) }
+                    .buttonStyle(.calm(.main))
+            }
+            Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }
+                .buttonStyle(.calm(closes ? .quiet : .main))
         }
-        .calmCard()
+    }
+
+    /// Whether finishing `month` comes next: its check-in is due, and this
+    /// page isn't a part of it already.
+    private func closesMonth(_ month: YearMonth) -> Bool {
+        guard !isMonthEnd, checkIn.status.isActive else { return false }
+        let date = checkIn.date ?? checkIn.suggestedDate
+        return MonthEnd.month(after: checkIn.status.lastCheckIn, through: date) == month
     }
 
     private func change(_ save: () throws -> Void) {

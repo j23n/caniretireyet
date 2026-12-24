@@ -65,6 +65,27 @@ struct WhatYouHaveTests {
         #expect(abs(exampleGrowth.total - change.total.change) < 1)
     }
 
+    /// A month in which 200 of the 1,250 put aside went into a pension fund,
+    /// which markets then moved, and 450 more paid off the mortgage.
+    @Test func aMonthsGrowth() throws {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
+            Account(id: "fondo", name: "Fondo", kind: .pensionFund, currency: .eur, opened: "2020-01-01"),
+            Account(id: "mutuo", name: "Mutuo", kind: .mortgage, currency: .eur, opened: "2020-01-01"),
+        ])
+        for (account, date, balance): (AccountID, CalendarDate, Decimal) in [
+            ("conto", "2026-09-30", 5_000), ("fondo", "2026-09-30", 40_000), ("mutuo", "2026-09-30", -90_000),
+            ("conto", "2026-10-31", 6_050), ("mutuo", "2026-10-31", -89_550),
+        ] { library.upsert(Valuation(account: account, date: date, balance: balance)) }
+        library.upsert(Valuation(account: "fondo", date: "2026-10-31", balance: 40_300, saved: 200))
+        let valuator = Valuator(library: library)
+        let growth = try #require(valuator.growthSinceCheckIn(before: "2026-10-31"))
+        #expect(growth.from == "2026-09-30" && growth.loansPaid == 450)
+        #expect(growth.saved == 1_250 && growth.intoPension == 200)
+        #expect(growth.markets == 100 && growth.other == 0 && growth.total == 1_800)
+        #expect(valuator.growthSinceCheckIn(before: "2026-09-30") == nil)
+    }
+
     /// A loan in dollars, paid off while a dollar was a euro and valued at
     /// the end at half a euro: what was paid counts at the rate it was paid at.
     @Test func aLoanInAnotherCurrency() throws {

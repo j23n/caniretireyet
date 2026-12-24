@@ -14,19 +14,41 @@ import SwiftUI
 /// On iPhone it's a sheet with an import of its own; on the Mac and iPad a
 /// page that keeps its import (``ImportController/page``).
 struct FilesScreen: View {
+    /// What to do once the page is done when it's opened from a month's end,
+    /// always as a sheet.
+    struct Host {
+        /// The check-in the lines are for.
+        var checkIn: CalendarDate
+        var close: () -> Void
+        var sort: (YearMonth) -> Void
+    }
+
     /// A file dropped on the window or opened with the app.
-    var file: URL?
+    private let file: URL?
+    private let host: Host?
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @State private var sheetModel = ImportController()
+    @State private var sheetModel: ImportController
     /// The file ``take(_:)`` read last: its task runs again when the page
     /// comes back.
     @State private var takenFile: URL?
     /// Whether the import's own steps show for a bank's file.
     @State private var showsSteps = false
 
-    private var isSheet: Bool { navigation.layout == .tabs }
+    init(file: URL? = nil) {
+        self.file = file
+        host = nil
+        _sheetModel = State(initialValue: ImportController())
+    }
+
+    init(host: Host) {
+        file = nil
+        self.host = host
+        _sheetModel = State(initialValue: ImportController(checkIn: host.checkIn))
+    }
+
+    private var isSheet: Bool { host != nil || navigation.layout == .tabs }
     private var model: ImportController { isSheet ? sheetModel : .page }
 
     var body: some View {
@@ -35,10 +57,10 @@ struct FilesScreen: View {
             if model.flow.hasFile, !model.flow.isBatch || showsSteps && model.receipt == nil {
                 ImportScreen(continuing: model, close: closeSteps)
             } else {
-                FilesPage(model: model, showSteps: { step in
+                FilesPage(model: model, isSheet: isSheet, showSteps: { step in
                     model.flow.show(step)
                     showsSteps = true
-                }, close: close)
+                }, close: close, sort: sort)
             }
         }
         // Taken out again, a file is back on the page, not in the steps it was brought in from.
@@ -51,7 +73,21 @@ struct FilesScreen: View {
     /// Closes the sheet; the page is ready for the next files.
     private func close() {
         showsSteps = false
-        if isSheet { navigation.sheet = nil } else { model.startOver() }
+        if let host {
+            host.close()
+        } else if isSheet {
+            navigation.sheet = nil
+        } else {
+            model.startOver()
+        }
+    }
+
+    /// Goes on to sorting what they brought in.
+    private func sort(_ month: YearMonth) {
+        close()
+        if let host { return host.sort(month) }
+        navigation.showBudget(BudgetPlace(month: month))
+        navigation.budgetPath.append(BudgetPage.sort(month))
     }
 
     /// Back from the import's own steps: closes once it's imported, returns
@@ -84,12 +120,13 @@ private struct FilesPage: View {
     }
 
     let model: ImportController
+    let isSheet: Bool
     /// Opens the import's own steps.
     let showSteps: (ImportStep) -> Void
     let close: () -> Void
+    let sort: (YearMonth) -> Void
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var sheet: Sheet?
@@ -97,7 +134,6 @@ private struct FilesPage: View {
     @State private var isTargeted = false
     @State private var isConfirmingUndo = false
 
-    private var isSheet: Bool { navigation.layout == .tabs }
     /// Closes the sheet for *Open Plan*; `nil` for the page.
     private var importClose: (@MainActor () -> Void)? {
         guard isSheet else { return nil }
@@ -422,12 +458,6 @@ private struct FilesPage: View {
     private func isAllHere(_ flow: ImportFlow) -> Bool {
         guard let brought = flow.brought, !brought.lines.isEmpty, brought.newCount == 0 else { return false }
         return flow.planned?.hasChanges != true && !flow.needsStatementAccount && flow.reviewConflicts().isEmpty
-    }
-
-    private func sort(_ month: YearMonth) {
-        close()
-        navigation.showBudget(BudgetPlace(month: month))
-        navigation.budgetPath.append(BudgetPage.sort(month))
     }
 }
 

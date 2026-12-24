@@ -210,7 +210,7 @@ private struct AppPresentation: ViewModifier {
             #if os(iOS)
             .fullScreenCover(isPresented: $navigation.isCheckInPresented) {
                 NavigationStack {
-                    CheckInScreen()
+                    if navigation.isNewDesign { MonthEndScreen() } else { CheckInScreen() }
                 }
             }
             #endif

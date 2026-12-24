@@ -7,6 +7,10 @@ import Tracker
 /// markets.
 struct AccountBalanceScreen: View {
     let id: AccountID
+    /// The day to start with, for a month's end; today otherwise.
+    var date: CalendarDate?
+    /// What it's estimated to be worth then, for one that loses value.
+    var estimate: Decimal?
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.dismiss) private var dismiss
@@ -164,10 +168,16 @@ struct AccountBalanceScreen: View {
 
     private func load() {
         guard form == nil, let account = library.account(id) else { return }
-        let date = TypedValueForm.latestDate(of: account, today: .today())
+        let date = TypedValueForm.latestDate(of: account, today: self.date ?? .today())
         let previous = library.valuator.latestValuation(for: id, onOrBefore: date)
-        form = TypedValueForm(new: account, on: date, previous: previous,
-                              firstValue: TypedValueForm.firstValue(of: id, in: library.library), locale: locale)
+        if self.date != nil {
+            // Typed for that day already, it's changed.
+            form = CheckInTypedValue.form(for: account, on: date, valuator: library.valuator,
+                                          estimate: estimate, locale: locale)
+        } else {
+            form = TypedValueForm(new: account, on: date, previous: previous,
+                                  firstValue: TypedValueForm.firstValue(of: id, in: library.library), locale: locale)
+        }
         start = previous?.balance ?? 0
     }
 

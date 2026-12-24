@@ -120,11 +120,12 @@ struct ScreenshotTests {
     }
 
     /// The new design's Budget (a month, every category, the year, the
-    /// transactions, one of them, splitting it and sorting), what the "+"
-    /// adds, a bank's file, and its Accounts, now and over time, with one account, typing a balance,
-    /// adding one, an account with trades, a holding and a trade.
+    /// transactions, one of them, splitting it, sorting and a sorted month),
+    /// what a month still needs at its end, what the "+" adds, a bank's file,
+    /// and its Accounts, now and over time, with one account, typing a
+    /// balance, adding one, an account with trades, a holding and a trade.
     @Test(arguments: [ScreenLaunch.Screen.budget, .budgetCategories, .budgetYear, .budgetLines, .budgetLine,
-                      .budgetSplit, .budgetSort, .add, .paidInCash, .countCash, .files, .accounts,
+                      .budgetSplit, .budgetSort, .monthSorted, .checkIn, .add, .paidInCash, .countCash, .files, .accounts,
                       .accountsOverTime, .cashAccount, .typedBalance, .addAccount, .tradesAccount, .holding, .addTrade])
     func newDesign(_ screen: ScreenLaunch.Screen) async throws {
         let names: [ScreenLaunch.Screen: String] = [.budgetCategories: "budget-categories",
@@ -132,6 +133,7 @@ struct ScreenshotTests {
                                                     .budgetLines: "budget-lines",
                                                     .budgetLine: "budget-line", .budgetSplit: "budget-split",
                                                     .budgetSort: "budget-sort",
+                                                    .monthSorted: "month-sorted", .checkIn: "month-end",
                                                     .paidInCash: "cash", .countCash: "wallet",
                                                     .accountsOverTime: "accounts-over-time",
                                                     .cashAccount: "account", .typedBalance: "balance",
@@ -161,6 +163,13 @@ struct ScreenshotTests {
     /// transactions.
     @Test func newDesignRegularPayments() async throws {
         try await keep("new-budget-regular", .us, .budgetRegular, newDesign: true)
+    }
+
+    /// What October changed, once its day is worked out.
+    @Test func newDesignMonthClosed() async throws {
+        try await keep("new-month-closed", .example, .monthClosed, newDesign: true, isReady: { model in
+            model.plans.checkInAnswer?.isRunning == false
+        })
     }
 
     /// The new design's Plan, and one group of its spending, with the time

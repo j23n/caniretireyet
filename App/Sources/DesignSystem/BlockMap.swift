@@ -60,14 +60,15 @@ struct Block: Identifiable, Hashable {
 struct BlockMap: View {
     let blocks: [Block]
     let height: CGFloat
-    let open: (Block) -> Void
+    /// `nil` for blocks that open nothing.
+    let open: ((Block) -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.hidesPersonalData) private var hidesPersonalData
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(blocks: [Block], height: CGFloat, open: @escaping (Block) -> Void) {
+    init(blocks: [Block], height: CGFloat, open: ((Block) -> Void)? = nil) {
         self.blocks = blocks
         self.height = height
         self.open = open
@@ -109,14 +110,15 @@ struct BlockMap: View {
 struct NestedBlockMap: View {
     let groups: [[Block]]
     let height: CGFloat
-    let open: (Block) -> Void
+    /// `nil` for blocks that open nothing.
+    let open: ((Block) -> Void)?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.hidesPersonalData) private var hidesPersonalData
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(groups: [[Block]], height: CGFloat, open: @escaping (Block) -> Void) {
+    init(groups: [[Block]], height: CGFloat, open: ((Block) -> Void)? = nil) {
         self.groups = groups
         self.height = height
         self.open = open
@@ -185,26 +187,23 @@ private struct BlockTile: View {
     let blocks: [Block]
     /// The color of a tile several blocks share.
     var sharedTint: BlockTint = .neutral
-    let open: (Block) -> Void
+    let open: ((Block) -> Void)?
 
     var body: some View {
         if blocks.count == 1, let block = blocks.first {
-            Button {
-                open(block)
-            } label: {
+            BlockButton(block: block, open: open) {
                 BlockFace(tint: block.tint) {
                     BlockContent(block: block)
                 }
             }
-            .buttonStyle(.plain)
-            .spokenBlock(block)
         } else {
             Menu {
                 ForEach(blocks) { block in
-                    Button {
-                        open(block)
-                    } label: {
-                        Text(verbatim: "\(block.emoji) \(block.name)")
+                    let name = Text(verbatim: "\(block.emoji) \(block.name)")
+                    if let open {
+                        Button { open(block) } label: { name }
+                    } else {
+                        name
                     }
                 }
             } label: {
@@ -222,6 +221,25 @@ private struct BlockTile: View {
             .menuIndicator(.hidden)
             .buttonStyle(.plain)
             .accessibilityLabel(Text("\(blocks.count) smaller ones"))
+        }
+    }
+}
+
+/// A block that opens something, or only says what it is.
+private struct BlockButton<Face: View>: View {
+    let block: Block
+    let open: ((Block) -> Void)?
+    @ViewBuilder var face: Face
+
+    var body: some View {
+        if let open {
+            Button { open(block) } label: { face }
+                .buttonStyle(.plain)
+                .spokenBlock(block)
+        } else {
+            face
+                .accessibilityElement(children: .ignore)
+                .spokenBlock(block)
         }
     }
 }
@@ -307,14 +325,12 @@ private struct BlockValue: View {
 /// The blocks as rows, for the largest text sizes: the largest first.
 private struct BlockList: View {
     let blocks: [Block]
-    let open: (Block) -> Void
+    let open: ((Block) -> Void)?
 
     var body: some View {
         VStack(spacing: 6) {
             ForEach(blocks) { block in
-                Button {
-                    open(block)
-                } label: {
+                BlockButton(block: block, open: open) {
                     BlockFace(tint: block.tint) {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
@@ -332,8 +348,6 @@ private struct BlockList: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .buttonStyle(.plain)
-                .spokenBlock(block)
             }
         }
         .fixedSize(horizontal: false, vertical: true)

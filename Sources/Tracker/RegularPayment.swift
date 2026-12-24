@@ -151,11 +151,20 @@ public struct RegularPayments: Hashable, Sendable {
                 return RegularPayment(lines, .month, name: name, latest: latest, canVary: canVary)
                     ?? RegularPayment(lines, .year, name: name, latest: latest, canVary: canVary)
             }
-            let whole = payment(lines)
+            func without(_ found: [RegularPayment]) -> [BudgetLine] {
+                let counted = Set(found.flatMap(\.lines).map(\.id))
+                return lines.filter { !counted.contains($0.id) }
+            }
+            func byAmount(_ lines: [BudgetLine]) -> [RegularPayment] {
+                Dictionary(grouping: lines, by: \.line.amount).values.compactMap(payment)
+            }
             // What the payee is paid besides, such as an insurance once a year beside a monthly one.
-            let counted = Set((whole?.lines ?? []).map(\.id))
-            let rest = Dictionary(grouping: lines.filter { !counted.contains($0.id) }, by: \.line.amount)
-            let found = [whole].compactMap { $0 } + rest.values.compactMap(payment)
+            // Paid last, the yearly one hides the other.
+            let whole = payment(lines)
+            var found = whole.map { byAmount(without([$0])) } ?? byAmount(lines).filter { $0.interval == .year }
+            // Their days are no gap in the first one.
+            if let first = payment(without(found)) { found.append(first) }
+            if whole == nil { found += byAmount(without(found)) }
             monthly += found.filter { $0.interval == .month }
             yearly += found.filter { $0.interval == .year }
         }

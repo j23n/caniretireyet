@@ -90,8 +90,28 @@ struct RegularPaymentTests {
         }
         let found = Self.payments(monthly + yearly)
         #expect(found.monthly.map(\.amount) == [Decimal(299) / 100])
+        // The yearly one, 12 days before a monthly one, doesn't end it.
+        #expect(found.monthly.first?.lines.count == 23)
         #expect(found.yearly.map(\.amount) == [Decimal(2999) / 100])
         #expect(found.yearly.first?.lines.count == 2)
+    }
+
+    /// The yearly payment is the payee's latest line, and the monthly one
+    /// costs more since January.
+    @Test func onceAYearAfterTheLatestMonth() throws {
+        let monthly = (0..<15).map { index in
+            Self.line(YearMonth("2025-01").adding(months: index).firstDay.adding(days: 13),
+                      Decimal(index < 12 ? 299 : 399) / 100, "APPLE.COM/BILL", "streaming")
+        }
+        let yearly = ["2025-03-20", "2026-03-20"].map {
+            Self.line(CalendarDate($0) ?? "2025-01-01", Decimal(2999) / 100, "APPLE.COM/BILL", "streaming")
+        }
+        let found = Self.payments(monthly + yearly)
+        #expect(found.yearly.map(\.amount) == [Decimal(2999) / 100])
+        let month = try #require(found.monthly.first)
+        #expect(found.monthly.count == 1)
+        #expect(month.lines.count == 15)
+        #expect(month.change?.since == "2026-01-14")
     }
 
     /// 100 francs more, while a franc went from 1 € to 1.25 €.
@@ -118,7 +138,8 @@ struct RegularPaymentTests {
         }
         #expect(Self.payments(months).monthly.map(\.name) == ["Asilo nido"])
         #expect(Payee(Self.line("2026-01-01", 1, "Caffè Più · 12/01 · carta 99"))?.name == "Caffè Più")
-        #expect(Payee(Self.line("2026-01-01", 1, "caffe piu"))?.key == Payee(Self.line("2026-01-01", 1, "Caffè PIÙ"))?.key)
+        func key(_ text: String) -> String? { Payee(Self.line("2026-01-01", 1, text))?.key }
+        #expect(key("caffe piu") == key("Caffè PIÙ"))
         #expect(Payee(Self.line("2026-01-01", 1, "12/01 4411")) == nil)
         #expect(Payee(Self.line("2026-01-01", 1, "")) == nil)
     }
