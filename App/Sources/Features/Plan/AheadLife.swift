@@ -413,8 +413,12 @@ struct AheadStopCard: View {
     }
 
     /// "At 63, 27 March 2051": the last Monday before the day the age is
-    /// reached, or the year without a day.
+    /// reached, or the year without a day. While the plan stops as early as
+    /// it can, "As early as you can, 27 March 2051", the answer's own day.
     private var when: String {
+        if model.ageSource == .results, let results, focus != nil, let last = LastMonday(results.headline) {
+            return "As early as you can, \(GlanceText.lastMonday(last.date, locale: locale))"
+        }
         if let day = focus?.retirementDate {
             return "At \(age), \(GlanceText.lastMonday(day.mondayOnOrBefore, locale: locale))"
         }

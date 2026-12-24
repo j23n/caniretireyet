@@ -27,6 +27,17 @@ struct PlanChangeWordsTests {
         #expect(PlanDateMove(from: base, to: RetirementAnswer(confidence: 0.9)) == nil)
     }
 
+    @Test func aQuickRunIsComparedByTheBirthdayOnBothSides() throws {
+        var full = answer("2050-06-22", age: 52)
+        full.earliestMonday = "2050-04-18"
+        // The quick run found the same age, so the date hasn't moved.
+        #expect(try #require(PlanDateMove(from: full, to: answer("2050-06-22", age: 52))).words == "Same date")
+        var sooner = full
+        sooner.earliestMonday = "2050-02-07"
+        #expect(try #require(PlanDateMove(from: full, to: sooner)).words == "2 months sooner")
+        #expect(PlanChangeSummary.dateAndAge(full, locale: english) == "April 18, 2050, at 51")
+    }
+
     @Test func aPillSaysSameAsNowWhenTheRoundedValuesMatch() {
         let words = { (change: PlanChangeTile.Change) in
             PlanChangeTile.words(change, currency: .eur, locale: english)

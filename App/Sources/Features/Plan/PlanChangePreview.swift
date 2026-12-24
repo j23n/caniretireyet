@@ -17,8 +17,20 @@ struct PlanDateMove: Hashable {
     /// The move from `base`'s last Monday to `changed`'s; `nil` when either
     /// has no date (you could stop today, or no age works out).
     init?(from base: RetirementAnswer, to changed: RetirementAnswer) {
+        let (base, changed) = Self.alike(base, changed)
         guard let before = LastMonday(base), let after = LastMonday(changed) else { return nil }
         months = (after.date.year - before.date.year) * 12 + after.date.month - before.date.month
+    }
+
+    /// The two answers with dates found the same way. A quick run doesn't
+    /// look for the exact Monday, so beside one both go by the birthday of
+    /// the earliest age.
+    static func alike(_ base: RetirementAnswer, _ changed: RetirementAnswer) -> (RetirementAnswer, RetirementAnswer) {
+        guard base.earliestMonday == nil || changed.earliestMonday == nil else { return (base, changed) }
+        var (base, changed) = (base, changed)
+        base.earliestMonday = nil
+        changed.earliestMonday = nil
+        return (base, changed)
     }
 
     var words: String {
@@ -140,8 +152,9 @@ struct PlanChangeSummary: View {
     /// what `against` said; without `against` (the plan as it is), the hint,
     /// or that the change is being worked out.
     private func answer(_ changed: PlanResults, against: PlanResults?) -> some View {
-        let headline = changed.headline
-        let move = against.flatMap { PlanDateMove(from: $0.headline, to: headline) }
+        let compared = against.map { PlanDateMove.alike($0.headline, changed.headline) }
+        let headline = compared?.1 ?? changed.headline
+        let move = compared.flatMap { PlanDateMove(from: $0.0, to: $0.1) }
         return VStack(alignment: .leading, spacing: Metrics.xs) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                 Text("Your last Monday")
@@ -163,8 +176,8 @@ struct PlanChangeSummary: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .privacySensitiveInFeedback()
-            if let against {
-                Text(verbatim: "Was \(Self.dateAndAge(against.headline, locale: locale)).")
+            if let was = compared?.0 {
+                Text(verbatim: "Was \(Self.dateAndAge(was, locale: locale)).")
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)

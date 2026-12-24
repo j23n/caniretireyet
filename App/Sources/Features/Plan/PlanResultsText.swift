@@ -2,10 +2,38 @@ import Foundation
 import Glance
 import Model
 import Planner
+import Tracker
 
 // The words and numbers of the plan's results (UI.md, "The plan"), from
 // `PlanResults`. Plain Swift, so it's tested without SwiftUI; amounts are
 // `AmountSentence`s, so they hide with the eye.
+
+extension PlanResults {
+    /// The day work stops in the futures drawn. While `plan` stops as early
+    /// as it can, it's the answer's own Monday, so the chart says the same
+    /// date as the card over it; at an age set by hand, the Monday on or
+    /// before its birthday.
+    func stop(in plan: PlanDocument) -> LastMonday? {
+        let focus = details.focus
+        if plan.planRetiresEarliest, focus.age == headline.earliestAge, let last = LastMonday(headline) {
+            return last
+        }
+        return focus.retirementDate.map {
+            LastMonday(date: $0.mondayOnOrBefore, age: focus.age, confidence: headline.confidence)
+        }
+    }
+
+    /// The chart's marker for ``stop(in:)``, "Stop at 51".
+    func stopMarkers(in plan: PlanDocument) -> [ChartMarker] {
+        guard let stop = stop(in: plan) else { return [] }
+        return markers.filter { $0.kind == .retirement }.map { marker in
+            var marker = marker
+            marker.date = stop.date.dateValue
+            marker.label = "Stop at \(stop.age)"
+            return marker
+        }
+    }
+}
 
 enum PlanResultsText {
     // MARK: Headline

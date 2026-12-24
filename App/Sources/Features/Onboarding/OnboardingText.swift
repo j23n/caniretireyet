@@ -86,7 +86,9 @@ enum OnboardingText {
     static func revealLine(_ headline: RetirementAnswer) -> String {
         let futures = GlanceText.futures(headline.confidence)
         if headline.canRetireNow { return "You could retire today, in at least \(futures) futures." }
-        guard let age = headline.earliestAge else { return "No age works in \(futures) futures yet." }
+        guard let age = LastMonday(headline)?.age ?? headline.earliestAge else {
+            return "No age works in \(futures) futures yet."
+        }
         return "At \(age), in \(futures) futures."
     }
 

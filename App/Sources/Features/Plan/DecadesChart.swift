@@ -72,9 +72,9 @@ struct DecadesChart: View {
         }
         var retirement: Date?
         var retirementLabel: String?
-        if future, let results, let day = results.details.focus.retirementDate {
-            retirement = day.dateValue
-            retirementLabel = Self.stopLabel(day, age: results.details.focus.age, locale: locale)
+        if future, let stop = results?.stop(in: plan) {
+            retirement = stop.date.dateValue
+            retirementLabel = Self.stopLabel(stop.date, age: stop.age, locale: locale)
         }
         var chapters: [DecadesPlotData.Chapter] = []
         if future, let model = PlanChaptersModel(
@@ -94,8 +94,7 @@ struct DecadesChart: View {
                                title: history.scope == .planAssets ? "Money in the plan" : "Net worth")
     }
 
-    /// "27 Mar 2051, at 63": the last Monday at work before `day`, the day
-    /// the age is reached, so the chart says the same date as the card over it.
+    /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age then.
     static func stopLabel(_ day: CalendarDate, age: Int, locale: Locale = .current) -> String {
         "\(GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)), at \(age)"
     }
