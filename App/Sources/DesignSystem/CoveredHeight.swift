@@ -34,6 +34,9 @@ private struct ClearsBars: ViewModifier {
                 .modifier(CoveredPadding())
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .floatingBars(padding: Metrics.m) { TrialBar() }
+                // The Mac's own body text is smaller (`Font.app`), and a font
+                // set around the stack doesn't reach its pushed pages either.
+                .font(.app(.body))
         } else {
             content.modifier(CoveredPadding())
         }

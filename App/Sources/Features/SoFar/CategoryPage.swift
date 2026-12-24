@@ -15,6 +15,7 @@ struct CategoryPage: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let page = CategoryDetail(id.category, option: option, before: before)
@@ -69,8 +70,12 @@ struct CategoryPage: View {
 
     // MARK: Tiles
 
+    /// Side by side and as tall as their words, one under the other at the
+    /// largest text sizes.
     private func tiles(_ page: CategoryDetail) -> some View {
-        TileGrid {
+        let layout = dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Metrics.m))
+            : AnyLayout(HStackLayout(spacing: Metrics.m))
+        return layout {
             HalfTile(title: option.months.count > 1 ? "A month" : "This month") {
                 AmountText(page.aMonth, currency: currency, tabular: false)
             } caption: {
@@ -80,7 +85,6 @@ struct CategoryPage: View {
                     Text("spent here")
                 }
             }
-            .tileSize(.small)
             HalfTile(title: "Of what you spent") {
                 Text(verbatim: page.share.map { AmountFormat.percent($0, digits: 0, locale: locale) } ?? "—")
                     .monospacedDigit()
@@ -88,8 +92,8 @@ struct CategoryPage: View {
             } caption: {
                 AmountSentenceText("\(amount: amount(page.total)) in all")
             }
-            .tileSize(.small)
         }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func amount(_ value: Decimal) -> String {
