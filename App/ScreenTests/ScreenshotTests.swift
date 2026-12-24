@@ -138,11 +138,14 @@ struct ScreenshotTests {
 
     /// The new design's other pages of the plan. Some work out their futures
     /// once the plan is calculated.
-    @Test(arguments: [ScreenLaunch.Screen.howSure, .mix, .ideas, .somethingAhead, .pickDay, .going])
+    @Test(arguments: [ScreenLaunch.Screen.lifeAhead, .laterMonth, .plans, .howSure, .mix, .ideas, .somethingAhead,
+                      .pickDay, .going])
     func newDesignPlanPages(_ screen: ScreenLaunch.Screen) async throws {
-        let names: [ScreenLaunch.Screen: String] = [.howSure: "sure", .somethingAhead: "ahead", .pickDay: "pick"]
+        let names: [ScreenLaunch.Screen: String] = [.lifeAhead: "life", .laterMonth: "later", .howSure: "sure",
+                                                      .somethingAhead: "ahead", .pickDay: "pick"]
+        let isQuick = [.lifeAhead, .laterMonth, .mix, .going].contains(screen)
         try await keep("new-" + (names[screen] ?? screen.rawValue), .example, screen, newDesign: true,
-                       settle: screen == .mix || screen == .going ? .seconds(2) : .seconds(12))
+                       settle: isQuick ? .seconds(2) : .seconds(12))
     }
 
     /// Plan with amounts hidden: blocks of one size.
