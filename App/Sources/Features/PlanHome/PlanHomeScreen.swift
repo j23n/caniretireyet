@@ -15,7 +15,12 @@ struct PlanHomeScreen: View {
             PlanHomeView(planID: plan.id, library: library, plans: plans)
                 .id(plan.id)
         } else {
-            PlanEmptyView()
+            VStack(spacing: 0) {
+                // Why there's no plan, when its file can't be read.
+                if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners().padding(Metrics.l) }
+                PlanEmptyView()
+            }
+            .background(Palette.page)
         }
     }
 }
@@ -66,6 +71,11 @@ private struct PlanHomeView: View {
                 StatusBanner(.warning, bridge.title, message: bridge.detail, personal: .message)
             }
             PlanResultWarnings(session: session)
+            if !library.library.openStartingEstimates.isEmpty {
+                RoughAmountsCard()
+            } else if library.latestCheckIn == nil {
+                FirstCheckInCard()
+            }
             if let plan, let blocks {
                 SpendingTimes(plan: plan, blocks: blocks, results: session.baseResults, isWorking: !isUpToDate,
                               chosen: isSplit ? group : nil)
@@ -75,6 +85,7 @@ private struct PlanHomeView: View {
                 }
                 pages(plan)
             }
+            if shown.day != nil { NotesOfferCard() }
         } side: {
             suggestion
             if let group {

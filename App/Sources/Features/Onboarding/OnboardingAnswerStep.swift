@@ -80,7 +80,7 @@ struct OnboardingAnswerStep: View {
             OnboardingTitle("Your plan couldn't be calculated", detail: error)
             Button("Try Again") { model.retryAnswer(library: library, plans: plans) }
                 .buttonStyle(.bordered)
-            Text("You can continue: Today calculates your plan once it can.")
+            Text("You can continue: the app calculates your plan once it can.")
                 .font(.app(.footnote))
                 .foregroundStyle(Palette.secondaryInk)
         }

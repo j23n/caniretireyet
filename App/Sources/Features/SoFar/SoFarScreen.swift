@@ -32,7 +32,7 @@ struct SoFarScreen: View {
                 } description: {
                     Text(library.hasNoAccounts
                          ? "So far starts with your first values. Import a file to add them."
-                         : "So far follows your main plan. Create one on Ahead.")
+                         : "So far follows your main plan. Create one first.")
                 }
                 .background(Palette.page)
             }

@@ -287,7 +287,7 @@ enum TypedValueText {
                 + "the change counts as markets."
         case .moneyInOut:
             "Each value you type after the first also asks what came in, what went out and the interest since "
-                + "the last one, so So far keeps counting them."
+                + "the last one, so they still count in your year."
         }
     }
 }

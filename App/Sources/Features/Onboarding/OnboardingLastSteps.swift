@@ -41,7 +41,7 @@ struct OnboardingKeepUpStep: View {
                 OnboardingImportFiles()
             }
             option(.later, title: "Decide later",
-                   detail: "Keep your rough amounts for now. Today shows how to update them.", gives: nil)
+                   detail: "Keep your rough amounts for now. The app shows how to update them.", gives: nil)
         }
     }
 
