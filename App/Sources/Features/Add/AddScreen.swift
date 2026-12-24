@@ -45,7 +45,7 @@ struct AddScreen: View {
         .navigationDestination(for: AddCashPage.self) { page in
             switch page {
             case .pay(let id): CashPaymentScreen(id: id) { dismiss() }
-            case .newWallet: AddAccountDetailsScreen(choice: .wallet) { dismiss() }
+            case .newWallet: AddWalletAndPayScreen { dismiss() }
             }
         }
         #if os(macOS)
@@ -104,6 +104,21 @@ struct AddScreen: View {
 /// Where *Paid in cash* leads, inside the sheet.
 private enum AddCashPage: Hashable {
     case pay(AccountID), newWallet
+}
+
+/// A wallet to pay from, made first, and then what was paid.
+private struct AddWalletAndPayScreen: View {
+    let close: () -> Void
+
+    @State private var wallet: AccountID?
+
+    var body: some View {
+        if let wallet {
+            CashPaymentScreen(id: wallet, close: close)
+        } else {
+            AddAccountDetailsScreen(choice: .wallet, close: close, added: { wallet = $0 })
+        }
+    }
 }
 
 /// Which account a balance, a trade or something paid in cash is for.

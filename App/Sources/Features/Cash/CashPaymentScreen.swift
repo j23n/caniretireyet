@@ -115,13 +115,10 @@ struct CashPaymentScreen: View {
         #endif
     }
 
-    /// From the day after the wallet's first count: before it, nothing says
-    /// what was in it.
     private var day: some View {
-        let today = CalendarDate.today()
-        let first = library.library.valuations(for: id).first.map { min($0.date.adding(days: 1), today) } ?? today
+        let days = CashPayment.days(from: id, in: library.library, today: .today())
         let selection = Binding<Date> { date.dateValue } set: { date = CalendarDate($0, in: .current) }
-        return DatePicker("On", selection: selection, in: first.dateValue...today.dateValue,
+        return DatePicker("On", selection: selection, in: days.lowerBound.dateValue...days.upperBound.dateValue,
                           displayedComponents: .date)
             .personalControl()
             .font(.app(.body))
