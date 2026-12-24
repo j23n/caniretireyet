@@ -303,6 +303,17 @@ enum TodayAttention {
         return items
     }
 
+    /// The plan's money you can draw running out before locked money opens,
+    /// in at least 5 of 100 futures: on Today, and on Plan in the new design.
+    static func bridge(_ failure: PlanBridgeFailure?) -> TodayAttentionItem? {
+        guard let failure, failure.share >= 0.05 else { return nil }
+        let futures = Int(wholeNumber: failure.share * 100)
+        let age = failure.accessibleFromAge.map { " at \($0)" } ?? ""
+        return TodayAttentionItem(
+            id: "plan.bridge", systemImage: "lock", title: "Money could run short",
+            detail: "In \(futures) of 100 futures, before your pension money opens\(age)", target: .plan)
+    }
+
     /// An item per account whose trades have problems, opening the account:
     /// "Directa", then "2 problems with trades: More sold than held · VWCE
     /// differs from the statement", with *Fix*. The

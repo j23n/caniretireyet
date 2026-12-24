@@ -62,6 +62,9 @@ private struct PlanHomeView: View {
                     .buttonStyle(.calm(.quiet))
                     .disabled(!session.canEdit)
             }
+            if let bridge = TodayAttention.bridge(session.baseResults?.details.focus.bridges.first) {
+                StatusBanner(.warning, bridge.title, message: bridge.detail, personal: .message)
+            }
             PlanResultWarnings(session: session)
             if let plan, let blocks {
                 SpendingTimes(plan: plan, blocks: blocks, results: session.baseResults, isWorking: !isUpToDate,

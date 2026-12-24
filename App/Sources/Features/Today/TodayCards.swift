@@ -467,15 +467,9 @@ struct TodayAttentionCard: View {
                 id: "plan.error", systemImage: "exclamationmark.triangle",
                 title: "\(library.mainPlan?.name ?? "Your plan") couldn't run", detail: error, target: .plan))
         }
-        if let main = library.settings.mainPlan, let bridge = plans.results(of: main)?.details.focus.bridges.first,
-           bridge.share >= 0.05 {
-            let futures = Int(wholeNumber: bridge.share * 100)
-            let age = bridge.accessibleFromAge.map { " at \($0)" } ?? ""
-            items.append(TodayAttentionItem(
-                id: "plan.bridge", systemImage: "lock",
-                title: "Money could run short",
-                detail: "In \(futures) of 100 futures, before your pension money opens\(age)",
-                target: .plan))
+        if let main = library.settings.mainPlan,
+           let bridge = TodayAttention.bridge(plans.results(of: main)?.details.focus.bridges.first) {
+            items.append(bridge)
         }
         return items
     }
