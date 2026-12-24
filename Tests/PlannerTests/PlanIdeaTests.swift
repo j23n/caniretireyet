@@ -114,6 +114,8 @@ struct PlanIdeaTests {
         let ideas = plan.ideas(start: start, birthDate: birthDate)
         #expect(ideas.count == PlanIdea.allCases.count)
         for option in ideas {
+            let added = option.with.ideas(start: start, birthDate: birthDate).first { $0.idea == option.idea }
+            #expect(added?.without == plan, "\(option.idea)")
             let day = try await Planner.stopDay(of: option.with, library: library, near: saved.date, options: options)
             let sooner = try #require(day.weeks(until: saved, from: start))
             switch option.idea {
