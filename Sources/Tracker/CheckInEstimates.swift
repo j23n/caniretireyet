@@ -226,11 +226,13 @@ extension Valuator {
     /// ``UsualMonth/window``, scaled to a month, so one odd month doesn't
     /// move it. `nil` with one value or none.
     private func usualMonth(of account: Account, before date: CalendarDate) -> UsualMonth? {
-        let values = valuations(for: account.id).filter { $0.date <= date }.suffix(UsualMonth.window + 1)
+        let values = valuations(for: account.id).filter { $0.date <= date }
+        // A few days say nothing about a month.
+        let stretches = zip(values, values.dropFirst())
+            .filter { UsualMonth.count(from: $0.date, to: $1.date) > 0 }
+            .suffix(UsualMonth.window)
         var months: [UsualMonth] = []
-        for (before, after) in zip(values, values.dropFirst()) {
-            // A few days say nothing about a month.
-            guard UsualMonth.count(from: before.date, to: after.date) > 0 else { continue }
+        for (before, after) in stretches {
             guard let start = before.amountForLines, let end = after.amountForLines, before.date < after.date else {
                 // Holdings: only what was paid in can be told.
                 if let saved = after.saved {

@@ -171,6 +171,13 @@ struct CheckInEstimatesTests {
         }
         let fondo = try #require(Self.estimates(library)["fondo"])
         #expect(fondo.paidIn == 100)
+
+        // However many there are, the months before them still say it.
+        for day in 11...23 {
+            library.upsert(Valuation(account: "fondo", date: try #require(CalendarDate(year: 2026, month: 9, day: day)),
+                                     balance: 10430, saved: 0))
+        }
+        #expect(Self.estimates(library)["fondo"]?.paidIn == 100)
     }
 
     /// An account whose file lists its holdings keeps them: the next prices
