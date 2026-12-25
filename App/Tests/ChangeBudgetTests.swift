@@ -37,6 +37,26 @@ struct ChangeBudgetTests {
         #expect(model.trials.trial == nil)
     }
 
+    /// The spending after you stop goes along from the start only while it's
+    /// the same, and in a change being tried as that has it.
+    @Test func whetherTheSpendingAfterYouStopGoesAlong() throws {
+        let library = PreviewLibrary.us
+        var same = try #require(library.plans["base"])
+        same.spending.retired = same.spending.working
+        var differs = same
+        differs.spending.retired -= 1_200
+        #expect(AfterYouStop.starts(nil, saved: same) && !AfterYouStop.starts(nil, saved: differs))
+        var trial = PlanTrial(same)
+        trial.draft.spending.working -= 120
+        #expect(!AfterYouStop.starts(trial, saved: same))
+        trial.draft.spending.retired -= 120
+        #expect(AfterYouStop.starts(trial, saved: same))
+        // Another plan's trial says nothing.
+        differs.id = "other"
+        trial = PlanTrial(differs)
+        #expect(AfterYouStop.starts(trial, saved: same))
+    }
+
     // MARK: Budget's words
 
     private func month(_ spent: [CategoryID: Decimal], budgets: [CategoryID: Decimal]) -> [BudgetRow] {

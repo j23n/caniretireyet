@@ -13,6 +13,8 @@ struct ChangeBudgetScreen: View {
     @Environment(\.dismiss) private var dismiss
     /// The plan as it was when the page opened, with a change being tried.
     @State private var opened: PlanDocument?
+    /// Whether the spending after you stop goes along, once it's chosen.
+    @State private var follows: Bool?
 
     var body: some View {
         if let saved = library.mainPlan ?? library.sortedPlans.first {
@@ -30,8 +32,8 @@ struct ChangeBudgetScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 BudgetChangeCard(planID: saved.id)
-                Card("Budget a month") { BudgetAmountRows(saved: saved, showsUsual: true) }
-                AfterYouStopCard(saved: saved)
+                Card("Budget a month") { BudgetAmountRows(saved: saved, showsUsual: true, follows: $follows) }
+                AfterYouStopCard(saved: saved, follows: $follows)
                 Text("A change counts from this month on. The months you’ve closed keep the budget they had.")
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
@@ -70,13 +72,15 @@ struct ChangeBudgetColumn: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
+    /// Whether the spending after you stop goes along, once it's chosen.
+    @State private var follows: Bool?
 
     var body: some View {
         if let saved = library.library.plans[planID] {
             Card {
                 LastMondayLines(change: .of(planID, trials: trials, plans: plans, library: library, inMondays: true))
-                BudgetAmountRows(saved: saved, showsUsual: false)
-                AfterYouStopToggle(saved: saved, title: "After you stop, too")
+                BudgetAmountRows(saved: saved, showsUsual: false, follows: $follows)
+                AfterYouStopToggle(saved: saved, title: "After you stop, too", follows: $follows)
                 if let notice = trials.notice {
                     Text(verbatim: notice)
                         .font(.app(.footnote))
@@ -124,6 +128,7 @@ private struct BudgetAmountRows: View {
     let saved: PlanDocument
     /// Whether each says what's usually spent.
     let showsUsual: Bool
+    @Binding var follows: Bool?
 
     @Environment(LibraryStore.self) private var library
     @Environment(TrialStore.self) private var trials
@@ -189,14 +194,15 @@ private struct BudgetAmountRows: View {
     /// Sets a year's amount.
     private func set(_ amount: Decimal, _ group: CategoryID?) {
         let before = saved.spending, stage = self.stage
-        let follows = AfterYouStop.follows(trials.trial, saved: saved)
+        let goesAlong = follows ?? AfterYouStop.starts(trials.trial, saved: saved)
+        follows = goesAlong
         trials.change(saved.id) { plan in
             switch (group, stage) {
             case (let group?, .working): plan.spending.setBudget(amount, of: group, from: before)
             case (let group?, .retired): plan.spending.setAmount(amount, of: group, .retired, from: before)
             case (nil, _): plan.spending.setRest(amount, stage, from: before)
             }
-            if stage == .working { plan.spending.setRetired(following: follows, from: before) }
+            if stage == .working { plan.spending.setRetired(following: goesAlong, from: before) }
         }
     }
 
@@ -361,19 +367,24 @@ struct BudgetAmountField: View {
 // MARK: - After you stop
 
 /// Whether the plan's spending after you stop goes along with a change of
-/// the budgets until then.
-private enum AfterYouStop {
-    /// As it is in the change being tried; it starts out going along.
-    static func follows(_ trial: PlanTrial?, saved: PlanDocument) -> Bool {
-        guard let trial, trial.saved.id == saved.id else { return true }
-        let draft = trial.draft.spending
-        guard draft.working != saved.spending.working else { return true }
-        return draft.retired != saved.spending.retired
+/// the budgets until then, before it's chosen.
+enum AfterYouStop {
+    /// As it is in a change that's being tried already. Without one, it goes
+    /// along while the two are the same.
+    static func starts(_ trial: PlanTrial?, saved: PlanDocument) -> Bool {
+        let before = saved.spending
+        if let trial, trial.saved.id == saved.id {
+            let draft = trial.draft.spending
+            if draft.retired != before.retired { return true }
+            if draft.working != before.working { return false }
+        }
+        return before.working == before.retired
     }
 }
 
 private struct AfterYouStopCard: View {
     let saved: PlanDocument
+    @Binding var follows: Bool?
 
     @Environment(LibraryStore.self) private var library
     @Environment(TrialStore.self) private var trials
@@ -384,7 +395,8 @@ private struct AfterYouStopCard: View {
         if !hasStopped {
             let plan = trials.plan(saved.id) ?? saved
             Card {
-                AfterYouStopToggle(saved: saved, title: "Spend this much more or less after you stop, too")
+                AfterYouStopToggle(saved: saved, title: "Spend this much more or less after you stop, too",
+                                   follows: $follows)
                 AmountSentenceText("""
                     Your plan has \(amount: AmountFormat.amount(plan.spending.retired / 12,
                                                                 currency: library.settings.baseCurrency,
@@ -401,14 +413,16 @@ private struct AfterYouStopCard: View {
 private struct AfterYouStopToggle: View {
     let saved: PlanDocument
     let title: LocalizedStringKey
+    @Binding var follows: Bool?
 
     @Environment(LibraryStore.self) private var library
     @Environment(TrialStore.self) private var trials
 
     var body: some View {
         if !saved.hasStoppedWork(by: library.asOfDate, birthDate: library.settings.person?.birthDate) {
-            Toggle(title, isOn: Binding { AfterYouStop.follows(trials.trial, saved: saved) } set: { follows in
-                trials.change(saved.id) { $0.spending.setRetired(following: follows, from: saved.spending) }
+            Toggle(title, isOn: Binding { follows ?? AfterYouStop.starts(trials.trial, saved: saved) } set: { isOn in
+                follows = isOn
+                trials.change(saved.id) { $0.spending.setRetired(following: isOn, from: saved.spending) }
             })
             .toggleStyle(.rowSwitch)
             // It says how a change goes on, so it needs one.
