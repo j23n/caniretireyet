@@ -2,6 +2,7 @@ import Foundation
 import Glance
 import Model
 import Planner
+import SwiftUI
 import Testing
 @testable import CanIRetireYet
 
@@ -49,6 +50,12 @@ struct SoFarTests {
         #expect(words(year).lastMonday?.figure == "No date works out")
         year.answerTo = nil
         #expect(words(year).lastMonday == nil)
+
+        year.answerFrom = headline("2025-12-31", age: nil)
+        year.answerTo = headline("2026-09-30", age: 51, monday: "2040-02-13")
+        #expect(words(year).lastMonday == SoFarYearWords.Move(title: "Your last Monday, since January",
+                                                              figure: "February 13, 2040",
+                                                              detail: "no date worked out then"))
     }
 
     @Test func aFirstAnswerHasNothingToCompareWith() throws {
@@ -64,6 +71,53 @@ struct SoFarTests {
         let rate = try #require(year.pay?.rate)
         let percent = AmountFormat.percent(rate, digits: 0, locale: english)
         #expect(words(year).saved?.text.hasPrefix("\(percent) of your pay") == true)
+    }
+
+    @Test func marketsAreAShareOfWhatTheYearStartedWith() throws {
+        var year = try latestYear()
+        year.year = 2026
+        year.from = "2025-12-31"
+        let share = abs((year.change.market / year.change.start).doubleValue)
+        let percent = AmountFormat.percent(share, digits: 1, locale: english)
+        #expect(words(year).markets?.text == "\(percent) in the year")
+        // A first year starts late, so a share of it says little.
+        year.from = "2026-06-30"
+        #expect(words(year).markets?.text == year.marketYear?.yearWords)
+    }
+
+    /// Where the year stands, over its chart.
+    @Test func theYearSaysHowFarAheadOfItsPlanItIs() throws {
+        var year = try #require(try progress().years.last { $0.position != nil })
+        func standing(actual: Decimal) -> String? {
+            year.position = PlanBaselineComparison.Position(date: year.to, actual: actual, median: 100_000,
+                                                            percentile: 50, isBelowTenth: false,
+                                                            isAboveNinetieth: false)
+            return PlanProgressText.standing(year, currency: .eur, locale: english)?.text
+        }
+        let when = year.plannedIn(locale: english)
+        let plan = year.baseline?.baseline.kind == .past ? "the \(when) plan" : "\(when)'s plan"
+        year.isLatest = true
+        #expect(standing(actual: 100_000) == "Right on \(plan)")
+        #expect(standing(actual: 103_456) == "€3,456 ahead of \(plan)")
+        #expect(standing(actual: 98_800) == "€1,200 behind \(plan)")
+        year.isLatest = false
+        #expect(standing(actual: 100_000) == "Ended right on \(plan)")
+        #expect(standing(actual: 103_456) == "Ended €3,456 ahead of \(plan)")
+        year.position = nil
+        #expect(PlanProgressText.standing(year, currency: .eur, locale: english) == nil)
+    }
+
+    /// A little under the median is "behind", but nothing to act on.
+    @Test func onlyBehindTheMiddleHalfIsAWarning() {
+        func color(actual: Decimal, percentile: Double) -> Color {
+            PlanBaselineComparison.Standing.color(of: PlanBaselineComparison.Position(
+                date: "2026-09-30", actual: actual, median: 100_000, percentile: percentile, isBelowTenth: false,
+                isAboveNinetieth: false))
+        }
+        #expect(color(actual: 120_000, percentile: 80) == Palette.positive)
+        #expect(color(actual: 104_000, percentile: 60) == Palette.positive)
+        #expect(color(actual: 95_000, percentile: 40) == Palette.ink)
+        #expect(color(actual: 80_000, percentile: 15) == Palette.orangeStroke)
     }
 
     // MARK: Month by month
@@ -83,6 +137,25 @@ struct SoFarTests {
                 #expect(rows.reduce(Decimal(0)) { $0 + $1.change } == card.year.change.change)
             }
         }
+    }
+
+    @Test func aCheckInsRowSaysHowTheDateMoved() {
+        func title(_ now: Headline?, before: Headline? = nil, notes: [String] = []) -> String {
+            SoFarMonth.words(now, before: before, birthDate: "1989-01-20", notes: notes, locale: english).title
+        }
+        let june = headline("2026-06-30", age: 51, monday: "2040-05-14")
+        let sooner = headline("2026-07-31", age: 51, monday: "2040-02-13")
+        let same = headline("2026-07-31", age: 51, monday: "2040-05-14")
+        #expect(title(sooner, before: june) == "3 months sooner")
+        #expect(title(same, before: june) == "A quiet month")
+        #expect(title(same, before: june, notes: ["markets rose 5%"]) == "The same date")
+        #expect(title(june) == "Your first date")
+        #expect(title(headline("2026-07-31", age: nil), before: june) == "No date works out")
+        #expect(title(nil, before: june) == "Checked in")
+
+        let words = SoFarMonth.words(sooner, before: june, birthDate: "1989-01-20", notes: ["markets rose 5%"],
+                                     locale: english)
+        #expect(words.detail == "February 13, 2040 · markets rose 5%")
     }
 
     // MARK: Milestones
@@ -105,6 +178,9 @@ struct SoFarTests {
         let few = MilestoneStop.all(milestones, netWorth: 100_000, lastMonday: lastMonday, most: 3, text: text)
         #expect(few.map(\.kind) == [.reached, .now, .lastMonday])
         #expect(few.first?.id == all.last { $0.kind == .reached }?.id)
+        // However few lie ahead, a wide page shows at most three reached.
+        let wide = MilestoneStop.all(milestones, netWorth: 100_000, lastMonday: lastMonday, most: 8, text: text)
+        #expect(wide.filter { $0.kind == .reached }.count <= 3)
     }
 
     @Test func aFifthHasAName() {

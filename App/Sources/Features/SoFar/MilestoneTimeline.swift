@@ -52,8 +52,7 @@ struct MilestoneStop: Identifiable {
             // Now and your last Monday, then up to three reached, and the
             // soonest ahead for the rest.
             let room = most - 1 - (monday == nil ? 0 : 1)
-            let ahead = before.count + after.count
-            reached = Array(reached.suffix(max(min(3, room), room - ahead)))
+            reached = Array(reached.suffix(min(3, room)))
             before = Array(before.prefix(room - reached.count))
             after = Array(after.prefix(room - reached.count - before.count))
         }

@@ -20,17 +20,11 @@ public struct MoneyInOutPeriod: Hashable, Sendable {
     /// The savings rate over the values dated in the period, with the money
     /// in and out it's worked out from; `nil` when none was counted.
     public let savings: SavingsRate?
-    /// With months, the savings rate over the 12 months that end on
-    /// ``through``, from the twelfth month of the series; `nil` before it
-    /// and with years.
-    public let lastTwelveMonths: SavingsRate?
 
-    public init(from: CalendarDate, through: CalendarDate, savings: SavingsRate?,
-                lastTwelveMonths: SavingsRate? = nil) {
+    public init(from: CalendarDate, through: CalendarDate, savings: SavingsRate?) {
         self.from = from
         self.through = through
         self.savings = savings
-        self.lastTwelveMonths = lastTwelveMonths
     }
 
     /// Whether no money in and out was counted in the period.
@@ -133,10 +127,7 @@ extension Valuator {
     /// Money in and out and the savings rate for each month or calendar year
     /// of `grain` from the first with a value counted through `end`
     /// (PROGRESS.md, "Trends"), each over the values dated in it
-    /// (``savingsRate(from:through:)``), the last through `end`. With
-    /// months, also the savings rate over the 12 months that end at each
-    /// month (``savingsRate(overYearEndingOn:)``), from the twelfth month
-    /// on, since a single month's rate is noisy.
+    /// (``savingsRate(from:through:)``), the last through `end`.
     public func moneyInOutSeries(_ grain: PeriodGrain, through end: CalendarDate) -> MoneyInOutSeries {
         let firstValue = cameInAccounts.compactMap { valuations(for: $0).first?.date }.min()
         let recorded = moneyInOut(from: min(firstValue ?? end, end), through: end, accounts: cameInAccounts)
@@ -151,7 +142,7 @@ extension Valuator {
         // after a period with nothing counted, it covers its own days, but none counted before.
         var payAfter: CalendarDate?
         var countedThrough: CalendarDate?
-        let periods = grain.periodEnds(from: start, through: end).enumerated().map { index, through in
+        let periods = grain.periodEnds(from: start, through: end).map { through in
             let from = switch grain {
             case .months: through.startOfMonth
             case .years: CalendarDate.firstDay(ofYear: through.year)
@@ -159,9 +150,7 @@ extension Valuator {
             let savings = savingsRate(from: from, through: through, payAfter: payAfter, notBefore: countedThrough)
             payAfter = savings?.payThrough
             countedThrough = savings?.payThrough ?? countedThrough
-            return MoneyInOutPeriod(
-                from: from, through: through, savings: savings,
-                lastTwelveMonths: grain == .months && index >= 11 ? savingsRate(overYearEndingOn: through) : nil)
+            return MoneyInOutPeriod(from: from, through: through, savings: savings)
         }
         return MoneyInOutSeries(currency: baseCurrency, grain: grain, periods: periods, recorded: recorded)
     }

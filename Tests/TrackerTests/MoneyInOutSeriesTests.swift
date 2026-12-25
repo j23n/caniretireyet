@@ -34,8 +34,6 @@ struct MoneyInOutSeriesTests {
         // Where money in and out starts: July's value is measured from June's.
         #expect(series.recorded.measuredFrom == "2026-06-30")
         #expect(series.recorded.months.count == 3)
-        // Fewer than twelve months: no rate over the last 12.
-        #expect(series.periods.allSatisfy { $0.lastTwelveMonths == nil })
     }
 
     @Test func aPeriodCountsPensionsAndWhatEveryAccountSaved() throws {
@@ -65,7 +63,6 @@ struct MoneyInOutSeriesTests {
         let months = valuator.moneyInOutSeries(.months, through: "2026-09-30").periods
         #expect(year.moneyIn == months.reduce(Decimal(0)) { $0 + $1.moneyIn })
         #expect(year.saved == months.reduce(Decimal(0)) { $0 + $1.saved })
-        #expect(year.lastTwelveMonths == nil)
     }
 
     @Test func aPeriodWithoutValuesIsEmpty() throws {
@@ -203,28 +200,5 @@ struct MoneyInOutSeriesTests {
         let quarter = try #require(valuator.savingsRate(from: "2026-01-01", through: "2026-03-31"))
         #expect(quarter.saved == months.map(\.saved).reduce(0, +))
         #expect(quarter.spent == months.map(\.spent).reduce(0, +))
-    }
-
-    /// The current account records money in and out from November 2025 to
-    /// October 2026: twelve months, so October has a rate over the last 12.
-    @Test func monthsFromTheTwelfthHaveTheRateOverTheLast12() throws {
-        var library = self.library
-        for month in Array(library.months.keys) where month >= "2025-11" && month <= "2026-06" {
-            guard let index = library.months[month]?.valuations.firstIndex(where: { $0.account == "conto-fineco" })
-            else { continue }
-            library.months[month]?.valuations[index].moneyIn = 3000
-            library.months[month]?.valuations[index].moneyOut = 2500
-        }
-        library.upsert(Valuation(account: "conto-fineco", date: "2026-10-31", balance: 6000, saved: 400,
-                                 moneyIn: 3200, moneyOut: 2800))
-        let valuator = Valuator(library: library)
-        let series = valuator.moneyInOutSeries(.months, through: "2026-10-31")
-        #expect(series.periods.count == 12)
-        #expect(series.periods.first?.from == "2025-11-01")
-        expectMatches(series, valuator: valuator)
-        #expect(series.periods.dropLast().allSatisfy { $0.lastTwelveMonths == nil })
-        let october = try #require(series.periods.last)
-        #expect(october.lastTwelveMonths == valuator.savingsRate(overYearEndingOn: "2026-10-31"))
-        #expect(october.lastTwelveMonths?.rate != nil)
     }
 }

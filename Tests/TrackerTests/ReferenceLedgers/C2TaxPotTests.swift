@@ -72,7 +72,7 @@ import Tracker
             #expect(month.spent == 2000)
             #expect(!month.coversMore(.months))
         }
-        let lastTwelve = try #require(months.periods.last?.lastTwelveMonths)
+        let lastTwelve = try #require(valuator.savingsRate(overYearEndingOn: "2025-12-31"))
         #expect(lastTwelve.income == 36000)
         #expect(lastTwelve.spent == 24000)
 
