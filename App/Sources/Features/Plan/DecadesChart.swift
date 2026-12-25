@@ -27,6 +27,10 @@ struct DecadesChart: View {
     let results: PlanResults?
     /// Results to compare with, drawn as a dashed typical future.
     var compared: PlanResults?
+    /// Your last Monday as the page says it, marked instead of `results`'
+    /// own: with a change that's tried it's known before every run is in,
+    /// and the first runs' day can be another one.
+    var lastMonday: StopDay?
     let today: CalendarDate
     /// The chart's height, the ages and the chapters under the plot included.
     var chartHeight: CGFloat = 220
@@ -83,7 +87,7 @@ struct DecadesChart: View {
                 pickLabel = "Pick, \(picked.age)"
                 spokenRetirement = Self.stopLabel(picked.date, age: picked.age, locale: locale) + ", the age you picked"
             }
-            if let last = picked == nil ? results.stop(in: plan) : LastMonday(results.headline) {
+            if let last = Self.marked(plan: plan, results: results, lastMonday: lastMonday, birthDate: birthDate) {
                 retirement = last.date.dateValue
                 retirementLabel = Self.stopLabel(last.date, age: last.age, locale: locale)
                 spokenRetirement = spokenRetirement ?? retirementLabel
@@ -106,6 +110,18 @@ struct DecadesChart: View {
                                spokenRetirement: spokenRetirement,
                                birthDate: birthDate, chapters: chapters, currency: library.baseCurrency,
                                title: history.scope == .planAssets ? "Money in the plan" : "Net worth")
+    }
+
+    /// The day marked in the accent: `lastMonday` when it has a date, else
+    /// where `results` stop, or with an age picked the earliest they found.
+    /// Futures drawn to an age chosen for the charts keep that age's day.
+    static func marked(plan: PlanDocument, results: PlanResults, lastMonday: StopDay?,
+                       birthDate: CalendarDate?) -> LastMonday? {
+        let isPicked = !plan.planRetiresEarliest
+        if isPicked || results.stopsAtTheEarliest(in: plan), let date = lastMonday?.date, let birthDate {
+            return LastMonday(date: date, age: birthDate.wholeYears(to: date), confidence: results.headline.confidence)
+        }
+        return isPicked ? LastMonday(results.headline) : results.stop(in: plan)
     }
 
     /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age then.
