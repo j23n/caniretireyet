@@ -200,7 +200,13 @@ struct ScreenshotTests {
     /// and the App Store.
     @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .whatIf])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
-        try await keep("us-" + (screen == .whatIf ? "what-if" : screen.rawValue), .us, screen)
+        // On the Mac the ideas beside the chart are worked out one after the other.
+        #if os(macOS)
+        let settle: Duration = screen == .ahead || screen == .whatIf ? .seconds(60) : .seconds(2)
+        #else
+        let settle: Duration = .seconds(2)
+        #endif
+        try await keep("us-" + (screen == .whatIf ? "what-if" : screen.rawValue), .us, screen, settle: settle)
     }
 
     /// First launch, with no library: each step of the tour, with made-up
