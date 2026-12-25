@@ -73,7 +73,7 @@ struct BudgetCategoryScreen: View {
         let isYear: Bool
         /// The months of the month's year.
         let year: [BudgetMonth]
-        /// The year before's, up to the same month, from the first with something in it.
+        /// The year before's, up to the same month.
         let before: [BudgetMonth]
         let budget: Decimal
         let spent: Decimal
@@ -103,7 +103,7 @@ struct BudgetCategoryScreen: View {
             month = budgets.month(last)
             year = years.first { $0.year == last.year }?.months.filter { $0.month <= last } ?? [month]
             let yearBefore = years.first { $0.year == last.year - 1 }?.months ?? []
-            before = Array(yearBefore.filter { $0.month.month <= last.month }.drop(while: \.isEmpty))
+            before = yearBefore.filter { $0.month.month <= last.month }
             let budget = budgets.budget(for: last, plan: plan)
             let planned = Set((budget?.amounts ?? [:]).filter { $0.value > 0 }.keys)
             if let category {
@@ -138,8 +138,10 @@ struct BudgetCategoryScreen: View {
             return month.spent - groups.reduce(0) { $0 + month.spending.amount(of: $1) }
         }
 
+        /// What `months` spent on it, on average from the first with something in it.
         func average(_ months: [BudgetMonth]) -> Decimal {
-            months.isEmpty ? 0 : months.reduce(0) { $0 + spent(in: $1) } / Decimal(months.count)
+            let recorded = months.drop(while: \.isEmpty)
+            return recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + spent(in: $1) } / Decimal(recorded.count)
         }
 
         /// Whose transactions are listed: the month's, or the year's.

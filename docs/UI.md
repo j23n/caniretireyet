@@ -224,7 +224,7 @@ What a row of Budget opens, in a sheet on iPhone and beside the month on a wide 
 - **A month**, with what's left or over, and a year's average against the year before's.
 - **Its budget**, with *Change*, and **Keep what's left for later**: what a month doesn't spend stays for the next ones, "for a big trip or a yearly bill". *Full at* says how much is enough, or *No limit*. The page then says what's saved up, from when it counts, and when it's full. What a month spends from it doesn't count against that month ([PROGRESS.md](PROGRESS.md#filling-up)).
 - **How much longer you work for it**: "You work 14 months longer to pay for it." Each category's is worked out after the plan's date, one after the other.
-- **Month by month**: the year's bars with the budget as a dashed line. A bar's part over the budget that month had is red. One that fills up shows what's saved up and what each month spent, and says how the largest month was paid.
+- **Month by month**: the year's bars with the budget as a dashed line. A bar's part over the budget that month had is red. *Everything else* is held against today's budget, because its categories are the ones without a budget now. One that fills up shows what's saved up and what each month spent, and says how the largest month was paid.
 - **What's inside it**, such as *Supermarket* and *Bakery*, with what was spent on each.
 - **Its transactions**, newest first. One opens [its editor](#a-months-lines), which can change its category, split it, or say that it wasn't spending.
 
