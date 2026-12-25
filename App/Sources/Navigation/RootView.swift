@@ -52,7 +52,7 @@ struct RootView: View {
 
     /// A widget or a note was tapped: net worth and the date open Today,
     /// the answer the main plan, the check-in the check-in, *Your year* last
-    /// year on So far, a month's budget Budget or So far, and *Paid in cash*
+    /// year on So far, a month's budget Budget, and *Paid in cash*
     /// its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
@@ -61,7 +61,7 @@ struct RootView: View {
         case .plan: navigation.showPlan()
         case .checkIn: navigation.startCheckIn()
         case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
-        case .budget: if navigation.isNewDesign { navigation.showBudget() } else { navigation.showSoFar() }
+        case .budget: navigation.showBudget()
         case .cash: navigation.payInCash()
         }
     }
@@ -92,7 +92,6 @@ struct RootView: View {
             // This device joined: what it had makes way once all of it is here.
             SyncArrivalView(model: encryptedSync.model)
                 .background(Palette.page)
-                .designTint()
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join.
             LibraryOpeningView()
@@ -170,6 +169,7 @@ private struct AppPresentation: ViewModifier {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
     @Environment(PlusStore.self) private var plus
+    @Environment(TrialStore.self) private var trials
 
     /// Whether the library has an error to show (a failed save, which is
     /// undone, shows wherever the user is); dismissing clears it, also from
@@ -182,6 +182,7 @@ private struct AppPresentation: ViewModifier {
         @Bindable var navigation = navigation
         @Bindable var plus = plus
         content
+            .onChange(of: library.revision) { trials.libraryChanged() }
             .alert("Something went wrong with the library", isPresented: showsLibraryError) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -196,7 +197,7 @@ private struct AppPresentation: ViewModifier {
             #if os(iOS)
             .fullScreenCover(isPresented: $navigation.isCheckInPresented) {
                 NavigationStack {
-                    if navigation.isNewDesign { MonthEndScreen() } else { CheckInScreen() }
+                    CheckInScreen()
                 }
             }
             #endif
@@ -215,10 +216,6 @@ private struct AppSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        content.designTint()
-    }
-
-    @ViewBuilder private var content: some View {
         @Bindable var navigation = navigation
         switch sheet {
         case .settings:
@@ -234,17 +231,13 @@ private struct AppSheetView: View {
             }
         case .newAccount:
             NavigationStack {
-                if navigation.isNewDesign { AddAccountScreen() } else { NewAccountScreen() }
+                NewAccountScreen()
             }
-        case .add:
-            NavigationStack { AddScreen() }
         case .cash:
-            NavigationStack { AddCashScreen() }
+            NavigationStack { PaidInCashScreen() }
         case .importFile(let file):
             NavigationStack {
-                Group {
-                    if navigation.isNewDesign { FilesScreen(file: file) } else { ImportScreen(file: file) }
-                }
+                ImportScreen(file: file)
                     // Sync or Files & backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.
                     .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }

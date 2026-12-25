@@ -90,7 +90,7 @@ enum CheckInAnswer {
     static func line(_ answer: RetirementAnswer, previousAge: Int?) -> String {
         let futures = GlanceText.futures(answer.confidence)
         if answer.canRetireNow { return "You could stop today, in \(futures) futures." }
-        guard let age = answer.earliestAge else { return "No age works out in \(futures) futures yet." }
+        guard let age = LastMonday(answer)?.age ?? answer.earliestAge else { return "No age works out in \(futures) futures yet." }
         return "\(previousAge == age ? "Still at" : "At") \(age), in \(futures) futures."
     }
 

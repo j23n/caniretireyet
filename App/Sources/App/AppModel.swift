@@ -18,9 +18,9 @@ final class AppModel {
     let prices: PriceStore
     let plans: PlanStore
     let checkIn: CheckInStore
-    /// The change being tried in the new design.
+    /// The change to the plan's budgets being tried.
     let trials: TrialStore
-    /// The new design's budget, month by month.
+    /// The budget, month by month.
     let budgets: BudgetStore
     let widgets: WidgetStore
     let notes: NoteStore

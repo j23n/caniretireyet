@@ -115,8 +115,24 @@ struct AccountFormTests {
         }
     }
 
-    /// The form doesn't ask whether an account is on budget, and keeps what
-    /// its file says.
+    /// *Include in the budget* writes only what differs from the kind, and
+    /// a choice already made stays.
+    @Test func whetherAnAccountIsInTheBudget() {
+        var form = newAccount(.savings)
+        #expect(form.takesBudget && !form.isOnBudget)
+        form.chosenIsOnBudget = true
+        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(budget: true))
+        form.chosenIsOnBudget = false
+        #expect(form.account(id: "savings", locale: locale).includeIn == nil)
+        // Unless chosen, it follows the kind.
+        var other = newAccount(.cash)
+        #expect(other.isOnBudget)
+        other.setKind(.savings)
+        #expect(!other.isOnBudget)
+        #expect(!AccountForm.takesBudget(.property) && !AccountForm.takesBudget(.pensionFund))
+    }
+
+    /// The rest of the form keeps what its file says.
     @Test func whetherAnAccountIsOnBudgetIsKept() {
         let savings = Account(id: "savings", name: "Savings", kind: .savings, currency: .eur, opened: "2026-01-01",
                               includeIn: IncludeIn(budget: true))

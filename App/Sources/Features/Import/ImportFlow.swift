@@ -77,9 +77,10 @@ struct ImportFlow: Sendable {
     /// A bank statement's charts of ``planned`` (``makeStatementCharts()``),
     /// kept so Preview doesn't work them out again on every redraw.
     private(set) var statementCharts: ImportStatementCharts?
-    /// The bank statements' lines, each with what becomes of it, kept like
-    /// ``statementCharts``; `nil` for another kind of file.
-    private(set) var brought: LinesBroughtIn?
+    /// The months of the bank statements' lines the library doesn't have
+    /// yet, whose spending may wait to be sorted; empty for another kind of
+    /// file.
+    private(set) var newMonths: Set<YearMonth> = []
     /// What the user decided about proposals and conflicts.
     private(set) var decisions = ImportDecisions()
     /// Why the file, or the last change to how it's read, didn't work.
@@ -481,9 +482,8 @@ struct ImportFlow: Sendable {
         }
         planned = previews.isEmpty ? nil : ImportPreview.apply(previews.map(\.preview), to: library)
         statementCharts = makeStatementCharts()
-        brought = batch == nil ? nil : planned.map { planned in
-            LinesBroughtIn(previews.flatMap(\.preview.lines), before: library, after: planned.library)
-        }
+        newMonths = batch == nil ? [] : Set(
+            previews.flatMap(\.preview.lines).filter { library.line($0.key) == nil }.map(\.date.yearMonth))
         showNearestStep()
     }
 

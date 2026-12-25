@@ -25,6 +25,14 @@ public struct FillingUp: Hashable, Sendable {
         public var over: Decimal { max(0, spent - budget - before) }
         /// What the budget left once it was full.
         public var leftOver: Decimal { max(0, before + budget - spent - saved) }
+
+        public init(month: YearMonth, budget: Decimal, spent: Decimal, before: Decimal, saved: Decimal) {
+            self.month = month
+            self.budget = budget
+            self.spent = spent
+            self.before = before
+            self.saved = saved
+        }
     }
 
     /// The months since it saves up, in order, without a gap.
@@ -118,12 +126,5 @@ public struct BudgetResult: Hashable, Sendable {
     /// The groups the month put something aside for.
     public var savedFor: [CategoryID] {
         rows.filter { ($0.filling?.putAside ?? 0) > 0 }.compactMap(\.category)
-    }
-
-    /// The group that went over the most, and by how much.
-    public var mostOver: (category: CategoryID, amount: Decimal)? {
-        rows.compactMap { row in row.category.map { (category: $0, amount: row.over) } }
-            .filter { $0.amount > 0 }
-            .max { ($0.amount, $1.category) < ($1.amount, $0.category) }
     }
 }

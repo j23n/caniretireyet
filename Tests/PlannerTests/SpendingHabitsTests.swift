@@ -54,34 +54,6 @@ struct SpendingHabitsTests {
         #expect(Self.habits(Library()) == nil)
     }
 
-    @Test func aPlanWithTotalsGetsLines() throws {
-        let habits = SpendingHabits(months: ["2026-01", "2026-02", "2026-03"],
-                                    groups: ["groceries": 500, "travel": 250, "home": 900], categories: ["rent": 900])
-        var spending = PlanSpending(working: 24_000, retired: 20_000)
-        spending.addLines(from: habits) { $0 == "rent" ? "home" : $0 }
-        #expect(spending.working == 24_000)
-        #expect(spending.retired == 20_000)
-        #expect(spending.lines.map(\.id) == ["home", "groceries", "travel"])
-        #expect(spending.lines.map(\.working) == [10_800, 6_000, 3_000])
-        #expect(spending.lines.map(\.retired) == [9_000, 5_000, 2_500])
-        #expect(spending.lines[0].categories == ["rent": 10_800])
-        #expect(spending.rest(.working) == 4_200)
-        // A plan that has lines keeps them.
-        let kept = spending
-        spending.addLines(from: SpendingHabits(months: [], groups: ["health": 100])) { $0 }
-        #expect(spending == kept)
-    }
-
-    @Test func linesNeverAddUpToMoreThanTheTotal() {
-        let habits = SpendingHabits(months: [], groups: ["groceries": 701, "travel": 299, "home": 1_333])
-        var spending = PlanSpending(working: 20_000, retired: 17_777)
-        spending.addLines(from: habits) { $0 }
-        for stage in PlanSpending.Stage.allCases {
-            let sum = spending.lines.reduce(Decimal(0)) { $0 + $1[stage] }
-            #expect(sum <= spending[stage] && sum > spending[stage] - 1)
-        }
-    }
-
     @Test func aGroupsAmountMovesTheTotals() {
         var spending = PlanSpending(working: 30_000, retired: 25_000, lines: [
             PlanSpendingLine(id: "home", working: 9_000, retired: 6_000, categories: ["rent": 6_000]),
@@ -159,6 +131,30 @@ struct SpendingHabitsTests {
         #expect(spending.amount(of: "travel", .working) == 3_180)
         #expect(spending.amount(of: "travel", .retired) == 6_360)
         #expect(spending.working == 23_580)
+        #expect(spending.spareBudget(habits) == nil)
+    }
+
+    @Test func everythingElseCanHaveTheMostToSpare() throws {
+        var spending = PlanSpending(working: 12_000, retired: 9_000, lines: [
+            PlanSpendingLine(id: "groceries", working: 6_000, retired: 6_000),
+        ])
+        let habits = SpendingHabits(months: [], groups: ["groceries": 490, "gifts": 50], notSorted: 200)
+        #expect(habits.rest(outside: ["groceries"]) == 250)
+        let spare = try #require(spending.spareBudget(habits))
+        #expect(spare == SpareBudget(group: nil, budget: 500, usual: 250))
+        spending.countOn(spare)
+        #expect(spending.rest(.working) == 3_000 && spending.rest(.retired) == 1_500)
+        #expect(spending.working == 9_000 && spending.retired == 7_500)
+    }
+
+    /// Until a line with dates starts, what's spent on its group comes out
+    /// of everything else, so that isn't as spare as it looks.
+    @Test func aLineThatStartsLaterIsNothingToSpare() {
+        let spending = PlanSpending(working: 30_000, retired: 30_000, lines: [
+            PlanSpendingLine(id: "home", working: 18_000, retired: 18_000),
+            PlanSpendingLine(id: "car", working: 3_600, retired: 3_600, from: "2030-01-01"),
+        ])
+        let habits = SpendingHabits(months: [], groups: ["home": 1_500, "car": 300, "gifts": 500])
         #expect(spending.spareBudget(habits) == nil)
     }
 }

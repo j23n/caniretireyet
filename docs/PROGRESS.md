@@ -160,10 +160,6 @@ The years measured against it are then measured as above among the baselines lef
 
 `planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `earliestMonday` (optional) is the first Monday you could have stopped on ([PLANNER.md](PLANNER.md#the-earliest-monday)); how far it moved between two check-ins can be said only when both have the same `engine`. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except `earliestMonday` and these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
 
-### How the day moved
-
-`StopDayHistory` is the day each month found, from the headlines that have one, the last of a month with two. Each says how many weeks it moved since the month before, unless the app calculates differently since, and what the app knows changed: the plan (`planHash`), the calculations (`engine`), and the larger of what was added to the plan's accounts and what markets did. Those are facts beside the move, not shares of it.
-
 ## Data this needs from day one
 
 Two kinds of data are needed for the comparisons above.
@@ -236,11 +232,11 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off
 - **Which month a value speaks for:** each month whose 16th is in the days since the value before (`BudgetMonth.months(after:through:)`). So a check-in on 2 December closes November, and one that skipped a month splits its totals between both. Days without a 16th belong to the month most of them are in, and a check-in after them closes no month (`BudgetMonth.closed(after:through:)`).
 - **A line split over categories** counts each part in its own (`BudgetLine.parts`), and a list for one of them has only that part (`BudgetMonth.lines(_:)`).
 - **Not sorted** (`BudgetMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
-- **Each line says what it counts as** (`BudgetMonth.lines`): spent on a category, came in, tax, moved, a one-off, or not counted, such as a card's line in a month that counts the card's payments. What the lines spent and what no line says (`BudgetMonth.spentWithoutLine`) add up to spent.
+- **Each line says what it counts as** (`BudgetMonth.lines`): spent on a category, came in, tax, moved, a one-off, or not counted, such as a card's line in a month that counts the card's payments. What the lines spent and what no line says add up to spent.
 - **Unrecorded:** an account whose balance changed without lines or typed totals is named (`BudgetMonth.unrecorded`), since nothing says whether the money was spent or moved.
 - **A closed month keeps its budget.** The main plan's headline of the check-in that closed it holds the month's `budget`: what each group got, what was left for everything else, and the accounts that were on budget (`MonthBudget`, `Library.closedBudget(for:)`). It comes from the plan's [spending lines](PLANNER.md#spending-lines), and a plan without them keeps none, nor does the first check-in, which closes no month. Changing the plan or switching an account later doesn't change it, and neither does working the answer out again (`Library.record(_:for:)`).
-- **Against its budget** (`BudgetMonth.uses(of:)`): each group with a budget, and everything else together, which is the groups without one, what's not sorted and what the budget has for no group. They add up to what was spent and to the budget. A group's categories stand against the parts its lines give them (`PlanDocument.monthBudget(ofCategoriesIn:for:birthDate:)`).
-- **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept, each group's spending month by month, and what was kept as a share of what came in. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
+- **Against its budget** (`BudgetMonth.uses(of:)`): each group with a budget, and everything else together, which is the groups without one, what's not sorted and what the budget has for no group. They add up to what was spent and to the budget.
+- **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept and each group's spending month by month. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
 
 ### Filling up
 

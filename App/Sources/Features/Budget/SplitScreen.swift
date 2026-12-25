@@ -9,36 +9,32 @@ struct SplitScreen: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
-    @Environment(\.pageLayout) private var layout
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
+            VStack(alignment: .leading, spacing: Metrics.m) {
                 if let line = library.library.line(key), let account = library.library.accounts[key.account],
                    line.amount != 0, !line.isRemoved {
                     SplitEditor(line: line, currency: account.currency,
                                 draft: SplitDraft(line, month: budgets.month(key.date.yearMonth),
                                                   settings: library.settings))
                 } else {
-                    Text("This transaction isn’t here anymore.")
-                        .font(.app(.headline))
-                        .foregroundStyle(Palette.ink)
-                        .calmCard()
+                    Card { Text("This transaction isn’t here anymore.").foregroundStyle(Palette.secondaryInk) }
                 }
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .padding(Metrics.l)
         }
         .background(Palette.page)
-        .navigationTitle("Split It")
+        .navigationTitle("Split")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
         }
     }
 }
@@ -50,10 +46,6 @@ private struct SplitEditor: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Environment(\.redactionReasons) private var redactionReasons
-    @Environment(\.hidesPersonalData) private var hidesPersonalData
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFocused: Bool
     @State private var draft: SplitDraft
     @State private var text = ""
@@ -68,11 +60,16 @@ private struct SplitEditor: View {
     private var dial: SplitDial { SplitDial(total: draft.total) }
 
     var body: some View {
-        title
-            .onAppear { fill() }
-            .onChange(of: text) { _, text in draft.amount = AmountInput.parse(text, locale: locale).value }
-        blocks
-        VStack(alignment: .leading, spacing: Metrics.l) {
+        Card {
+            title
+            BudgetStrip(pieces: pieces, whole: draft.total)
+            part(draft.first, draft.amount)
+            Divider()
+            part(draft.second, draft.rest)
+        }
+        .onAppear { fill() }
+        .onChange(of: text) { _, text in draft.amount = AmountInput.parse(text, locale: locale).value }
+        Card {
             VStack(alignment: .leading, spacing: Metrics.xs) {
                 LineOrStack(Text("First part").accessibilityHidden(true),
                             OutlinedAmountField(title: "First part", text: $text, currency: currency,
@@ -80,22 +77,22 @@ private struct SplitEditor: View {
                             spread: true)
                 Slider(value: dragged, in: dial.range) { Text("First part") }
                     .labelsHidden()
-                    .tint(Calm.link)
+                    .tint(Palette.accent)
                     // The field above says and takes the same amount.
                     .accessibilityHidden(true)
             }
             picker("First part is for", $draft.first)
+            Divider()
             picker("The rest is for", $draft.second)
         }
-        .font(.app(.body))
         .foregroundStyle(Palette.ink)
-        .calmCard()
         .disabled(!library.canEdit)
         if let problem = error ?? draft.problem ?? draft.note {
             Text(verbatim: problem)
-                .font(.app(.callout))
+                .font(.app(.footnote))
                 .foregroundStyle(error == nil ? Palette.secondaryInk : Palette.critical)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, Metrics.l)
         }
         buttons
     }
@@ -104,7 +101,7 @@ private struct SplitEditor: View {
         let amount = AmountFormat.amount(abs(line.amount), currency: currency, precision: .cents, locale: locale)
         let name = TransactionWords.title(of: line, in: library.library.accounts)
         return AmountSentenceText("\(name) was \(amount: amount)")
-            .font(.app(.title2).bold())
+            .font(.app(.headline))
             .foregroundStyle(Palette.ink)
             .fixedSize(horizontal: false, vertical: true)
             .privacySensitiveInFeedback()
@@ -118,49 +115,31 @@ private struct SplitEditor: View {
 
     // MARK: The two parts
 
-    /// As wide as their amounts, or the same while amounts are hidden.
-    @ViewBuilder
-    private var blocks: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: 6) {
-                block(draft.first, draft.amount)
-                block(draft.second, draft.rest)
-            }
-        } else {
-            let isEven = redactionReasons.hidesAmounts || hidesPersonalData
-            GeometryReader { proxy in
-                let width = max(0, proxy.size.width - 6)
-                HStack(spacing: 6) {
-                    block(draft.first, draft.amount).frame(width: width * (isEven ? 0.5 : draft.share))
-                    block(draft.second, draft.rest)
-                }
-            }
-            .frame(height: 190)
-            .animation(reduceMotion ? nil : .snappy, value: draft.share)
-        }
+    private var pieces: [BudgetStrip.Piece] {
+        let first = tint(draft.first), second = tint(draft.second)
+        return [
+            BudgetStrip.Piece(id: "first", amount: draft.amount ?? 0, color: first.accent),
+            // Both can go into the same color.
+            BudgetStrip.Piece(id: "second", amount: draft.rest ?? 0,
+                              color: first == second ? second.accent.opacity(0.5) : second.accent),
+        ]
     }
 
-    private func block(_ id: CategoryID, _ amount: Decimal?) -> some View {
+    private func tint(_ id: CategoryID) -> CategoryTint {
+        CategoryTint(library.settings.category(library.settings.group(of: id)))
+    }
+
+    private func part(_ id: CategoryID, _ amount: Decimal?) -> some View {
         let category = library.settings.category(id)
-        let tint = BlockTint(library.settings.category(library.settings.group(of: id)))
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: category.effectiveEmoji)
-                .font(.app(.largeTitle))
-                .accessibilityHidden(true)
-            Spacer(minLength: Metrics.s)
+        return HStack(spacing: Metrics.m) {
+            EmojiDisc(emoji: category.effectiveEmoji, tint: tint(id))
             Text(verbatim: category.name)
-                .font(.app(.callout).weight(.semibold))
-                .lineLimit(2)
+                .font(.app(.subheadline).weight(.semibold))
                 .privacySensitiveInFeedback(!category.isBuiltIn)
-            AmountText(max(0, amount ?? 0), currency: currency, precision: .cents, tabular: false)
-                .font(.app(.title).bold())
-                .lineLimit(1)
-                .minimumScaleFactor(0.5)
+            Spacer(minLength: Metrics.s)
+            AmountText(max(0, amount ?? 0), currency: currency, precision: .cents)
         }
-        .foregroundStyle(tint.ink)
-        .padding(Metrics.l)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous))
+        .foregroundStyle(Palette.ink)
         .accessibilityElement(children: .combine)
     }
 
@@ -185,7 +164,7 @@ private struct SplitEditor: View {
                 }
             }
         }
-        .frame(minHeight: Calm.touchTarget)
+        .frame(minHeight: Metrics.touchTarget)
     }
 
     private func option(_ category: SpendingCategory) -> some View {
@@ -196,17 +175,19 @@ private struct SplitEditor: View {
 
     private var buttons: some View {
         HStack(spacing: Metrics.s) {
-            Button("Split It") {
-                if let parts = draft.parts { save(parts) }
-            }
-            .buttonStyle(.calm(.main))
-            .disabled(draft.parts == nil || draft.parts == line.countedParts)
-            Spacer(minLength: Metrics.s)
             if !line.countedParts.isEmpty {
-                Button("Don’t Split It") { save([]) }
-                    .buttonStyle(.calm(.quiet))
+                Button { save([]) } label: { Text("Don’t Split It").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
             }
+            Button {
+                if let parts = draft.parts { save(parts) }
+            } label: {
+                Text("Split It").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(draft.parts == nil || draft.parts == line.countedParts)
         }
+        .controlSize(.large)
         .disabled(!library.canEdit)
     }
 

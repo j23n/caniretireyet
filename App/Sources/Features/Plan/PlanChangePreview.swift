@@ -45,27 +45,12 @@ struct PlanDateMove: Hashable {
     }
 }
 
-/// How far a change moved the date, as a small capsule: green when sooner,
-/// amber when later, grey when the same.
+/// How far a change moved the date, as a ``MoveChip``.
 struct PlanMoveChip: View {
     let move: PlanDateMove
 
     var body: some View {
-        let months = move.months
-        let color = months == 0 ? Palette.secondaryInk : months < 0 ? Palette.positive : Palette.warning
-        Label {
-            Text(verbatim: move.words)
-                .lineLimit(1)
-        } icon: {
-            Image(systemName: months == 0 ? "equal" : months < 0 ? "arrow.left" : "arrow.right")
-        }
-        .font(.app(.footnote).weight(.semibold))
-        .foregroundStyle(color)
-        .padding(.horizontal, Metrics.s)
-        .padding(.vertical, 3)
-        .background(color.opacity(0.12), in: Capsule())
-        .fixedSize()
-        .privacySensitiveInFeedback()
+        MoveChip(words: move.words, weeks: move.months)
     }
 }
 

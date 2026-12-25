@@ -118,26 +118,6 @@ struct MonthsDataTests {
         #expect(edit.changedLines(bill, in: month, library: library).first?.otherAccount == nil)
     }
 
-    /// On iPhone the same-words toggles are only for money moved: leaving
-    /// it turns them off, so hidden toggles change nothing.
-    @Test func similarTogglesOnlyForMovedOnIPhone() {
-        var edit = MonthLineEdit(Self.line("2026-09-03", "move", -400, "Bonifico Directa", .transfer))
-        edit.appliesToSimilar = true
-        edit.remembers = true
-        #expect(edit.offersSimilar(isWide: false))
-        edit.dropSimilarNotOffered(isWide: false)
-        #expect(edit.appliesToSimilar && edit.remembers)
-
-        edit.statementClass = .spending
-        #expect(edit.offersSimilar(isWide: true))
-        edit.dropSimilarNotOffered(isWide: true)
-        #expect(edit.appliesToSimilar && edit.remembers)
-
-        #expect(!edit.offersSimilar(isWide: false))
-        edit.dropSimilarNotOffered(isWide: false)
-        #expect(!edit.appliesToSimilar && !edit.remembers)
-    }
-
     /// A category goes to the similar lines with the class, and only to
     /// spending: a line that becomes something else drops it.
     @Test func aCategoryGoesWithSpending() throws {

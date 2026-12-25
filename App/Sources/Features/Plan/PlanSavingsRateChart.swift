@@ -115,7 +115,7 @@ struct PlanSavingsRateChart: View {
     }
 
     /// How much of its colour the "so far" bar keeps.
-    private static let soFarOpacity = 0.45
+    private nonisolated static let soFarOpacity = 0.45
 
     /// The period nearest the pointer or a finger.
     private var selectedPeriod: MoneyInOutPeriod? {

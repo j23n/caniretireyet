@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-/// *Ask for your face* (UI.md, "The app's lock"), with the device's answer
+/// *Ask for Face ID when the app opens* (UI.md, "The app's lock"), with the device's answer
 /// made up.
 @MainActor
 struct AppLockTests {
@@ -131,8 +131,8 @@ struct AppLockTests {
     }
 
     @Test func theSettingIsNamedAfterWhatTheDeviceAsksFor() {
-        #expect(LockMethod.face.title == "Ask for your face")
-        #expect(LockMethod.finger.title == "Ask for your fingerprint")
+        #expect(LockMethod.face.title == "Ask for Face ID when the app opens")
+        #expect(LockMethod.finger.title == "Ask for Touch ID when the app opens")
         #expect(Set(LockMethod.allCases.map(\.title)).count == LockMethod.allCases.count)
     }
 }

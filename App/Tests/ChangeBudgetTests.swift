@@ -2,48 +2,21 @@ import Foundation
 import Model
 import Planner
 import Testing
+import Tracker
 @testable import CanIRetireYet
 
-/// Changing the budget in the new design (UI.md, "Changing the budget").
+/// Changing the plan's budgets (UI.md, "Change Budget").
 @MainActor
 struct ChangeBudgetTests {
-    private let english = Locale(identifier: "en_US")
-
-    @Test func whatABudgetWasOrUsuallyIs() {
-        func words(_ amount: Decimal, _ saved: Decimal, _ average: Decimal?) -> String? {
-            ChangeBudgetWords.detail(amount, saved: saved, average: average, currency: "USD", locale: english)?
-                .text.text
-        }
-        #expect(words(200, 260, 220) == "was $260")
-        #expect(words(520, 520, Decimal(523)) == "$523 on average")
-        #expect(words(50, 0, 52) == "$52 on average")
-        #expect(words(50, 50, nil) == nil && words(50, 50, 0) == nil)
-        let change = ChangeBudgetWords.detail(200, saved: 260, average: nil, currency: "USD", locale: english)
-        #expect(change?.isChange == true)
-    }
-
-    @Test func whatThereIsToSpend() {
-        #expect(ChangeBudgetWords.toSpend(of: 4030, currency: "USD", locale: english).text == "To spend, of $4,030")
-        #expect(ChangeBudgetWords.keptLabel(10) == "You keep")
-        #expect(ChangeBudgetWords.keptLabel(-10) == "More than comes in")
-    }
-
-    @Test func bigThingsAhead() {
-        var plan = PlanDocument(id: "plan", name: "Plan", retirement: PlanRetirement(age: .earliest),
-                                spending: PlanSpending(working: 30_000, retired: 30_000))
-        plan.events = [PlanEvent(name: "Car", timing: .year(2030), amount: -24_000),
-                       PlanEvent(name: "Roof", timing: .year(2026), amount: -900, month: 12)]
-        let ahead = plan.expensesAhead(in: Library(), birthDate: "1988-03-12", today: "2026-11-30")
-        #expect(ahead.map { ChangeBudgetWords.ahead($0, currency: "USD", locale: english).text }
-            == ["$900 in 2026", "$24,000 in 2030, $558 a month until then"])
-    }
+    private let words = BudgetWords(settings: LibrarySettings(), currency: "USD", locale: Locale(identifier: "en_US"),
+                                    today: "2026-11-30")
 
     @Test func aLineOnTopOfABudget() {
         let line = PlanSpendingLine(id: "mortgage", name: "Mortgage", working: 9_360, retired: 6_000,
                                     until: "2045-01-31")
-        #expect(BudgetWords.dated(line, name: "Home", currency: "USD", locale: english).text
+        #expect(words.dated(line, .working, name: "Home").text
             == "Mortgage: $780 a month until Jan 31, 2045")
-        #expect(BudgetWords.dated(line, .retired, name: "Home", currency: "USD", locale: english).text
+        #expect(words.dated(line, .retired, name: "Home").text
             == "Mortgage: $500 a month until Jan 31, 2045")
     }
 
@@ -62,5 +35,60 @@ struct ChangeBudgetTests {
         #expect(model.trials.trial?.draft.spending.amount(of: "groceries", .working) == budget - 120)
         step(up: true)
         #expect(model.trials.trial == nil)
+    }
+
+    /// The spending after you stop goes along from the start only while it's
+    /// the same, and in a change being tried as that has it.
+    @Test func whetherTheSpendingAfterYouStopGoesAlong() throws {
+        let library = PreviewLibrary.us
+        var same = try #require(library.plans["base"])
+        same.spending.retired = same.spending.working
+        var differs = same
+        differs.spending.retired -= 1_200
+        #expect(AfterYouStop.starts(nil, saved: same) && !AfterYouStop.starts(nil, saved: differs))
+        var trial = PlanTrial(same)
+        trial.draft.spending.working -= 120
+        #expect(!AfterYouStop.starts(trial, saved: same))
+        trial.draft.spending.retired -= 120
+        #expect(AfterYouStop.starts(trial, saved: same))
+        // Another plan's trial says nothing.
+        differs.id = "other"
+        trial = PlanTrial(differs)
+        #expect(AfterYouStop.starts(trial, saved: same))
+    }
+
+    // MARK: Budget's words
+
+    private func month(_ spent: [CategoryID: Decimal], budgets: [CategoryID: Decimal]) -> [BudgetRow] {
+        budgets.keys.sorted().map { BudgetRow($0, BudgetUse(spent: spent[$0] ?? 0, budget: budgets[$0] ?? 0)) }
+    }
+
+    @Test func aRowAgainstItsBudget() {
+        let rows = month(["bills": 342, "groceries": 400], budgets: ["bills": 300, "groceries": 520])
+        #expect(rows.map(\.note) == [.over(42), nil])
+        #expect(rows.first?.note.map { words.note($0).text } == "$42 over")
+        // Without a budget, the bar is against the largest.
+        let free = BudgetRow(nil, BudgetUse(spent: 50, budget: 0))
+        #expect(free.of == nil && free.bar(largest: 200).within == 0.25 && free.bar(largest: 200).over == 0)
+        #expect(words.name(nil) == "Everything else")
+    }
+
+    @Test func whatIsLeft() {
+        #expect(words.leftOver(271).text == "$271 left over" && words.leftOver(-42).text == "$42 over")
+        #expect(words.leftOver(Decimal(string: "0.3") ?? 0).text == "Right on budget")
+    }
+
+    @Test func whatThePlanUses() {
+        #expect(words.plan(4_333, stop: .monday("2040-02-13"), hasStopped: false).text
+            == "$4,333 a month until your last Monday, February 13, 2040. Change it and the date moves with it.")
+        #expect(words.plan(4_333, stop: nil, hasStopped: false).text
+            == "$4,333 a month until you stop working. Change it and your date moves with it.")
+        #expect(words.plan(4_333, stop: .now, hasStopped: true).text
+            == "$4,333 a month, for as long as your plan lasts.")
+    }
+
+    @Test func aMonthsName() {
+        #expect(words.month("2026-11") == "November" && words.month("2025-11") == "November 2025")
+        #expect(BudgetWords.letter("2026-11", locale: words.locale) == "N")
     }
 }

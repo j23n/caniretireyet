@@ -72,10 +72,7 @@ enum AppSymbol {
     /// Ahead: the plan.
     static let ahead = "chart.line.uptrend.xyaxis"
     static let accounts = "list.bullet.rectangle"
-    /// The new design's Budget.
-    static let budget = "square.grid.2x2"
-    static let life = "signpost.right"
-    static let whatIf = "wand.and.stars"
+    static let budget = "chart.pie"
     static let plan = "slider.horizontal.3"
     static let checkIn = "checklist"
     static let settings = "gearshape"

@@ -1,24 +1,29 @@
 import SwiftUI
 
 /// What shows while the app is locked (``AppLock``): nothing of yours, and a
-/// button to ask again after a "no".
+/// button to ask again after a "no", on the app icon's dusk.
 struct LockedView: View {
     let lock: AppLock
 
     var body: some View {
         VStack(spacing: Metrics.l) {
-            Text(verbatim: "🌴")
-                .font(.app(.largeTitle))
-                .accessibilityHidden(true)
             Text("Last Monday is locked")
-                .font(.app(.title3).weight(.semibold))
-                .foregroundStyle(Palette.ink)
-            Button("Open") { Task { await lock.open() } }
-                .buttonStyle(.calm(.main))
+                .font(.app(.title2).bold())
+                .foregroundStyle(.white)
+            Button { Task { await lock.open() } } label: {
+                Text("Open")
+                    .font(.app(.headline))
+                    .foregroundStyle(Color(red: 15 / 255, green: 42 / 255, blue: 85 / 255))
+                    .padding(.horizontal, Metrics.xl)
+                    .frame(minHeight: Metrics.touchTarget)
+                    .background(.white, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
         }
         .padding(Metrics.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Palette.page.ignoresSafeArea())
+        .background { DuskBackground().ignoresSafeArea().accessibilityHidden(true) }
     }
 }
 

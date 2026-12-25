@@ -18,21 +18,11 @@ struct RegularPaymentWords {
         AmountFormat.amount(amount, currency: currency, locale: locale)
     }
 
-    static func title(_ payments: RegularPayments) -> String {
-        payments.monthly.isEmpty ? "Paid once a year" : "Paid every month"
-    }
-
-    /// Under the title: "1.418 € before you’ve bought anything."
-    func summary(_ payments: RegularPayments) -> AmountSentence {
-        payments.monthly.isEmpty ? "\(amount: total(payments.perYear)) a year."
-            : "\(amount: total(payments.perMonth)) before you’ve bought anything."
-    }
-
-    /// On Budget's row: "1.418 € for 8 things".
+    /// On Budget's row: "8 a month, 1.418 €".
     func row(_ payments: RegularPayments) -> AmountSentence {
         let shown = payments.monthly.isEmpty ? payments.yearly : payments.monthly
         let sum = payments.monthly.isEmpty ? payments.perYear : payments.perMonth
-        return "\(amount: total(sum)) for \(Wording.count(shown.count, "thing"))"
+        return "\(shown.count) \(payments.monthly.isEmpty ? "a year" : "a month"), \(amount: total(sum))"
     }
 
     /// "312 € a year", over the ones paid once a year.

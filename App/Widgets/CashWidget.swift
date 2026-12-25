@@ -4,7 +4,7 @@ import SwiftUI
 import WidgetKit
 
 /// A way to type what was paid in cash, before it's forgotten (UI.md,
-/// "Widgets of the new design"). It shows nothing of yours.
+/// "Widgets"). It shows nothing of yours.
 struct CashWidget: Widget {
     static let kind = "PaidInCash"
 
@@ -24,19 +24,24 @@ struct CashSmall: View {
     var entry: GlanceEntry
 
     var body: some View {
-        let tint = BlockTint(CategoryColor.yellow)
         VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: AmountFormat.banknotes(entry.snapshot?.currency ?? .eur))
-                .font(.largeTitle)
-                .accessibilityHidden(true)
-            Spacer(minLength: 0)
+            WidgetLabel(title: "Cash", systemImage: "banknote")
             Text("Paid something in cash?")
                 .font(.headline)
+                .foregroundStyle(Palette.ink)
                 .minimumScaleFactor(0.8)
+                .padding(.top, 8)
+            Spacer(minLength: 6)
+            // The whole widget opens the form; this says so.
+            Text("Add it")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: 40)
+                .background(Capsule().fill(Palette.accent))
+                .widgetAccentable()
         }
-        .foregroundStyle(tint.ink)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .containerBackground(for: .widget) { tint.surface }
+        .cardBackground()
     }
 }
 

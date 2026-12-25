@@ -44,8 +44,7 @@ struct GlanceProvider: TimelineProvider {
         completion(Timeline(entries: entries, policy: .after(next)))
     }
 
-    /// Made-up numbers, in the design the app shows: the new one until the
-    /// app has written a snapshot.
+    /// Made-up numbers.
     static func madeUp() -> GlanceSnapshot {
         GlanceSnapshot.placeholder()
     }
@@ -110,8 +109,9 @@ extension BudgetGlance {
             return GroupGlance(id: id, name: group.name, emoji: group.effectiveEmoji, color: group.effectiveColor,
                                spent: spent, budget: budget)
         }
-        return BudgetGlance(month: today.yearMonth, groups: groups, kept: 1402,
-                            spent: spent.reduce(0) { $0 + $1.1 }, budget: spent.reduce(0) { $0 + $1.2 })
+        return BudgetGlance(month: today.yearMonth, groups: groups, spent: spent.reduce(0) { $0 + $1.1 },
+                            budget: spent.reduce(0) { $0 + $1.2 },
+                            leftOver: spent.reduce(-300) { $0 + $1.2 - $1.1 }, putAside: 300)
     }
 }
 

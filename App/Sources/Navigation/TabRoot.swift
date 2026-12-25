@@ -1,7 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
-/// iPhone (and iPad in compact width): three tabs, with the check-in in the
+/// iPhone (and iPad in compact width): four tabs, with the check-in in the
 /// tab bar's bottom accessory while one is due or under way, so it's one
 /// tap from anywhere (UI.md, "Navigation"). The accounts open from Today's
 /// net worth row, on its stack; Settings from the gear in Today's toolbar.
@@ -34,6 +34,12 @@ struct TabRoot: View {
                         .appDestinations()
                 }
             }
+            Tab("Budget", systemImage: AppSymbol.budget, value: AppTab.budget) {
+                NavigationStack {
+                    BudgetScreen()
+                        .appDestinations()
+                }
+            }
             Tab("So far", systemImage: AppSymbol.soFar, value: AppTab.soFar) {
                 NavigationStack {
                     SoFarScreen()
@@ -41,7 +47,7 @@ struct TabRoot: View {
                 }
             }
             Tab("Ahead", systemImage: AppSymbol.ahead, value: AppTab.ahead) {
-                NavigationStack {
+                NavigationStack(path: $navigation.planPath) {
                     PlanScreen(planID: navigation.selectedPlan)
                         .appDestinations()
                 }

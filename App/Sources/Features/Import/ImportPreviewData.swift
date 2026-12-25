@@ -83,8 +83,6 @@ enum ImportPreviewData {
         29/10/2026;29/10/2026;;12,00;Luca 29/10
         """
 
-    static let octoberFileName = "movimenti-ottobre.csv"
-
     /// An import of ``sheet`` (or ``trades``, into the preview library's
     /// first account that records trades, or ``statement``, into its first
     /// cash account) against `library`, on `step` (Done needs the import

@@ -1,3 +1,4 @@
+import Glance
 import Model
 import SwiftUI
 import Tracker
@@ -6,6 +7,7 @@ import Tracker
 /// "Navigation"):
 ///
 ///     Today
+///     Budget
 ///     So far
 ///     Ahead                               ← the main plan, or "create a plan"
 ///     Check-in                      •     ← only while one is due or under way
@@ -16,6 +18,7 @@ import Tracker
 ///       …
 ///     Plans                               ← when there are plans
 ///       Base case                  63     ← the age of its latest answer
+///       Compare Plans…                    ← with more than one plan
 ///     Library
 ///       Import… · Instruments · Sync ·
 ///       Files & backups
@@ -43,6 +46,8 @@ struct SidebarRoot: View {
             List(selection: selection) {
                 Label("Today", systemImage: AppSymbol.today)
                     .tag(SidebarItem.today)
+                Label("Budget", systemImage: AppSymbol.budget)
+                    .tag(SidebarItem.budget)
                 Label("So far", systemImage: AppSymbol.soFar)
                     .tag(SidebarItem.soFar)
                 Label("Ahead", systemImage: AppSymbol.ahead)
@@ -57,8 +62,14 @@ struct SidebarRoot: View {
                 if !library.sortedPlans.isEmpty {
                     Section("Plans") {
                         ForEach(library.sortedPlans) { plan in
-                            SidebarPlanRow(name: plan.name, age: plans.latestAnswer(of: plan.id)?.answer.earliestAge)
-                                .tag(SidebarItem.plan(plan.id))
+                            SidebarPlanRow(name: plan.name, age: plans.latestAnswer(of: plan.id).flatMap {
+                                LastMonday($0.answer)?.age ?? $0.answer.earliestAge
+                            })
+                            .tag(SidebarItem.plan(plan.id))
+                        }
+                        if library.sortedPlans.count > 1 {
+                            Text("Compare Plans…")
+                                .tag(SidebarItem.comparePlans)
                         }
                     }
                 }
@@ -267,8 +278,8 @@ struct SidebarDetail: View {
                     .todayToolbar()
                     .appDestinations()
             }
-        case .soFar where navigation.isNewDesign:
-            NavigationStack(path: $navigation.budgetPath) {
+        case .budget:
+            NavigationStack {
                 BudgetScreen()
                     .appDestinations()
             }
@@ -279,14 +290,12 @@ struct SidebarDetail: View {
             }
         case .accounts:
             NavigationStack(path: $navigation.accountsPath) {
-                Group {
-                    if navigation.isNewDesign { AccountsHomeScreen() } else { AccountsScreen() }
-                }
-                .appDestinations()
+                AccountsScreen()
+                    .appDestinations()
             }
         case .checkIn:
             NavigationStack {
-                if navigation.isNewDesign { MonthEndScreen() } else { CheckInScreen() }
+                CheckInScreen()
             }
         case .accountGroup(let group):
             NavigationStack(path: $navigation.accountsPath) {
@@ -295,32 +304,18 @@ struct SidebarDetail: View {
             }
             // A fresh stack and screen state for each group.
             .id(group)
-        case .plans where navigation.isNewDesign:
-            NavigationStack(path: $navigation.planPath) {
-                PlanHomeScreen()
-                    .appDestinations()
-            }
         case .plan, .plans:
             // One branch for both: when "the main plan" becomes its row, its
             // screen stays, with the part or What if it opened on.
-            NavigationStack {
+            NavigationStack(path: $navigation.planPath) {
                 PlanScreen(planID: item.plan)
                     .appDestinations()
             }
-        case .life, .ideas:
-            NavigationStack(path: $navigation.planPath) {
-                Group {
-                    if item == .life { LifeAheadScreen() } else { IdeasScreen() }
-                }
-                .appDestinations()
-            }
-            .id(item)
-        case .account(let id):
-            NavigationStack(path: $navigation.accountsPath) {
-                AccountPage(id: id)
+        case .comparePlans:
+            NavigationStack {
+                ComparePlansScreen()
                     .appDestinations()
             }
-            .id(id)
         case .months:
             NavigationStack {
                 MonthsScreen()
@@ -328,11 +323,7 @@ struct SidebarDetail: View {
             }
         case .importData:
             NavigationStack {
-                if navigation.isNewDesign {
-                    FilesScreen(file: navigation.pendingImport).clearsBars()
-                } else {
-                    ImportScreen(file: navigation.pendingImport)
-                }
+                ImportScreen(file: navigation.pendingImport)
             }
         case .instruments:
             NavigationStack {
@@ -341,95 +332,51 @@ struct SidebarDetail: View {
             }
         case .sync:
             NavigationStack {
-                SyncPage().clearsBars()
+                SyncPage()
             }
         case .files:
             NavigationStack {
-                BackupsScreen().clearsBars()
+                BackupsScreen()
             }
         }
     }
 }
 
-/// An account's page: the new design's, or today's.
-private struct AccountDestination: View {
-    let id: AccountID
-    @Environment(AppNavigation.self) private var navigation
-
-    var body: some View {
-        if navigation.isNewDesign { AccountPage(id: id) } else { AccountDetailScreen(accountID: id) }
-    }
-}
-
 extension View {
     /// Registers the pages any screen can push: account details (push an
-    /// `AccountID`), plans (push a `PlanID`), the accounts (push
+    /// `AccountID`) and the pages over them (``AccountsPage``), plans (push
+    /// a `PlanID`) and theirs (``PlanPage``), the accounts (push
     /// ``TodayPage/accounts``) and *Money In and Out* (``TodayPage/months``).
-    /// The screen and each page scroll clear of the frame's bars.
     func appDestinations() -> some View {
-        clearsBars()
-            .navigationDestination(for: AccountID.self) { id in
-                AccountDestination(id: id).clearsBars()
+        navigationDestination(for: AccountID.self) { id in
+            AccountDetailScreen(accountID: id)
+        }
+        .navigationDestination(for: PlanID.self) { id in
+            PlanScreen(planID: id)
+        }
+        .navigationDestination(for: PlanPage.self) { page in
+            switch page {
+            case .pickDay(let id): PickDayScreen(planID: id)
+            case .howSure(let id): HowSureScreen(planID: id)
+            case .laterMonth(let id): LaterMonthScreen(planID: id)
+            case .mix(let id): MixScreen(planID: id)
+            case .comparePlans: ComparePlansScreen()
             }
-            .navigationDestination(for: PlanID.self) { id in
-                PlanScreen(planID: id).clearsBars()
+        }
+        .navigationDestination(for: AccountsPage.self) { page in
+            switch page {
+            case .transactions(let id): AccountTransactionsScreen(id: id)
+            case .holding(let account, let instrument): HoldingScreen(account: account, instrument: instrument)
+            case .count(let id): CashCountScreen(id: id)
+            case .pay(let id): CashPaymentScreen(id: id)
             }
-            .navigationDestination(for: PlanPage.self) { page in
-                Group {
-                    switch page {
-                    case .whole(let id): PlanScreen(planID: id)
-                    case .group(let id, let month): SpendingGroupScreen(group: id, month: month)
-                    case .life: LifeAheadScreen()
-                    case .laterMonth: LaterMonthScreen()
-                    case .plans: PlansScreen()
-                    case .howSure: HowSureScreen()
-                    case .mix: MixScreen()
-                    case .ideas: IdeasScreen()
-                    case .somethingAhead: SomethingAheadScreen()
-                    case .pickDay: PickDayScreen()
-                    case .going: GoingScreen()
-                    }
-                }
-                .clearsBars()
+        }
+        .navigationDestination(for: TodayPage.self) { page in
+            switch page {
+            case .accounts: AccountsScreen()
+            case .months: MonthsScreen()
             }
-            .navigationDestination(for: BudgetPage.self) { page in
-                Group {
-                    switch page {
-                    case .change: ChangeBudgetScreen()
-                    case .transaction(let key): TransactionScreen(key: key)
-                    case .split(let key): SplitScreen(key: key)
-                    case .sort(let month): SortScreen(month: month)
-                    case .regular: RegularPaymentsScreen()
-                    case .soFar: SoFarScreen()
-                    }
-                }
-                .clearsBars()
-            }
-            .navigationDestination(for: AccountsPage.self) { page in
-                Group {
-                    switch page {
-                    case .part(let part): AccountsPartScreen(part: part)
-                    case .details(let id): AccountDetailScreen(accountID: id)
-                    case .transactions(let id): AccountTransactionsScreen(id: id)
-                    case .balance(let id): AccountBalanceScreen(id: id)
-                    case .count(let id): CashCountScreen(id: id)
-                    case .pay(let id): CashPaymentScreen(id: id)
-                    case .holding(let account, let instrument): HoldingScreen(account: account, instrument: instrument)
-                    case .trade(let account, let instrument): AddTradeScreen(account: account, instrument: instrument)
-                    case .prices: InstrumentsScreen()
-                    }
-                }
-                .clearsBars()
-            }
-            .navigationDestination(for: TodayPage.self) { page in
-                Group {
-                    switch page {
-                    case .accounts: AccountsScreen()
-                    case .months: MonthsScreen()
-                    }
-                }
-                .clearsBars()
-            }
+        }
     }
 
     /// Today's toolbar: *Check In* (iPhone, while none is due), the eye

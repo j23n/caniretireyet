@@ -2,15 +2,13 @@ import Glance
 import Model
 import SwiftUI
 
-/// The yearly notes offered once on Today, or on Plan in the new design,
-/// after the first answer, while any of them is off (UI.md, "Today", "Keep
-/// your goal in view").
+/// The yearly notes offered once on Today after the first answer, while any
+/// of them is off (UI.md, "Today", "Keep your goal in view").
 /// It lists only the ones that are off; *Turn On* asks for permission and
 /// turns on the ones ticked. Either button puts the card away for good.
 struct NotesOfferCard: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
-    @Environment(AppNavigation.self) private var navigation
     @State private var yourYear = true
     @State private var birthday = true
     @State private var recordsAnniversary = true
@@ -20,7 +18,7 @@ struct NotesOfferCard: View {
         let settings = preferences.notes
         if !preferences.notesOffered && !(settings.yourYear && settings.birthday && settings.recordsAnniversary
                                           && settings.planCheckUp) {
-            DesignCard(title: "Keep your goal in view", systemImage: "bell") {
+            Card("Keep your goal in view", systemImage: "bell") {
                 VStack(alignment: .leading, spacing: Metrics.m) {
                     Text("Retiring is years away. A few times a year, a short note can show how far you've come. "
                          + "Never amounts, never about markets.")
@@ -30,8 +28,7 @@ struct NotesOfferCard: View {
                             choice("Your year", detail: "Early January", isOn: $yourYear)
                         }
                         if !settings.birthday {
-                            choice("Birthday", detail: navigation.isNewDesign ? "How far off the day you can stop is"
-                                   : "How far your last Monday is", isOn: $birthday)
+                            choice("Birthday", detail: "How far your last Monday is", isOn: $birthday)
                         }
                         if !settings.recordsAnniversary {
                             choice("Records anniversary", detail: "How far you've come since you started",
@@ -43,13 +40,12 @@ struct NotesOfferCard: View {
                     }
                     HStack(spacing: Metrics.m) {
                         Button("Turn On") { turnOn() }
-                            .designButton(isMain: true)
+                            .buttonStyle(.borderedProminent)
                             .disabled(!turnsOnAny(settings))
                         Button("Not Now") { preferences.notesOffered = true }
-                            .designButton(isMain: false)
+                            .buttonStyle(.bordered)
                     }
-                    Text("Shown once. Settings › \(navigation.isNewDesign ? "Notes" : "Notifications") changes "
-                         + "them later.")
+                    Text("Shown once. Settings › Notifications changes them later.")
                         .font(.app(.footnote))
                         .foregroundStyle(Palette.secondaryInk)
                 }

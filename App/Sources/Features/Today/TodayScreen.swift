@@ -386,7 +386,7 @@ struct RoughAmountsCard: View {
     @State private var errorMessage: String?
 
     var body: some View {
-        DesignCard(title: "Your answer uses rough amounts") {
+        Card("Your answer uses rough amounts") {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Text("The amounts you entered at the start are still estimates. Type your real balances, or import "
                      + "your statements, and your answer is calculated again.")
@@ -403,12 +403,12 @@ struct RoughAmountsCard: View {
                     Button("Type Balances") {
                         Task { await typeBalances() }
                     }
-                    .designButton(isMain: true)
+                    .buttonStyle(.borderedProminent)
                     .disabled(!library.canEdit || isAdopting)
-                    Button(navigation.isNewDesign ? "Bring In Files…" : "Import Files…") {
+                    Button("Import Files…") {
                         navigation.startImport()
                     }
-                    .designButton(isMain: false)
+                    .buttonStyle(.bordered)
                 }
             }
         }
@@ -435,15 +435,15 @@ struct FirstCheckInCard: View {
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        DesignCard(title: navigation.isNewDesign ? "Bring in your first values" : "Import your first values") {
+        Card("Import your first values") {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Text("Your accounts get their values from the files you import: bank statements, broker exports or "
                      + "a spreadsheet. Your history starts with them.")
                     .font(.app(.body))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
-                Button(navigation.isNewDesign ? "Bring In Files…" : "Import Files…") { navigation.startImport() }
-                    .designButton(isMain: true)
+                Button("Import Files…") { navigation.startImport() }
+                    .buttonStyle(.borderedProminent)
             }
         }
     }

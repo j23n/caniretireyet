@@ -137,7 +137,7 @@ private struct ImportMoneyBars: View {
     @Environment(\.locale) private var locale
 
     static let spentColor = Palette.color(for: .neutral)
-    private static let soFarOpacity = 0.45
+    private nonisolated static let soFarOpacity = 0.45
 
     var body: some View {
         Chart {

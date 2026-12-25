@@ -152,8 +152,9 @@ struct PlanChapterAddMenu: View {
     }
 }
 
-/// *Add* beside *Your life ahead*: something new in the chapter it starts
-/// in. A work phase in the last chapter you work in, a pension or a later
+/// *Add* beside *Your life ahead*: something you'll pay for
+/// (``SomethingAheadSheet``), or something new in the chapter it starts in: a
+/// work phase in the last chapter you work in, a pension or a later
 /// phase of spending in the first retired one, a contribution and an event
 /// in the first, other income from when work stops, and a change of mix,
 /// which the target mix's sheet adds. Each opens its sheet, which adds
@@ -164,6 +165,8 @@ struct PlanAddMenu<MenuLabel: View>: View {
     @Binding var editing: PlanEditTarget?
     /// Opens the target mix's sheet, where its changes with age are added.
     var onTargetMix: () -> Void = {}
+    /// Opens ``SomethingAheadSheet``.
+    var onSomethingAhead: () -> Void = {}
     @ViewBuilder var label: MenuLabel
 
     @Environment(LibraryStore.self) private var library
@@ -173,6 +176,8 @@ struct PlanAddMenu<MenuLabel: View>: View {
         let working = chapters.last { !$0.isRetired }
         let retired = chapters.first { $0.isRetired }
         Menu {
+            Button("Something Ahead…", action: onSomethingAhead)
+            Divider()
             if let working {
                 Button("Work Phase") {
                     editing = .work(index: plan.work.count, phase: model.newWorkPhase(in: working))

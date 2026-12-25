@@ -196,15 +196,6 @@ extension LibraryStore {
         }
     }
 
-    /// Adds an account, with a first value typed by hand when given, and
-    /// waits for the write.
-    func addAccount(_ account: Account, value: Valuation? = nil) async throws {
-        try await commit { library in
-            library.accounts[account.id] = account
-            if let value { try library.saveTypedValue(value) }
-        }
-    }
-
     /// Removes one value (`Library.removeValuation(_:)`).
     func removeValue(_ key: ValuationKey) throws {
         try update { $0.removeValuation(key) }

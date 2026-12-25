@@ -61,11 +61,11 @@ final class WidgetStore {
         return snapshot
     }
 
-    /// The day you could stop with the main plan, as the widgets of the new
-    /// design say it, for the Mac's menu bar. `nil` before there's an answer.
-    func stop(on today: CalendarDate = .today(), locale: Locale) -> StopGlance? {
-        guard library.phase == .ready, let answer = plans.mainHeadline else { return nil }
-        return StopGlance(answer, birthDate: library.settings.person?.birthDate, today: today, locale: locale)
+    /// Your last Monday with the main plan, for the Mac's menu bar; `nil`
+    /// before there's an answer, or without a date.
+    var lastMonday: LastMonday? {
+        guard library.phase == .ready else { return nil }
+        return plans.mainHeadline.flatMap(LastMonday.init)
     }
 
     /// The month Budget opens on, against the main plan's budget or the
@@ -73,8 +73,8 @@ final class WidgetStore {
     private func budget() -> BudgetGlance? {
         let month = budgets.month(budgets.latestMonth)
         let plan = library.mainPlan ?? library.sortedPlans.first
-        return BudgetGlance(month, budget: budgets.budget(for: month.month, plan: plan), settings: library.settings,
-                            plan: plan)
+        return BudgetGlance(month, result: budgets.result(month.month, plan: plan), settings: library.settings,
+                            spending: plan?.spending)
     }
 
     /// The way there so far (UI.md, "Notifications"): the main plan's

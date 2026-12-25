@@ -51,6 +51,9 @@ struct ImportReceipt: Hashable, Sendable {
     var summary: String?
     /// Bank statements: what was saved this year with the import applied.
     var savings: ImportSavings?
+    /// Bank statements: the months of the lines it added
+    /// (``ImportFlow/newMonths``).
+    var newMonths: Set<YearMonth> = []
     /// Bank statements: what the import remembered for next time, when
     /// Remember was on.
     var remembered: [ImportRemembered] = []

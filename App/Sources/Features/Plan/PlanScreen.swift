@@ -49,15 +49,14 @@ struct PlanEmptyView: View {
         ContentUnavailableView {
             Label("No plans yet", systemImage: AppSymbol.plan)
         } description: {
-            Text(error ?? (navigation.isNewDesign ? "A plan starts from what you have, and says when you can stop."
-                           : "A plan starts from your latest check-in and answers: can I retire yet?"))
+            Text(error ?? "A plan starts from your latest check-in and answers: can I retire yet?")
                 .privacySensitiveInFeedback(error != nil)
         } actions: {
             Button("Create your first plan") { create() }
-                .designButton(isMain: true)
+                .buttonStyle(.borderedProminent)
                 .disabled(!library.canEdit)
         }
-        .navigationTitle(navigation.isNewDesign ? "Plan" : "Ahead")
+        .navigationTitle("Ahead")
     }
 
     private func create() {
@@ -66,8 +65,7 @@ struct PlanEmptyView: View {
         do {
             try library.save(plan)
             if library.needsMainPlan { try library.setMainPlan(plan.id) }
-            // The new design's Plan shows the main plan.
-            navigation.showPlan(navigation.isNewDesign ? nil : plan.id)
+            navigation.showPlan(plan.id)
         } catch {
             self.error = LibraryStore.describe(error)
         }

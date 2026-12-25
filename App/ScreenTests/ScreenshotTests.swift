@@ -28,7 +28,7 @@ struct ScreenshotTests {
     }
 
     /// What if with the age lever two years sooner: on iPhone its sheet,
-    /// with *With these levers*; on the Mac the levers beside your date.
+    /// with your last Monday under it; on the Mac the levers beside your date.
     @Test func whatIf() async throws {
         try await keep("what-if", .example, .whatIf)
     }
@@ -45,6 +45,82 @@ struct ScreenshotTests {
     @Test func targetMix() async throws {
         try await keep("target-mix", .example, .targetMix)
     }
+
+    /// Something ahead's sheet. On iPhone; on the Mac a sheet is a window
+    /// of its own.
+    @Test func somethingAhead() async throws {
+        try await keep("something-ahead", .us, .somethingAhead)
+    }
+
+    /// The pages behind Ahead: pick your own date, how sure it is, a month
+    /// once you stop, stocks and cash, and the plans beside each other.
+    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay), ("how-sure", .howSure), ("later-month", .laterMonth),
+                      ("mix", .mix), ("compare-plans", .comparePlans)])
+    func pagesBehindAhead(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
+        try await keep(name, .us, screen)
+    }
+
+    // MARK: Budget
+
+    /// The latest month against its budgets; where there's room, changing
+    /// them is beside it.
+    @Test func budget() async throws {
+        try await keep("budget", .us, .budget)
+    }
+
+    @Test func budgetYear() async throws {
+        try await keep("budget-year", .us, .budgetYear)
+    }
+
+    /// A smaller budget being tried, with *Undo* and *Keep*.
+    @Test func budgetBeingTried() async throws {
+        try await keep("budget-try", .us, .budget) { model in
+            guard let plan = model.library.mainPlan else { return }
+            let budget = plan.spending.amount(of: "eating-out", .working)
+            model.trials.change(plan.id) { $0.spending.setBudget(budget * 3 / 4, of: "eating-out", from: plan.spending) }
+        } isReady: { $0.trials.outcome.effect != nil }
+    }
+
+    /// Before the plan has a budget: where to start with one.
+    @Test func firstBudget() async throws {
+        try await page("first-budget", calculates: true, editing: { library in
+            guard let main = library.settings.mainPlan else { return }
+            library.plans[main]?.spending.lines = []
+        }) { ChangeBudgetScreen() }
+    }
+
+    @Test func changeBudget() async throws {
+        try await page("budget-change", calculates: true) { ChangeBudgetScreen() }
+    }
+
+    /// A category with a budget, one that fills up over the months, and
+    /// everything else.
+    @Test(arguments: ["groceries", "travel", nil] as [CategoryID?])
+    func budgetCategory(_ category: CategoryID?) async throws {
+        try await page("budget-category-\(category?.rawValue ?? "rest")", calculates: true) {
+            BudgetCategoryScreen(category: category)
+        }
+    }
+
+    @Test func regularPayments() async throws {
+        try await page("budget-regular") { RegularPaymentsScreen() }
+    }
+
+    @Test func sorting() async throws {
+        let launch = ScreenLaunch(.us, screen: .budgetSort)
+        let month = try #require(launch.library.months.values.filter { !$0.lines.isEmpty }.map(\.month).max())
+        try await page("budget-sort", launch: launch) { SortScreen(months: [month]) }
+    }
+
+    /// A transaction, and splitting it over two categories.
+    @Test func splitting() async throws {
+        let lines = PreviewLibrary.us.months.values.flatMap(\.lines).filter { $0.category == "shopping" }
+        let line = try #require(lines.max { $0.key < $1.key })
+        try await page("transaction") { BankLineScreen(key: line.key) }
+        try await page("split") { SplitScreen(key: line.key) }
+    }
+
+    // MARK: So far and the accounts
 
     /// So far: this year against January's plan, the savings rate and money
     /// in and out by month, and year by year.
@@ -75,6 +151,35 @@ struct ScreenshotTests {
         try await keep("account-cash", .example, .cashAccount)
     }
 
+    /// One thing an account holds: its price against what was paid, and its trades.
+    @Test func holding() async throws {
+        try await keep("holding", .us, .holding)
+    }
+
+    @Test func addTrade() async throws {
+        try await page("add-trade", stack: false) { AddTradeSheet(account: "brokerage", instrument: "vti") }
+    }
+
+    /// An account's transactions, to search.
+    @Test func transactions() async throws {
+        try await keep("transactions", .us, .transactions)
+    }
+
+    /// An account's form, with whether the budget counts it.
+    @Test func editAccount() async throws {
+        try await page("edit-account") { EditAccountSheet(accountID: "checking") }
+    }
+
+    @Test func newAccount() async throws {
+        try await page("new-account") { NewAccountScreen() }
+    }
+
+    /// A wallet: typing what was paid with it, and counting what's left.
+    @Test(arguments: [("cash-paid", ScreenLaunch.Screen.paidInCash), ("cash-count", .countCash)])
+    func cash(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
+        try await keep(name, .example, screen)
+    }
+
     /// An account whose name and institution are longer than fit beside
     /// its value: the institution goes under the name and both wrap, and
     /// its value stays on one line in the column of the others'. On iPhone
@@ -93,10 +198,9 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .soFar, .accounts, .whatIf])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .whatIf])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
-        let names: [ScreenLaunch.Screen: String] = [.soFar: "so-far", .whatIf: "what-if"]
-        try await keep("us-" + (names[screen] ?? screen.rawValue), .us, screen)
+        try await keep("us-" + (screen == .whatIf ? "what-if" : screen.rawValue), .us, screen)
     }
 
     /// First launch, with no library: each step of the tour, with made-up
@@ -117,13 +221,31 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
-    /// Settings is in a sheet or a window of its own, so it's drawn by itself.
+    // Settings is in a sheet or a window of its own, so it's drawn by itself.
+
     @Test func settings() async throws {
-        let model = ScreenLaunch(.example, screen: .settings, calculates: false).model()
-        await model.start()
-        try await ScreenCapture.keep(NavigationStack { SettingsScreen() }.appEnvironment(model),
-                                     named: "settings") { true }
+        try await page("settings", .example) { SettingsScreen() }
     }
+
+    @Test func categories() async throws {
+        try await page("categories") { CategoriesScreen() }
+        try await page("category") { CategoryEditor(category: PreviewLibrary.us.settings.category("travel")) }
+        try await page("rules") { RulesScreen() }
+    }
+
+    /// What shows while the app is locked.
+    @Test func locked() async throws {
+        let model = ScreenLaunch(.us, screen: .today, calculates: false).model()
+        try await ScreenCapture.keep(LockedView(lock: model.lock).appEnvironment(model), named: "locked") { true }
+    }
+
+    #if os(macOS)
+    /// The panel of the menu bar item.
+    @Test func menuBar() async throws {
+        let launch = ScreenLaunch(.us, screen: .today)
+        try await page("menu-bar", launch: launch, size: CGSize(width: 320, height: 480), stack: false) { MenuBarPanel() }
+    }
+    #endif
 
     // With the eye on (UI.md, "Privacy"): amounts are placeholders, words
     // stay, and charts keep their shape with a relative value axis.
@@ -140,6 +262,12 @@ struct ScreenshotTests {
         try await keep("so-far-hidden", .example, .soFar, hidesAmounts: true)
     }
 
+    @Test func budgetWithAmountsHidden() async throws {
+        try await keep("budget-hidden", .us, .budget, hidesAmounts: true)
+    }
+
+    // MARK: Keeping a picture
+
     private func keep(_ name: String, _ sample: ScreenLaunch.Sample, _ screen: ScreenLaunch.Screen,
                       calculates: Bool = true, hidesAmounts: Bool = false,
                       settle: Duration = .seconds(2), prepare: (AppModel) -> Void = { _ in },
@@ -152,6 +280,40 @@ struct ScreenshotTests {
             !calculates || model.plans.results(of: main) != nil && isReady(model) || model.plans.errors[main] != nil
         }
         #expect(model.plans.errors[main] == nil, "The main plan didn't calculate.")
+    }
+
+    /// A page drawn by itself, such as one the app shows in a sheet, which
+    /// on the Mac is a window of its own.
+    private func page(_ name: String, _ sample: ScreenLaunch.Sample = .us, calculates: Bool = false,
+                      editing edit: (inout Library) -> Void = { _ in },
+                      @ViewBuilder _ view: () -> some View) async throws {
+        var launch = ScreenLaunch(sample, screen: .today, calculates: calculates)
+        edit(&launch.library)
+        try await page(name, launch: launch, view)
+    }
+
+    private func page(_ name: String, stack: Bool, @ViewBuilder _ view: () -> some View) async throws {
+        try await page(name, launch: ScreenLaunch(.us, screen: .today, calculates: false), stack: stack, view)
+    }
+
+    private func page(_ name: String, launch: ScreenLaunch, size: CGSize = CGSize(width: 560, height: 800),
+                      stack: Bool = true, @ViewBuilder _ view: () -> some View) async throws {
+        let main = try #require(launch.library.settings.mainPlan)
+        let model = launch.model()
+        await model.start()
+        let view = view()
+        try await ScreenCapture.keep(content(view, stack: stack).appEnvironment(model), named: name, size: size) {
+            !launch.calculates || model.plans.results(of: main) != nil || model.plans.errors[main] != nil
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ view: some View, stack: Bool) -> some View {
+        if stack {
+            NavigationStack { view.appDestinations() }
+        } else {
+            view
+        }
     }
 
     /// The window's content, as the app's own window has it.

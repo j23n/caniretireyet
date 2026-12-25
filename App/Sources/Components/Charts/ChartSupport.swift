@@ -499,8 +499,8 @@ struct ProjectionLegend: View {
     var clipsBand = false
 
     /// The bands' opacities, shared with the charts.
-    static let innerBand = 0.28
-    static let outerBand = 0.14
+    nonisolated static let innerBand = 0.28
+    nonisolated static let outerBand = 0.14
 
     var body: some View {
         ChartLegendRow(items: items, note: clipsBand ? "↑ Bands continue above" : nil)

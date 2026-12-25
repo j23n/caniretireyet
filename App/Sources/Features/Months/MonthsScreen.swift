@@ -70,16 +70,16 @@ struct MonthsScreen: View {
             }
         }
         .navigationDestination(for: MonthRoute.self) { route in
-            MonthLinesScreen(route: route).clearsBars()
+            MonthLinesScreen(route: route)
         }
         .navigationDestination(for: BrokerageRoute.self) { route in
-            BrokerageMonthScreen(route: route).clearsBars()
+            BrokerageMonthScreen(route: route)
         }
         .navigationDestination(for: MoneyMonthRoute.self) { route in
-            MoneyMonthScreen(route: route, next: nextCheckIn).clearsBars()
+            MoneyMonthScreen(route: route, next: nextCheckIn)
         }
         .navigationDestination(item: $opened) { route in
-            MonthLinesScreen(route: route).clearsBars()
+            MonthLinesScreen(route: route)
         }
         .onChange(of: navigation.monthRoute, initial: true) { _, route in
             guard let route else { return }
@@ -270,7 +270,7 @@ struct MoneyMonthScreen: View {
         .background(Palette.page)
         .personalNavigationTitle(MonthText.title(route.through, locale: locale), hidden: "Month")
         .navigationDestination(item: $opened) { route in
-            MonthLinesScreen(route: route).clearsBars()
+            MonthLinesScreen(route: route)
         }
         .sheet(item: $importing) { route in
             MonthImportSheet(route: route) { opened = route }

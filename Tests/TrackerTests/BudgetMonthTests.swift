@@ -72,7 +72,6 @@ struct BudgetMonthTests {
         #expect(month.spending.entries.map(\.category) == ["home", "groceries"])
         #expect(month.spending.amount(of: "home") == 780)
         #expect(month.spending.amount(of: "supermarket") == 100)
-        #expect(month.spending.unsortedLines.map(\.line.id) == ["card", "what"])
         #expect(!month.isEmpty)
         #expect(Self.month("2026-09", library).isEmpty)
     }

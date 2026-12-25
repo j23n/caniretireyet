@@ -19,26 +19,39 @@ struct BudgetGlanceTests {
         let unspent = try #require(library.settings.allGroups.last { month.spending.amount(of: $0.id) == 0 }?.id)
         let budget = MonthBudget(month: id, amounts: ["groceries": 520, unspent: 90, "home": 0], rest: 100,
                                  accounts: [])
-        let glance = try #require(BudgetGlance(month, budget: budget, settings: library.settings, plan: nil))
+        let filling = FillingUp.Month(month: id, budget: 90, spent: 0, before: 180, saved: 270)
+        let result = BudgetResult(month, budget: budget, filling: [unspent: filling])
+        let glance = try #require(BudgetGlance(month, result: result, settings: library.settings))
         #expect(glance.month == id)
-        #expect(glance.kept == month.kept)
-        #expect(glance.spent == month.spent)
-        #expect(glance.budget == 710)
-        for group in glance.groups {
-            #expect(group.spent == month.spending.amount(of: group.id))
-            #expect(group.budget == budget.amounts[group.id].flatMap { $0 > 0 ? $0 : nil })
-        }
-        // Every group with either, in the library's order.
-        let order = library.settings.allGroups.map(\.id)
-        let places = glance.groups.compactMap { order.firstIndex(of: $0.id) }
-        #expect(places == places.sorted())
-        #expect(places.count > 2 && glance.groups.contains { $0.id == unspent && $0.spent == 0 })
+        #expect((glance.spent, glance.budget) == (month.spent, 710))
+        #expect((glance.leftOver, glance.putAside) == (result.leftOver, 90))
+        #expect(glance.groups.reduce(glance.rest) { $0 + $1.spent } == month.spent)
+        // The largest budget first; one that saves up has what's saved too.
+        #expect(glance.groups.prefix(2).map(\.id) == ["groceries", unspent])
+        #expect(glance.groups.prefix(2).map(\.budget) == [520, 270])
+        #expect(glance.groups.dropFirst(2).allSatisfy { $0.budget == nil && $0.spent > 0 })
+        // Without a budget it has what was spent.
+        let bare = try #require(BudgetGlance(month, result: nil, settings: library.settings))
+        #expect(bare.budget == nil && bare.leftOver == nil && !bare.groups.isEmpty)
+    }
+
+    @Test func aLineOfThePlanKeepsItsNameAndEmoji() throws {
+        let library = try Fixtures.exampleLibrary()
+        let id = library.latestBudgetMonth(today: "2026-09-30")
+        let month = Valuator(library: library).budgetMonth(id, in: library)
+        let result = BudgetResult(month, budget: MonthBudget(month: id, amounts: ["a-dog-2": 90], accounts: []))
+        let spending = PlanSpending(working: 0, retired: 0, lines: [
+            PlanSpendingLine(id: "a-dog-2", name: "A dog", emoji: "🐕", working: 1_080, retired: 1_080),
+        ])
+        let glance = try #require(BudgetGlance(month, result: result, settings: library.settings, spending: spending))
+        let dog = try #require(glance.groups.first { $0.id == "a-dog-2" })
+        #expect((dog.name, dog.emoji) == ("A dog", "🐕"))
     }
 
     @Test func anEmptyMonthHasNone() {
         let library = Library(settings: LibrarySettings(baseCurrency: .eur))
         let month = Valuator(library: library).budgetMonth("2026-12", in: library)
-        #expect(BudgetGlance(month, budget: nil, settings: library.settings, plan: nil) == nil)
+        #expect(BudgetGlance(month, result: nil, settings: library.settings) == nil)
     }
 
     /// Rent is spent whole every month: that's nothing to keep an eye on.
@@ -47,7 +60,7 @@ struct BudgetGlanceTests {
             group("home", 780, of: 780), group("groceries", 393, of: 565), group("eating-out", 262, of: 250),
             group("travel", 300, of: 250), group("shopping", 160, of: 180), group("health", 40),
             group("bills", 0, of: 90),
-        ], kept: 0, spent: 1935, budget: 2115)
+        ], spent: 1935, budget: 2115)
         #expect(month.closest(3).map(\.id) == ["travel", "shopping", "groceries"])
         #expect(month.closest(9).map(\.id) == ["travel", "shopping", "groceries", "bills", "eating-out", "home"])
     }
@@ -64,58 +77,39 @@ struct BudgetGlanceTests {
     }
 
     @Test func theDaysToGoAreThisMonthsOnly() {
-        let month = BudgetGlance(month: "2026-12", groups: [], kept: 0, spent: 70, budget: 100)
+        let month = BudgetGlance(month: "2026-12", groups: [], spent: 70, budget: 100, leftOver: 30)
         #expect(month.daysToGo(on: "2026-12-23") == 8)
         #expect(month.daysToGo(on: "2026-12-31") == 0)
         #expect(month.daysToGo(on: "2027-01-01") == nil)
         #expect(month.shareLeft == 0.3)
-        #expect(BudgetGlance(month: "2026-12", groups: [], kept: 0, spent: 70).shareLeft == nil)
+        #expect(BudgetGlance(month: "2026-12", groups: [], spent: 70).shareLeft == nil)
     }
 }
 
-struct StopGlanceTests {
-    private func stop(_ answer: RetirementAnswer) -> StopGlance {
-        StopGlance(answer, birthDate: "1989-03-02", today: "2026-12-23", locale: english)
-    }
-
-    @Test func theDayIsTheMondayThePlanScreenShows() {
-        let stop = stop(RetirementAnswer(confidence: 0.9, earliestAge: 55, earliestDate: "2044-04-01",
-                                         earliestMonday: "2044-03-21"))
-        #expect(stop.lead == "You can stop on")
-        #expect(stop.title == GlanceText.lastMonday("2044-03-21", locale: english))
-        #expect(stop.shortTitle == GlanceText.shortLastMonday("2044-03-21", locale: english))
-        #expect(stop.wait == "In 17 years, at 55")
-    }
-
-    @Test func withoutADayItSaysWhatItKnows() {
-        let age = stop(RetirementAnswer(confidence: 0.9, earliestAge: 55))
-        #expect((age.lead, age.title, age.shortTitle, age.wait) == ("You can stop", "At 55", "At 55", nil))
-        let none = stop(RetirementAnswer(confidence: 0.9, earliestAge: nil))
-        #expect((none.lead, none.title, none.wait) == ("With this plan", "No date yet", nil))
-        let now = stop(RetirementAnswer(confidence: 0.9, earliestAge: 37, earliestMonday: "2026-12-21",
-                                        canRetireNow: true))
-        #expect((now.lead, now.title, now.wait) == ("You can stop", "Today", nil))
-    }
-}
-
-struct NewDesignSnapshotTests {
+struct BudgetSnapshotTests {
     private let plain = GlanceSnapshot(currency: .eur, netWorth: nil, allocation: [], retirement: nil,
                                        checkIn: CheckInGlance(last: "2026-11-30", next: "2026-12-31"))
 
-    /// An app from before the new design writes neither.
-    @Test func aSnapshotWithoutTheNewFieldsReads() throws {
+    /// An app from before budgets writes none.
+    @Test func aSnapshotWithoutABudgetReads() throws {
         let data = try GlanceFile.data(for: plain)
         let text = String(decoding: data, as: UTF8.self)
-        #expect(!text.contains("budget") && !text.contains("usesNewDesign"))
+        #expect(!text.contains("budget"))
         let read = try #require(GlanceFile.snapshot(from: data))
-        #expect(read.budget == nil && read.usesNewDesign == nil)
+        #expect(read.budget == nil)
+    }
+
+    /// A budget from before the snapshot had what's left over.
+    @Test func anEarlierBudgetReads() throws {
+        let json = #"{"month":"2026-12","groups":[],"kept":100,"tax":0,"notSorted":12,"spent":795.5,"budget":1900}"#
+        let read = try JSONDecoder().decode(BudgetGlance.self, from: Data(json.utf8))
+        #expect(read == BudgetGlance(month: "2026-12", groups: [], spent: 795.5, budget: 1900, leftOver: 1104.5))
     }
 
     @Test func theBudgetRoundTrips() throws {
         var snapshot = plain
-        snapshot.usesNewDesign = true
         snapshot.budget = BudgetGlance(month: "2026-12", groups: [group("home", 780, of: 780), group("health", 12.5)],
-                                       kept: -40, tax: 10, notSorted: 3, spent: 795.5, budget: 1900)
+                                       rest: 3, spent: 795.5, budget: 1900, leftOver: 1104.5, putAside: 40)
         #expect(GlanceFile.snapshot(from: try GlanceFile.data(for: snapshot)) == snapshot)
     }
 

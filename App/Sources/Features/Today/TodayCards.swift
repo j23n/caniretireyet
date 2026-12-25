@@ -366,9 +366,6 @@ struct TodayPlanCard: View {
 /// and the action at the trailing edge, in a card without a title; on the
 /// Mac and iPad titled "Needs attention", with an orange edge, the action
 /// under each. The first three show; *N More* shows the rest.
-///
-/// In the new design it's on Accounts, as a card of its own look, without
-/// what the Plan screen says about the plan and the library.
 struct TodayAttentionCard: View {
     /// The day Today reports on.
     let today: CalendarDate
@@ -390,12 +387,12 @@ struct TodayAttentionCard: View {
 
     var body: some View {
         let items = self.items
-        let showsBanners = !navigation.isNewDesign && LibraryStatusBanners.showsAny(for: library)
+        let showsBanners = LibraryStatusBanners.showsAny(for: library)
         if !items.isEmpty || showsBanners || sync.lastChoice != nil {
-            let isWide = layout.isWide && !navigation.isNewDesign
+            let isWide = layout.isWide
             let shown = showsAll ? items : Array(items.prefix(Self.shownAtFirst))
             VStack(alignment: .leading, spacing: 0) {
-                if layout.isWide || navigation.isNewDesign {
+                if isWide {
                     SectionHeader("Needs attention")
                         .padding(.top, Metrics.l)
                         .padding(.bottom, Metrics.xs)
@@ -422,14 +419,14 @@ struct TodayAttentionCard: View {
                     }
                     .buttonStyle(.plain)
                     .font(.app(.subheadline))
-                    .foregroundStyle(navigation.isNewDesign ? Calm.link : Palette.accent)
+                    .foregroundStyle(Palette.accent)
                     .padding(.vertical, Metrics.m)
                 }
             }
             .padding(.horizontal, Metrics.l)
             .padding(.bottom, isWide ? Metrics.xs : 0)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .cardSurface(radius: navigation.isNewDesign ? Calm.cardRadius : Metrics.cardRadius)
+            .cardSurface()
             .overlay {
                 if isWide {
                     Rectangle()
@@ -461,7 +458,6 @@ struct TodayAttentionCard: View {
                 title: failures.count == 1 ? "A price couldn't be fetched" : "\(failures.count) prices couldn't be fetched",
                 detail: "Type them in under Instruments", target: .instruments))
         }
-        guard !navigation.isNewDesign else { return items }
         if let main = library.settings.mainPlan, let error = plans.errors[main] {
             items.append(TodayAttentionItem(
                 id: "plan.error", systemImage: "exclamationmark.triangle",
@@ -478,9 +474,6 @@ struct TodayAttentionCard: View {
     private func row(for item: TodayAttentionItem, isWide: Bool) -> some View {
         let label = TodayAttentionRow(item: item, isWide: isWide)
         switch item.target {
-        case .trades(let id) where navigation.isNewDesign:
-            NavigationLink(value: AccountsPage.details(id)) { label }
-                .buttonStyle(.plain)
         case .account(let id), .trades(let id):
             NavigationLink(value: id) { label }
                 .buttonStyle(.plain)
@@ -520,7 +513,6 @@ private struct TodayAttentionRow: View {
     let item: TodayAttentionItem
     /// Whether the action is under the words.
     let isWide: Bool
-    @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
         Group {
@@ -572,7 +564,7 @@ private struct TodayAttentionRow: View {
     private var action: some View {
         Text(item.action)
             .font(isWide ? .app(.caption) : .app(.subheadline))
-            .foregroundStyle(isWide ? Palette.ink : navigation.isNewDesign ? Calm.link : Palette.accent)
+            .foregroundStyle(isWide ? Palette.ink : Palette.accent)
             .lineLimit(1)
             .fixedSize()
             .padding(.horizontal, isWide ? Metrics.s : Metrics.m)
