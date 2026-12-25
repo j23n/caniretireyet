@@ -167,17 +167,26 @@ extension TileCaption where Content == Text {
 ///     } caption: {
 ///         Text("in 6 days")
 ///     }
+///
+/// The figure and its words stand at the tile's bottom; with `figureAtTop`
+/// right under the heading, so the figures of tiles beside each other line
+/// up when one's words take two lines.
 struct HalfTile<Figure: View, Caption: View>: View {
     var tint: TileTint = .card
     let title: String
     var emoji: String?
+    var figureAtTop = false
     @ViewBuilder var figure: Figure
     @ViewBuilder var caption: Caption
 
     var body: some View {
         ColorTile(tint: tint, padding: 12) {
             TileLabel(title, emoji: emoji)
-            Spacer(minLength: Metrics.xs)
+            if figureAtTop {
+                Color.clear.frame(height: Metrics.s)
+            } else {
+                Spacer(minLength: Metrics.xs)
+            }
             figure
                 .font(.figure)
                 .lineLimit(1)
