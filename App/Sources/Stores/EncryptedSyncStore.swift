@@ -375,6 +375,11 @@ extension EncryptedSyncStore: LibrarySyncHost {
         return text.isEmpty ? nil : SyncContents(text)
     }
 
+    func libraryFolder() -> URL? {
+        guard library.phase == .ready, let location = library.location, location.kind == .local else { return nil }
+        return location.url
+    }
+
     func title(of file: LibraryFile) -> String? {
         let library = library.library
         return switch file {
