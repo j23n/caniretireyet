@@ -23,10 +23,23 @@ extension Valuator {
     /// its class says, with nothing spent.
     public func lines(of account: AccountID, latest: Int? = nil, in library: Library) -> [BudgetLine] {
         let all = library.lines(for: account).filter { !$0.isRemoved }.sorted { $1.key < $0.key }
-        let shown = latest.map { Array(all.prefix($0)) } ?? all
+        return counted(latest.map { Array(all.prefix($0)) } ?? all, in: library)
+    }
+
+    /// The bank lines of every account in `library` that weren't removed,
+    /// newest first, or the `latest` few of them, as ``lines(of:latest:in:)``
+    /// has them.
+    public func lines(latest: Int? = nil, in library: Library) -> [BudgetLine] {
+        let all = library.months.values.flatMap(\.lines).filter { !$0.isRemoved }
+            .sorted { $1.key < $0.key }
+        return counted(latest.map { Array(all.prefix($0)) } ?? all, in: library)
+    }
+
+    /// `shown` as the budgets of their months count them.
+    private func counted(_ shown: [BankLine], in library: Library) -> [BudgetLine] {
         var counted: [BankLineKey: BudgetLine] = [:]
         for month in budgetMonths(Set(shown.map(\.date.yearMonth)).sorted(), in: library) {
-            for line in month.lines where line.line.account == account { counted[line.id] = line }
+            for line in month.lines { counted[line.id] = line }
         }
         return shown.map { line in
             counted[line.key] ?? BudgetLine(

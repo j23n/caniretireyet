@@ -46,6 +46,15 @@ struct AccountLinesTests {
         #expect(valuator.lines(of: "mutuo", in: library).isEmpty)
     }
 
+    /// The latest of every account together, each as its own month counts it.
+    @Test func theLinesOfEveryAccount() {
+        let library = Self.library(), valuator = Valuator(library: library)
+        let lines = valuator.lines(in: library)
+        #expect(lines.map(\.line.id) == ["interest", "pay", "saved", "mortgage", "old"])
+        #expect(lines.map(\.spent) == [0, 0, 0, 780, 30])
+        #expect(valuator.lines(latest: 2, in: library) == Array(lines.prefix(2)))
+    }
+
     /// Lines of an account off budget say what they are, and spend nothing.
     @Test func linesNoMonthCounts() {
         let library = Self.library()
