@@ -200,7 +200,7 @@ struct EncryptedSyncStoreTests {
         #expect(phone.isOn)
 
         try await phone.service.turnOff()
-        await phone.reload()
+        await phone.model.sync()
         #expect(!phone.isOn)
         #expect(phone.library.phase == .ready && phone.library.canEdit)
         #expect(phone.library.syncNotice == nil)
