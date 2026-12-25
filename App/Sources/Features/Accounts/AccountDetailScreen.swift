@@ -760,6 +760,7 @@ private struct AccountMonthTiles: View {
                     if let words = AccountSavedWords.inOutAndMoved(latest, in: month, currency: data.currency,
                                                                    locale: locale) {
                         AmountSentenceText(words)
+                            .lineLimit(4)
                     } else {
                         Text(verbatim: "in \(month)")
                             .privacySensitiveInFeedback()
@@ -780,18 +781,23 @@ private struct AccountMonthTiles: View {
 
 /// The words under what a value saved.
 enum AccountSavedWords {
-    /// "in September: 3.400 € in, 2.555 € out, 1.150 € moved out", which add
-    /// up to what was saved, interest aside; `nil` when the value records no
-    /// money in and out.
+    /// "in September: 3.400 € in, 2.555 € out, 1.150 € moved out", and
+    /// "2.000 € one-off" when there was one, which add up to what was saved,
+    /// interest aside; `nil` when the value records no money in and out.
     static func inOutAndMoved(_ row: AccountValuationRow, in month: String, currency: CurrencyCode,
                               locale: Locale) -> AmountSentence? {
         guard row.recordsMoneyInOut, let moneyIn = row.valuation.moneyIn,
               let moneyOut = row.valuation.moneyOut else { return nil }
         let amounts = [moneyIn, moneyOut].map { AmountFormat.amount($0, currency: currency, locale: locale) }
-        let words: AmountSentence = "in \(month): \(amount: amounts[0]) in, \(amount: amounts[1]) out"
-        guard let moved = row.moved, DeltaFormat.direction(of: moved, precision: .whole) != 0 else { return words }
-        let amount = AmountFormat.amount(abs(moved), currency: currency, locale: locale)
-        return words + ", \(amount: amount) moved \(moved > 0 ? "in" : "out")"
+        var words: AmountSentence = "in \(month): \(amount: amounts[0]) in, \(amount: amounts[1]) out"
+        if let oneOff = row.valuation.oneOff, oneOff > 0 {
+            words += ", \(amount: AmountFormat.amount(oneOff, currency: currency, locale: locale)) one-off"
+        }
+        if let moved = row.moved, DeltaFormat.direction(of: moved, precision: .whole) != 0 {
+            let amount = AmountFormat.amount(abs(moved), currency: currency, locale: locale)
+            words += ", \(amount: amount) moved \(moved > 0 ? "in" : "out")"
+        }
+        return words
     }
 }
 

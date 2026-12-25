@@ -153,6 +153,9 @@ struct AccountDetailDataTests {
         row.moved = 0
         #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english)?.text
             == "in September: €3,400 in, €2,555 out")
+        row.valuation.oneOff = 2_000
+        #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english)?.text
+            == "in September: €3,400 in, €2,555 out, €2,000 one-off")
         row.valuation.moneyIn = nil
         #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english) == nil)
     }
