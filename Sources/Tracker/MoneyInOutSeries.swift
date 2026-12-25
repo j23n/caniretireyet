@@ -59,10 +59,6 @@ public struct MoneyInOutPeriod: Hashable, Sendable {
     /// saved (``SavingsRate/pay``); `nil` when none was counted.
     public var pay: WhatMoved.Pay? { savings?.pay }
 
-    /// The period's money in and out as two bars (``MoneyInOutBars``);
-    /// `nil` when none was counted.
-    public var bars: MoneyInOutBars? { pay.map(MoneyInOutBars.init) }
-
     /// What was saved: what every account saved, the one-offs with it
     /// (``SavingsRate/saved``).
     public var saved: Decimal { savings?.saved ?? 0 }

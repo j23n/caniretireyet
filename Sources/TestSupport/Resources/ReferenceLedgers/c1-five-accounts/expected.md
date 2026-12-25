@@ -57,7 +57,6 @@ The current account's statement lines are in `history/2025/2025-01.json`. The ch
 | Started with, lost, unexplained | `whatMoved` | 0 each | nothing is unknown |
 | One-offs | `pay.oneOffs`, `oneOffs` | 0 | so saved from pay (`pay.savedFromPay`, `savedFromPay`) is saved, 1,450 |
 | This year | `changeThisYear(asOf: 31 Jan)` | saved 1,450, market 250, other 0 | from 31 Dec, the same month |
-| Bars | `MoneyInOutBars` | came in: money in 0–4,000, pension 4,000–4,300; went out: spent 0–2,850 | |
 | Where the money came from, 31 Dec | `moneySources(.months)` | total 33,900, all started with | plan assets' first values: 5,000 − 1,100 + 10,000 + 20,000 |
 | Where the money came from, 31 Jan | `moneySources(.months)` | total 35,100; started with 33,900, saved 950, markets 250 | the mortgage's 500 is outside plan assets: 1,450 − 500 |
 | The broker's holdings | `TradeLedger.positions` | 100 `world-fund`, cost 8,000; cash 1,000 | |

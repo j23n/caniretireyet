@@ -83,10 +83,6 @@ import Tracker
         #expect(year.tax == 12000)
         #expect(year.cameIn == 36000)
         #expect(year.spent == 24000)
-        let bars = try #require(year.bars)
-        #expect(bars.cameIn == [.init(part: .moneyIn, from: 0, to: 48000)])
-        #expect(bars.wentOut == [.init(part: .spent, from: 0, to: 24000), .init(part: .tax, from: 24000, to: 36000)])
-        #expect(bars.top == 48000)
     }
 
     @Test func changeThisYearAndMoneySources() throws {

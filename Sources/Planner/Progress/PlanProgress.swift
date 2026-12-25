@@ -317,14 +317,12 @@ public struct PlanYearEvent: Hashable, Sendable {
     }
 }
 
-/// What Trends works out for one grain and span (UI.md, "Money in and out, year by year"): money
+/// What Trends works out for one grain and span (UI.md, "In and out"): money
 /// in and out, plan assets split by where they came from, and, from the
 /// plan's ``PlanProgress``, its answers and its years in the span.
 public struct PlanTrends: Sendable {
     /// Money in and out by month or year over the span.
     public let money: PlanMoneyInOut
-    /// *Your last 12 months*; `nil` without money in and out in them.
-    public let lastTwelveMonths: PlanLastTwelveMonths?
     public let sources: PlanMoneySources
     /// The plan's answers in the span.
     public let history: PlanAnswerHistory
@@ -338,10 +336,8 @@ public struct PlanTrends: Sendable {
                 asOf: CalendarDate) {
         let end = valuator.latestCheckIn(onOrBefore: asOf, in: .planAssets) ?? asOf
         let start = lastYears.map { end.adding(years: -$0) }
-        let money = PlanMoneyInOut(valuator.moneyInOutSeries(grain, through: end), from: start,
-                                   firstRecord: valuator.firstValuationDate(in: .planAssets), through: end)
-        self.money = money
-        lastTwelveMonths = PlanLastTwelveMonths(valuator: valuator, through: end, recordedSince: money.recordedSince)
+        money = PlanMoneyInOut(valuator.moneyInOutSeries(grain, through: end), from: start,
+                               firstRecord: valuator.firstValuationDate(in: .planAssets), through: end)
         sources = PlanMoneySources(valuator.moneySources(grain, through: end), grain: grain, from: start,
                                    checkIns: valuator.checkInDates(in: .planAssets, through: end).count)
         history = progress.history.since(start)
