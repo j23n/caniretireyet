@@ -1,13 +1,14 @@
 import Foundation
+import Glance
 import Model
 import Observation
 import os
 import Planner
 
-/// First launch's answers and where the tour is (UI.md, "Empty states and
-/// first launch"). Kept in the ``AppModel``, not in the screen: while *See
-/// My Answer* opens the new library the root view shows the opening screen,
-/// and the tour comes back where it was, with what was typed.
+/// First launch's answers and where it is (UI.md, "Empty states and first
+/// launch"). Kept in the ``AppModel``, not in the screen: while *Continue*
+/// opens the new library the root view shows the opening screen, and first
+/// launch comes back where it was, with what was typed.
 @Observable @MainActor
 final class OnboardingModel {
     /// What the lever on the answer found.
@@ -18,41 +19,31 @@ final class OnboardingModel {
         var yearsSooner: Int
     }
 
-    /// What *See My Answer* added to the library it created: the starting
+    /// What *Continue* added to the library it created: the starting
     /// estimates, their values and the first plan.
-    struct TourRecords: Hashable, Sendable {
+    struct StarterRecords: Hashable, Sendable {
         var estimates: [AccountID]
         var values: Set<Valuation>
         var plan: PlanID?
     }
 
-    /// The quick estimate beside the questions on the Mac and iPad.
+    /// The quick estimate over the sentences, and the inputs it's for.
     struct Estimate: Hashable, Sendable {
+        var inputs: EstimateInputs
         var headline: RetirementAnswer
-        /// What spending and saving a month it was for.
-        var spendingPerMonth: Decimal?
-        var savingPerMonth: Decimal?
     }
 
-    /// How you'll keep the answer up to date (``OnboardingStep/keepUp``).
-    enum KeepUp: Hashable, Sendable {
-        /// Type each account's balance, and what moved, at each check-in:
-        /// the starting estimates become your accounts.
-        case type
-        /// Import statements: the import replaces the estimates.
-        case importFiles
-        /// Keep the rough amounts for now; Today says how to update them.
-        case later
+    /// A lower spending that gives a date when what was typed gives none.
+    struct LessSpending: Hashable, Sendable {
+        /// What to spend a month, in two figures.
+        var spending: Decimal
+        /// How much less that is than what was typed.
+        var less: Decimal
+        /// The year of the last Monday at work with it.
+        var year: Int
     }
 
     var step: OnboardingStep = .welcome
-
-    // MARK: Keeping it up to date
-
-    /// The choice on *Keep your answer up to date*.
-    var keepUp: KeepUp = .type
-    /// The names typed for the starting estimates there, by estimate.
-    var estimateNames: [AccountID: String] = [:]
 
     // MARK: About you
 
@@ -77,32 +68,30 @@ final class OnboardingModel {
     /// Whether the tax rate is still the country's suggestion.
     private(set) var taxIsDefault: Bool
 
-    // MARK: Reminders
-
-    /// The monthly note and *Your year*, as the last step's switches have them.
-    var monthlyNote = true
-    var yourYearNote = true
-
     // MARK: Creating and answering
 
     private(set) var isCreating = false
     /// Why the library couldn't be created.
     var error: String?
-    /// Whether *See My Answer* opened a library that was already in
+    /// Whether *Continue* opened a library that was already in
     /// iCloud Drive (synced from another device), which keeps its own
     /// accounts and plans.
     private(set) var openedExistingLibrary = false
-    /// What *See My Answer* added to a library it created; `nil` before, and
+    /// What *Continue* added to a library it created; `nil` before, and
     /// for a library that was already in iCloud Drive.
-    private(set) var tourRecords: TourRecords?
-    /// Whether the answer is being recorded, or was, for the tour.
+    private(set) var starterRecords: StarterRecords?
+    /// Whether the answer is being recorded, or was, for first launch.
     private(set) var startedAnswer = false
     /// The lever on the answer, once it's worked out; `nil` before, and
     /// when saving more doesn't move the age.
     private(set) var lever: Lever?
-    /// The latest quick estimate, and the one before it.
+    /// The latest quick estimate; it stays, dimmed, while the next is
+    /// worked out (``estimateIsCurrent``).
     private(set) var estimate: Estimate?
-    private(set) var previousEstimate: Estimate?
+    /// Whether the latest quick estimate couldn't be worked out.
+    private(set) var estimateFailed = false
+    /// For an ``estimate`` without a date: the lower spending that gives one.
+    private(set) var lessSpending: LessSpending?
 
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CanIRetireYet",
                                        category: "onboarding")
@@ -119,34 +108,34 @@ final class OnboardingModel {
         taxIsDefault = tax != nil
     }
 
-    /// Whether *Continue* can leave the step: *About you* needs an age,
-    /// since the answer is an age, and no amount it shows can be
-    /// negative.
+    /// The numbers the date needs: your age, your pay unless you've stopped
+    /// working, your spending, and something you have (0 counts, once it's
+    /// typed). The rest is optional.
+    var numbersMissing: Int {
+        let hasMoney = [answers.cash, answers.investments, answers.pension].contains { $0 != nil }
+        return [age != nil, hasStoppedWorking || answers.payPerMonth != nil, answers.spendingPerMonth != nil, hasMoney]
+            .count { !$0 }
+    }
+
+    /// Whether *Continue* can create the library: with every number the
+    /// date needs, and no negative one.
     var canContinue: Bool {
-        switch step {
-        case .you: age != nil
-        case .money: !moneyHasNegativeAmount
-        case .later: !finalAnswers.hasNegativeAmount
-        case .welcome, .answer, .records, .keepUp, .notes: true
-        }
+        numbersMissing == 0 && !finalAnswers.hasNegativeAmount
     }
 
-    /// The step *Back* goes to: none from the welcome, and from the answer
-    /// only while the library holds just what the tour added (no import yet)
-    /// and no answer is being calculated, so *See My Answer* can replace
-    /// it with what's changed.
-    func previousStep(in library: Library, answerIsRunning: Bool) -> OnboardingStep? {
-        guard let previous = step.previous else { return nil }
-        guard step == .answer else { return previous }
-        return !answerIsRunning && holdsOnlyTourRecords(library) ? previous : nil
+    /// Whether the answer has *Back*: only while the library holds just what
+    /// first launch added and no answer is being calculated, so *Continue*
+    /// can replace it with what's changed.
+    func canGoBack(in library: Library, answerIsRunning: Bool) -> Bool {
+        step == .answer && !answerIsRunning && holdsOnlyStarterRecords(library)
     }
 
-    /// Whether `library` holds just ``tourRecords``: no other accounts,
+    /// Whether `library` holds just ``starterRecords``: no other accounts,
     /// values or plans, and nothing else an import adds (trades,
     /// instruments, import profiles). An import into an estimate, such as
     /// the starter spreadsheet's *Home*, changes its values.
-    func holdsOnlyTourRecords(_ library: Library) -> Bool {
-        guard let records = tourRecords else { return false }
+    func holdsOnlyStarterRecords(_ library: Library) -> Bool {
+        guard let records = starterRecords else { return false }
         let months = library.months.values
         return Set(library.accounts.keys) == Set(records.estimates)
             && Set(months.flatMap(\.valuations)) == records.values
@@ -179,6 +168,21 @@ final class OnboardingModel {
         taxIsDefault = false
     }
 
+    /// The age the pension pot opens at.
+    var pensionAge: Int {
+        get { answers.pensionFromAge ?? CountryDefaults.pensionPotAge(for: country) }
+        set { answers.pensionFromAge = newValue }
+    }
+
+    /// The age the state pension starts at.
+    var statePensionAge: Int {
+        get { answers.statePensionFromAge ?? CountryDefaults.statePensionAge(for: country) }
+        set { answers.statePensionFromAge = newValue }
+    }
+
+    /// The age your money has to last to: the plan's default.
+    let endAge = PlanDocument.defaultEndAge
+
     /// The birth date the library stores for the age chosen
     /// (``YouSettings/birthDate(forAge:today:)``).
     var birthCalendarDate: CalendarDate? {
@@ -202,18 +206,10 @@ final class OnboardingModel {
         return final
     }
 
-    /// Whether an amount the money step shows is negative: not the
-    /// fields it hides, nor spending in retirement, which the next step asks.
-    var moneyHasNegativeAmount: Bool {
-        let shown = finalAnswers
-        return [shown.cash, shown.investments, shown.pension, shown.home, shown.mortgage, shown.otherDebts,
-                shown.payPerMonth, shown.pensionPerMonth, shown.spendingPerMonth].contains { ($0 ?? 0) < 0 }
-    }
-
     /// Your age today, as chosen.
     var currentAge: Int? { age }
 
-    /// The settings of the library *See My Answer* creates.
+    /// The settings of the library *Continue* creates.
     var settings: LibrarySettings {
         let person = Person(birthDate: birthCalendarDate)
         return LibrarySettings(baseCurrency: currency, person: person == Person() ? nil : person, taxResidence: country)
@@ -226,22 +222,21 @@ final class OnboardingModel {
         return min(max(60, age + 1), OnboardingScreen.retirementAges.upperBound)
     }
 
-    // MARK: See My Answer
+    // MARK: Continue
 
-    /// *See My Answer*: creates the library with the settings chosen, adds
+    /// *Continue*: creates the library with the settings chosen, adds
     /// the starting estimates and the first plan (``addStarterRecords(library:settings:)``),
     /// moves to the answer and starts recording it
     /// (`PlanStore.recordCheckInAnswer(on:)`), as a check-in does. When the
     /// library can't be created, it says why and stays on the step. After
     /// *Back* from the answer, it replaces what it added before.
-    func seeAnswer(library: LibraryStore, plans: PlanStore, navigation: AppNavigation,
-                   preferences: AppPreferences) async {
+    func seeAnswer(library: LibraryStore, plans: PlanStore, navigation: AppNavigation) async {
         guard !isCreating else { return }
         isCreating = true
         error = nil
         defer { isCreating = false }
         let settings = settings
-        // Keeps the tour on screen once the library is open, for its last steps.
+        // Keeps first launch on screen once the library is open, for the answer.
         navigation.finishesOnboarding = true
         if library.phase != .ready {
             do {
@@ -268,11 +263,11 @@ final class OnboardingModel {
     /// saved, the Plan screen still offers to create a plan.
     ///
     /// Again after *Back* from the answer, while the library holds just
-    /// ``tourRecords``: those are replaced, the plan keeps its ID, and the
+    /// ``starterRecords``: those are replaced, the plan keeps its ID, and the
     /// library takes `settings`.
     private func addStarterRecords(library: LibraryStore, settings: LibrarySettings) async {
         var existing = library.library
-        let replacing = holdsOnlyTourRecords(existing) ? tourRecords : nil
+        let replacing = holdsOnlyStarterRecords(existing) ? starterRecords : nil
         if let replacing {
             for id in replacing.estimates { existing.accounts[id] = nil }
             existing.plans = [:]
@@ -303,7 +298,7 @@ final class OnboardingModel {
                 answers, plan: plan, on: today, replacing: replacing?.estimates ?? [],
                 replacingPlan: replacing?.plan, settings: replacing == nil ? nil : settings)
             let values = library.library.months.values.flatMap(\.valuations)
-            tourRecords = TourRecords(estimates: estimates, values: Set(values), plan: plan?.id)
+            starterRecords = StarterRecords(estimates: estimates, values: Set(values), plan: plan?.id)
         } catch {
             Self.logger.error(
                 "Couldn't save the starting estimates: \(LibraryStore.describe(error), privacy: .public)")
@@ -358,12 +353,14 @@ final class OnboardingModel {
 
     // MARK: The quick estimate
 
-    /// What the quick estimate runs: the library and plan *See My Answer*
-    /// would create, in memory; `nil` without an age, an amount you
-    /// have today, or a plan (outside the euro without spending).
+    /// What the quick estimate runs: the library and plan *Continue*
+    /// would create, in memory; `nil` until ``canContinue``.
     func estimateRequest(today: CalendarDate = .today()) -> PlanRunRequest? {
-        guard age != nil, answers.hasStartingAmounts, !finalAnswers.hasNegativeAmount else { return nil }
-        let answers = finalAnswers
+        guard canContinue else { return nil }
+        return estimateRequest(finalAnswers, today: today)
+    }
+
+    private func estimateRequest(_ answers: StarterAnswers, today: CalendarDate) -> PlanRunRequest? {
         var library = Library(settings: settings)
         StarterSetup.addEstimates(answers, to: &library, on: today)
         guard var plan = PlanEditing.starterPlan(
@@ -388,16 +385,47 @@ final class OnboardingModel {
         EstimateInputs(answers: finalAnswers, birthDate: birthCalendarDate, currency: currency, country: country)
     }
 
+    /// Whether ``estimate`` is for the answers as they are.
+    var estimateIsCurrent: Bool { estimate?.inputs == estimateInputs }
+
     /// Runs the quick estimate for the answers as they are, a moment after
     /// the last change, so typing doesn't start a run per key.
     func updateEstimate(plans: PlanStore) async {
+        guard canContinue else {
+            estimate = nil
+            return
+        }
+        guard !estimateIsCurrent else { return }
         try? await Task.sleep(for: .milliseconds(400))
-        guard !Task.isCancelled, let request = estimateRequest() else { return }
-        guard let results = try? await plans.engine.run(request, progress: nil), !Task.isCancelled else { return }
-        let next = Estimate(headline: results.headline, spendingPerMonth: answers.spendingPerMonth,
-                            savingPerMonth: finalAnswers.saving?.perMonth)
-        guard next != estimate else { return }
-        previousEstimate = estimate
-        estimate = next
+        let today = CalendarDate.today()
+        guard !Task.isCancelled, let request = estimateRequest(today: today) else { return }
+        let inputs = estimateInputs
+        let results = try? await plans.engine.run(request, progress: nil)
+        guard !Task.isCancelled else { return }
+        estimateFailed = results == nil
+        lessSpending = nil
+        estimate = results.map { Estimate(inputs: inputs, headline: $0.headline) }
+        guard let headline = results?.headline, !hasStoppedWorking, !headline.canRetireNow,
+              LastMonday(headline) == nil else { return }
+        let less = await findLessSpending(plans: plans, today: today)
+        if !Task.isCancelled { lessSpending = less }
+    }
+
+    /// The highest of a few lower spendings, a tenth less each time down to
+    /// half, that gives a date, as quick runs; `nil` when none does.
+    private func findLessSpending(plans: PlanStore, today: CalendarDate) async -> LessSpending? {
+        guard let typed = answers.spendingPerMonth, typed > 0 else { return nil }
+        for tenths in stride(from: 9, through: 5, by: -1) {
+            let spending = StarterSetup.roundedToTwoFigures(typed * Decimal(tenths) / 10)
+            var lower = finalAnswers
+            lower.spendingPerMonth = spending
+            guard spending < typed, let request = estimateRequest(lower, today: today),
+                  let results = try? await plans.engine.run(request, progress: nil), !Task.isCancelled
+            else { return nil }
+            if let year = LastMonday(results.headline)?.date.year {
+                return LessSpending(spending: spending, less: typed - spending, year: year)
+            }
+        }
+        return nil
     }
 }

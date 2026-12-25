@@ -53,6 +53,14 @@ final class AppPreferences {
         didSet { defaults.set(unfinishedCheckIn?.description, forKey: Keys.unfinishedCheckIn) }
     }
 
+    /// Whether Today shows how to make the date firmer (UI.md, "Today"):
+    /// first launch turns it on, and *Hide This* or the last step off. While
+    /// it's `nil`, as on another device, it shows while starting estimates
+    /// are open.
+    var showsFirmerDate: Bool? {
+        didSet { defaults.set(showsFirmerDate, forKey: Keys.showsFirmerDate) }
+    }
+
     /// Whether the person said Not Now to moving the library out of iCloud
     /// Drive. The Sync page still says it then, and no banner does.
     var keepsLibraryInICloudDrive: Bool {
@@ -123,6 +131,7 @@ final class AppPreferences {
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
         unfinishedCheckIn = defaults.string(forKey: Keys.unfinishedCheckIn).flatMap { CalendarDate($0) }
+        showsFirmerDate = defaults.object(forKey: Keys.showsFirmerDate) as? Bool
         keepsLibraryInICloudDrive = defaults.bool(forKey: Keys.keepsLibraryInICloudDrive)
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
@@ -149,6 +158,7 @@ final class AppPreferences {
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
         static let unfinishedCheckIn = "checkIn.unfinished"
+        static let showsFirmerDate = "today.showsFirmerDate"
         static let keepsLibraryInICloudDrive = "sync.keepsLibraryInICloudDrive"
         static let futureHorizon = "charts.futureHorizon"
         static let showsMenuBarItem = "menuBar.shows"

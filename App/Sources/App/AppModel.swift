@@ -24,7 +24,7 @@ final class AppModel {
     let budgets: BudgetStore
     let widgets: WidgetStore
     let notes: NoteStore
-    /// First launch's answers and step, while the tour shows.
+    /// First launch's answers and step, while it shows.
     let onboarding: OnboardingModel
     /// Plus, the paid tier: whether this person has it, and the paywall.
     let plus: PlusStore

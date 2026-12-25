@@ -22,6 +22,7 @@ struct TodayScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(AppNavigation.self) private var navigation
+    @Environment(AppPreferences.self) private var preferences
     @Environment(\.pageLayout) private var layout
     /// The page's width inside its margins, which sets the slots.
     @State private var pageWidth: CGFloat = 0
@@ -74,20 +75,19 @@ struct TodayScreen: View {
             SyncOffer(spacing: Metrics.l) {
                 TodayAnswerAndTiles(answer: answer, plan: mainPlan, results: results, today: today, pageWidth: pageWidth)
             }
-            if !library.library.openStartingEstimates.isEmpty {
-                RoughAmountsCard()
-            }
+            FirmerDateCard(plan: mainPlan)
             TodayAttentionCard(today: today)
             TodayComingUp(plan: mainPlan, results: results, slots: slots)
             notesAndFirstValues(hasAnswer: answer != nil)
         }
     }
 
-    /// The yearly notes, offered once there's an answer, and before the
+    /// The yearly notes, offered once there's an answer and nothing is left
+    /// to make it firmer, and before the
     /// first values the import that brings them.
     @ViewBuilder
     private func notesAndFirstValues(hasAnswer: Bool) -> some View {
-        if hasAnswer {
+        if hasAnswer, !FirmerDateCard.isShown(library: library.library, preferences: preferences) {
             NotesOfferCard()
         }
         if library.latestCheckIn == nil {
@@ -367,61 +367,6 @@ struct TodayMoveChip: View {
         .padding(.vertical, 6)
         .background(color.opacity(onDusk ? 0.18 : 0.12), in: Capsule())
         .privacySensitiveInFeedback()
-    }
-}
-
-// MARK: - Rough amounts
-
-/// While first launch's starting estimates are open (UI.md, "Today" and "The
-/// Plan screen"): the answer still stands on them, and how to replace them. *Type Balances*
-/// makes them accounts of your own whose values you type
-/// (`LibraryStore.adoptStartingEstimates(names:)`) and starts the
-/// check-in; *Import Files…* opens the import, which can replace them.
-struct RoughAmountsCard: View {
-    @Environment(LibraryStore.self) private var library
-    @Environment(AppNavigation.self) private var navigation
-    @State private var isAdopting = false
-    @State private var errorMessage: String?
-
-    var body: some View {
-        Card("Your answer uses rough amounts") {
-            VStack(alignment: .leading, spacing: Metrics.m) {
-                Text("The amounts you entered at the start are still estimates. Type your real balances, or import "
-                     + "your statements, and your answer is calculated again.")
-                    .font(.app(.body))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let errorMessage {
-                    Text(verbatim: errorMessage)
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.critical)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
-                    Button("Type Balances") {
-                        Task { await typeBalances() }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!library.canEdit || isAdopting)
-                    Button("Import Files…") {
-                        navigation.startImport()
-                    }
-                    .buttonStyle(.bordered)
-                }
-            }
-        }
-    }
-
-    private func typeBalances() async {
-        isAdopting = true
-        defer { isAdopting = false }
-        do {
-            try await library.adoptStartingEstimates(names: [:])
-            errorMessage = nil
-            navigation.startCheckIn()
-        } catch {
-            errorMessage = LibraryStore.describe(error)
-        }
     }
 }
 

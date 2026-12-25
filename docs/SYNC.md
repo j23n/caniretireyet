@@ -69,8 +69,8 @@ Everything about setting up, adding and removing devices, and the recovery code 
 
 | Where | What it shows |
 | --- | --- |
-| The first launch, on a device without a library | `SyncWelcomeView`: *Get Started*, which goes on with the tour, or *Join Another Device*, which comes first when iCloud has a library. The app waits up to five seconds for that answer. |
-| The first page, once the library is more than the tour's rough amounts, and it's only on this device | `SyncOfferView`: *Turn On Sync* or *Not Now*. |
+| The first launch, on a device without a library | `SyncWelcomeView`: *Get Started*, which goes on with first launch, or *Join Another Device*, which comes first when iCloud has a library. The app waits up to five seconds for that answer. |
+| The first page, once the library is more than first launch's rough amounts, and it's only on this device | `SyncOfferView`: *Turn On Sync* or *Not Now*. |
 | In place of everything, while a device that joined is getting the library | `SyncArrivalView`. |
 | Settings, *Sync* | `SyncView`, with the app's own sections: what two devices changed at once, and the library that was in iCloud Drive. |
 

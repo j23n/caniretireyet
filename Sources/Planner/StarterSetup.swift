@@ -133,7 +133,8 @@ public enum StarterSetup {
     /// each with its amount (debts' as owed, above 0); `id` makes each
     /// one's ID from its name. Amounts of 0 or less get none, nor does a
     /// mortgage without a home (``StarterAnswers/asksForMortgage``), but a
-    /// pension pot something is paid into gets one of 0.
+    /// pension pot something is paid into gets one of 0, and so does cash
+    /// typed as 0 by someone who has nothing yet.
     public static func estimateAccounts(for answers: StarterAnswers, currency: CurrencyCode, country: CountryCode?,
                                         on date: CalendarDate, id: (String) -> AccountID) -> [(Account, Decimal)] {
         func estimate(_ name: String, _ kind: AccountKind, _ amount: Decimal?,
@@ -148,7 +149,7 @@ public enum StarterSetup {
             return (account, amount)
         }
         return [
-            estimate("Cash and savings", .savings, positive(answers.cash)),
+            estimate("Cash and savings", .savings, cashPot(answers)),
             estimate("Investments", .other, positive(answers.investments)) { $0.assetClasses = .single(.equity) },
             estimate("Pension", .pensionFund, pensionPot(answers)) { account in
                 account.assetClasses = pensionMix
@@ -165,6 +166,12 @@ public enum StarterSetup {
     /// `amount` when it's above 0.
     private static func positive(_ amount: Decimal?) -> Decimal? {
         amount.flatMap { $0 > 0 ? $0 : nil }
+    }
+
+    /// The cash's estimate: its amount above 0, or 0 when that was typed and
+    /// there's nothing else, so the plan has something to start from.
+    private static func cashPot(_ answers: StarterAnswers) -> Decimal? {
+        positive(answers.cash) ?? (answers.cash == 0 && !answers.hasStartingAmounts ? 0 : nil)
     }
 
     /// The pension pot's estimate: its amount above 0, else 0 when
@@ -344,22 +351,20 @@ extension Library {
         }
     }
 
-    /// Makes the open starting estimates accounts of your own whose values
-    /// you type (UI.md, "Empty states and first launch": *Type your
-    /// balances*): each loses its tag and its first-launch note, takes the
-    /// name in `names` (else its own without "(estimate)") and typed values
-    /// (`values: typed`); the investments become a brokerage account
-    /// recorded as a balance. Their values stay, so the next check-in
-    /// counts them as any account's. With `only`, just those of them. Returns their IDs, by name.
+    /// Makes starting estimates accounts of your own whose values you type
+    /// (docs/UI.md, "Check-in"), all the open ones or just those in `only`:
+    /// each loses its tag, its first-launch note and "(estimate)" in its
+    /// name, and takes typed values (`values: typed`); the investments
+    /// become a brokerage account recorded as a balance. Their values stay,
+    /// so the next check-in counts them as any account's. Returns their IDs,
+    /// by name.
     @discardableResult
-    public mutating func adoptStartingEstimates(names: [AccountID: String] = [:],
-                                                only: Set<AccountID>? = nil) -> [AccountID] {
+    public mutating func adoptStartingEstimates(only: Set<AccountID>? = nil) -> [AccountID] {
         let estimates = openStartingEstimates.filter { only?.contains($0.id) ?? true }
         for estimate in estimates {
             var account = estimate
             account.tags.removeAll { $0 == Account.startingEstimateTag }
-            let typed = names[account.id]?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            account.name = typed.isEmpty ? Self.nameWithoutEstimate(account.name) : typed
+            account.name = Self.nameWithoutEstimate(account.name)
             if account.notes == StarterSetup.estimateNote { account.notes = nil }
             if account.kind == .other {
                 account.kind = .brokerage

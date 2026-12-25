@@ -21,6 +21,37 @@ struct StarterSetupTests {
                                           taxResidence: country))
     }
 
+    @Test func nothingYetIsAnEstimateOfZero() throws {
+        var library = emptyLibrary()
+        let ids = StarterSetup.addEstimates(StarterAnswers(cash: 0), to: &library, on: today)
+        let cash = try #require(ids.first)
+        #expect(ids.count == 1)
+        #expect(library.valuations(for: cash).map(\.balance) == [0])
+        var some = emptyLibrary()
+        #expect(StarterSetup.addEstimates(StarterAnswers(cash: 0, investments: 500), to: &some, on: today).count == 1)
+    }
+
+    /// The bank file's month in place of the guesses; spending in retirement
+    /// that was set apart stays.
+    @Test func aTypicalMonthReplacesTheGuesses() {
+        var plan = PlanDocument(id: "base", name: "Base", retirement: PlanRetirement(age: .earliest),
+                                spending: PlanSpending(working: 0, retired: 0))
+        plan.setMonthly(payPerMonth: 3400, spendingPerMonth: 2600, asOf: today)
+        let month = TypicalMonth(months: ["2026-09"], cameIn: d("3388.40"), spent: d("2214.60"))
+        #expect(plan.differs(from: month))
+        #expect(!plan.differs(from: TypicalMonth(months: ["2026-09"], cameIn: 3380, spent: 2650)))
+        plan.setMonthly(from: month, asOf: today)
+        #expect(plan.monthlyPay == 3390)
+        #expect(plan.monthlySpending == 2210)
+        #expect(plan.spending.retired == 26_520)
+        plan.spending.retired = 20_000
+        plan.work = []
+        plan.setMonthly(from: TypicalMonth(months: ["2026-09"], cameIn: 900, spent: 2000), asOf: today)
+        #expect(plan.spending.working == 24_000)
+        #expect(plan.spending.retired == 20_000)
+        #expect(plan.work.isEmpty)
+    }
+
     @Test func eachAmountBecomesAnEstimateAccount() throws {
         var library = emptyLibrary()
         let ids = StarterSetup.addEstimates(answers, to: &library, on: today)
@@ -57,12 +88,11 @@ struct StarterSetupTests {
         var library = emptyLibrary()
         let ids = StarterSetup.addEstimates(answers, to: &library, on: today)
         #expect(library.valuesAreStartingEstimates(on: today))
-        let cash = ids[0]
-        let adopted = library.adoptStartingEstimates(names: [cash: "  Conto  "])
+        let adopted = library.adoptStartingEstimates()
         #expect(Set(adopted) == Set(ids))
         #expect(library.openStartingEstimates.isEmpty)
         let accounts = ids.compactMap { library.accounts[$0] }
-        #expect(accounts.map(\.name) == ["Conto", "Investments", "Pension", "Home", "Mortgage"])
+        #expect(accounts.map(\.name) == ["Cash and savings", "Investments", "Pension", "Home", "Mortgage"])
         #expect(accounts.map(\.kind) == [.savings, .brokerage, .pensionFund, .property, .mortgage])
         #expect(accounts.allSatisfy { $0.values == .typed && $0.acceptsTypedValues && $0.notes == nil })
         let investments = try #require(library.accounts[ids[1]])

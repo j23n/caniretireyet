@@ -23,10 +23,9 @@ import SwiftUI
 /// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
-/// names (``OnboardingStep``: `welcome`, `you`, `money`, `later`,
-/// `answer`, `records`, `keepUp` or `notes`), with made-up answers
-/// (``sampleAnswers``). `-screenLibrary dayOne` opens the library the tour
-/// leaves, on its first day. With `-screenHidesAmounts`, amounts are hidden, as with the eye button. The
+/// names (``OnboardingStep``: `welcome`, `numbers` or `answer`), with
+/// made-up answers (``sampleAnswers``). `-screenLibrary dayOne` opens the
+/// library first launch leaves, on its first day. With `-screenHidesAmounts`, amounts are hidden, as with the eye button. The
 /// person has Plus, without the App Store; with `-screenWithoutPlus` they
 /// don't, and Plus's actions open the paywall (UI.md, "Plus"), with made-up
 /// prices and nothing to buy. Debug builds only.
@@ -43,7 +42,7 @@ struct ScreenLaunch {
         case us
         /// No library yet: first launch, on ``ScreenLaunch/onboardingStep``.
         case empty
-        /// The library the tour leaves (``ScreenLaunch/createdLibrary``),
+        /// The library first launch leaves (``ScreenLaunch/createdLibrary``),
         /// on its first day.
         case dayOne
 
@@ -110,7 +109,7 @@ struct ScreenLaunch {
     /// The step of first launch to open on, with ``Sample/empty``; `nil`
     /// with a library.
     var onboardingStep: OnboardingStep?
-    /// Whether it's the tour's day, as with ``Sample/dayOne``.
+    /// Whether it's first launch's day, as with ``Sample/dayOne``.
     var isFirstDay = false
     /// Whether the person has Plus; without it, Plus's actions open the
     /// paywall, with made-up prices.
@@ -133,8 +132,8 @@ struct ScreenLaunch {
         }
     }
 
-    /// First launch on `step`. Before *See My Answer* there's no library;
-    /// from the answer on, the library is the one *See My Answer* leaves
+    /// First launch on `step`. Before *Continue* there's no library;
+    /// from the answer on, the library is the one *Continue* leaves
     /// (``createdLibrary``).
     init(firstLaunchAt step: OnboardingStep) {
         library = step.comesAfterCreating ? Self.createdLibrary : Library()
@@ -173,15 +172,14 @@ struct ScreenLaunch {
         return library
     }
 
-    /// Made-up answers to the tour's questions: some cash, investments
-    /// and a pension pot, a home with a mortgage, pay and spending, a state
-    /// pension from 67.
+    /// Made-up answers for first launch: some cash, investments and a
+    /// pension pot, pay and spending, a state pension from 67.
     static let sampleAnswers = StarterAnswers(
-        cash: 18_000, investments: 42_000, pension: 25_000, pensionFromAge: 67, home: 320_000, mortgage: 190_000,
+        cash: 18_000, investments: 42_000, pension: 25_000, pensionFromAge: 67,
         payPerMonth: 3_800, spendingPerMonth: 2_600, statePensionPerMonth: 1_100, statePensionFromAge: 67,
         retirementAge: nil, investmentTax: Decimal(string: "0.26"))
 
-    /// What *See My Answer* leaves, for first launch's last steps: the
+    /// What *Continue* leaves, for first launch's answer: the
     /// example library's settings, ``sampleAnswers``'s starting estimates
     /// on ``PreviewLibrary/latestCheckIn``, and the starter plan "Base
     /// case" completed with them, as the main plan.
@@ -325,10 +323,9 @@ struct ScreenLaunch {
         }
     }
 
-    /// First launch on `step`, with ``sampleAnswers`` given. Before *See My
-    /// Answer*, a store without a library, which would create one in a new
+    /// First launch on `step`, with ``sampleAnswers`` given. Before *Continue*, a store without a library, which would create one in a new
     /// temporary folder; from the answer on, ``library`` in memory, with
-    /// onboarding still showing as *See My Answer* leaves it, and the
+    /// onboarding still showing as *Continue* leaves it, and the
     /// answer being recorded.
     @MainActor
     private func firstLaunchModel(on step: OnboardingStep, defaults suite: String) -> AppModel {
