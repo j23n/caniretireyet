@@ -4,7 +4,7 @@ import Observation
 import Prices
 
 // Finding an instrument's price source on Yahoo Finance (UI.md,
-// "Instruments"): *Find…* in the instrument editor, and *Find Price
+// "Prices"): *Find…* in the instrument editor, and *Find Price
 // Sources…* in the import's Done step for the instruments it created
 // without one. The views are in PriceSourceViews.swift.
 

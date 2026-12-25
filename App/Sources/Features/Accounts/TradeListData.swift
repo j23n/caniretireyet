@@ -449,7 +449,7 @@ struct TradeIssueNote: Hashable, Sendable, Identifiable {
             return TradeIssueNote(
                 id: id, isError: isError, title: "No \(from)→\(to) rate",
                 message: "There's no rate on or before \(day) to convert the price of \(what), so the cash it moved "
-                    + "is unknown. Add the rate on the Instruments screen, or the amount the broker charged to the file.")
+                    + "is unknown. Add the rate under Prices, or the amount the broker charged to the file.")
         case .splitNotHeld:
             return TradeIssueNote(
                 id: id, isError: isError, title: "A split of what isn't held",

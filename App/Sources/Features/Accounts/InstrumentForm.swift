@@ -2,7 +2,7 @@ import Foundation
 import Model
 import Prices
 
-// An instrument's fields while it's added or edited (UI.md, "Instruments"):
+// An instrument's fields while it's added or edited (UI.md, "Prices"):
 // name, ISIN or ticker, currency, unit, asset mix and price source, with
 // defaults that follow its kind. Plain values, so they can be checked on
 // Linux.

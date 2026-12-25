@@ -204,9 +204,9 @@ enum TodayMoved {
     }
 }
 
-// MARK: - Needs attention
+// MARK: - What needs you
 
-/// One thing on Today that needs you (UI.md, "Needs attention"): what it
+/// One thing that needs you (UI.md, "Today": what's to do): what it
 /// is ("Fondo pensione"), a short line on why ("Last value in May"), and
 /// the action its row offers ("Update").
 struct TodayAttentionItem: Hashable, Sendable, Identifiable {
@@ -217,9 +217,9 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
         case trades(AccountID)
         case instrument(InstrumentID)
         case plan
-        /// Instruments, where prices and exchange rates are typed in.
+        /// *Prices*, where prices and exchange rates are typed in.
         case instruments
-        /// *Fill In Past Prices* (Instruments), for past prices and rates.
+        /// *Fill In Past Prices* (*Prices*), for past prices and rates.
         case fillPastPrices
         /// A question about what two devices changed.
         case sync(SyncQuestion)
@@ -345,7 +345,7 @@ enum TodayAttention {
     /// leave accounts out of the net-worth history, with *Fill In Past
     /// Prices*: an item per currency, and per instrument for one or two
     /// (more are one item, so they don't crowd the card). The latest
-    /// check-in's own gaps are the items above, typed in under Instruments.
+    /// check-in's own gaps are the items above, typed in under *Prices*.
     static func pastGaps(library: Library, valuator: Valuator, asOf: CalendarDate,
                          locale: Locale = .current) -> [TodayAttentionItem] {
         let dates = valuator.dates(.monthEnds, in: .netWorth, through: asOf).filter { $0 < asOf }

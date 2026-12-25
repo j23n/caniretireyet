@@ -139,6 +139,14 @@ struct ScreenshotTests {
         try await keep("accounts", .example, .accounts)
     }
 
+    /// *Statements*, *Prices* and every account's transactions, which open
+    /// over the accounts.
+    @Test(arguments: [("statements", ScreenLaunch.Screen.statements), ("prices", .prices),
+                      ("transactions-all", .allTransactions)])
+    func pagesOverTheAccounts(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
+        try await keep(name, .us, screen)
+    }
+
     /// A trades account's details: its holdings, its trades by month in
     /// place of its values, its income and gains, and its statements.
     @Test func tradesAccount() async throws {
@@ -182,8 +190,7 @@ struct ScreenshotTests {
 
     /// An account whose name and institution are longer than fit beside
     /// its value: the institution goes under the name and both wrap, and
-    /// its value stays on one line in the column of the others'. On iPhone
-    /// the accounts list; on the Mac *All Accounts*.
+    /// its value stays on one line in the column of the others'.
     @Test func accountsWithALongName() async throws {
         try await keep("accounts-long-name", .longAccountName, .accounts)
     }

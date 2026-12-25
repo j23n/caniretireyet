@@ -5,7 +5,7 @@ import Observation
 import Prices
 import Tracker
 
-// *Fill In Past Prices* (UI.md, "Instruments" and "Adding history"): what the
+// *Fill In Past Prices* (UI.md, "Prices" and "Adding history"): what the
 // library is missing on past dates, fetched a range per instrument at a time
 // (`PriceService.fetch(_:in:refresh:progress:)`) and saved in one edit that
 // replaces nothing.

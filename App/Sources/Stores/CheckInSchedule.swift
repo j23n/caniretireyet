@@ -3,7 +3,7 @@ import Glance
 import Model
 import Tracker
 
-/// Where the monthly check-in stands, for the tab bar accessory, the
+/// Where the monthly check-in stands, for the to-do cards, the
 /// sidebar's dot and reminders (UI.md, "Navigation").
 struct CheckInStatus: Hashable, Sendable {
     /// The date of the latest check-in, if any.
@@ -23,31 +23,22 @@ struct CheckInStatus: Hashable, Sendable {
 
     var isOpen: Bool { openDate != nil }
 
-    /// Whether a check-in is due or under way: the tab bar's accessory and
-    /// the sidebar's dot show, and *Check In* leaves Today's toolbar.
-    var isActive: Bool { isDue || isOpen }
-
-    /// One line for the accessory: "Continue check-in · 31 Oct", "October
-    /// check-in · due in 3 days", "Last check-in 30 Sep · next 31 Oct".
-    func summary(locale: Locale = .current) -> String {
-        if let openDate {
-            return "Continue check-in · " + AmountFormat.shortDate(openDate, locale: locale)
-        }
-        let month = AmountFormat.monthName(nextCheckIn, locale: locale)
-        guard let lastCheckIn else { return "Start your first check-in" }
-        if isDue {
-            switch daysUntilDue {
-            case 1...: return "\(month) check-in · due in \(Wording.count(daysUntilDue, "day"))"
-            case 0: return "\(month) check-in · due today"
-            default: return "\(month) check-in · ready to start"
-            }
-        }
-        return "Last check-in \(AmountFormat.shortDate(lastCheckIn, locale: locale)) · next "
-            + AmountFormat.shortDate(nextCheckIn, locale: locale)
-    }
+    /// Whether one is due or under way, after the first: Today's tab has a
+    /// badge, and the first thing to do there and on Accounts opens it.
+    var needsYou: Bool { isOpen || isDue && lastCheckIn != nil }
 }
 
 extension CheckInStatus {
+    /// Among the things to do: "December check-in" and "Due in 3 days, about
+    /// 5 minutes", "Ready, about 5 minutes" once its day has come, or "Under
+    /// way" while one is open.
+    func toDoWords(locale: Locale = .current) -> (title: String, detail: String) {
+        let title = "\(AmountFormat.monthName(openDate ?? nextCheckIn, locale: locale)) check-in"
+        if isOpen { return (title, "Under way") }
+        let when = daysUntilDue > 0 ? "Due in \(Wording.count(daysUntilDue, "day"))" : "Ready"
+        return (title, "\(when), about 5 minutes")
+    }
+
     /// Today's check-in tile: "31 Oct" and "in 6 days", "today", "ready to
     /// start" once it has passed; "Under way" and "Continue" while one is open.
     func tileWords(locale: Locale = .current) -> (figure: String, caption: String) {

@@ -1,0 +1,224 @@
+import Glance
+import Model
+import SwiftUI
+import Tracker
+
+/// What needs you (UI.md, "What's to do"): a check-in that's due or under
+/// way, accounts with an old value or problems in their trades, and prices
+/// that are missing or couldn't be fetched. On Today also the library's own
+/// state (save errors, unreadable files), what two devices changed and plan
+/// warnings.
+@MainActor
+struct ToDo {
+    /// The check-in, while it needs you.
+    let checkIn: CheckInStatus?
+    let items: [TodayAttentionItem]
+    /// Whether the library's banners and the last answer about two devices show.
+    let showsBanners: Bool
+
+    var count: Int { items.count + (checkIn == nil ? 0 : 1) }
+    var isEmpty: Bool { count == 0 && !showsBanners }
+
+    /// What's to do with the accounts on `today`.
+    init(accountsOn today: CalendarDate, library: LibraryStore, checkIn: CheckInStore, preferences: AppPreferences,
+         locale: Locale) {
+        self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
+        items = Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
+        showsBanners = false
+    }
+
+    /// Everything that's to do on `today`, as Today has it.
+    init(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore, plans: PlanStore,
+         sync: EncryptedSyncStore, preferences: AppPreferences, locale: Locale) {
+        self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
+        let text = SyncQuestionText(library: library.library, locale: locale)
+        // First, since the numbers on Today depend on the answers.
+        var items = sync.review.questions.map { TodayAttentionItem($0, text) }
+        items += Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
+        if let main = library.settings.mainPlan, let error = plans.errors[main] {
+            items.append(TodayAttentionItem(
+                id: "plan.error", systemImage: "exclamationmark.triangle",
+                title: "\(library.mainPlan?.name ?? "Your plan") couldn't run", detail: error, target: .plan))
+        }
+        if let main = library.settings.mainPlan,
+           let bridge = TodayAttention.bridge(plans.results(of: main)?.details.focus.bridges.first) {
+            items.append(bridge)
+        }
+        self.items = items
+        showsBanners = LibraryStatusBanners.showsAny(for: library) || sync.lastChoice != nil
+    }
+
+    private static func accounts(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore,
+                                 preferences: AppPreferences, locale: Locale) -> [TodayAttentionItem] {
+        var items = TodayAttention.items(
+            library: library.library, valuator: library.valuator, on: today,
+            stalenessThreshold: preferences.stalenessThreshold, locale: locale)
+        if checkIn.hasDraft, let failures = checkIn.priceList?.failures, !failures.isEmpty {
+            items.append(TodayAttentionItem(
+                id: "checkin.prices", systemImage: "tag.slash",
+                title: failures.count == 1 ? "A price couldn't be fetched" : "\(failures.count) prices couldn't be fetched",
+                detail: "Type them in under Prices", target: .instruments))
+        }
+        return items
+    }
+}
+
+/// ``ToDo`` as a card: a row each, with an icon, what and why, and its
+/// action at the end. With two or more it says how many. The first three
+/// show; *N More* shows the rest.
+struct ToDoCard: View {
+    let toDo: ToDo
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(EncryptedSyncStore.self) private var sync
+    @Environment(AppNavigation.self) private var navigation
+    @Environment(\.locale) private var locale
+    @State private var question: SyncQuestion?
+    @State private var fillsPastPrices = false
+    @State private var showsAll = false
+
+    /// How many show before *N More*.
+    private static let shownAtFirst = 3
+
+    var body: some View {
+        let room = Self.shownAtFirst - (toDo.checkIn == nil ? 0 : 1)
+        let shown = showsAll ? toDo.items : Array(toDo.items.prefix(room))
+        CardRows {
+            if toDo.count > 1 {
+                SectionHeader("\(toDo.count) things to do")
+                    .padding(.top, Metrics.l)
+                    .padding(.bottom, Metrics.s)
+            }
+            if toDo.showsBanners {
+                VStack(spacing: Metrics.m) {
+                    if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners() }
+                    if sync.lastChoice != nil { SyncChoiceBanner() }
+                }
+                .padding(.vertical, Metrics.m)
+            }
+            if let status = toDo.checkIn { checkIn(status) }
+            ForEach(shown) { item in
+                row(for: item)
+            }
+            if toDo.items.count > room {
+                Button(showsAll ? "Show Fewer" : "\(toDo.items.count - room) More") { showsAll.toggle() }
+                    .buttonStyle(.plain)
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.accent)
+                    .padding(.vertical, Metrics.m)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Things to do")
+        .pastPricesSheet(isPresented: $fillsPastPrices)
+        .syncQuestionSheet($question)
+    }
+
+    private func checkIn(_ status: CheckInStatus) -> some View {
+        let words = status.toDoWords(locale: locale)
+        return HStack(spacing: Metrics.m) {
+            EmojiDisc(emoji: "✅", tint: CategoryTint(.blue))
+            ToDoWords(title: words.title, detail: Text(verbatim: words.detail))
+            Spacer(minLength: Metrics.s)
+            Button(status.isOpen ? "Continue" : "Start") { navigation.startCheckIn() }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .accessibilityHint("Opens the check-in")
+        }
+        .padding(.vertical, Metrics.m)
+    }
+
+    @ViewBuilder
+    private func row(for item: TodayAttentionItem) -> some View {
+        let label = ToDoRow(item: item)
+        switch item.target {
+        case .account(let id), .trades(let id):
+            NavigationLink(value: id) { label }
+                .buttonStyle(.plain)
+        case .instrument(let id):
+            NavigationLink {
+                InstrumentEditor(instrumentID: id)
+            } label: { label }
+            .buttonStyle(.plain)
+        case .instruments:
+            NavigationLink(value: AccountsPage.prices) { label }
+                .buttonStyle(.plain)
+        case .plan:
+            Button {
+                navigation.showPlan()
+            } label: { label }
+            .buttonStyle(.plain)
+        case .fillPastPrices:
+            Button {
+                fillsPastPrices = true
+            } label: { label }
+            .buttonStyle(.plain)
+        case .sync(let question):
+            Button {
+                self.question = question
+            } label: { label }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+/// What it is and why, on two lines or more.
+private struct ToDoWords<Detail: View>: View {
+    let title: String
+    let detail: Detail
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: title)
+                .font(.app(.body))
+                .foregroundStyle(Palette.ink)
+                .privacySensitiveInFeedback()
+            detail
+                .font(.app(.footnote))
+                .foregroundStyle(Palette.secondaryInk)
+                .privacySensitiveInFeedback()
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
+    }
+}
+
+/// One item: a warning icon, what and why, and its action, drawn as a
+/// small button: the whole row is the button.
+private struct ToDoRow: View {
+    let item: TodayAttentionItem
+
+    var body: some View {
+        HStack(spacing: Metrics.m) {
+            Image(systemName: item.systemImage)
+                .font(.app(.body))
+                .foregroundStyle(Palette.warning)
+                .frame(width: EmojiDisc.size, height: EmojiDisc.size)
+                .background(CategoryTint(.orange).surface, in: Circle())
+                .accessibilityHidden(true)
+            ToDoWords(title: item.title, detail: detail)
+            Spacer(minLength: Metrics.s)
+            Text(verbatim: item.action)
+                .font(.app(.subheadline).weight(.medium))
+                .foregroundStyle(Palette.accent)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, Metrics.m)
+                .padding(.vertical, 6)
+                .background(Palette.page, in: Capsule())
+        }
+        .padding(.vertical, Metrics.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        if let amounts = item.amounts {
+            AmountSentenceText(amounts)
+        } else {
+            Text(verbatim: item.detail)
+        }
+    }
+}

@@ -2,34 +2,34 @@ import Model
 import SwiftUI
 import Tracker
 
-/// The account list, grouped, with subtotals (UI.md, "Accounts").
+/// What you have (UI.md, "Accounts"): net worth over time, then every
+/// account by group, and beside them on a wide page, else under them, what's
+/// to do, what you hold over all of them, the latest transactions, and the
+/// way to *Import*, *Statements* and *Prices* (``AccountsSide``).
 ///
-/// - Header: one card with net worth today, its changes, its chart and
-///   what you own (``AccountsHeader``).
+/// - Header: one card with net worth today, its changes, its chart, what
+///   you own and whether all of it counts in the plan (``AccountsHeader``).
 /// - Groups: Cash, Investments, Crypto & gold, Pension, Property, Debts.
 ///   Each is a card of its own, its name and subtotal at the top, then
 ///   every one of its accounts.
-/// - Rows: the name and the institution on one line, a clock when the
-///   latest value is too old (not for an account that holds nothing:
-///   ``AccountStaleness``), and the value on the right, on one line.
-/// - Swipe (iPhone): *Close*; the context menu also has *Edit Account…*.
-///   Closed accounts sit under *Closed* at the bottom.
+/// - Rows: the name and the institution, a clock when the latest value is
+///   too old (not for an account that holds nothing: ``AccountStaleness``),
+///   and the value on the right, on one line. The context menu has *Edit
+///   Account…* and *Close Account…*. Closed accounts sit under *Closed* at
+///   the bottom.
 /// - Search by name, institution, kind, tags or notes.
 /// - With a `group` (a group's row in the sidebar), only that group's
-///   accounts, open and closed, without the header.
-///
-/// On iPhone and iPad it's a grouped `List`, whose sections are the cards
-/// and which gives the rows their swipe actions; on the Mac, where a list
-/// draws no cards, it's a scrolling page of cards.
+///   accounts, open and closed.
 struct AccountsScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
     @Environment(AppPreferences.self) private var preferences
+    @Environment(\.pageLayout) private var layout
+    @State private var width: CGFloat = 0
     @State private var query = ""
     @State private var action: AccountAction?
     @State private var errorMessage = ""
     @State private var showsError = false
-    @State private var showsInstruments = false
     /// The one group shown; `nil` for every account.
     private let group: AccountGroup?
 
@@ -41,36 +41,21 @@ struct AccountsScreen: View {
         let list = AccountList(library: library.library, valuator: library.valuator, query: query, group: group,
                                today: .today(), stalenessThreshold: preferences.stalenessThreshold,
                                includesSparklines: false)
-        content(list, showsHeader: group == nil && query.isEmpty && list.openCount > 0)
+        page(list, isWhole: group == nil && query.isEmpty && !library.hasNoAccounts)
             .searchable(text: $query, prompt: "Search accounts")
             .overlay {
                 emptyState(list)
             }
             .navigationTitle(group?.description ?? "Accounts")
             .toolbar {
-                if navigation.layout == .tabs {
-                    ToolbarItem(placement: .primaryAction) {
-                        Menu {
-                            Button {
-                                navigation.startImport()
-                            } label: {
-                                Label("Import Files…", systemImage: AppSymbol.importData)
-                            }
-                            .disabled(!library.canEdit)
-                            Button {
-                                navigation.showMonths()
-                            } label: {
-                                Label("Money In and Out", systemImage: "calendar")
-                            }
-                            Button {
-                                showsInstruments = true
-                            } label: {
-                                Label("Instruments", systemImage: AppSymbol.instruments)
-                            }
-                        } label: {
-                            Label("More", systemImage: "ellipsis")
-                        }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        navigation.startImport()
+                    } label: {
+                        Label("Import…", systemImage: AppSymbol.importData)
                     }
+                    .disabled(!library.canEdit)
+                    .help("Import statements, broker exports or a spreadsheet")
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -84,9 +69,6 @@ struct AccountsScreen: View {
                     HideAmountsButton()
                 }
             }
-            .navigationDestination(isPresented: $showsInstruments) {
-                InstrumentsScreen()
-            }
             .sheet(item: $action) { action in
                 AccountActionSheet(action: action)
             }
@@ -97,56 +79,60 @@ struct AccountsScreen: View {
             }
     }
 
-    // MARK: Layouts
+    // MARK: The page
 
-    @ViewBuilder
-    private func content(_ list: AccountList, showsHeader: Bool) -> some View {
-        #if os(macOS)
+    /// Whether what's to do has a column of its own.
+    private var isBeside: Bool { layout.isWide && width >= 820 }
+
+    /// `isWhole` for every account, with net worth and what's to do; a group
+    /// and a search are their accounts alone.
+    private func page(_ list: AccountList, isWhole: Bool) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                if showsHeader {
-                    AccountsHeader()
-                        .padding(.horizontal, Metrics.l)
-                        .padding(.vertical, Metrics.m)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .cardSurface()
-                }
-                ForEach(list.sections) { section in
-                    pageCard(title: section.group.description, subtotal: section.subtotal, items: section.items)
-                }
-                if !list.closed.isEmpty {
-                    pageCard(title: "Closed", count: list.closed.count, items: list.closed)
+            Group {
+                if isWhole, isBeside {
+                    HStack(alignment: .top, spacing: Metrics.m) {
+                        accounts(list, showsHeader: list.openCount > 0)
+                        VStack(alignment: .leading, spacing: Metrics.m) { AccountsSide(isColumn: true) }
+                            .frame(width: 330)
+                    }
+                } else {
+                    VStack(alignment: .leading, spacing: Metrics.m) {
+                        accounts(list, showsHeader: isWhole && list.openCount > 0)
+                        if isWhole { AccountsSide(isColumn: false) }
+                    }
                 }
             }
-            .padding(Metrics.xl)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
+            .measuringPageWidth($width)
+            .padding(.horizontal, layout.gutter)
+            .padding(.vertical, layout.isWide ? layout.gutter : Metrics.s)
+            .frame(maxWidth: isWhole && isBeside ? Metrics.wideReadableWidth : Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
-        #else
-        List {
-            if showsHeader {
-                Section {
-                    AccountsHeader()
-                }
-            }
-            ForEach(list.sections) { section in
-                listSection(title: section.group.description, subtotal: section.subtotal, items: section.items)
-            }
-            if !list.closed.isEmpty {
-                listSection(title: "Closed", count: list.closed.count, items: list.closed)
-            }
-        }
-        .listSectionSpacing(.compact)
-        .environment(\.defaultMinListRowHeight, 28)
-        #endif
     }
 
-    #if os(macOS)
-    /// A card on the Mac's page: a group's name and subtotal (or *Closed*
-    /// and its count), then its rows with a hairline between them.
-    private func pageCard(title: String, subtotal: Decimal? = nil, count: Int? = nil,
-                          items: [AccountListItem]) -> some View {
+    private func accounts(_ list: AccountList, showsHeader: Bool) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.m) {
+            if showsHeader {
+                AccountsHeader()
+                    .padding(.horizontal, Metrics.l)
+                    .padding(.vertical, Metrics.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .cardSurface()
+            }
+            ForEach(list.sections) { section in
+                card(title: section.group.description, subtotal: section.subtotal, items: section.items)
+            }
+            if !list.closed.isEmpty {
+                card(title: "Closed", count: list.closed.count, items: list.closed)
+            }
+        }
+    }
+
+    /// A group's name and subtotal (or *Closed* and its count), then its
+    /// rows with a hairline between them.
+    private func card(title: String, subtotal: Decimal? = nil, count: Int? = nil,
+                      items: [AccountListItem]) -> some View {
         AccountsCard {
             AccountCardHeader(title: title, subtotal: subtotal, count: count)
                 .padding(.top, Metrics.m)
@@ -157,102 +143,39 @@ struct AccountsScreen: View {
             }
         }
     }
-    #else
-    /// A section of the iPhone's list, which draws it as a card: a group's
-    /// name and subtotal (or *Closed* and its count), then its rows.
-    private func listSection(title: String, subtotal: Decimal? = nil, count: Int? = nil,
-                             items: [AccountListItem]) -> some View {
-        Section {
-            AccountCardHeader(title: title, subtotal: subtotal, count: count)
-                .listRowSeparator(.hidden, edges: .bottom)
-            ForEach(items) { item in
-                row(item)
-            }
-        }
-    }
-    #endif
 
     // MARK: Rows
 
-    /// A closed account's row reopens it; an open one's closes it.
-    @ViewBuilder
+    /// A closed account's menu reopens it; an open one's edits or closes it.
     private func row(_ item: AccountListItem) -> some View {
-        if AccountList.listsAsClosed(item.account, today: .today()) {
-            closedRow(item)
-        } else {
-            openRow(item)
-        }
-    }
-
-    private func openRow(_ item: AccountListItem) -> some View {
         let id = item.account.id
         return NavigationLink(value: id) {
-            accountRow(item)
+            AccountListRow(item: item)
+                .padding(.vertical, Metrics.s)
+                .frame(minHeight: Metrics.touchTarget)
+                .contentShape(Rectangle())
         }
-        #if os(macOS)
         .buttonStyle(.plain)
-        #else
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-                action = AccountAction(.close, id)
-            } label: {
-                Label("Close", systemImage: AppSymbol.closed)
-            }
-            .tint(Palette.mutedInk)
-        }
-        #endif
         .contextMenu {
-            Button {
-                action = AccountAction(.edit, id)
-            } label: {
-                Label("Edit Account…", systemImage: "pencil")
-            }
-            Button {
-                action = AccountAction(.close, id)
-            } label: {
-                Label("Close Account…", systemImage: AppSymbol.closed)
-            }
-        }
-    }
-
-    private func closedRow(_ item: AccountListItem) -> some View {
-        let id = item.account.id
-        return NavigationLink(value: id) {
-            accountRow(item)
-        }
-        #if os(macOS)
-        .buttonStyle(.plain)
-        #else
-        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button {
-                reopen(id)
-            } label: {
-                Label("Reopen", systemImage: "arrow.uturn.backward")
-            }
-            .tint(Palette.accent)
-        }
-        #endif
-        .contextMenu {
-            Button {
-                reopen(id)
-            } label: {
-                Label("Reopen Account", systemImage: "arrow.uturn.backward")
+            if AccountList.listsAsClosed(item.account, today: .today()) {
+                Button {
+                    reopen(id)
+                } label: {
+                    Label("Reopen Account", systemImage: "arrow.uturn.backward")
+                }
+            } else {
+                Button {
+                    action = AccountAction(.edit, id)
+                } label: {
+                    Label("Edit Account…", systemImage: "pencil")
+                }
+                Button {
+                    action = AccountAction(.close, id)
+                } label: {
+                    Label("Close Account…", systemImage: AppSymbol.closed)
+                }
             }
         }
-    }
-
-    /// An account's row: on the Mac with its chevron and the card's row
-    /// height, as a plain button; the iPhone's list adds those itself.
-    @ViewBuilder
-    private func accountRow(_ item: AccountListItem) -> some View {
-        #if os(macOS)
-        AccountListRow(item: item, showsChevron: true)
-            .padding(.vertical, Metrics.m)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        #else
-        AccountListRow(item: item)
-        #endif
     }
 
     @ViewBuilder
@@ -261,10 +184,11 @@ struct AccountsScreen: View {
             ContentUnavailableView {
                 Label("No accounts yet", systemImage: AppSymbol.accounts)
             } description: {
-                Text("Add your first account to start tracking your net worth.")
+                Text("Import your bank statements or broker exports, or add your first account by hand.")
             } actions: {
-                Button("Add account") { navigation.newAccount() }
+                Button("Import Files…") { navigation.startImport() }
                     .buttonStyle(.borderedProminent)
+                Button("Add an Account") { navigation.newAccount() }
             }
         } else if list.isEmpty && !query.isEmpty {
             ContentUnavailableView.search(text: query)
@@ -284,7 +208,7 @@ struct AccountsScreen: View {
 
 // MARK: - Rows
 
-/// The Mac's card of rows: an optional header, then the rows with a
+/// A card of rows: an optional header, then the rows with a
 /// hairline between them.
 private struct AccountsCard<Header: View, Rows: View>: View {
     @ViewBuilder var header: Header
@@ -308,8 +232,7 @@ private struct AccountsCard<Header: View, Rows: View>: View {
     }
 }
 
-/// The top of a group's card: its name in small capitals and its
-/// subtotal, or *Closed* and its count.
+/// The top of a group's card: its name and its subtotal, or *Closed* and its count.
 private struct AccountCardHeader: View {
     let title: String
     var subtotal: Decimal?
@@ -318,7 +241,6 @@ private struct AccountCardHeader: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
             Text(title)
-                .textCase(.uppercase)
                 .lineLimit(1)
             Spacer(minLength: Metrics.s)
             if let subtotal {
@@ -332,7 +254,7 @@ private struct AccountCardHeader: View {
                     .fixedSize()
             }
         }
-        .font(.app(.footnote))
+        .font(.app(.footnote).weight(.semibold))
         .foregroundStyle(Palette.secondaryInk)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -340,66 +262,40 @@ private struct AccountCardHeader: View {
     }
 }
 
-/// One account in a list: its name and its institution (or closing date)
-/// on one line, a clock when the latest value is stale, and its value on
-/// the right. The value keeps its width and never wraps. When the name and
-/// the institution don't fit beside it, the institution goes under the
-/// name, and either wraps rather than being cut short.
+/// One account in a list: its name and under it its institution (or
+/// closing date), a clock when the latest value is stale, and its value on
+/// the right, which never wraps; a long name does.
 struct AccountListRow: View {
     let item: AccountListItem
-    /// Draws a chevron after the value: on the Mac, where the row isn't a
-    /// list's.
-    var showsChevron = false
-
-    /// The name, with a clock when the latest value is stale.
-    private var name: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-            Text(item.account.name)
-                .foregroundStyle(Palette.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .privacySensitiveInFeedback()
-            if item.stale != nil {
-                AccountStaleClock()
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var subtitleText: some View {
-        if let subtitle {
-            Text(subtitle)
-                .font(.app(.subheadline))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
-                .privacySensitiveInFeedback()
-        }
-    }
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-            ViewThatFits(in: .horizontal) {
+        HStack(spacing: Metrics.s) {
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                    name
-                    subtitleText
+                    Text(item.account.name)
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .privacySensitiveInFeedback()
+                    if item.stale != nil {
+                        AccountStaleClock()
+                    }
                 }
-                .fixedSize()
-                VStack(alignment: .leading, spacing: 2) {
-                    name
-                    subtitleText
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .privacySensitiveInFeedback()
                 }
             }
+            .multilineTextAlignment(.leading)
             Spacer(minLength: Metrics.s)
             AmountText(item.value)
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .fixedSize()
                 .layoutPriority(2)
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.app(.footnote).weight(.semibold))
-                    .foregroundStyle(Palette.mutedInk)
-                    .accessibilityHidden(true)
-            }
+            RowChevron()
         }
         .accessibilityElement(children: .combine)
     }

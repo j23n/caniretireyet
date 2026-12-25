@@ -22,8 +22,8 @@ struct CheckInNavigationTests {
         navigation.showSoFar()
         #expect(navigation.tab == .today)
         #expect(navigation.soFarOpening == nil)
-        navigation.showMonths()
-        #expect(navigation.todayPath.isEmpty)
+        navigation.showStatements()
+        #expect(navigation.accountsPath.isEmpty && navigation.tab == .today)
         #expect(navigation.isCheckInPresented)
     }
 

@@ -47,7 +47,7 @@ struct AccountListItem: Hashable, Sendable, Identifiable {
 /// stale when its latest value is older than the threshold, unless it holds
 /// nothing (a zero balance, or no cash and no quantity). An empty account
 /// has nothing to check in, so it isn't marked stale anywhere (the list,
-/// the sidebar, the detail, *Needs attention*); once it's been empty for
+/// the sidebar, the detail, what's to do); once it's been empty for
 /// longer than the threshold, its detail suggests closing it instead.
 enum AccountStaleness {
     /// `account`'s staleness on `date`, or `nil` when it's up to date, not

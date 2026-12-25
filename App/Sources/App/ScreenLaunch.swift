@@ -18,7 +18,8 @@ import SwiftUI
 /// `soFar`; `spending`, So far at *Where your money went*; `accounts`, the
 /// accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
-/// transactions; `paidInCash` and `countCash`, what a wallet is for;
+/// transactions; `statements`, `prices` and `allTransactions`, the pages
+/// over the accounts; `paidInCash` and `countCash`, what a wallet is for;
 /// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`, or with `us` December's, every number estimated). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
@@ -79,9 +80,11 @@ struct ScreenLaunch {
         /// Budget: the latest month, the year, groceries, changing the
         /// budgets, sorting and what's paid regularly.
         case budget, budgetYear, budgetCategory, budgetChange, budgetSort, budgetRegular
-        /// The accounts: on iPhone pushed on Today's stack, on the Mac
-        /// *All Accounts*.
+        /// The accounts, with what's to do and what you hold.
         case accounts
+        /// *Statements*, *Prices* and every account's transactions, over
+        /// the accounts.
+        case statements, prices, allTransactions
         /// A trades account's details: its holdings, trades and statements.
         case tradesAccount
         /// A current account's details: its values with money in, money out
@@ -259,21 +262,15 @@ struct ScreenLaunch {
             navigation.showPlan(plans.first { !$0.portfolio.targetMixByAge.isEmpty }?.id ?? main,
                                 at: PlanRoute(sheet: .targetMix))
         case .accounts, .tradesAccount, .cashAccount, .holding, .transactions, .paidInCash, .countCash:
-            // Both layouts', since the root view sets the layout once it appears.
-            navigation.showToday()
-            navigation.todayPath.append(TodayPage.accounts)
-            navigation.sidebarSelection = .accounts
-            if let account {
-                navigation.todayPath.append(account)
-                navigation.accountsPath.append(account)
-                if let page = page(over: account) {
-                    navigation.todayPath.append(page)
-                    navigation.accountsPath.append(page)
-                }
-            }
+            navigation.showAccounts(selecting: account)
+            if let account, let page = page(over: account) { navigation.accountsPath.append(page) }
+        case .statements, .prices, .allTransactions:
+            navigation.showAccounts()
+            navigation.accountsPath.append(screen == .statements ? AccountsPage.statements
+                : screen == .prices ? .prices : .transactions(nil))
         case .checkIn:
             CheckInPreviewData.fill(model)
-            // Both layouts', as above.
+            // Both layouts', since the root view sets the layout once it appears.
             navigation.isCheckInPresented = true
             navigation.sidebarSelection = .checkIn
         case .settings:

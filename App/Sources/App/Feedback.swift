@@ -35,12 +35,10 @@ extension AppNavigation {
         switch layout {
         case .tabs:
             parts = ["tab \(tab.rawValue)"]
-            if tab == .today, !todayPath.isEmpty {
-                parts.append(todayPath.count > 1 ? "account detail" : "accounts")
-            }
+            if tab == .accounts, !accountsPath.isEmpty { parts.append("page over the accounts") }
         case .sidebar:
             parts = ["sidebar \(sidebarSelection.map(Self.feedbackName) ?? "nothing selected")"]
-            if !accountsPath.isEmpty { parts.append("account detail") }
+            if !accountsPath.isEmpty { parts.append("page over the accounts") }
         }
         if let sheet {
             switch sheet {
