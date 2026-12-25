@@ -29,18 +29,8 @@ struct TodayWordsTests {
                                              locale: english) == "Your net worth in September")
         #expect(TodayText.payTitle(from: "2026-08-15", to: "2026-09-30", today: "2026-10-24",
                                    locale: english).hasPrefix("Your pay since "))
-    }
-
-    @Test func thisYearsPartsAddUp() {
-        func rest(_ other: Decimal, _ lost: Decimal) -> [String] {
-            let split = ValueChange(start: 1_000, market: 20, saved: 300, other: other, lost: lost, end: 1_320 + other + lost)
-            return TodayYearTile.rest(of: split).map { "\($0.name) \($0.amount)" }
-        }
-        #expect(rest(0, 0) == [])
-        // Shows as zero.
-        #expect(rest(0.4, 0) == [])
-        #expect(rest(-15_000, 0) == ["Other -15000"])
-        #expect(rest(50, -1_200) == ["Other 50", "Lost value -1200"])
+        #expect(TodayText.whatChangedTitle(from: "2026-08-31", to: "2026-09-30", today: "2026-10-24",
+                                           locale: english) == "What changed in September")
     }
 
     /// What's to do names the month of the check-in it opens.
@@ -70,7 +60,7 @@ struct TodayWordsTests {
         let status = CheckInStatus(lastCheckIn: "2026-09-30", nextCheckIn: "2026-10-31", daysUntilDue: 7,
                                    isDue: false)
         #expect(status.tileWords(locale: english).figure == AmountFormat.shortDate("2026-10-31", locale: english))
-        #expect(status.tileWords(locale: english).caption == "in 7 days")
+        #expect(status.tileWords(locale: english).caption == "in 7 days, for October")
         let tomorrow = CheckInStatus(lastCheckIn: "2026-09-30", nextCheckIn: "2026-10-31", daysUntilDue: 1, isDue: true)
         #expect(tomorrow.tileWords(locale: english).caption == "tomorrow")
         let passed = CheckInStatus(lastCheckIn: "2026-09-30", nextCheckIn: "2026-10-31", daysUntilDue: -2, isDue: true)

@@ -8,12 +8,12 @@ import Tracker
 
 // Today's cards (UI.md, "Today"): what moved at the last check-in, as two
 // tiles, and the plan before there is an answer. The answer itself is
-// `TodayAnswerCard`; the other tiles are in TodayTiles.swift, and what
-// there is to do in ToDoCard.swift.
+// in TodayHero.swift, what's to do in ToDoCard.swift, and the rest of the
+// page in TodayLatest.swift and TodayGlance.swift.
 
 // MARK: - What moved
 
-/// Your pay at the last check-in, as a wide tile (UI.md, "What moved it"):
+/// Your pay at the last check-in, as a wide tile (UI.md, "What changed"):
 /// "💶 Your pay in September", titled by the days the pay covers, a line
 /// each for what came in, what went into a pension and the tax when
 /// there's some, what was spent and a one-off when there's one, then what
@@ -231,7 +231,7 @@ struct TodayPlanCard: View {
     @State private var error: String?
 
     var body: some View {
-        Card("Your last Monday at work") {
+        Card("Your last Monday") {
             Group {
                 if let plan = library.mainPlan {
                     waiting(for: plan)
@@ -369,17 +369,6 @@ struct TodayPlanCard: View {
                         }
                         TodayMovedTile(moved: moved)
                             .tileSize(.wide)
-                    }
-                }
-                if let report = valuator.changeThisYear(asOf: date) {
-                    TileGrid {
-                        TodayYearTile(report: report, split: valuator.savedSplit(of: report))
-                            .tileSize(.small)
-                        CheckInTile(status: CheckInStatus(lastCheckIn: date, nextCheckIn: date.adding(months: 1),
-                                                          daysUntilDue: 6, isDue: false))
-                            .tileSize(.half)
-                        CoastAgeTile(age: 71, target: 67, size: .half)
-                            .tileSize(.half)
                     }
                 }
                 // Before the main plan's first calculation.

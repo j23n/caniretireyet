@@ -72,4 +72,38 @@ struct TodayMovedTests {
         let spentItAll = TodayMoved.ring(WhatMoved.Pay(moneyIn: 3000, pension: 0, tax: 0, saved: -200))
         #expect(spentItAll.map(\.kind) == [.spent])
     }
+
+    // MARK: What changed
+
+    @Test func whatCameInLeadsToNetWorth() {
+        let lines = TodayMoved.whatChanged(moved(saved: 2_338, markets: 4_223,
+                                                 pay: WhatMoved.Pay(moneyIn: 6_100, pension: 0, tax: 0, saved: 2_338)))
+        #expect(lines.map(\.kind) == [.cameIn, .spent, .saved, .markets, .total])
+        #expect(lines.map(\.amount) == [6_100, -3_762, 2_338, 4_223, 6_561])
+        // Each bar starts where the one before it left off.
+        #expect(TodayMoved.steps(lines) == [0...6_100, 2_338...6_100, 0...2_338, 2_338...6_561, 0...6_561])
+        #expect(TodayMoved.levels(lines) == [6_100, 2_338, 2_338, 6_561, 6_561])
+    }
+
+    @Test func aPensionCountsInWhatCameIn() {
+        let pay = WhatMoved.Pay(moneyIn: 5_900, pension: 520, tax: 1_610, saved: 1_880)
+        let lines = TodayMoved.whatChanged(moved(pay: pay))
+        #expect(lines.map(\.kind) == [.cameIn, .tax, .spent, .saved, .markets, .total])
+        #expect(lines.first?.amount == 6_420)
+        #expect(TodayMoved.levels(lines).dropLast(2).last == 1_880)
+    }
+
+    /// Bars over other days wouldn't lead into each other.
+    @Test func aPayThatSavedAnotherAmountStaysOut() {
+        let pay = WhatMoved.Pay(moneyIn: 4_810, pension: 0, tax: 0, saved: 1_000)
+        #expect(TodayMoved.whatChanged(moved(pay: pay)).map(\.kind) == [.saved, .markets, .total])
+        #expect(TodayMoved.whatChanged(moved()).map(\.kind) == [.saved, .markets, .total])
+    }
+
+    @Test func tooManyColumnsFoldIntoOther() {
+        let pay = WhatMoved.Pay(moneyIn: 5_900, pension: 0, tax: 1_610, saved: 1_880, oneOffs: 100)
+        let lines = TodayMoved.whatChanged(moved(startedWith: 400, lost: -90, pay: pay))
+        #expect(lines.map(\.kind) == [.cameIn, .tax, .spent, .oneOff, .saved, .markets, .other, .total])
+        #expect(lines.first { $0.kind == .other }?.amount == 310)
+    }
 }

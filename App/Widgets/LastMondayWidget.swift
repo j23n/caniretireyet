@@ -112,7 +112,7 @@ struct LastMondayMoveText: View {
 
 // MARK: - Last Monday
 
-/// Your last Monday at work: on the app icon's dusk (small), with how it
+/// Your last Monday: on the app icon's dusk (small), with how it
 /// moved (medium), and on the lock screen. It keeps the kind of the
 /// countdown it replaces, so placed widgets become this one.
 struct LastMondayWidget: Widget {
@@ -120,7 +120,7 @@ struct LastMondayWidget: Widget {
 
     var body: some WidgetConfiguration {
         glance(kind: Self.kind, name: "Last Monday",
-               description: "Your last Monday at work, as your main plan works it out.",
+               description: "Your last Monday, as your main plan works it out.",
                families: [.small, .medium, .inline, .rectangular], link: .today) { entry, family in
             switch family {
             case .inline: LastMondayInline(entry: entry)

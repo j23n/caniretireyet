@@ -250,7 +250,7 @@ extension View {
 ///         MilestoneTile(…).tileSize(.small)
 ///         CheckInTile(…).tileSize(.half)
 ///         AttentionTile(…).tileSize(.half)
-///         NetWorthTile(…).tileSize(.wide)
+///         TodayPayTile(…).tileSize(.wide)
 ///     }
 struct TileGrid: Layout {
     var spacing: CGFloat = Metrics.m

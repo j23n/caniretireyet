@@ -104,6 +104,13 @@ extension BudgetRow {
     }
 }
 
+extension LibrarySettings {
+    /// What each group that saves up is full at.
+    var fullAt: [CategoryID: Decimal] {
+        allGroups.reduce(into: [:]) { $0[$1.id] = $1.fullAt }
+    }
+}
+
 /// The words of Budget (UI.md, "Budget").
 struct BudgetWords {
     let settings: LibrarySettings
@@ -154,16 +161,20 @@ struct BudgetWords {
         var sentence: AmountSentence = "You spent \(amount: amount(result.spent)) of \(amount: amount(result.budget))"
         if result.putAside > 0 { sentence += " and put \(amount: amount(result.putAside)) aside" }
         sentence += "."
+        if let over = wentOver(result) { sentence += " " + over }
+        return sentence
+    }
+
+    /// "Bills went 42 € over.", "3 categories went over."; `nil` when none did.
+    func wentOver(_ result: BudgetResult) -> AmountSentence? {
         let over = BudgetRow.rows(result, fullAt: [:]).compactMap { row -> (category: CategoryID, over: Decimal)? in
             guard let category = row.category, case .over(let over)? = row.note else { return nil }
             return (category, over)
         }
         if over.count == 1, let one = over.first {
-            sentence += " \(name(one.category)) went \(amount: amount(one.over)) over."
-        } else if over.count > 1 {
-            sentence += " \(over.count) categories went over."
+            return "\(name(one.category)) went \(amount: amount(one.over)) over."
         }
-        return sentence
+        return over.isEmpty ? nil : "\(over.count) categories went over."
     }
 
     /// "42 € over", "filling up", beside a category's name.

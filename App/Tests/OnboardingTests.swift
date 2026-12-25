@@ -167,7 +167,7 @@ struct OnboardingTests {
     @Test func theRevealIsTheLastMondayAtWork() {
         let british = Locale(identifier: "en_GB")
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 64, earliestDate: "2052-05-16")
-        #expect(OnboardingText.revealLead(answer) == "Your last Monday at work could be")
+        #expect(OnboardingText.revealLead(answer) == "Your last Monday could be")
         #expect(OnboardingText.revealTitle(answer, locale: british) == "13 May 2052")
         #expect(OnboardingText.revealTitle(RetirementAnswer(confidence: 0.9, canRetireNow: true)) == "Yes.")
         #expect(OnboardingText.revealTitle(RetirementAnswer(confidence: 0.9, earliestAge: 58)) == "Not yet.")

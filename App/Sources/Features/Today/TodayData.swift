@@ -78,6 +78,13 @@ enum TodayText {
         "At \(lastMonday.age) · in \(GlanceText.futures(lastMonday.confidence)) futures"
     }
 
+    /// The title over everything that changed at the last check-in: "What
+    /// changed in November", or "What changed since 15 Aug".
+    static func whatChangedTitle(from: CalendarDate, to: CalendarDate, today: CalendarDate,
+                                 locale: Locale = .current) -> String {
+        inPeriod("What changed", from: from, to: to, today: today, locale: locale)
+    }
+
     /// The title over your pay at the last check-in: "Your pay in
     /// September", or "Your pay since 15 Aug".
     static func payTitle(from: CalendarDate, to: CalendarDate, today: CalendarDate,
@@ -179,12 +186,52 @@ enum TodayMoved {
         return lines
     }
 
+    /// The most columns *What changed* has before what's neither saved nor
+    /// markets folds into one *Other*.
+    static let columns = 7
+
+    /// *What changed*, from what came in to net worth's change: the pay's
+    /// lines, with a pension's contributions in what came in, down to what
+    /// was saved, then what else moved net worth. Without a pay over the
+    /// same days, or one that saved another amount, what moved net worth
+    /// alone, so the columns always lead into each other.
+    static func whatChanged(_ moved: WhatMoved) -> [TodayMovedLine] {
+        let worth = netWorthLines(moved)
+        guard let pay = moved.pay, pay.saved == moved.saved else { return worth }
+        var lines = payLines(pay).compactMap { line -> TodayMovedLine? in
+            switch line.kind {
+            case .pension: nil
+            case .cameIn: TodayMovedLine(kind: .cameIn, amount: pay.moneyIn + pay.pension)
+            default: line
+            }
+        }
+        lines += worth.dropFirst()
+        guard lines.count > columns else { return lines }
+        let folded = lines.filter { [.startedWith, .lost, .other].contains($0.kind) }
+        guard folded.count > 1 else { return lines }
+        lines.removeAll { folded.contains($0) }
+        lines.insert(TodayMovedLine(kind: .other, amount: folded.reduce(0) { $0 + $1.amount }), at: lines.count - 1)
+        return lines
+    }
+
+    /// Where each line leaves off: the height that leads into the next.
+    static func levels(_ lines: [TodayMovedLine]) -> [Decimal] {
+        var running: Decimal = 0
+        return lines.map { line in
+            if line.isSum { running = line.amount } else { running += line.amount }
+            return running
+        }
+    }
+
     /// Where each line's bar runs on the net worth tile's steps: each
     /// line from where the one before it ended, and a sum from zero.
     static func steps(_ lines: [TodayMovedLine]) -> [ClosedRange<Decimal>] {
         var running: Decimal = 0
         return lines.map { line in
-            if line.isSum { return min(0, line.amount)...max(0, line.amount) }
+            if line.isSum {
+                running = line.amount
+                return min(0, line.amount)...max(0, line.amount)
+            }
             let from = running
             running += line.amount
             return min(from, running)...max(from, running)

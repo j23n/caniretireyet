@@ -22,16 +22,27 @@ struct DuskBackground: View {
     /// The sun's light: Today's year of the last Monday is in it.
     static let sunLight = Color(red: 1, green: 224 / 255, blue: 138 / 255)
     private static let sunDeep = Color(red: 237 / 255, green: 161 / 255, blue: 0)
-    private static let horizon = Color(red: 11 / 255, green: 29 / 255, blue: 58 / 255)
-    private static let horizonLine = Color(red: 158 / 255, green: 197 / 255, blue: 244 / 255)
+    static let horizon = Color(red: 11 / 255, green: 29 / 255, blue: 58 / 255)
+    static let horizonLine = Color(red: 158 / 255, green: 197 / 255, blue: 244 / 255)
+
+    /// The sky from top to bottom.
+    static var sky: LinearGradient {
+        LinearGradient(stops: [
+            .init(color: duskSky, location: 0),
+            .init(color: duskBlue, location: 0.62),
+            .init(color: duskGlow, location: 0.92),
+        ], startPoint: .top, endPoint: .bottom)
+    }
+
+    /// The sun, for a circle `size` across.
+    static func sun(_ size: CGFloat) -> RadialGradient {
+        RadialGradient(colors: [sunLight, sunDeep], center: UnitPoint(x: 0.5, y: 0.45), startRadius: 0,
+                       endRadius: size * 0.6)
+    }
 
     var body: some View {
         ZStack {
-            LinearGradient(stops: [
-                .init(color: Self.duskSky, location: 0),
-                .init(color: Self.duskBlue, location: 0.62),
-                .init(color: Self.duskGlow, location: 0.92),
-            ], startPoint: .top, endPoint: .bottom)
+            Self.sky
             horizon
                 .frame(height: horizonHeight.map { $0 / Self.horizonShare })
                 // From zero up: a view lower than the horizon's height cuts
@@ -47,8 +58,7 @@ struct DuskBackground: View {
             let sun = size.height * 0.33
             ZStack {
                 Circle()
-                    .fill(RadialGradient(colors: [Self.sunLight, Self.sunDeep],
-                                         center: UnitPoint(x: 0.5, y: 0.45), startRadius: 0, endRadius: sun * 0.6))
+                    .fill(Self.sun(sun))
                     .frame(width: sun, height: sun)
                     .position(x: size.width * 0.456, y: size.height * 0.892)
                 HorizonShape(closesArea: true)
