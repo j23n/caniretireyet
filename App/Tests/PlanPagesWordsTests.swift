@@ -6,7 +6,7 @@ import Tracker
 @testable import CanIRetireYet
 
 /// What the life strip, Budget's *Retirement* and *Compare Plans* say
-/// (UI.md, "The pages behind Ahead").
+/// (UI.md, "A month in retirement" and "Compare Plans").
 @MainActor
 struct PlanPagesWordsTests {
     private let english = Locale(identifier: "en_US")

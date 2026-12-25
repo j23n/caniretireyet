@@ -165,7 +165,7 @@ private struct PlusFeatureLine: Identifiable {
         PlusFeatureLine(symbol: "slider.horizontal.3", title: "Try a change",
                         detail: "Move what you earn and what you spend, or try an idea such as "
                             + "a year off, and watch your date follow."),
-        PlusFeatureLine(symbol: "target", title: "Pick your own date",
+        PlusFeatureLine(symbol: "target", title: "Stop on a day you pick",
                         detail: "What it takes to stop at the age you choose."),
         PlusFeatureLine(symbol: "function", title: "Export Calculations",
                         detail: "Every calculation behind an answer, to check it or give to someone else."),

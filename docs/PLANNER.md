@@ -298,9 +298,10 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
 
 - **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("30 Mondays sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
+- **What's tried** (`PlanLevers.changes`): what the draft does differently, one by one: an age, pay, spending, an idea, a cost or an income, a mix, how sure it has to be. `undoing(_:)` takes one back and leaves the others.
 - **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by the first they have of an ID, a name, an account, a first day or age, and a year; two of the same, such as two events of one name, by their order. The totals of spending follow the lines of both: what no line is for is merged on its own. When something the trial changed is gone, such as a spending line, the trial ends.
 
-### What if
+### Ideas
 
 `PlanDocument.ideas(start:birthDate:)` puts six things many people wonder about into a plan, one at a time (`PlanIdea`), so that the plan with and without each can be compared as any two plans are. The amounts are examples in proportion to the plan, to change once they're in.
 
@@ -319,7 +320,7 @@ A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the 
 
 ### Something ahead
 
-`SomethingAhead` is one thing you'll pay for: once in a year, which goes into `events`, or every month from a year on, which goes into `spending.lines` on top of the totals, with a name and an emoji. The line's `id` is none of the library's categories, or it would count as spending on that one. In the year the plan starts in, an event gets December as its `month`, so it's still ahead.
+`SomethingAhead` is one thing you'll pay for or get: once in a year, which goes into `events`, or every month from a year on, to the plan's end or a last year. A monthly cost goes into `spending.lines` on top of the totals, with a name and an emoji, and a monthly income into `income`. `add(to:start:settings:)` returns what it is in the plan (`Part`), which takes it out again. The line's `id` is none of the library's categories, or it would count as spending on that one. In the year the plan starts in, an event gets December as its `month`, so it's still ahead.
 
 ### Picking a day
 
@@ -408,8 +409,8 @@ How much you've actually been saving, for a plan that goes on at that pace. The 
 - **The earliest Monday** (`EarliestMondayTests`): stopping on a birthday is the plan at that age, the Monday found reaches the level and the one before misses it, it's near the earliest age, stopping work by the day worked out by hand, no Monday when you can stop now or never can, and the runs that weren't simulated say the same as simulating them, on plans that settle them and plans that don't, and nothing else in the answer changes.
 - **Comparing plans** (`StopDayTests`): the day is the one a full run finds from wherever the search starts, today and never, a group's time worked out by hand, a group with a line that ends, and every group of the example library.
 - **Trying a change** (`PlanTrialTests`): the effect of a change and of none, today and never, and a trial moved onto another change: other values, the same value, lines and their totals, lists with items added and taken away, and something gone.
-- **What if** (`PlanIdeaTests`): what each idea changes, that taking them out in any order leaves the plan as it was, where they're offered, and that each moves the example library's day the right way.
-- **Something ahead** (`SomethingAheadTests`): an event, a line on top, and the years to pick from.
+- **Ideas** (`PlanIdeaTests`): what each idea changes, that taking them out in any order leaves the plan as it was, where they're offered, and that each moves the example library's day the right way.
+- **Something ahead** (`SomethingAheadTests`): an event, a line on top, an income, taking each out again, and the years to pick from.
 - **Picking a day** (`WaysToStopTests`): the amounts worked out by hand, each enough and one step less not, with flexible spending too, and the days without some of them.
 - **A life in three parts** (`PlanLifeTests`): the parts and their years, those left out, each kind of event on its day, and months worked out by hand, while working and after.
 - **Ages without** (`AgesWithoutTests`): saving nothing more caps pay and stops contributions, the plan at the pace saves the pace, the coast age, the age without a windfall and the pace age (later and earlier than the plan's) each match a full scan of the changed plan, nothing without an earliest age or a pace, and the bisection's steps.

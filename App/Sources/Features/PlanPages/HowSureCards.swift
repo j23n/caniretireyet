@@ -194,6 +194,6 @@ enum HowSureWords {
     }
 }
 
-#Preview("How sure it is") {
+#Preview("How sure it has to be") {
     TrySheet("How sure it has to be") { HowSureCards(planID: "base") }.previewEnvironment()
 }
