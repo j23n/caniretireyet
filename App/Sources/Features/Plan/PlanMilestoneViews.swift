@@ -75,7 +75,7 @@ struct PlanAllMilestones: View {
             }
             if reached.count > Self.shown {
                 Button(more) { showsAllReached.toggle() }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                     .font(.app(.subheadline))
             }
         }
@@ -99,7 +99,7 @@ struct PlanAllMilestones: View {
             }
             if ahead.count > Self.shown {
                 Button(more) { showsAllAhead.toggle() }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                     .font(.app(.subheadline))
             }
         }

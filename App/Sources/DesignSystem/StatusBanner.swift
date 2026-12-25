@@ -92,7 +92,7 @@ struct StatusBanner: View {
                         if let notNow { Button("Not Now", action: notNow) }
                     }
                     .font(.app(.footnote).weight(.semibold))
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                 }
             }
             Spacer(minLength: 0)

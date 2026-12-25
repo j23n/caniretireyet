@@ -236,7 +236,7 @@ struct SyncValueSheet: View {
                             suffix: isAge ? nil : AmountFormat.symbol(for: currency, locale: locale), allowsNegative: !isAge)
         } else {
             Button(isAge ? "Type Another Age…" : "Type Another Amount…") { pick = .typed }
-                .buttonStyle(.borderless)
+                .textButtonStyle()
         }
     }
 

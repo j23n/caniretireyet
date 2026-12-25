@@ -82,7 +82,7 @@ struct InstrumentPriceUpdateBanner: View {
             }
             Spacer(minLength: Metrics.s)
             Button("Details", action: showDetails)
-                .buttonStyle(.borderless)
+                .textButtonStyle()
             if !isRunning {
                 Button(action: close) {
                     Image(systemName: "xmark")
@@ -233,11 +233,11 @@ private struct InstrumentPriceUpdateRow: View {
                 if line.isInstrument && canAct {
                     if line.status == .keptTyped {
                         Button("Update") { update(true) }
-                            .buttonStyle(.borderless)
+                            .textButtonStyle()
                             .font(.app(.footnote).weight(.semibold))
                     } else if line.failure != nil {
                         Button("Try Again") { update(false) }
-                            .buttonStyle(.borderless)
+                            .textButtonStyle()
                             .font(.app(.footnote).weight(.semibold))
                     }
                 }

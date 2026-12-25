@@ -65,7 +65,7 @@ struct OnboardingNumbersPage: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button("What This Assumes") { showsAssumptions = true }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                 if let error = model.error {
                     StatusBanner(.error, "Couldn't create the library", message: error, personal: .message)
                 }

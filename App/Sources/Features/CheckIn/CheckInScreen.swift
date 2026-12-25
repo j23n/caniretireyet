@@ -263,7 +263,7 @@ struct CheckInStartView: View {
                         } label: {
                             Text(verbatim: "Update the check-in of " + AmountFormat.shortDate(last, locale: locale))
                         }
-                        .buttonStyle(.borderless)
+                        .textButtonStyle()
                         .disabled(!library.canEdit)
                         .personalControl()
                     }

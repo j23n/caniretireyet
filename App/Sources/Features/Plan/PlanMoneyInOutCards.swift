@@ -21,7 +21,7 @@ struct PlanMoneyInOutEmptyCard: View {
                 } label: {
                     Label("Open Accounts", systemImage: AppSymbol.accounts)
                 }
-                .buttonStyle(.borderless)
+                .textButtonStyle()
                 .font(Font.app(.footnote))
             }
         } header: {
@@ -69,7 +69,7 @@ struct PlanTrendsOffCard: View {
                     Label(account.name, systemImage: AppSymbol.accounts)
                         .privacySensitiveInFeedback()
                 }
-                .buttonStyle(.borderless)
+                .textButtonStyle()
                 .font(Font.app(.subheadline))
             }
             Text("To turn it on, open each account and tap its typed values to add what moved, or set its Values "

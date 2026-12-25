@@ -342,7 +342,7 @@ struct MonthAccountRow: View {
                     }
                 }
             }
-            .buttonStyle(.borderless)
+            .textButtonStyle()
             .padding(.vertical, Metrics.m)
         } else {
             NavigationLink(value: MonthRoute(account: month.account, through: month.through)) {

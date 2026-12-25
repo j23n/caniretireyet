@@ -203,7 +203,7 @@ struct TryPanel: View {
                     .accessibilityAddTraits(.isHeader)
                 PlanLeverRows(planID: planID)
                 Button("See What Stopping Sooner Takes…") { plus.unlock(.pickDay) { open(.pickDay) } }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                     .font(.app(.subheadline))
                 PlanIdeaList(planID: planID)
                 VStack(spacing: 0) {

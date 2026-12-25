@@ -28,7 +28,7 @@ struct CategoryChoice: View {
                 if let add {
                     Button("New…", action: add)
                         .font(.app(.subheadline).weight(.semibold))
-                        .buttonStyle(.borderless)
+                        .textButtonStyle()
                         .frame(minHeight: Metrics.touchTarget)
                 }
             }

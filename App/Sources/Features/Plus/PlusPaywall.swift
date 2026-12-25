@@ -64,7 +64,7 @@ struct PlusPaywall: View {
                         + "and only what Plus adds locks again.")
                         .foregroundStyle(Palette.secondaryInk)
                     Button("Restore Purchases") { restore() }
-                        .buttonStyle(.borderless)
+                        .textButtonStyle()
                         .disabled(isRestoring || buying != nil)
                 }
                 .font(.app(.footnote))

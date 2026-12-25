@@ -30,6 +30,7 @@ struct SyncChoiceBanner: View {
                     Spacer(minLength: Metrics.s)
                     if !choice.isOvertaken {
                         Button("Undo") { undo(choice) }
+                            .textButtonStyle()
                             .fontWeight(.semibold)
                     }
                     Button {
@@ -141,7 +142,7 @@ struct SyncSettledRow: View {
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Metrics.s)
             action(text.title(change))
-                .buttonStyle(.borderless)
+                .textButtonStyle()
                 .lineLimit(1)
                 .fixedSize()
         }

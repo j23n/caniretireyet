@@ -128,7 +128,7 @@ struct SortScreen: View {
             Button("Split…") { splits = Splitting(id: line.key) }
             NavigationLink("It wasn’t spending…", value: line.key)
         }
-        .buttonStyle(.borderless)
+        .textButtonStyle()
         .frame(maxWidth: .infinity)
         .padding(.top, Metrics.xs)
     }
@@ -217,7 +217,7 @@ struct SortScreen: View {
                     steps.removeLast()
                 }
             }
-            .buttonStyle(.borderless)
+            .textButtonStyle()
             .disabled(!library.canEdit),
             spread: true)
             .font(.app(.footnote))

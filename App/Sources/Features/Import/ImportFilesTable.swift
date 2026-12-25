@@ -401,7 +401,7 @@ private struct ImportBetweenFiles: View {
                 Button(showsTransfers ? "Hide" : "Show") {
                     withAnimation { showsTransfers.toggle() }
                 }
-                .importLinkStyle()
+                .textButtonStyle()
             }
         }
         .padding(.horizontal, Metrics.l)
@@ -762,7 +762,7 @@ private struct ImportFileCompactRow: View {
                 Button("How It's Read…") {
                     showReading(row.id)
                 }
-                .buttonStyle(.borderless)
+                .textButtonStyle()
                 .font(.app(.subheadline))
                 .padding(.top, Metrics.xs)
             }
@@ -808,17 +808,5 @@ struct ImportWeightedColumns: Layout {
         let total = used.reduce(0, +)
         let free = max(0, width - spacing * CGFloat(count - 1))
         return used.map { total > 0 ? free * $0 / total : 0 }
-    }
-}
-
-extension View {
-    /// A button that reads as a link: the Mac's link style, a borderless
-    /// button on iPhone and iPad.
-    func importLinkStyle() -> some View {
-        #if os(macOS)
-        buttonStyle(.link)
-        #else
-        buttonStyle(.borderless)
-        #endif
     }
 }

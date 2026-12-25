@@ -301,7 +301,7 @@ struct OldPriceNoteView: View {
             .foregroundStyle(Palette.secondaryInk)
             if let fill {
                 Button("Fill In Past Prices…", action: fill)
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                     .font(.app(.footnote).weight(.semibold))
             }
         }

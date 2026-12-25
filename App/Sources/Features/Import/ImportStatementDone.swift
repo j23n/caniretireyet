@@ -154,7 +154,7 @@ struct ImportStatementDone: View {
                     }
                     Button("Open So Far", action: openSoFar)
                 }
-                .buttonStyle(.borderless)
+                .textButtonStyle()
                 .font(.app(.body))
             }
             .padding(.top, Metrics.s)

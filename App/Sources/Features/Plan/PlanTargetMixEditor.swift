@@ -279,7 +279,7 @@ struct PlanTargetMixOverview: View {
                     .privacySensitiveInFeedback()
             }
             Button("Edit Target Mix…", action: onEdit)
-                .buttonStyle(.borderless)
+                .textButtonStyle()
         }
         .font(.app(.subheadline))
     }

@@ -63,7 +63,7 @@ struct PickDayCards: View {
             AgeSlider(title: "Stop at", age: age, ages: ages) { pick($0) }
             if picked != nil {
                 Button("Stop as Early as You Can") { pick(nil) }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                     .font(.app(.subheadline).weight(.semibold))
             }
         }

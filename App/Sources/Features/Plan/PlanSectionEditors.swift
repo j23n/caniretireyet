@@ -87,7 +87,7 @@ struct PlanBirthDateEditor: View {
                     Text("Not set")
                         .foregroundStyle(Palette.secondaryInk)
                     Button("Add") { addsBirthDate = true }
-                        .buttonStyle(.borderless)
+                        .textButtonStyle()
                         .disabled(!library.canEdit)
                 }
             }

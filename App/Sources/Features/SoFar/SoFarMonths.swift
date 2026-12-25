@@ -114,7 +114,7 @@ struct SoFarMonthsCard: View {
             }
             if months.count > Self.few {
                 Button(showsAll ? "Show Fewer" : "Show All \(months.count)") { showsAll.toggle() }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                     .font(.app(.subheadline))
             }
             notes
