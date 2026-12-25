@@ -97,9 +97,6 @@ public actor LibrarySyncService: SyncService {
 
     public func reload() async { await host?.didJoin() }
 
-    /// The library in sync always takes the place of one that was never in it.
-    /// A device that was in it before, until it was removed or the person turned
-    /// sync off, keeps its edits.
     /// Whether the library that's open goes along when this device joins: it was
     /// in sync before. One in iCloud Drive that was opened since wasn't.
     private var keepsLibraryWhenJoining: Bool {
@@ -109,6 +106,9 @@ public actor LibrarySyncService: SyncService {
         }
     }
 
+    /// The library in sync always takes the place of one that was never in it.
+    /// A device that was in it before, until it was removed or the person turned
+    /// sync off, keeps its edits.
     public func joinQuestion() async -> SyncJoinQuestion {
         guard await !keepsLibraryWhenJoining, let contents = await contents() else { return .none }
         return .replace(contents, note: await host?.opensPlainLibrary() == true
