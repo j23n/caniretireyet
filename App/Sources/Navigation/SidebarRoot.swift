@@ -141,6 +141,8 @@ private struct SidebarChild<Content: View>: View {
             Circle()
                 .fill(dot ?? .clear)
                 .frame(width: 8, height: 8)
+                // Beside a long name's first line.
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
                 .accessibilityHidden(true)
         }
     }

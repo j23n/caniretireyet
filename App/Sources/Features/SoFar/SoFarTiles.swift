@@ -6,7 +6,8 @@ import Tracker
 
 /// The chosen year as three tiles (UI.md, "So far"): what you saved and how
 /// much of your pay that was, what markets did, and how far your last Monday
-/// moved, to `current`, the plan's latest answer, in the latest year. In a row where there's room, else the last under the first two.
+/// moved, in the latest year up to `current`, the plan's latest answer. In
+/// a row where there's room, else the last under the first two.
 struct SoFarTiles: View {
     let card: PlanProgressTimeline.Card
     let current: RetirementAnswer?
