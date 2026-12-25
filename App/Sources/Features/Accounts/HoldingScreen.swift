@@ -23,7 +23,7 @@ struct HoldingScreen: View {
                 }
             }
             .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
+            .padding(.vertical, layout.isWide ? layout.gutter : Metrics.s)
             .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
         }

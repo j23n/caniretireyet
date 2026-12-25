@@ -16,6 +16,15 @@ struct ComparePlansScreen: View {
     @State private var found: [PlanID: Found] = [:]
     @State private var error: String?
 
+    /// Across the card on iPhone and iPad; as wide as its words on the Mac.
+    fileprivate static let buttonWidth: CGFloat? = {
+        #if os(macOS)
+        nil
+        #else
+        .infinity
+        #endif
+    }()
+
     private struct Found: Equatable {
         var plan: PlanDocument
         var revision: Int
@@ -44,7 +53,7 @@ struct ComparePlansScreen: View {
                         plus.unlock(.morePlans) { copy(main.id) }
                     } label: {
                         Text(verbatim: "Copy \(main.name)")
-                            .frame(maxWidth: .infinity)
+                            .frame(maxWidth: Self.buttonWidth)
                             .privacySensitiveInFeedback()
                     }
                     .buttonStyle(.bordered)
@@ -52,7 +61,7 @@ struct ComparePlansScreen: View {
                 }
             }
             .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
+            .padding(.vertical, layout.isWide ? layout.gutter : Metrics.s)
             .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
             .task(id: Search(revision: library.revision, running: running)) { await find() }
@@ -148,7 +157,7 @@ private struct PlanSideCard: View {
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Opens the plan"))
             if !isMain {
-                Button(action: use) { Text("Use This Plan").frame(maxWidth: .infinity) }
+                Button(action: use) { Text("Use This Plan").frame(maxWidth: ComparePlansScreen.buttonWidth) }
                     .buttonStyle(.bordered)
                     .disabled(!library.canEdit)
                     .accessibilityLabel(Text(verbatim: "Use \(plan.name)"))
