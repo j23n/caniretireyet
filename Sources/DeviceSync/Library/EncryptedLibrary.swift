@@ -265,7 +265,7 @@ public actor EncryptedLibrary {
     public func continueJoining(with code: PairingCode) async throws -> JoinProgress {
         let progress = try await engine.continueJoining(with: code)
         // Nothing goes on any more.
-        if progress == .refused { try await cancelJoining() }
+        if progress == .refused { try? await cancelJoining() }
         return progress
     }
 

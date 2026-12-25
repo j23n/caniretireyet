@@ -100,8 +100,17 @@ public actor LibrarySyncService: SyncService {
     /// The library in sync always takes the place of one that was never in it.
     /// A device that was in it before, until it was removed or the person turned
     /// sync off, keeps its edits.
+    /// Whether the library that's open goes along when this device joins: it was
+    /// in sync before. One in iCloud Drive that was opened since wasn't.
+    private var keepsLibraryWhenJoining: Bool {
+        get async {
+            guard await opened?.library.hasBeenInSync == true else { return false }
+            return await host?.opensPlainLibrary() != true
+        }
+    }
+
     public func joinQuestion() async -> SyncJoinQuestion {
-        guard await opened?.library.hasBeenInSync != true, let contents = await contents() else { return .none }
+        guard await !keepsLibraryWhenJoining, let contents = await contents() else { return .none }
         return .replace(contents, note: await host?.opensPlainLibrary() == true
             ? "The files in iCloud Drive stay as they are." : "A copy goes to the app’s backups first.")
     }
@@ -166,7 +175,7 @@ public actor LibrarySyncService: SyncService {
     public func requestToJoin(with code: PairingCode, keepingEdits: Bool) async throws {
         let library = try library
         await host?.savePendingEdits()
-        let keepingEdits = await library.hasBeenInSync ? keepingEdits : false
+        let keepingEdits = await keepsLibraryWhenJoining && keepingEdits
         try await library.requestToJoin(with: code, keepingEdits: keepingEdits)
     }
 

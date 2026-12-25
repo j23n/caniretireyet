@@ -98,7 +98,7 @@ A library kept only on the device is set up in place.
 
 ## Joining, recovering and the library that was there
 
-- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before, until it was removed or sync was turned off on it, isn't asked: its library goes along, with what changed there meanwhile (`hasBeenInSync`).
+- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before, until it was removed or sync was turned off on it, isn't asked: its library goes along, with what changed there meanwhile (`hasBeenInSync`). The library in iCloud Drive, opened there since, wasn't in sync, so the screens do ask.
 - **Recovering** with the recovery code replaces the library the same way. The person says which devices they still have; the others are removed. It uploads the whole library again under this device's name first, and can be canceled until then.
 - **Conflicts that a deletion left** are listed under *Settled for you* with the rest, each with *Remove*, so the shared screens don't ask about them (`returned()`).
 - **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch. So does a device that wasn't added on the other one.

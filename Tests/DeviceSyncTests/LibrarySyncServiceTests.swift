@@ -27,6 +27,7 @@ private actor TestHost: LibrarySyncHost {
     func didSync(_ report: LibrarySyncReport?) { reports.append(report) }
     func didLookForLibrary() {}
     func didJoin() { joined += 1 }
+    func openPlainLibrary() { isPlain = true }
     func didTurnOff() { turnedOff += 1 }
     func didFail(_ error: any Error) {}
 }
@@ -167,6 +168,27 @@ private actor TestHost: LibrarySyncHost {
         let phone = try vault.device("iPhone"), onPhone = try await self.service(phone, TestHost())
         try await pair(onPhone, via: service, vault, keepingEdits: true)
         for _ in 0..<2 { for service in [service, onPhone] { _ = try await service.sync() } }
+        #expect(try phone.contents() == mac.contents())
+    }
+
+    /// The library in iCloud Drive that the person opened since then was never in
+    /// sync, so it doesn't make way without a question.
+    @Test func anotherLibraryOpenedSinceIsAskedAbout() async throws {
+        let vault = try TestVault(), host = TestHost("9 accounts")
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")
+        let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, host)
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<2 { for service in [onMac, onPhone] { _ = try await service.sync() } }
+        try await onPhone.turnOff()
+        #expect(await onPhone.joinQuestion() == .none)
+        await host.openPlainLibrary()
+        #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "The files in iCloud Drive stay as they are."))
+        // Then what's in sync comes, whatever is asked for.
+        try phone.edit(account) { $0["name"] = "Edited while sync was off" }
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<3 { for service in [onPhone, onMac] { _ = try await service.sync() } }
+        #expect(try mac.json(account)["name"] == "Directa")
         #expect(try phone.contents() == mac.contents())
     }
 
