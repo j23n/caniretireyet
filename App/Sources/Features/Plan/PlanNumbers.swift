@@ -330,7 +330,7 @@ struct PlanNumberDetail: View {
         let coastAge = milestones?.coastAge
         let pace = results.details.agesWithout.pace?.earliestAge
         let last = [stop, coastAge, pace].compactMap { $0 }.max() ?? now + 1
-        func share(_ age: Int?) -> Double {
+        let share = { (age: Int?) -> Double in
             age.map { Double($0 - now) / Double(max(1, last - now)) * 0.9 } ?? 0
         }
         let saving = results.details.focus.monthlySaving

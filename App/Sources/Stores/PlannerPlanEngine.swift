@@ -81,9 +81,14 @@ struct PlannerPlanEngine: PlanEngine {
                                    asOf: request.asOf)
         if let cached = await cache.value(for: key) { return cached }
         guard running else { return nil }
-        return try await results(for: key, library: request.library, progress: progress.map { handler in
-            { handler(PlanRunProgress(mode: key.mode, planner: $0)) }
-        })
+        return try await results(for: key, library: request.library,
+                                 progress: progress.map { Self.reporting($0, mode: request.mode) })
+    }
+
+    /// The Planner's progress, handed to `handler` as a `PlanRunProgress`.
+    private static func reporting(_ handler: @escaping PlanProgressHandler, mode: PlanRunMode)
+        -> @Sendable (PlannerProgress) -> Void {
+        { handler(PlanRunProgress(mode: mode, planner: $0)) }
     }
 
     // MARK: Running
