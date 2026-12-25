@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import SwiftUI
 import Testing
 import Tracker
 @testable import CanIRetireYet
@@ -83,5 +84,28 @@ struct AccountsNavigationTests {
         navigation.startImport(URL(filePath: "/tmp/two.csv"))
         #expect(navigation.accountsPath.count == 1)
         #expect(navigation.pendingImport == URL(filePath: "/tmp/two.csv"))
+    }
+
+    /// *Add Past Statements…* leads back to *Statements*.
+    @Test func anImportOpensOverStatements() {
+        let navigation = AppNavigation()
+        navigation.layout = .sidebar
+        navigation.showStatements()
+        navigation.startImport()
+        #expect(navigation.accountsPath == NavigationPath([AccountsPage.statements, .importData]))
+        navigation.startImport(URL(filePath: "/tmp/one.csv"))
+        #expect(navigation.accountsPath == NavigationPath([AccountsPage.statements, .importData]))
+        // From anywhere else it's over the accounts alone.
+        navigation.showAccounts()
+        navigation.startImport()
+        #expect(navigation.accountsPath == NavigationPath([AccountsPage.importData]))
+    }
+
+    @Test func pricesOpenOnAccounts() {
+        let navigation = AppNavigation()
+        navigation.layout = .tabs
+        navigation.showPrices()
+        #expect(navigation.tab == .accounts)
+        #expect(navigation.accountsPath == NavigationPath([AccountsPage.prices]))
     }
 }

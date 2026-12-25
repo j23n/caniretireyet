@@ -58,7 +58,6 @@ struct AccountTransactionsScreen: View {
             all = id.map { library.valuator.lines(of: $0, in: library.library) }
                 ?? library.valuator.lines(in: library.library)
         }
-        .navigationDestination(for: BankLineKey.self) { BankLineScreen(key: $0) }
         .personalNavigationTitle(id.flatMap { library.account($0)?.name } ?? "Transactions", hidden: "Transactions")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

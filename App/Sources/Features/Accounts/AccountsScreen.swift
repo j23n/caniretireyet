@@ -82,7 +82,7 @@ struct AccountsScreen: View {
     // MARK: The page
 
     /// Whether what's to do has a column of its own.
-    private var isBeside: Bool { layout.isWide && width >= 820 }
+    private var isBeside: Bool { layout.isWide && width - 2 * layout.gutter >= 820 }
 
     /// `isWhole` for every account, with net worth and what's to do; a group
     /// and a search are their accounts alone.
@@ -102,11 +102,12 @@ struct AccountsScreen: View {
                     }
                 }
             }
-            .measuringPageWidth($width)
             .padding(.horizontal, layout.gutter)
             .padding(.vertical, layout.isWide ? layout.gutter : Metrics.s)
             .frame(maxWidth: isWhole && isBeside ? Metrics.wideReadableWidth : Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+            // Outside the page's own limit, which the column lifts.
+            .measuringPageWidth($width)
         }
         .background(Palette.page)
     }

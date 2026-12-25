@@ -26,7 +26,7 @@ struct BudgetScreen: View {
 
     /// Whether changing the budget has a column of its own.
     private var changesBeside: Bool {
-        guard layout.isWide, width >= 820, let saved else { return false }
+        guard layout.isWide, width - 2 * layout.gutter >= 820, let saved else { return false }
         return saved.spending.hasBudgets
     }
 
@@ -46,11 +46,12 @@ struct BudgetScreen: View {
                     page
                 }
             }
-            .measuringPageWidth($width)
             .padding(.horizontal, layout.gutter)
             .padding(.vertical, layout.isWide ? layout.gutter : Metrics.s)
             .frame(maxWidth: changesBeside ? Metrics.wideReadableWidth : Metrics.readableWidth, alignment: .leading)
             .frame(maxWidth: .infinity)
+            // Outside the page's own limit, which the column lifts.
+            .measuringPageWidth($width)
         }
         .background(Palette.page)
         .navigationTitle("Budget")

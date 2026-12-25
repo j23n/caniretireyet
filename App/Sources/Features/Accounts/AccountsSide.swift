@@ -222,9 +222,7 @@ private struct LatestTransactionsCard: View {
                     VStack(alignment: .leading, spacing: 0) {
                         ForEach(lines) { line in
                             if line.id != lines.first?.id { Divider() }
-                            NavigationLink {
-                                BankLineScreen(key: line.id)
-                            } label: {
+                            NavigationLink(value: line.id) {
                                 AccountLineRow(line: line, words: words,
                                                currency: library.account(line.line.account)?.currency
                                                    ?? library.baseCurrency,
