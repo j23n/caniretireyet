@@ -178,17 +178,26 @@ public struct PlanLevers: Hashable, Sendable {
     /// How much more you take home a month in the tried plan, without the
     /// ideas in it.
     private var takeHomeChange: Decimal {
-        guard draft.work != saved.work, let own = plannedTakeHome.first,
-              let tried = toggling(triedIdeas.map(\.idea), in: draft).takeHome(start: start).first else { return 0 }
-        return tried - own
+        guard draft.work != saved.work, let first = saved.phasesWithPay(start: start).first else { return 0 }
+        // The same phase, also when it's down to nothing.
+        let tried = toggling(triedIdeas.map(\.idea), in: draft).work
+        guard tried.indices.contains(first), let own = saved.work[first].pay(in: start.year),
+              let pay = tried[first].pay(in: start.year) else { return 0 }
+        return (pay - own) / 12
     }
 }
 
 extension PlanDocument {
     /// Take-home pay a month in each work phase with pay that hasn't ended
-    /// before `start`, the day the plan starts from, in the plan's order.
+    /// before `start`, the day the plan starts from, in the plan's order. A
+    /// phase that pays nothing, such as a year off, isn't one with pay.
     public func takeHome(start: CalendarDate) -> [Decimal] {
-        work.filter { $0.isGoing(on: start) }.compactMap { $0.pay(in: start.year) }.map { $0 / 12 }
+        phasesWithPay(start: start).compactMap { work[$0].pay(in: start.year) }.map { $0 / 12 }
+    }
+
+    /// Where the work phases of ``takeHome(start:)`` are in `work`.
+    fileprivate func phasesWithPay(start: CalendarDate) -> [Int] {
+        work.indices.filter { work[$0].isGoing(on: start) && (work[$0].pay(in: start.year) ?? 0) > 0 }
     }
 
     /// The plan with `amount` a month more take-home pay, or less below
@@ -198,8 +207,8 @@ extension PlanDocument {
     public func changingTakeHome(by amount: Decimal, start: CalendarDate) -> PlanDocument {
         guard amount != 0 else { return self }
         var plan = self
-        for index in work.indices where work[index].isGoing(on: start) {
-            guard let pay = work[index].pay(in: start.year), pay > 0 else { continue }
+        for index in phasesWithPay(start: start) {
+            guard let pay = work[index].pay(in: start.year) else { continue }
             plan.work[index].netIncome = max(0, pay + amount * 12)
             // A pay without a year stays without one.
             if let since = work[index].netIncomeYear { plan.work[index].netIncomeYear = max(since, start.year) }

@@ -271,6 +271,33 @@ struct PlanScreenMathTests {
         #expect(levers(plan, model.setting(.takeHome, to: own + 520)).value(.takeHome) == own + 500)
     }
 
+    /// Leave now and a job later, with a year off kept: the lever is the
+    /// job's pay, and the phases that pay nothing stay so.
+    @Test func phasesWithoutPayStayOutOfTheTakeHomeLever() {
+        var plan = plan
+        plan.work = [
+            WorkPhase(name: "Leave", from: "2026-01-01", until: .date("2027-12-31"), netIncome: 0),
+            WorkPhase(name: "Employee", from: "2028-01-01", until: .date("2031-12-31"), netIncome: 12_000),
+            WorkPhase(name: "A year off", from: "2032-01-01", until: .date("2032-12-31"), netIncome: 0),
+            WorkPhase(name: "Employee", from: "2033-01-01", until: .retirement, netIncome: 60_000),
+        ]
+        let model = levers(plan)
+        #expect(model.plannedTakeHome == [1_000, 5_000])
+        let more = model.setting(.takeHome, to: 1_500)
+        #expect(more.work.map(\.netIncome) == [0, 18_000, 0, 66_000])
+        #expect(levers(plan, more).value(.takeHome) == 1_500)
+        #expect(levers(plan, more).changes == [.takeHome(from: 1_000, to: 1_500)])
+        // Down to nothing, it's still the same phase's.
+        let none = levers(plan, more).setting(.takeHome, to: 0)
+        #expect(none.work.map(\.netIncome) == [0, 0, 0, 48_000])
+        #expect(levers(plan, none).value(.takeHome) == 0)
+        #expect(levers(plan, none).isChanged(.takeHome))
+        #expect(levers(plan, none).undoing(.takeHome(from: 1_000, to: 0)) == plan)
+        // Nothing to move without any pay.
+        plan.work.removeAll { $0.netIncome != 0 }
+        #expect(!levers(plan).isAvailable(.takeHome))
+    }
+
     @Test func takeHomePayMovesEveryWorkPhaseWithPay() {
         var plan = plan
         plan.work = [
@@ -280,7 +307,7 @@ struct PlanScreenMathTests {
             WorkPhase(name: "A year off", from: "2033-01-01", until: .date("2033-12-31"), netIncome: 0),
         ]
         let model = levers(plan)
-        #expect(model.plannedTakeHome == [4_200, 5_000, 0])
+        #expect(model.plannedTakeHome == [4_200, 5_000])
         #expect(model.isAvailable(.takeHome))
         // Half the highest pay either way, in hundreds.
         #expect(model.range(.takeHome) == 1_700...6_700)
@@ -292,7 +319,7 @@ struct PlanScreenMathTests {
         #expect(less.work.map(\.netIncome) == [0, 6_000, nil, 0])
         // A phase that ended before the plan starts keeps its pay.
         let later = levers(plan, start: "2031-06-30")
-        #expect(later.plannedTakeHome == [5_000, 0])
+        #expect(later.plannedTakeHome == [5_000])
         #expect(later.setting(.takeHome, to: 5_500).work.map(\.netIncome) == [50_400, 66_000, nil, 0])
         // A pay from an earlier year is raised first.
         plan.work = [WorkPhase(from: "2025-01-01", until: .retirement, netIncome: 40_000, netIncomeYear: 2025,
