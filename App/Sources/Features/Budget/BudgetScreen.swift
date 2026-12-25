@@ -156,8 +156,20 @@ struct BudgetScreen: View {
             BudgetRowsCard(rows: hasBudgets ? BudgetRow.rows(results, fullAt: library.settings.fullAt) : BudgetRow.rows(year.months),
                            months: year.months, period: "a month", words: words)
             MissingCard(notes: words.missing(year))
+            cashFlow(year.year)
         }
         cards(plan)
+    }
+
+    /// *Where your money went*, in a year with money in and out recorded.
+    @ViewBuilder
+    private func cashFlow(_ year: Int) -> some View {
+        if let saved,
+           let progress = plans.planProgress(of: saved.id, document: saved).years.first(where: { $0.year == year }),
+           let pay = progress.pay {
+            YearCashFlow(year: progress, rate: pay, currency: library.settings.baseCurrency)
+                .id(year)
+        }
     }
 
     private func hasBudgets(_ result: BudgetResult) -> Bool { result.rows.contains { $0.category != nil && $0.use.budget > 0 } }

@@ -15,8 +15,7 @@ import SwiftUI
 /// age; `pickDay`, `howSure`, `laterMonth`, `mix` and `comparePlans`, the
 /// pages behind Ahead; `budget`, `budgetYear`, `budgetCategory`,
 /// `budgetChange`, `budgetSort` and `budgetRegular`, Budget and its sheets;
-/// `soFar`; `spending`, So far at *Where your money went*; `accounts`, the
-/// accounts list; `tradesAccount` or `cashAccount`, an account's details;
+/// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
 /// transactions; `statements`, `prices` and `allTransactions`, the pages
 /// over the accounts; `paidInCash` and `countCash`, what a wallet is for;
@@ -63,10 +62,8 @@ struct ScreenLaunch {
         case today
         /// The main plan on Ahead.
         case ahead
-        /// So far: the year, the savings rate, money in and out, year by year.
+        /// So far: the year, in and out, month by month, milestones.
         case soFar
-        /// So far scrolled to *Where your money went*, once the plan is calculated.
-        case spending
         /// What if, its age lever two years sooner: a sheet on iPhone, the
         /// levers on the page on the Mac.
         case whatIf
@@ -249,7 +246,7 @@ struct ScreenLaunch {
         case .budgetSort:
             navigation.showBudget(sheet: .sort(library.months.values.filter { !$0.lines.isEmpty }.map(\.month)
                 .max().map { [$0] } ?? []))
-        case .soFar, .spending:
+        case .soFar:
             navigation.showSoFar()
         case .whatIf:
             navigation.showPlan(main, at: PlanRoute(sheet: .whatIf))
@@ -281,14 +278,8 @@ struct ScreenLaunch {
             // memory is open from the start. What if then moves the age
             // lever two years sooner and runs it, as letting go of it does.
             let movesLever = screen == .whatIf
-            let showsSpending = screen == .spending
             Task {
                 let results = await model.plans.run(main)
-                if showsSpending {
-                    // The tiles over it settle first: they grow with the results.
-                    try? await Task.sleep(for: .seconds(1))
-                    navigation.soFarOpening = SoFarOpening(showsSpending: true)
-                }
                 guard let results, movesLever,
                       let age = results.headline.earliestAge else { return }
                 model.plans.setWhatIf(PlanWhatIf(retirementAge: age - 2), for: main)

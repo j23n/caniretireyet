@@ -3,10 +3,10 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// Where the chosen year's money went on So far (UI.md, "Where your money
+/// Where the year's money went, on Budget's *Year* (UI.md, "Where your money
 /// went"): the cash flow over the period chosen: the year, its latest month
-/// or the last 12 months. What each category took is on Budget.
-struct SoFarSpending: View {
+/// or the last 12 months.
+struct YearCashFlow: View {
     let year: PlanProgressYear
     /// The year's pay.
     let rate: SavingsRate
@@ -20,16 +20,15 @@ struct SoFarSpending: View {
         let options = CashFlowOption.options(year: year.year, rate: rate, end: year.to, isLatest: year.isLatest,
                                              library: library.library, valuator: valuator)
         if let option = options.first(where: { $0.period == period }) ?? options.first {
-            SoFarCashFlowCard(options: options, option: option, period: $period, isSoFar: year.isLatest,
+            CashFlowCard(options: options, option: option, period: $period, isSoFar: year.isLatest,
                               currency: currency)
         }
     }
 }
 
-/// *Where your money went* on So far (UI.md, "Where your money went"): the
-/// period's cash flow from left to right, from what came in to the tax, what
+/// *Where your money went* (UI.md, "Where your money went"): the period's cash flow from left to right, from what came in to the tax, what
 /// was spent in each category and what was saved, with a sentence over it.
-struct SoFarCashFlowCard: View {
+struct CashFlowCard: View {
     let options: [CashFlowOption]
     let option: CashFlowOption
     @Binding var period: CashFlowPeriod?
@@ -190,7 +189,7 @@ enum CashFlowWords {
     static func notes(_ flow: CashFlow, amount: (Decimal) -> String) -> [AmountSentence] {
         var notes: [AmountSentence] = []
         if !flow.canBeDrawn {
-            notes.append("The flow can't be drawn: more went out than came in. Your pay above shows the numbers.")
+            notes.append("The flow can't be drawn: more went out than came in.")
             return notes
         }
         if flow.pay.oneOffs != 0 {

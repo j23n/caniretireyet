@@ -3,7 +3,7 @@ import Importer
 import Model
 import Tracker
 
-/// The days So far's cash flow covers (UI.md, "Where your money went"): the
+/// The days the cash flow covers (UI.md, "Where your money went"): the
 /// year on the page, its latest month, or the 12 months up to it.
 enum CashFlowPeriod: Hashable, Sendable {
     case year(Int)
@@ -11,7 +11,7 @@ enum CashFlowPeriod: Hashable, Sendable {
     case lastTwelveMonths
 }
 
-/// The cash flow over one period, as So far's cards show it.
+/// The cash flow over one period, as its card shows it.
 struct CashFlowOption: Hashable, Sendable {
     let period: CashFlowPeriod
     let rate: SavingsRate

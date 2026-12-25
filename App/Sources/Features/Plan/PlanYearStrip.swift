@@ -10,10 +10,9 @@ import Tracker
 // MARK: - The year's card
 
 /// The chosen year on a card (UI.md, "The year"): its title ("2026 so far")
-/// and its verdict in a line ("Ahead of what you planned in January", in
-/// orange when behind), ‹ › to step through the years either side of them
-/// on iPhone (with *Today* and ⌘[ ⌘] beside them on the Mac and iPad), and
-/// the year's chart across the card. The pointer over the chart, or a
+/// and where it stands in a line ("3.456 € ahead of January's plan", in
+/// orange when behind), ‹ › on iPhone and the years side by side on the Mac
+/// and iPad (‹ › with *Today* and ⌘[ ⌘] for more than four), and the year's chart across the card. The pointer over the chart, or a
 /// finger touched and held on it, reads it.
 struct PlanYearChartCard: View {
     let timeline: PlanProgressTimeline
@@ -39,7 +38,17 @@ struct PlanYearChartCard: View {
                 HStack(alignment: .center, spacing: Metrics.m) {
                     titles(alignment: .leading)
                     Spacer(minLength: Metrics.s)
-                    if count > 1 {
+                    if (2...4).contains(count) {
+                        Picker("Year", selection: Binding { index } set: { select($0) }) {
+                            ForEach((0..<count).reversed(), id: \.self) { index in
+                                Text(verbatim: String(timeline.cards[index].year.year)).tag(index)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .fixedSize()
+                        .personalControl()
+                    } else if count > 1 {
                         PlanStepButtons(index: index, count: count, today: count - 1, select: select)
                     }
                 }
@@ -59,9 +68,9 @@ struct PlanYearChartCard: View {
         .onChange(of: index) { _, _ in pointer = nil }
     }
 
-    /// "2026 so far" over its verdict, each on one line. A line shrinks
+    /// "2026 so far" over where it stands, each on one line. A line shrinks
     /// to fit, but keeps its full height, so the card stays as tall from
-    /// year to year ("Ended ahead of what you planned in January" is longer).
+    /// year to year ("Ended 3.456 € ahead of January's plan" is longer).
     private func titles(alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
             steadyLine(font: .app(.title3).weight(.bold), alignment: alignment) {
@@ -70,11 +79,11 @@ struct PlanYearChartCard: View {
                     .privacySensitiveInFeedback()
                     .accessibilityAddTraits(.isHeader)
             }
-            if let verdict = PlanProgressText.verdict(card.year, locale: locale) {
+            if let standing = PlanProgressText.standing(card.year, currency: card.currency, locale: locale) {
                 steadyLine(font: .app(.subheadline).weight(.semibold), alignment: alignment) {
-                    Text(verdict)
+                    AmountSentenceText(standing)
                         .foregroundStyle(PlanBaselineComparison.Standing.color(of: card.year.position))
-                        // It names the plan's month or year: "…in January".
+                        // It names the plan's month or year: "January's plan".
                         .privacySensitiveInFeedback()
                 }
             } else {
@@ -102,7 +111,7 @@ struct PlanYearChartCard: View {
         .font(font)
     }
 
-    /// ‹ or › in a round button on iPhone, greyed at either end.
+    /// ‹ or › in a round button on iPhone, where there's a year to go to.
     private func stepButton(later: Bool) -> some View {
         let target = later ? index + 1 : index - 1
         let enabled = target >= 0 && target < count
@@ -111,13 +120,15 @@ struct PlanYearChartCard: View {
         } label: {
             Image(systemName: later ? "chevron.right" : "chevron.left")
                 .font(.app(.body).weight(.semibold))
-                .foregroundStyle(enabled ? Palette.accent : Palette.mutedInk.opacity(0.5))
+                .foregroundStyle(Palette.accent)
                 .frame(width: 36, height: 36)
                 .background(Palette.page, in: Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(!enabled)
+        .opacity(enabled ? 1 : 0)
+        .accessibilityHidden(!enabled)
         .keyboardShortcut(KeyboardShortcut(later ? "]" : "[", modifiers: .command))
         .accessibilityLabel(later ? "Later" : "Earlier")
     }
@@ -182,7 +193,7 @@ struct PlanYearChartCard: View {
 /// a dot at each check-in, a blue one at the last) against what you planned
 /// in January (dashed, in blue, labelled "planned in January" where it
 /// starts), the space between them washed in blue where you're ahead and
-/// orange where behind, a flag where you passed a milestone, the gridlines'
+/// orange where behind, the gridlines'
 /// amounts at the edge and the months' initials along the bottom.
 struct PlanYearCardView: View {
     let card: PlanProgressTimeline.Card
@@ -266,7 +277,7 @@ struct PlanYearCardView: View {
     // MARK: At the pointer
 
     /// The value nearest a point along the line (a check-in or a month end),
-    /// the milestones flagged there, and the notes of its day.
+    /// the milestones reached there, and the notes of its day.
     private struct Reading {
         var point: ChartPoint
         var expected: Double?
@@ -280,12 +291,12 @@ struct PlanYearCardView: View {
         guard let point = card.actual.min(by: { distance($0) < distance($1) }) else { return nil }
         let day = CalendarDate(point.date, in: .current)
         return Reading(point: point, expected: card.expected(on: point.date),
-                       milestones: card.milestones.filter { flagPoint(for: $0)?.date == point.date },
+                       milestones: card.milestones.filter { self.point(for: $0)?.date == point.date },
                        notes: card.notes.filter { $0.date == day && !$0.isMilestone })
     }
 
-    /// The point on the line a milestone's flag stands on: the one nearest the day it was reached.
-    private func flagPoint(for reached: ReachedMilestone) -> ChartPoint? {
+    /// The point on the line nearest the day a milestone was reached.
+    private func point(for reached: ReachedMilestone) -> ChartPoint? {
         let day = reached.date.dateValue
         return card.actual.min { abs($0.date.timeIntervalSince(day)) < abs($1.date.timeIntervalSince(day)) }
     }
@@ -442,12 +453,6 @@ struct PlanYearCardView: View {
         axis.addLine(to: CGPoint(x: size.width, y: plot.bottom + 1))
         context.stroke(axis, with: .color(Palette.border), lineWidth: 1)
         drawMoney(in: &context, scale)
-        for reached in card.milestones {
-            guard let point = flagPoint(for: reached) else { continue }
-            let flag = PlanMilestoneFlag.path(at: position(of: point, scale))
-            context.fill(flag, with: .color(Palette.accent))
-            context.stroke(flag, with: .color(Palette.card), lineWidth: 1)
-        }
     }
 }
 
