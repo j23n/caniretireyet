@@ -20,6 +20,8 @@ final class AppModel {
     let checkIn: CheckInStore
     /// The change to the plan's budgets being tried.
     let trials: TrialStore
+    /// What ideas do to the day you could stop.
+    let ideas: IdeaStore
     /// The budget, month by month.
     let budgets: BudgetStore
     let widgets: WidgetStore
@@ -49,6 +51,7 @@ final class AppModel {
         plans = PlanStore(library: library, engine: planEngine, archive: planResults)
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
         trials = TrialStore(library: library, plans: plans)
+        ideas = IdeaStore(library: library)
         budgets = BudgetStore(library: library)
         widgets = WidgetStore(library: library, plans: plans, budgets: budgets,
                               snapshotURL: widgetSnapshotURL)
