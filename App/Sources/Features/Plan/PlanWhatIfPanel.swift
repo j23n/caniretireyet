@@ -298,6 +298,7 @@ struct PlanWhatIfSheet: View {
         #if os(macOS)
         .frame(minWidth: 480, minHeight: 600)
         #endif
+        .fullHeightSheet()
     }
 }
 

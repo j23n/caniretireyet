@@ -70,6 +70,7 @@ struct SortScreen: View {
         .navigationDestination(for: BankLineKey.self) { BankLineScreen(key: $0) }
         .sheet(item: $splits) { splitting in
             NavigationStack { SplitScreen(key: splitting.id) }
+                .fullHeightSheet()
         }
         .newCategoryAlert($newCategory) { id in
             if let line { update(line) { $0.category = id } }

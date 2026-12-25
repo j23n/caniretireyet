@@ -52,6 +52,7 @@ struct SomethingAheadSheet: View {
         #if os(macOS)
         .frame(minWidth: 460, minHeight: 560)
         #endif
+        .fullHeightSheet()
     }
 
     @ViewBuilder

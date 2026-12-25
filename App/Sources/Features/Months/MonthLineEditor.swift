@@ -80,6 +80,7 @@ struct MonthLineEditor: View {
         .newCategoryAlert($newCategory) { edit.category = $0 }
         .sheet(isPresented: $isSplitting) {
             NavigationStack { SplitScreen(key: line.key) }
+                .fullHeightSheet()
         }
         .onChange(of: line) { old, line in
             guard line.countedParts != old.countedParts else { return }
