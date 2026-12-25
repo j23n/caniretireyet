@@ -283,7 +283,7 @@ struct CheckInPage: View {
     /// What an account is worth on the date, in its own currency.
     private func worth(of account: Account) -> Decimal {
         if let estimate = checkIn.estimates?[account.id] { return estimate.worth }
-        return checkIn.valuator(on: summary.date).value(of: account, on: summary.date, in: account.currency).knownValue
+        return checkIn.valuator(on: summary.date).value(of: account.id, on: summary.date, in: .account)?.knownValue ?? 0
     }
 
     /// The month's transactions without a category. They don't hold up *Save*.
