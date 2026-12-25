@@ -13,31 +13,17 @@ struct PlanIdeaList: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
+    @Environment(IdeaStore.self) private var ideas
     @Environment(PlusStore.self) private var plus
     @Environment(\.locale) private var locale
-    @State private var effects: [PlanIdea: Found] = [:]
-    /// The ideas the plan can't run with, and what it was then.
-    @State private var failed: [PlanIdea: Basis] = [:]
     @State private var showsSomethingAhead = false
-
-    /// What the days are worked out from; no day while it's being worked out.
-    private struct Basis: Equatable {
-        var plan: PlanDocument
-        var revision: Int
-        var day: StopDay?
-    }
-
-    /// An idea's effect, and what it was worked out from.
-    private struct Found {
-        var effect: TrialEffect
-        var basis: Basis
-    }
 
     var body: some View {
         if let model = session.whatIfModel, let plan = session.plan {
             let options = model.ideas
             let shown = StopDayShown.saved(plan.id, trials: trials, plans: plans)
-            let basis = Basis(plan: plan, revision: library.revision, day: shown.isWorking ? nil : shown.day)
+            let basis = IdeaStore.Basis(plan: plan, revision: library.revision,
+                                        day: shown.isWorking ? nil : shown.day)
             VStack(alignment: .leading, spacing: Metrics.s) {
                 ForEach(options) { option in
                     row(option, isTried: session.whatIf.idea == option.idea, basis: basis)
@@ -48,42 +34,27 @@ struct PlanIdeaList: View {
                     .padding(.vertical, Metrics.xs)
                     .disabled(!session.canEdit)
             }
-            .task(id: basis) { await find(options, basis: basis) }
+            .task(id: basis) { await ideas.find(options.map { IdeaStore.Trial($0) }, basis: basis) }
             .sheet(isPresented: $showsSomethingAhead) {
                 SomethingAheadSheet(session: session)
             }
         }
     }
 
-    private func row(_ option: PlanIdea.Option, isTried: Bool, basis: Basis) -> some View {
-        let found = effects[option.idea]
+    private func row(_ option: PlanIdea.Option, isTried: Bool, basis: IdeaStore.Basis) -> some View {
+        let found = ideas.found(.idea(option.idea), in: session.planID)
         return Button {
             plus.unlock(.whatIf) { session.toggle(option.idea) }
         } label: {
             PlanIdeaRow(option: option, isTried: isTried, effect: found?.effect,
-                        isOld: found.map { $0.basis != basis } ?? false, isFailed: failed[option.idea] == basis,
+                        isOld: found.map { $0.basis != basis } ?? false,
+                        isFailed: found.map { $0.effect == nil && $0.basis == basis } ?? false,
                         currency: session.currency)
         }
         .buttonStyle(.plain)
         .disabled(!session.canEdit)
         .accessibilityAddTraits(isTried ? .isSelected : [])
         .accessibilityHint(isTried ? Text("Stops trying it") : Text("Tries it in your plan"))
-    }
-
-    /// The day with each idea, one after the other, once the plan's own is
-    /// known; for an idea the plan has, the day without it.
-    private func find(_ options: [PlanIdea.Option], basis: Basis) async {
-        guard let day = basis.day else { return }
-        let snapshot = library.library
-        let planner = PlannerOptions(today: library.asOfDate)
-        for option in options {
-            var trial = PlanTrial(basis.plan)
-            trial.draft = option.isIn ? option.without : option.with
-            let effect = try? await Planner.effect(of: trial, library: snapshot, before: day, options: planner)
-            guard !Task.isCancelled else { return }
-            effects[option.idea] = effect.map { Found(effect: $0, basis: basis) }
-            failed[option.idea] = effect == nil ? basis : nil
-        }
     }
 }
 

@@ -85,6 +85,11 @@ public struct ProjectedMilestone: Hashable, Sendable, Identifiable {
     /// year-ends around it.
     public var date: CalendarDate
 
+    public init(milestone: Milestone, date: CalendarDate) {
+        self.milestone = milestone
+        self.date = date
+    }
+
     public var id: String { milestone.id }
 }
 

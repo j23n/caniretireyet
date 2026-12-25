@@ -2,6 +2,7 @@ import Model
 import Planner
 import SwiftUI
 import Testing
+import Tracker
 @testable import CanIRetireYet
 
 /// Each screen of the app with a made-up library, kept as a picture
@@ -231,6 +232,15 @@ struct ScreenshotTests {
         try await ScreenCapture.keep(root(model), named: "first-launch-\(step.rawValue)") {
             model.navigation.requestedOnboardingStep == nil
                 && (step != .answer || model.plans.checkInAnswer?.isRunning == false)
+        }
+    }
+
+    /// What the bars on Today open.
+    @Test func whatChanged() async throws {
+        let valuator = Valuator(library: PreviewLibrary.us)
+        let change = try #require(valuator.changeSinceLastCheckIn(asOf: .today()))
+        try await page("what-changed", stack: true) {
+            WhatChangedScreen(moved: valuator.whatMoved(change), today: .today())
         }
     }
 

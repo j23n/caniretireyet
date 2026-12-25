@@ -84,7 +84,7 @@ struct MenuBarPanel: View {
         return Button { open { $0.showPlan() } } label: {
             VStack(alignment: .leading, spacing: 2) {
                 if let lastMonday {
-                    Text("Your last Monday at work")
+                    Text("Your last Monday")
                         .font(.app(.footnote))
                         .opacity(0.85)
                     Text(verbatim: GlanceText.lastMonday(lastMonday.date, locale: locale))

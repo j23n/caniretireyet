@@ -129,7 +129,7 @@ struct BudgetScreen: View {
                     .foregroundStyle(Palette.secondaryInk)
             }
         } else {
-            BudgetRowsCard(rows: result.flatMap { hasBudgets($0) ? BudgetRow.rows($0, fullAt: fullAt) : nil }
+            BudgetRowsCard(rows: result.flatMap { hasBudgets($0) ? BudgetRow.rows($0, fullAt: library.settings.fullAt) : nil }
                                ?? BudgetRow.rows([month]),
                            months: [month], period: "this month", words: words)
         }
@@ -153,7 +153,7 @@ struct BudgetScreen: View {
                 navigation.budgetPlace.month = month
                 navigation.budgetPlace.part = .month
             })
-            BudgetRowsCard(rows: hasBudgets ? BudgetRow.rows(results, fullAt: fullAt) : BudgetRow.rows(year.months),
+            BudgetRowsCard(rows: hasBudgets ? BudgetRow.rows(results, fullAt: library.settings.fullAt) : BudgetRow.rows(year.months),
                            months: year.months, period: "a month", words: words)
             MissingCard(notes: words.missing(year))
         }
@@ -161,11 +161,6 @@ struct BudgetScreen: View {
     }
 
     private func hasBudgets(_ result: BudgetResult) -> Bool { result.rows.contains { $0.category != nil && $0.use.budget > 0 } }
-
-    private var fullAt: [CategoryID: Decimal] {
-        Dictionary(library.settings.allGroups.compactMap { group in group.fullAt.map { (group.id, $0) } },
-                   uniquingKeysWith: { first, _ in first })
-    }
 
     // MARK: Under the categories
 

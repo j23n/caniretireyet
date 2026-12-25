@@ -111,7 +111,7 @@ extension DuskHero where Content == EmptyView {
     ScrollView {
         VStack(spacing: Metrics.l) {
             DuskHero(title: "If you save December now", date: "2039-09-26", line: "At 51 · in 9 of 10 futures")
-            DuskHero(title: "Your last Monday at work", words: "4 more numbers and your date appears.",
+            DuskHero(title: "Your last Monday", words: "4 more numbers and your date appears.",
                      wordsAreLong: true)
         }
         .padding()

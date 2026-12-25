@@ -119,7 +119,7 @@ struct OnboardingHero: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let title = model.hasStoppedWorking ? "Does your money last?" : "Your last Monday at work"
+        let title = model.hasStoppedWorking ? "Does your money last?" : "Your last Monday"
         let missing = model.numbersMissing
         if missing > 0 || model.finalAnswers.hasNegativeAmount {
             DuskHero(title: title,

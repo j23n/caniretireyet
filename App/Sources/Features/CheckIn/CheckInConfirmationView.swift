@@ -5,10 +5,9 @@ import SwiftUI
 import Tracker
 
 /// The monthly moment (UI.md, "After saving"): the check-in ends on your
-/// date, moved, on the same page as Today: the answer as the hero, and
-/// the tiles on the same grid (``TodayAnswerAndTiles``), with what lost
-/// value and where what you saved went, then *Coming up*. On iPhone only
-/// the answer, what moved, the next milestone and the savings rate. A line
+/// date, moved, as Today shows it (``TodayHero``, ``TodayLatest``): the
+/// answer as the hero, what changed and the next milestone, and on the Mac
+/// and iPad what lost value and where what you saved went. A line
 /// under the title says the date, how many accounts are done, and that the
 /// date menu changes it later; *Done* is pinned to the bottom.
 ///
@@ -34,7 +33,7 @@ struct CheckInConfirmationView: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
-    /// The page's width inside its margins, which sets the tiles' slots.
+    /// The page's width inside its margins, which sets its columns.
     @State private var pageWidth: CGFloat = 0
 
     init(result: CheckInSaveResult, done: @escaping () -> Void) {
@@ -56,17 +55,16 @@ struct CheckInConfirmationView: View {
                         pastCheckIn
                     }
                     CheckInJourneyCards(result: result)
-                } else if !layout.isWide {
-                    answerCard
-                    TileGrid {
-                        TodayTiles(part: .saved, plan: library.mainPlan, results: plans.mainAnswer?.results,
-                                   today: .today(), showsCheckIn: false)
-                    }
                 } else {
-                    answerAndTiles
-                    CheckInSavedTiles(soFar: soFar(groups))
-                    TodayComingUp(plan: library.mainPlan, results: plans.mainAnswer?.results,
-                                  slots: TileGrid.slots(width: pageWidth))
+                    if answerRun?.headline != nil, let plan = library.mainPlan, let latest = plans.mainAnswer {
+                        TodayHero(answer: latest.answer, plan: plan, results: latest.results, today: .today(),
+                                  pageWidth: pageWidth)
+                    } else {
+                        answerCard
+                    }
+                    TodayLatest(plan: library.mainPlan, results: plans.mainAnswer?.results, today: .today(),
+                                pageWidth: pageWidth, isToday: false)
+                    if layout.isWide { CheckInSavedTiles(soFar: soFar(groups)) }
                 }
                 LibraryStatusBanners()
             }
@@ -95,23 +93,6 @@ struct CheckInConfirmationView: View {
         }
     }
 
-    /// Once this month's answer is recorded, the answer as Today shows it
-    /// with the tiles; until then the card that works it out, over the
-    /// tiles.
-    @ViewBuilder
-    private var answerAndTiles: some View {
-        if let plan = library.mainPlan, answerRun?.headline != nil, let latest = plans.mainAnswer {
-            TodayAnswerAndTiles(answer: latest.answer, plan: plan, results: latest.results, today: .today(),
-                                pageWidth: pageWidth, showsCheckIn: false)
-        } else {
-            answerCard
-            TileGrid {
-                TodayTiles(part: .all, plan: library.mainPlan, results: plans.mainAnswer?.results, today: .today(),
-                           showsCheckIn: false)
-            }
-        }
-    }
-
     /// The month the check-in closes: from the check-in before.
     private func soFar(_ groups: CheckInGroups) -> CheckInSoFar {
         guard let from = groups.from else { return CheckInSoFar(rate: nil, split: nil) }
@@ -121,12 +102,12 @@ struct CheckInConfirmationView: View {
                             split: split)
     }
 
-    /// Your last Monday at work, centered on its card: the date before,
+    /// Your last Monday, centered on its card: the date before,
     /// struck through, the date now as the hero, how it moved and how sure;
     /// or the plan's progress while it works the answer out.
     private var answerCard: some View {
         VStack(spacing: Metrics.s) {
-            Text("Your last Monday at work")
+            Text("Your last Monday")
                 .font(.app(.subheadline))
                 .foregroundStyle(Palette.secondaryInk)
             answer
@@ -172,7 +153,7 @@ struct CheckInConfirmationView: View {
             }
         } else if library.mainPlan == nil {
             VStack(spacing: Metrics.s) {
-                Text("Create a plan to see your last Monday at work. Every check-in will then end with it, moved.")
+                Text("Create a plan to see your last Monday. Every check-in will then end with it, moved.")
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Create a plan") { openPlan() }
                     .buttonStyle(.borderless)

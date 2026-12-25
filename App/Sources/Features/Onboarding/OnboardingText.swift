@@ -82,11 +82,11 @@ enum OnboardingText {
 
     // MARK: The answer
 
-    /// Over the answer: "Your last Monday at work could be" when there's a
+    /// Over the answer: "Your last Monday could be" when there's a
     /// date, else "Your first answer" (or "Your answer", for a library that
     /// was already there).
     static func revealLead(_ headline: RetirementAnswer, openedExistingLibrary: Bool = false) -> String {
-        if LastMonday(headline) != nil { return "Your last Monday at work could be" }
+        if LastMonday(headline) != nil { return "Your last Monday could be" }
         return openedExistingLibrary ? "Your answer" : "Your first answer"
     }
 

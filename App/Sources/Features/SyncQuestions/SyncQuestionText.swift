@@ -123,11 +123,11 @@ struct SyncQuestionText {
         return version.device.map { sentence + AmountSentence(" on your \($0)") } ?? sentence
     }
 
-    /// The last Monday at work that a plan comes to.
+    /// The last Monday that a plan comes to.
     func lastMonday(_ answer: RetirementAnswer) -> String {
         if answer.canRetireNow { return "You could stop working today" }
         guard let last = LastMonday(answer) else { return "No age works out" }
-        return "Last Monday at work: \(AmountFormat.longDate(last.date, locale: locale))"
+        return "Your last Monday: \(AmountFormat.longDate(last.date, locale: locale))"
     }
 
     // MARK: Payments

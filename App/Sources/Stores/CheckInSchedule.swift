@@ -39,13 +39,15 @@ extension CheckInStatus {
         return (title, "\(when), about 5 minutes")
     }
 
-    /// Today's check-in tile: "31 Oct" and "in 6 days", "today", "ready to
-    /// start" once it has passed; "Under way" and "Continue" while one is open.
+    /// Today's check-in tile: "31 Oct" and "in 6 days, for October",
+    /// "today", "ready to start" once it has passed; "Under way" and
+    /// "Continue" while one is open.
     func tileWords(locale: Locale = .current) -> (figure: String, caption: String) {
         if openDate != nil { return ("Under way", "Continue") }
         let date = AmountFormat.shortDate(nextCheckIn, locale: locale)
+        let month = AmountFormat.monthName(nextCheckIn, locale: locale)
         switch daysUntilDue {
-        case 2...: return (date, "in \(Wording.count(daysUntilDue, "day"))")
+        case 2...: return (date, "in \(Wording.count(daysUntilDue, "day")), for \(month)")
         case 1: return (date, "tomorrow")
         case 0: return (date, "today")
         default: return (date, "ready to start")

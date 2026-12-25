@@ -275,7 +275,7 @@ struct LastMondayLine: View {
                         .foregroundStyle(Palette.ink)
                 }
             } else {
-                Text("Your last Monday at work appears here.")
+                Text("Your last Monday appears here.")
                     .foregroundStyle(Palette.secondaryInk)
             }
         }
