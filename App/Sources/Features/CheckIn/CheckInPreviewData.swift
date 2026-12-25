@@ -24,9 +24,15 @@ enum CheckInPreviewData {
     /// trades (a deposit and a buy of 10,5 VWCE). Prices for VWCE, gold and
     /// the dollar are fetched; bitcoin's fetch failed. The pension, the house
     /// and the rest weren't covered by a file. The screen tests' check-in
-    /// (``ScreenLaunch``) too.
+    /// (``ScreenLaunch``) too. On the US library it's December's, with every
+    /// account still estimated and the fund's price fetched.
     @MainActor
     static func fill(_ model: AppModel) {
+        if model.library.baseCurrency == .usd {
+            model.checkIn.begin(on: usDate)
+            model.checkIn.adopt(usPrices)
+            return
+        }
         try? model.library.update { library in
             for valuation in octoberValuations { library.upsert(valuation) }
             for trade in octoberTrades { library.upsert(trade) }
@@ -84,6 +90,23 @@ enum CheckInPreviewData {
                 PriceResult(item: .fx(base: .eur, quote: .usd), needed: [date], filled: [date],
                             origin: origin(.ecb, "Frankfurter (ECB)", "EUR/USD"),
                             observedOn: [date: "2026-10-30"], asOf: "2026-10-30", fetchedAt: fetchedAt),
+            ])
+    }
+
+    /// The month after the US library's last one.
+    static let usDate: CalendarDate = "2026-12-31"
+
+    /// The US library's one fund, fetched.
+    static var usPrices: FetchedPrices {
+        FetchedPrices(
+            date: usDate,
+            prices: [PriceRecord(instrument: "vti", date: usDate, price: PreviewLibrary.d("378.2"), currency: .usd,
+                                 source: .yahoo)],
+            fx: [],
+            results: [
+                PriceResult(item: .instrument("vti"), needed: [usDate], filled: [usDate],
+                            origin: QuoteOrigin(source: .yahoo, service: "Yahoo Finance", symbol: "VTI"),
+                            observedOn: [usDate: usDate], asOf: usDate, fetchedAt: Date()),
             ])
     }
 
