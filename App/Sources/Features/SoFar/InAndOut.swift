@@ -200,7 +200,7 @@ private struct InAndOutChart: View {
             let saved = bar.saved
             VStack(spacing: saved > 0 && saved < 1 ? 2 : 0) {
                 if saved < 1 {
-                    shape.fill(ChartStyle.color(for: PlanMoneyInOutColor.spent).opacity(PlanMoneyInOutColor.lighter))
+                    shape.fill(Palette.color(for: PlanMoneyInOutColor.spent).opacity(PlanMoneyInOutColor.lighter))
                 }
                 if saved > 0 {
                     shape.fill(Palette.accent)
