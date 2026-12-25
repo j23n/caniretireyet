@@ -6,6 +6,8 @@ import SwiftUI
 /// every month from a year on, and what it does to your last Monday. The
 /// plan tries it as you change it (``TrialStore``): *Keep* puts it into the
 /// plan, and closing the sheet without having touched it takes it back out.
+/// While another plan's change is being tried, it waits for a touch, as
+/// trying this one ends that.
 struct SomethingAheadSheet: View {
     let planID: PlanID
 
@@ -39,7 +41,9 @@ struct SomethingAheadSheet: View {
             }
         }
         .onChange(of: item, initial: true) { _, item in
+            let isOpening = opened == nil
             opened = opened ?? item
+            if isOpening, let trial = trials.trial, trial.saved.id != planID { return }
             put(item)
         }
         .onChange(of: trials.trial == nil) { _, isOver in

@@ -815,7 +815,7 @@ On the Mac and iPad: the header row; your last Monday with the chart, what's tri
 
 Six things that would change the date. On iPhone each is a white tile that opens a sheet. On the Mac and iPad they're a panel: the levers and the ideas are on it, with *See What Stopping Sooner Takes…* between them, *Stocks and cash* and *How sure it has to be* open in a popover, and the rest in a sheet.
 
-Everything tried adds up, also with a budget tried on Budget, and nothing is saved until *Keep* ([Undo and Keep](#undo-and-keep)). Your last Monday, the chart and the numbers show the plan with it: your date after a moment, the chart once the plan has run, first with fewer runs, then with all. Under your last Monday each change tried has a row, with a button that takes that one back.
+Everything tried adds up, also with a budget tried on Budget, and nothing is saved until *Keep* ([Undo and Keep](#undo-and-keep)). Your last Monday, the chart and the numbers show the plan with it: your date after a moment, the chart once the plan has run, first with fewer runs, then with all. Under your last Monday each change tried has a row, with a button that takes that one back. A budget's row stands for the spending in retirement that goes with it.
 
 #### Stop on a day you pick
 
@@ -833,7 +833,7 @@ Six things many people wonder about: a four-day week, another child, a year off,
 
 #### Add a cost or income
 
-One thing you'll pay for or get: *Cost* or *Income*, a name with an emoji (six to pick from for each), *Once* or *Every Month*, how much, from when, with your age then, and for something monthly until when ("The plan's end" at the slider's right). The plan tries it as you change it. Closing the sheet without having touched it takes it back out. *Keep* puts it into the plan: a cost once as an event, a monthly one as a spending line on top of the budgets, an income as an event or other income. It keeps its emoji, and the chapters show it. It's in *Your life ahead*'s *Add* menu too, as *Cost or Income…*.
+One thing you'll pay for or get: *Cost* or *Income*, a name with an emoji (six to pick from for each), *Once* or *Every Month*, how much, from when, with your age then, and for something monthly until when ("The plan's end" at the slider's right). The plan tries it from the moment the sheet opens, or, while another plan's change is being tried, from the first touch, as that ends the other. Closing the sheet without having touched it takes it back out. *Keep* puts it into the plan: a cost once as an event, a monthly one as a spending line on top of the budgets, an income as an event or other income. It keeps its emoji, and the chapters show it. It's in *Your life ahead*'s *Add* menu too, as *Cost or Income…*.
 
 #### Stocks and cash
 
