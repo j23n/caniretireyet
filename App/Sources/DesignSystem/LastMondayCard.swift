@@ -73,11 +73,13 @@ struct MoveChip: View {
 
     var body: some View {
         let color = weeks == 0 ? Palette.secondaryInk : weeks < 0 ? Palette.positive : Palette.warning
-        Label {
+        // Not a `Label`: a form lays one out as a row of its own on iPhone
+        // and iPad, and the words don't fit the capsule then.
+        HStack(spacing: Metrics.xs) {
+            Image(systemName: weeks == 0 ? "equal" : weeks < 0 ? "arrow.left" : "arrow.right")
+                .accessibilityHidden(true)
             Text(verbatim: words)
                 .lineLimit(1)
-        } icon: {
-            Image(systemName: weeks == 0 ? "equal" : weeks < 0 ? "arrow.left" : "arrow.right")
         }
         .font(.app(.footnote).weight(.semibold))
         .foregroundStyle(color)
