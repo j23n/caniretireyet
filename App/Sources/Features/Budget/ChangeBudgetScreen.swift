@@ -103,6 +103,10 @@ struct ChangeBudgetColumn: View {
                         .foregroundStyle(Palette.secondaryInk)
                 }
             }
+            // The next change starts over.
+            .onChange(of: trials.trial == nil) { _, isOver in
+                if isOver { follows = nil }
+            }
         }
     }
 }
