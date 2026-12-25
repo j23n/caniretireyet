@@ -27,6 +27,12 @@ struct StarterSetupTests {
         let cash = try #require(ids.first)
         #expect(ids.count == 1)
         #expect(library.valuations(for: cash).map(\.balance) == [0])
+        for nothing in [StarterAnswers(investments: 0), StarterAnswers(pension: 0),
+                        StarterAnswers(investments: 0, home: 200_000)] {
+            var library = emptyLibrary()
+            StarterSetup.addEstimates(nothing, to: &library, on: today)
+            #expect(library.accounts.values.filter { $0.kind == .savings }.count == 1)
+        }
         var some = emptyLibrary()
         #expect(StarterSetup.addEstimates(StarterAnswers(cash: 0, investments: 500), to: &some, on: today).count == 1)
     }

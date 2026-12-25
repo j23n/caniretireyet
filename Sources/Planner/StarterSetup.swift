@@ -133,8 +133,8 @@ public enum StarterSetup {
     /// each with its amount (debts' as owed, above 0); `id` makes each
     /// one's ID from its name. Amounts of 0 or less get none, nor does a
     /// mortgage without a home (``StarterAnswers/asksForMortgage``), but a
-    /// pension pot something is paid into gets one of 0, and so does cash
-    /// typed as 0 by someone who has nothing yet.
+    /// pension pot something is paid into gets one of 0, and so does the
+    /// cash of someone who typed that they have nothing.
     public static func estimateAccounts(for answers: StarterAnswers, currency: CurrencyCode, country: CountryCode?,
                                         on date: CalendarDate, id: (String) -> AccountID) -> [(Account, Decimal)] {
         func estimate(_ name: String, _ kind: AccountKind, _ amount: Decimal?,
@@ -168,10 +168,12 @@ public enum StarterSetup {
         amount.flatMap { $0 > 0 ? $0 : nil }
     }
 
-    /// The cash's estimate: its amount above 0, or 0 when that was typed and
-    /// there's nothing else, so the plan has something to start from.
+    /// The cash's estimate: its amount above 0, or 0 when the cash, the
+    /// investments or the pension was typed as 0 and none of them is above
+    /// it, so the plan has something to start from.
     private static func cashPot(_ answers: StarterAnswers) -> Decimal? {
-        positive(answers.cash) ?? (answers.cash == 0 && !answers.hasStartingAmounts ? 0 : nil)
+        let pots = [answers.cash, answers.investments, answers.pension].compactMap { $0 }
+        return positive(answers.cash) ?? (pots.contains(0) && !pots.contains { $0 > 0 } ? 0 : nil)
     }
 
     /// The pension pot's estimate: its amount above 0, else 0 when
