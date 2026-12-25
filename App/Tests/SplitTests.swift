@@ -81,10 +81,11 @@ struct SplitTests {
         line.split(into: [LinePart(amount: -15, category: "shopping"), LinePart(amount: -8, category: "drugstore")])
         library.save([line])
         var edit = MonthLineEdit(line)
-        #expect(edit.isSplit && !edit.offersSimilar(isWide: true))
+        #expect(edit.isSplit && !edit.offersSimilar)
         edit.statementClass = .transfer
-        #expect(!edit.isSplit && edit.offersSimilar(isWide: true))
-        edit.isForAll = true
+        #expect(!edit.isSplit && edit.offersSimilar)
+        edit.appliesToSimilar = true
+        edit.remembers = true
         edit.apply(to: line, after: "2026-10-31", through: "2026-11-30", library: &library)
         let moved = library.lines(for: "conto").filter { $0.statementClass == .transfer }
         #expect(Set(moved.map(\.id)) == ["drugstore", "again"] && moved.allSatisfy { $0.parts == nil })
@@ -109,7 +110,8 @@ struct SplitTests {
         var edit = MonthLineEdit(line)
         edit.parts = [LinePart(amount: -8, category: "drugstore"), LinePart(amount: -15, category: "shopping")]
         // What was split says nothing about the shop's others.
-        edit.isForAll = true
+        edit.appliesToSimilar = true
+        edit.remembers = true
         edit.apply(to: line, after: "2026-10-31", through: "2026-11-30", library: &library)
         let split = try #require(library.line(line.key))
         #expect(split.category == "shopping" && split.countedParts.count == 2 && split.isConfirmed)
@@ -123,6 +125,10 @@ struct SplitTests {
         let part = try #require(month.lines(.category("health")).first { $0.line.id == "drugstore" })
         #expect(words.detail(part) == "Drugstore, part of it" && part.amount == -8)
         #expect(words.found("health", in: month.lines(.all)).map(\.line.id).contains("drugstore"))
+        // Under a list's first transactions.
+        let all = month.lines(.all)
+        #expect(words.more(all, after: all.count) == nil)
+        #expect(words.more(all, after: 1)?.hasPrefix("and \(all.count - 1) more, back to ") == true)
 
         // Opened again, it has both parts; choosing one category puts all of it there.
         var again = MonthLineEdit(split)

@@ -4,7 +4,7 @@ import Planner
 import Testing
 @testable import CanIRetireYet
 
-/// The change being tried (UI.md, "The new design"): nothing is saved until
+/// The change being tried (UI.md, "Trying a budget"): nothing is saved until
 /// it's kept, and it follows the library.
 @MainActor
 struct TrialStoreTests {

@@ -5,10 +5,11 @@ import SwiftUI
 /// Pick your own date (UI.md, "Pick your own date"): the age you'd like to
 /// stop at, and what that takes, each way on its own (`Planner.waysToStop`).
 struct PickDayScreen: View {
+    let planID: PlanID
+
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
-    @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     /// The age picked, once it has been.
     @State private var age: Int?
@@ -24,59 +25,50 @@ struct PickDayScreen: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                if let saved = library.mainPlan ?? library.sortedPlans.first, let plan = trials.plan(saved.id) {
-                    if let birthDate = library.settings.person?.birthDate {
-                        content(plan, birthDate: birthDate)
-                    } else {
-                        BirthDateNote()
-                    }
+        PlanPageView("Pick Your Own Date", planID: planID) {
+            if let plan = library.library.plans[planID] {
+                if let birthDate = library.settings.person?.birthDate {
+                    content(plan, birthDate: birthDate)
+                } else {
+                    BirthDateNote()
                 }
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
-        }
-        .background(Palette.page)
-        .navigationTitle("Pick Your Own Date")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
     }
 
     @ViewBuilder
     private func content(_ plan: PlanDocument, birthDate: CalendarDate) -> some View {
-        let shown = StopDayShown.of(plan.id, trials: trials, plans: plans)
+        let shown = StopDayShown.saved(plan.id, trials: trials, plans: plans)
         let start = plan.startDate(in: library.library, today: library.asOfDate)
         let ages = PickDayWords.ages(currentAge: birthDate.wholeYears(to: start), endAge: plan.effectiveEndAge)
         let planned = shown.day?.date.map { birthDate.wholeYears(to: $0) } ?? shown.age
-        let picked = min(max(age ?? (planned ?? ages.upperBound) - 5, ages.lowerBound), ages.upperBound)
+        let picked = min(max(age ?? (planned ?? ages.upperBound) - 2, ages.lowerBound), ages.upperBound)
         let day = Planner.monday(atAge: picked, birthDate: birthDate, start: start)
         let basis = Basis(plan: plan, revision: library.revision, day: day)
-        StopDayBadge(shown: shown)
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: "Stop at \(picked)")
-                .font(.app(.largeTitle).bold())
-                .foregroundStyle(Palette.ink)
-                .contentTransition(.numericText())
-            Text(verbatim: PickDayWords.when(day, plan: shown.day))
-                .font(.app(.title3))
-                .foregroundStyle(Palette.secondaryInk)
-        }
-        .privacySensitiveInFeedback()
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(.isHeader)
-        CalmSlider(title: "Stop at", value: AmountSentence("age \(picked)"), position: Double(picked),
-                   range: Double(ages.lowerBound)...Double(ages.upperBound), step: 1) { age = Int($0) }
+        Card {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Stop at \(picked)")
+                    .font(.app(.title).bold())
+                    .foregroundStyle(Palette.ink)
+                    .contentTransition(.numericText())
+                Text(verbatim: PickDayWords.when(day, plan: shown.day, locale: locale))
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             .privacySensitiveInFeedback()
-            .calmCard()
-            .task(id: basis) { await find(basis) }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            AgeSlider(title: "Stop at", age: picked, ages: ages) { age = $0 }
+        }
+        .task(id: basis) { await find(basis) }
         if let ways {
+            if !ways.works {
+                Text("Each of these is enough on its own.")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .padding(.horizontal, Metrics.l)
+            }
             ForEach(PickDayWords.cards(ways)) { card in
                 WayCard(card: card)
             }
@@ -88,6 +80,7 @@ struct PickDayScreen: View {
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
             }
+            .padding(.horizontal, Metrics.l)
         }
     }
 
@@ -111,31 +104,32 @@ private struct WayCard: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let tint = BlockTint(card.color)
-        HStack(spacing: Metrics.l) {
+        let tint = CategoryTint(card.color)
+        HStack(spacing: Metrics.m) {
             Text(verbatim: card.emoji)
-                .font(.app(.largeTitle))
+                .font(.app(.title))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: card.title)
-                    .font(.app(.callout).weight(.semibold))
+                    .font(.app(.footnote).weight(.semibold))
+                    .opacity(0.8)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.xs) {
                     switch card.figure {
                     case .amount(let amount):
                         Text(verbatim: AmountFormat.amount(amount, currency: library.settings.baseCurrency,
                                                            locale: locale))
-                            .font(.app(.title).bold())
+                            .font(.figure)
                             .contentTransition(.numericText())
                             .privacySensitiveAmount()
                     case .chance(let works):
                         Text(verbatim: "\(works) of 100")
-                            .font(.app(.title).bold())
+                            .font(.figure)
                             .contentTransition(.numericText())
                             .privacySensitiveInFeedback()
                     }
                     Text(verbatim: card.unit)
-                        .font(.app(.callout).weight(.semibold))
+                        .font(.app(.subheadline).weight(.semibold))
                 }
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
@@ -145,7 +139,7 @@ private struct WayCard: View {
         .foregroundStyle(tint.ink)
         .padding(Metrics.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.surface, in: RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous))
+        .background(tint.surface, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
         .accessibilityElement(children: .combine)
     }
 }
@@ -175,14 +169,17 @@ enum PickDayWords {
         return first...max(first + 1, min(max(75, currentAge + 10), endAge - 1))
     }
 
-    /// "in 2038, sooner than 2044".
-    static func when(_ day: CalendarDate, plan: StopDay?) -> String {
-        let year = "in \(day.year)"
-        return switch plan {
-        case .monday(let planned) where planned.year == day.year: "\(year), as in your plan"
-        case .monday(let planned): "\(year), \(day < planned ? "sooner" : "later") than \(planned.year)"
-        case .now: "\(year), though you could stop today"
-        case .never, nil: year
+    /// "April 13, 2037, 2.8 years sooner than planned".
+    static func when(_ day: CalendarDate, plan: StopDay?, locale: Locale = .current) -> String {
+        let date = AmountFormat.longDate(day, locale: locale)
+        switch plan {
+        case .monday(let planned):
+            let weeks = planned.days(to: day) / 7
+            guard weeks != 0 else { return "\(date), as planned" }
+            return "\(date), \(StopWords.length(ofWeeks: abs(weeks), locale: locale)) "
+                + (weeks < 0 ? "sooner than planned" : "later than planned")
+        case .now: return "\(date), though you could stop today"
+        case .never, nil: return date
         }
     }
 
@@ -217,5 +214,5 @@ enum PickDayWords {
 }
 
 #Preview("Pick your own date") {
-    NavigationStack { PickDayScreen() }.previewEnvironment()
+    NavigationStack { PickDayScreen(planID: "base") }.previewEnvironment()
 }

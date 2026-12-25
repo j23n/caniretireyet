@@ -2,8 +2,8 @@ import Foundation
 import Model
 import Planner
 
-/// The day you could stop as the new design shows it: with the change being
-/// tried, else the plan's latest.
+/// The day you could stop as Budget and the pages behind Ahead show it: with
+/// the change being tried, else the plan's latest.
 struct StopDayShown: Equatable {
     /// `nil` before the plan has an answer.
     var day: StopDay?
@@ -50,6 +50,17 @@ struct StopDayShown: Equatable {
         case .now: "Today"
         case .never: "No date yet"
         case nil: age.map { "At \($0)" }
+        }
+    }
+}
+
+extension StopDay {
+    /// The day, `now` for a plan that can stop already; `nil` without one.
+    func date(orNow now: CalendarDate) -> CalendarDate? {
+        switch self {
+        case .now: now
+        case .monday(let date): date
+        case .never: nil
         }
     }
 }

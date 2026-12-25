@@ -34,6 +34,7 @@ struct AccountDetailScreen: View {
     /// The question about what two devices changed that's open.
     @State private var question: SyncQuestion?
     @State private var tradeFilter = TradeListFilter()
+    @State private var addsTrade = false
     /// The part of a trades account the segmented control shows on
     /// iPhone; `nil` for the first.
     @State private var part: AccountDetailSection?
@@ -46,7 +47,7 @@ struct AccountDetailScreen: View {
     private static let incomeNote =
         "Realised gains use the average cost. Dividends and interest are before tax withheld."
     private static let noTrades =
-        "No trades yet. Import the broker's transactions for this account."
+        "No trades yet. Import the broker's transactions for this account, or add one."
     private static let statementsNote = "Values that record a broker statement, as a check on the trades. A cash "
         + "that differs from the trades counts as money added or taken out, and positions that differ are pointed "
         + "out above."
@@ -64,6 +65,9 @@ struct AccountDetailScreen: View {
                 .toolbar { toolbarContent(offersUpdateValue: data.offersUpdateValue) }
                 .sheet(item: $action) { action in
                     AccountActionSheet(action: action)
+                }
+                .sheet(isPresented: $addsTrade) {
+                    AddTradeSheet(account: accountID)
                 }
                 .pastPricesSheet(isPresented: $fillsPastPrices)
                 .syncQuestionSheet($question)
@@ -135,6 +139,9 @@ struct AccountDetailScreen: View {
                         .listRowBackground(Color.clear)
                 }
             }
+            if hasPages(data.account) {
+                Section { pageLinks(data.account) }
+            }
             ForEach(data.sections, id: \.self) { section in
                 if !parts.contains(section) {
                     listSection(section, data, trades: trades, showsHeader: true)
@@ -203,7 +210,7 @@ struct AccountDetailScreen: View {
         case .holdings:
             if let holdings = data.tradeHoldings {
                 Section {
-                    TradeHoldingsRows(holdings: holdings, currency: currency)
+                    TradeHoldingsRows(account: accountID, holdings: holdings, currency: currency)
                 } header: {
                     if showsHeader {
                         Text("Holdings")
@@ -322,6 +329,10 @@ struct AccountDetailScreen: View {
                 if let since = data.emptySince {
                     emptyAccountBanner(since)
                 }
+                if hasPages(data.account) {
+                    HStack(spacing: Metrics.m) { pageLinks(data.account) }
+                        .buttonStyle(.bordered)
+                }
                 ForEach(data.sections, id: \.self) { section in
                     macSection(section, data, trades: trades)
                 }
@@ -362,7 +373,7 @@ struct AccountDetailScreen: View {
                         Text("No positions: the trades leave nothing held yet.")
                             .foregroundStyle(Palette.secondaryInk)
                     } else {
-                        TradeHoldingsGrid(holdings: holdings, currency: currency)
+                        TradeHoldingsGrid(account: accountID, holdings: holdings, currency: currency)
                     }
                 }
             }
@@ -442,6 +453,8 @@ struct AccountDetailScreen: View {
                             .controlSize(.small)
                             .fixedSize()
                     }
+                    addTradeButton
+                        .controlSize(.small)
                 }
             }
         }
@@ -469,6 +482,7 @@ struct AccountDetailScreen: View {
                 Text(Self.noTrades)
                     .foregroundStyle(Palette.secondaryInk)
             }
+            addTradeButton
         } header: {
             if showsHeader {
                 Text("Trades")
@@ -500,6 +514,45 @@ struct AccountDetailScreen: View {
     private func tradeCountText(_ trades: TradeList) -> String {
         let total = trades.totalCount == 1 ? "1 trade" : "\(trades.totalCount) trades"
         return trades.shownCount == trades.totalCount ? total : "\(trades.shownCount) of \(total)"
+    }
+
+    /// *Add Trade…*, while the account is open.
+    @ViewBuilder
+    private var addTradeButton: some View {
+        if library.account(accountID)?.isClosed == false {
+            Button("Add Trade…") { addsTrade = true }
+                .disabled(!library.canEdit)
+        }
+    }
+
+    // MARK: Its pages
+
+    /// Whether it has transactions to search, or is a wallet to count.
+    private func hasPages(_ account: Account) -> Bool {
+        !library.library.lines(for: account.id).isEmpty || countsCash(account)
+    }
+
+    private func countsCash(_ account: Account) -> Bool { account.kind == .wallet && !account.isClosed }
+
+    /// *Transactions*, and for a wallet what's left in it and what was paid.
+    @ViewBuilder
+    private func pageLinks(_ account: Account) -> some View {
+        if countsCash(account) {
+            NavigationLink("Count Your Cash") { CashCountScreen(id: account.id) }
+            NavigationLink("Paid in Cash") { CashPaymentScreen(id: account.id) }
+        }
+        let count = library.library.lines(for: account.id).count { !$0.isRemoved }
+        if count > 0 {
+            NavigationLink {
+                AccountTransactionsScreen(id: account.id)
+            } label: {
+                #if os(macOS)
+                Text(verbatim: "Search \(Wording.count(count, "Transaction"))")
+                #else
+                LabeledContent("Transactions", value: count.formatted())
+                #endif
+            }
+        }
     }
 
     // MARK: Shared
@@ -1385,6 +1438,9 @@ private struct AccountInfoRows: View {
         Group {
             AccountInfoRow(title: "In net worth", text: account.includedInNetWorth ? "Yes" : "No")
             AccountInfoRow(title: "In plans", text: account.includedInPlan ? "Yes" : "No")
+            if AccountForm.takesBudget(account.kind), !account.recordsTrades {
+                AccountInfoRow(title: "In the budget", text: account.isOnBudget ? "Yes" : "No")
+            }
             if account.kind.recordsMoneyInOut {
                 AccountMoneyInOutRows(account: account)
             }

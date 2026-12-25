@@ -3,8 +3,8 @@ import Glance
 import Model
 import SwiftUI
 
-/// The Mac's menu bar item (UI.md, "The menu bar item"): the day you can
-/// stop, and under it the month's blocks with ways into the app. It shows
+/// The Mac's menu bar item (UI.md, "The menu bar item"): your last
+/// Monday, and under it the month's budget and ways into the app. It shows
 /// once it's turned on in Settings; dragging it out of the menu bar turns it off.
 struct MenuBarItem: Scene {
     let model: AppModel
@@ -12,7 +12,7 @@ struct MenuBarItem: Scene {
     var body: some Scene {
         MenuBarExtra(isInserted: isShown) {
             if model.lock.isClosed {
-                LockedView(lock: model.lock).frame(width: 380, height: 260)
+                LockedView(lock: model.lock).frame(width: 320, height: 240)
             } else {
                 MenuBarPanel()
                     .appEnvironment(model)
@@ -38,20 +38,21 @@ struct MenuBarItem: Scene {
     }
 }
 
-/// "🌴 21 Mar 2044", or the palm alone before there's an answer.
+/// "☀ 13 Feb 2040", or the sun alone before there's an answer.
 private struct MenuBarLabel: View {
     let widgets: WidgetStore
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let stop = widgets.stop(locale: locale)
-        Text(verbatim: stop.map { "🌴 \($0.shortTitle)" } ?? "🌴")
-            .accessibilityLabel(Text(verbatim: stop.map { "\($0.lead) \($0.title)" } ?? "Last Monday"))
+        let day = widgets.lastMonday.map { GlanceText.shortLastMonday($0.date, locale: locale) } ?? ""
+        Label { Text(verbatim: day) } icon: { Image(systemName: AppSymbol.today) }
+            .labelStyle(.titleAndIcon)
+            .accessibilityLabel(Text(verbatim: day.isEmpty ? "Last Monday" : "Your last Monday, \(day)"))
     }
 }
 
-/// What a click on the menu bar item shows: the day, the latest month in
-/// blocks, and ways into the app.
+/// What a click on the menu bar item shows: your last Monday, the latest
+/// month's budget, and ways into the app.
 struct MenuBarPanel: View {
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -68,73 +69,109 @@ struct MenuBarPanel: View {
                 day(on: CalendarDate(context.date, in: .current))
             }
             month
-            Button { open { $0.startImport() } } label: {
-                HStack {
-                    Text("Bring in files").fontWeight(.semibold).foregroundStyle(Palette.ink)
-                    Spacer(minLength: Metrics.s)
-                    Text("from any bank").foregroundStyle(Palette.secondaryInk)
-                }
-                .font(.app(.callout))
-                .padding(.horizontal, Metrics.m)
-                .frame(minHeight: Calm.touchTarget)
-                .background(Palette.card, in: Capsule(style: .continuous))
-                .contentShape(Capsule(style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(!library.canEdit)
-            HStack(spacing: Metrics.s) {
-                Button { open { $0.payInCash() } } label: { Text("Paid in cash").frame(maxWidth: .infinity) }
-                    .buttonStyle(.calm(.main))
-                    .disabled(!library.canEdit)
-                Button { open { _ in } } label: { Text("Open").frame(maxWidth: .infinity) }
-                    .buttonStyle(.calm(.quiet))
-            }
+            rows
+            Button { open { _ in } } label: { Text("Open Last Monday").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
         }
-        .padding(Metrics.l)
-        .frame(width: 380)
+        .padding(Metrics.m)
+        .frame(width: 320)
         .background(Palette.page)
     }
 
-    @ViewBuilder
     private func day(on today: CalendarDate) -> some View {
-        if let stop = widgets.stop(on: today, locale: locale) {
+        let lastMonday = widgets.lastMonday
+        return Button { open { $0.showPlan() } } label: {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: stop.lead)
-                    .font(.app(.callout))
-                    .foregroundStyle(Palette.secondaryInk)
-                Text(verbatim: stop.title)
-                    .font(.app(.title).bold())
-                    .foregroundStyle(Palette.ink)
-                if let wait = stop.wait {
-                    Text(verbatim: wait)
-                        .font(.app(.callout))
-                        .foregroundStyle(Palette.secondaryInk)
+                if let lastMonday {
+                    Text("Your last Monday at work")
+                        .font(.app(.footnote))
+                        .opacity(0.85)
+                    Text(verbatim: GlanceText.lastMonday(lastMonday.date, locale: locale))
+                        .font(.app(.title2).bold())
+                        .minimumScaleFactor(0.7)
+                        .lineLimit(1)
+                    if let away = TodayText.away(lastMonday, today: today) {
+                        Text(verbatim: away.capitalizedFirst + ".")
+                            .font(.app(.footnote))
+                            .opacity(0.85)
+                    }
+                } else {
+                    Text("Your last Monday shows here once your plan has a date.")
+                        .font(.app(.footnote))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .accessibilityElement(children: .combine)
-            .privacySensitiveInFeedback()
-        } else {
-            Text("The day you can stop shows here once your plan has an answer.")
-                .font(.app(.callout))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
+            .privacySensitiveInFeedback(lastMonday != nil)
+            .foregroundStyle(.white)
+            .padding(Metrics.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background {
+                // The sky alone: the panel has no room for the horizon.
+                DuskBackground(horizonHeight: 0)
+                    .clipShape(RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Opens the plan")
     }
 
     @ViewBuilder
     private var month: some View {
         if library.phase == .ready, case let month = budgets.month(budgets.latestMonth), !month.isEmpty {
-            let plan = library.mainPlan ?? library.sortedPlans.first
-            let uses = budgets.budget(for: month.month, plan: plan).map(month.uses(of:))
-            let parts = BudgetBlocks(month: month, settings: library.settings, plan: plan, locale: locale)
-            let blocks = parts.groups.map { parts.block($0, uses) } + parts.others
-            VStack(alignment: .leading, spacing: Metrics.s) {
-                Text(verbatim: AmountFormat.monthAndYear(month.month.firstDay, locale: locale))
-                    .font(.app(.callout).weight(.semibold))
-                    .foregroundStyle(Palette.ink)
-                BlockMap(blocks: blocks, height: 250) { _ in open { $0.showBudget() } }
+            let words = BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale,
+                                    spending: (library.mainPlan ?? library.sortedPlans.first)?.spending)
+            Button { open { $0.showBudget(BudgetPlace(month: month.month)) } } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "Budget in \(words.month(month.month))")
+                        .font(.app(.footnote).weight(.semibold))
+                        .foregroundStyle(Palette.secondaryInk)
+                    BudgetTileFigures(month: month,
+                                      result: budgets.result(month.month, plan: library.mainPlan ?? library.sortedPlans.first),
+                                      words: words)
+                        .foregroundStyle(Palette.ink)
+                }
+                .padding(Metrics.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardSurface()
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var rows: some View {
+        let month = budgets.month(budgets.latestMonth)
+        let unsorted = library.phase == .ready ? SortQueue.unsorted(month).count : 0
+        return VStack(spacing: 0) {
+            row("Import…") { open { $0.startImport() } }
+            if unsorted > 0 {
+                Divider()
+                row("Sort \(Wording.count(unsorted, "transaction"))") {
+                    open { $0.showBudget(BudgetPlace(month: month.month), sheet: .sort([month.month])) }
+                }
             }
         }
+        .padding(.horizontal, Metrics.m)
+        .cardSurface()
+        .disabled(!library.canEdit)
+    }
+
+    private func row(_ title: String, _ go: @escaping () -> Void) -> some View {
+        Button(action: go) {
+            HStack {
+                Text(verbatim: title).foregroundStyle(Palette.ink)
+                Spacer(minLength: Metrics.s)
+                RowChevron()
+            }
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// Goes to a place of the app and shows its window, or a new one. The

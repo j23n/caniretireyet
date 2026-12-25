@@ -53,15 +53,15 @@ struct LastMondayWords {
     /// today" or "At 63"; "No age works out yet" beside "Not yet".
     var detail: String {
         if answer.canRetireNow { return futures.capitalizedFirst }
-        guard let age = answer.earliestAge else { return "No age works out yet" }
-        guard lastMonday != nil else { return futures.capitalizedFirst }
+        guard answer.earliestAge != nil else { return "No age works out yet" }
+        guard let age = lastMonday?.age else { return futures.capitalizedFirst }
         return "At \(age), \(move.map(Self.moved) ?? futures)"
     }
 
     /// "At 63, in 9 of 10 futures", always with the futures; ``detail`` when
     /// there's no date.
     var ageAndFutures: String {
-        guard lastMonday != nil, let age = answer.earliestAge else { return detail }
+        guard let age = lastMonday?.age else { return detail }
         return "At \(age), \(futures)"
     }
 
@@ -114,8 +114,7 @@ struct LastMondayMoveText: View {
 // MARK: - Last Monday
 
 /// Your last Monday at work: on the app icon's dusk (small), with how it
-/// moved (medium), and on the lock screen. While the app shows its new
-/// design it's the day you could stop, on teal. It keeps the kind of the
+/// moved (medium), and on the lock screen. It keeps the kind of the
 /// countdown it replaces, so placed widgets become this one.
 struct LastMondayWidget: Widget {
     static let kind = "RetireIn"
@@ -124,19 +123,11 @@ struct LastMondayWidget: Widget {
         glance(kind: Self.kind, name: "Last Monday",
                description: "Your last Monday at work, as your main plan works it out.",
                families: [.small, .medium, .inline, .rectangular], link: .today) { entry, family in
-            if entry.isNewDesign {
-                switch family {
-                case .inline: StopInline(entry: entry)
-                case .rectangular: StopRectangular(entry: entry)
-                default: StopCard(entry: entry, isWide: family == .medium)
-                }
-            } else {
-                switch family {
-                case .inline: LastMondayInline(entry: entry)
-                case .rectangular: LastMondayRectangular(entry: entry)
-                case .medium: LastMondayMedium(entry: entry)
-                default: LastMondaySmall(entry: entry)
-                }
+            switch family {
+            case .inline: LastMondayInline(entry: entry)
+            case .rectangular: LastMondayRectangular(entry: entry)
+            case .medium: LastMondayMedium(entry: entry)
+            default: LastMondaySmall(entry: entry)
             }
         }
     }

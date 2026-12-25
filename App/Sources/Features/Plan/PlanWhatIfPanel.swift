@@ -5,13 +5,13 @@ import SwiftUI
 
 // What if (UI.md, "What if"): three levers on top of the plan, when you
 // stop working, take-home pay while working and spending a month in
-// retirement. Moving one moves your date: once the levers rest, a quick
-// estimate runs, then every run, and the date and the chart follow. On
-// iPhone a sheet, the levers over *With these levers*; on the Mac and iPad
-// a card beside your date. *Apply to Base case* writes the levers into the
-// plan, *Save as a New Plan…* keeps them as a plan of its own, *Reset*
-// puts them back. The levers come with Plus: without it they rest, and
-// *Move the Levers…* opens the paywall (UI.md, "Plus").
+// retirement, and six ideas to try beside them (``PlanIdeaList``). Moving
+// one moves your date: once the levers rest, a quick estimate runs, then
+// every run, and the date and the chart follow. On iPhone a sheet under your
+// date; on the Mac and iPad a card beside it. *Apply to Base case* writes
+// what's tried into the plan, *Save as a New Plan…* keeps it as a plan of
+// its own, *Reset* throws it away. What if comes with Plus: without it the
+// levers rest, and *Move the Levers…* opens the paywall (UI.md, "Plus").
 
 /// The three levers, each with its name and value over its slider, and
 /// what the plan says under it ("As planned: 3.000 € in every retired
@@ -152,11 +152,6 @@ struct PlanLeverButtons: View {
                 }
                 .buttonStyle(.bordered)
                 .disabled(!session.canEdit)
-                Text("Apply writes the levers into the chapters: the pay into each working chapter, the "
-                     + "spending into each retired one.")
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
             } else if !plus.has(.whatIf) {
                 Button("Move the Levers…") { plus.unlock(.whatIf) {} }
                     .buttonStyle(.bordered)
@@ -167,8 +162,8 @@ struct PlanLeverButtons: View {
 }
 
 /// What if on the Mac and iPad: a card beside your date, its title with
-/// *Reset* and a spinner while the date updates, the levers, and their
-/// buttons. The chart and the tiles on the page follow the levers.
+/// *Reset* and a spinner while the date updates, the levers, the ideas, and
+/// their buttons. The chart and the tiles on the page follow them.
 struct PlanLeversCard: View {
     let session: PlanSession
 
@@ -180,7 +175,7 @@ struct PlanLeversCard: View {
                         .font(.app(.headline))
                         .foregroundStyle(Palette.ink)
                         .accessibilityAddTraits(.isHeader)
-                    Text("Move a lever and the chart follows.")
+                    Text("Move or pick something and the chart follows.")
                         .font(.app(.footnote))
                         .foregroundStyle(Palette.secondaryInk)
                 }
@@ -197,6 +192,12 @@ struct PlanLeversCard: View {
                 }
             }
             PlanLeverRows(session: session)
+            Divider()
+            Text("Or try one of these")
+                .font(.app(.subheadline).weight(.semibold))
+                .foregroundStyle(Palette.secondaryInk)
+                .accessibilityAddTraits(.isHeader)
+            PlanIdeaList(session: session)
             PlanLeverButtons(session: session)
         }
         .padding(Metrics.l)
@@ -205,10 +206,63 @@ struct PlanLeversCard: View {
     }
 }
 
-/// What if on iPhone, in a sheet: *The main levers* on a card, then *With
-/// these levers*, what they do (``PlanChangeSummary``), and their buttons.
-/// *Reset* puts them back; *Done* closes the sheet with the levers where
-/// they are, so Ahead shows their date until they're reset.
+/// Your last Monday with what's tried, at the top of What if's sheet: how
+/// far it moved, the date and the age, and the idea being tried or the date
+/// it was.
+private struct PlanWhatIfAnswerCard: View {
+    let session: PlanSession
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        let words = PlanAnswerWords(session: session, locale: locale)
+        Card {
+            VStack(alignment: .leading, spacing: Metrics.xs) {
+                LineOrStack(
+                    Text(PlanResultsText.dayTitle(in: session.shownPlan, withWhatIf: session.hasWhatIf))
+                        .font(.app(.subheadline))
+                        .foregroundStyle(Palette.secondaryInk),
+                    HStack(spacing: Metrics.s) {
+                        if session.isRunningWhatIf || session.whatIfIsOutOfDate {
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityLabel("Updating your date")
+                        }
+                        if let move = words.leverMove { PlanMoveChip(move: move) }
+                    },
+                    spread: true)
+                Text(verbatim: words.dateAndAge ?? words.placeholder)
+                    .font(.figure)
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .opacity(words.dims ? Metrics.dimmedOpacity : 1)
+                    .privacySensitiveInFeedback()
+                Group {
+                    if session.hasWhatIf, let error = session.runError {
+                        Text(verbatim: error)
+                            .foregroundStyle(Palette.critical)
+                            .privacySensitiveInFeedback()
+                    } else if let idea = session.triedIdea {
+                        AmountSentenceText(IdeaWords.tried(idea, currency: session.currency, locale: locale))
+                    } else if session.hasWhatIf, let base = session.baseResults {
+                        Text(verbatim: "Was \(PlanChangeSummary.dateAndAge(base.headline, locale: locale)).")
+                            .privacySensitiveInFeedback()
+                    } else {
+                        Text("Move a lever or pick an idea to see what it does to your date.")
+                    }
+                }
+                .font(.app(.subheadline))
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// What if on iPhone, in a sheet: your last Monday with what's tried, the
+/// levers, the ideas, and their buttons. *Reset* throws it away; *Done*
+/// closes the sheet with it as it is, so Ahead shows that date and its
+/// chart until it's reset.
 struct PlanWhatIfSheet: View {
     let session: PlanSession
 
@@ -217,22 +271,10 @@ struct PlanWhatIfSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: Metrics.l) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        PlanPartLabel("The main levers")
-                        PlanLeverRows(session: session)
-                            .padding(Metrics.l)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .cardSurface()
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        PlanPartLabel("With these levers")
-                        PlanChangeSummary(session: session, changed: session.whatIfResults, document: session.shownPlan,
-                                          isUpdating: session.whatIfIsOutOfDate || session.isRunningWhatIf,
-                                          error: session.hasWhatIf ? session.runError : nil,
-                                          label: "With the levers",
-                                          hint: "Move a lever to see what it does to your date.")
-                    }
+                VStack(alignment: .leading, spacing: Metrics.m) {
+                    PlanWhatIfAnswerCard(session: session)
+                    PlanLeverRows(session: session).onCard()
+                    Card("Or try one of these") { PlanIdeaList(session: session) }
                     PlanLeverButtons(session: session) { dismiss() }
                 }
                 .padding(.horizontal, Metrics.l)

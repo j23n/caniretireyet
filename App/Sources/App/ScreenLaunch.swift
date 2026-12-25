@@ -10,32 +10,23 @@ import SwiftUI
 /// made-up library in memory, with the real planner, no network and settings
 /// of its own, and `-screen` the screen to start on (`today`; `ahead`;
 /// `whatIf`, What if with the age lever moved; `newEvent`, a new event's
-/// sheet with *With this change*; `targetMix`, the Target mix sheet of the
-/// first plan with changes with age; `spendingGroup`, the new design's page
-/// of the main plan's groceries, and `lifeAhead`, `laterMonth`, `plans`,
-/// `howSure`, `mix`, `ideas`, `somethingAhead`, `pickDay` and `going`, its
-/// other pages; `budget`, `budgetCategories`, `budgetYear`, `budgetLines`,
-/// `budgetLine`, `budgetSplit`, `budgetSort`, `budgetChange` and
-/// `budgetRegular`, its Budget; `monthSorted` and `monthClosed`, the end
-/// of a month after `checkIn`; `settings`, Settings in a sheet;
-/// `add`, what its "+" adds; `paidInCash` and `countCash`, a wallet's two
-/// pages; `files`, a bank's file it brings in;
-/// `soFar`; `spending`, So far at
-/// *Where your money went*; `accounts`, the accounts list, and
-/// `accountsOverTime`, `typedBalance`, `addAccount`, `holding` and
-/// `addTrade`, the new design's over time, the home's balance to type, a
-/// new account's kinds, Directa's fund and a trade of it;
-/// `tradesAccount` or `cashAccount`, an account's
-/// details; `checkIn`, the October check-in under way, from
+/// sheet with *With this change*; `somethingAhead`, something to pay for;
+/// `targetMix`, the Target mix sheet of the first plan with changes with
+/// age; `pickDay`, `howSure`, `laterMonth`, `mix` and `comparePlans`, the
+/// pages behind Ahead; `budget`, `budgetYear`, `budgetCategory`,
+/// `budgetChange`, `budgetSort` and `budgetRegular`, Budget and its sheets;
+/// `soFar`; `spending`, So far at *Where your money went*; `accounts`, the
+/// accounts list; `tradesAccount` or `cashAccount`, an account's details;
+/// `holding`, one thing an account holds; `transactions`, an account's
+/// transactions; `paidInCash` and `countCash`, what a wallet is for;
+/// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
 /// names (``OnboardingStep``: `welcome`, `you`, `money`, `later`,
 /// `answer`, `records`, `keepUp` or `notes`), with made-up answers
 /// (``sampleAnswers``). `-screenLibrary dayOne` opens the library the tour
-/// leaves, on its first day. With
-/// `-screenNewDesign`, it opens in the new design's frame (UI.md, "The new
-/// design"). With `-screenHidesAmounts`, amounts are hidden, as with the eye button. The
+/// leaves, on its first day. With `-screenHidesAmounts`, amounts are hidden, as with the eye button. The
 /// person has Plus, without the App Store; with `-screenWithoutPlus` they
 /// don't, and Plus's actions open the paywall (UI.md, "Plus"), with made-up
 /// prices and nothing to buy. Debug builds only.
@@ -82,54 +73,32 @@ struct ScreenLaunch {
         /// A new event's sheet, with *With this change*.
         case newEvent
         case targetMix
-        /// Groceries of the main plan's spending, in the new design.
-        case spendingGroup
-        /// The new design's pages over Plan.
-        case lifeAhead, laterMonth, plans, howSure, mix, ideas, somethingAhead, pickDay, going
-        /// The new design's Budget: the latest month, with every category, the
-        /// year, the transactions, one of them, splitting it, sorting, and
-        /// changing it.
-        case budget, budgetCategories, budgetYear, budgetLines, budgetLine, budgetSplit, budgetSort, budgetChange,
-             budgetRegular
-        /// What the new design's "+" adds.
-        case add
-        /// The new design's pages to type what was paid in cash and to count
-        /// what's left, with ``PreviewLibrary/withWallet``.
-        case paidInCash, countCash
-        /// The new design's bank files, with a made-up October to bring in.
-        case files
+        /// Something ahead's sheet.
+        case somethingAhead
+        /// The pages behind Ahead.
+        case pickDay, howSure, laterMonth, mix, comparePlans
+        /// Budget: the latest month, the year, groceries, changing the
+        /// budgets, sorting and what's paid regularly.
+        case budget, budgetYear, budgetCategory, budgetChange, budgetSort, budgetRegular
         /// The accounts: on iPhone pushed on Today's stack, on the Mac
         /// *All Accounts*.
         case accounts
-        /// The new design's Accounts over time.
-        case accountsOverTime
-        /// The new design's page to type the home's value, and its sheet to
-        /// add an account.
-        case typedBalance, addAccount
-        /// The new design's page of Directa's fund, and of a new trade of it.
-        case holding, addTrade
-        /// Directa's details: a trades account's holdings, trades and statements.
+        /// A trades account's details: its holdings, trades and statements.
         case tradesAccount
-        /// Conto Fineco's details: a current account's values with money in,
-        /// money out and what moved.
+        /// A current account's details: its values with money in, money out
+        /// and what moved.
         case cashAccount
-        /// The check-in, under way (``CheckInPreviewData/fill(_:)``); in the
-        /// new design, what the month still needs.
+        /// One thing the trades account holds.
+        case holding
+        /// The current account's transactions.
+        case transactions
+        /// Typing what was paid in cash, and counting what's left, with
+        /// ``PreviewLibrary/withWallet``.
+        case paidInCash, countCash
+        /// The check-in, under way (``CheckInPreviewData/fill(_:)``).
         case checkIn
-        /// The new design's September once it's sorted, and what October's
-        /// check-in changed.
-        case monthSorted, monthClosed
         /// Settings, in its sheet.
         case settings
-
-        /// The account whose details the screen shows; `nil` for the others.
-        var account: AccountID? {
-            switch self {
-            case .tradesAccount: "directa"
-            case .cashAccount: "conto-fineco"
-            default: nil
-            }
-        }
     }
 
     var library: Library
@@ -138,8 +107,6 @@ struct ScreenLaunch {
     var calculates: Bool
     /// Whether amounts are hidden, as with the eye button.
     var hidesAmounts: Bool
-    /// Whether the new design's frame shows.
-    var usesNewDesign = false
     /// The step of first launch to open on, with ``Sample/empty``; `nil`
     /// with a library.
     var onboardingStep: OnboardingStep?
@@ -194,7 +161,6 @@ struct ScreenLaunch {
                   calculates: !arguments.contains("-screenNoRun"),
                   hidesAmounts: arguments.contains("-screenHidesAmounts"))
         hasPlus = !arguments.contains("-screenWithoutPlus")
-        usesNewDesign = arguments.contains("-screenNewDesign")
     }
 
     /// `library` with some of its spending not sorted yet.
@@ -239,18 +205,15 @@ struct ScreenLaunch {
         return library
     }
 
-    /// Opens a page of the plan from its row in the sidebar, on the Mac and
-    /// iPad, or over Plan on iPhone. The root view sets the layout once it
-    /// appears, so the device decides here.
-    @MainActor
-    private func open(_ row: SidebarItem, page: PlanPage, in navigation: AppNavigation) {
-        #if os(iOS)
-        guard UIDevice.current.userInterfaceIdiom == .pad else {
-            navigation.showPlanPage(page)
-            return
+    /// The account whose details the screen shows; `nil` for the others.
+    private var account: AccountID? {
+        let isUS = library.settings.baseCurrency == .usd
+        return switch screen {
+        case .tradesAccount, .holding: isUS ? "brokerage" : "directa"
+        case .cashAccount, .transactions: isUS ? "checking" : "conto-fineco"
+        case .paidInCash, .countCash: PreviewLibrary.wallet
+        default: nil
         }
-        #endif
-        navigation.sidebarSelection = row
     }
 
     @MainActor
@@ -264,101 +227,51 @@ struct ScreenLaunch {
                                      plus: hasPlus ? .lifetime : .free)
         model.preferences.hidesAmounts = hidesAmounts
         let navigation = model.navigation
-        navigation.isNewDesign = usesNewDesign
+        #if os(iOS)
+        // The root view sets it once it appears, and a page of its own in
+        // the sidebar is pushed on iPhone.
+        if UIDevice.current.userInterfaceIdiom == .phone { navigation.layout = .tabs }
+        #endif
         let main = library.settings.mainPlan
         switch screen {
         case .today:
             navigation.showToday()
         case .ahead:
-            navigation.showPlan(usesNewDesign ? nil : main)
-        case .spendingGroup:
-            navigation.showPlan()
-            navigation.planPath.append(PlanPage.group("groceries"))
-        case .lifeAhead: open(.life, page: .life, in: navigation)
-        case .laterMonth: navigation.showPlanPage(.laterMonth)
-        case .plans: navigation.showPlanPage(.plans)
-        case .howSure: navigation.showPlanPage(.howSure)
-        case .mix: navigation.showPlanPage(.mix)
-        case .ideas: open(.ideas, page: .ideas, in: navigation)
-        case .somethingAhead: navigation.showPlanPage(.somethingAhead)
-        case .pickDay: navigation.showPlanPage(.pickDay)
-        case .going: navigation.showPlanPage(.going)
+            navigation.showPlan(main)
+        case .pickDay, .howSure, .laterMonth, .mix, .comparePlans:
+            if let main { navigation.showPlanPage(page(of: main), of: main) }
         case .budget: navigation.showBudget()
-        case .budgetCategories: navigation.showBudget(BudgetPlace(showsCategories: true))
         case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
-        case .budgetLines: navigation.showBudget(BudgetPlace(part: .transactions))
-        case .budgetLine, .budgetSplit:
-            navigation.showBudget(BudgetPlace(part: .transactions))
-            let lines = library.months.values.flatMap(\.lines).filter { $0.category == "shopping" }
-            if let last = lines.max(by: { $0.key < $1.key }) {
-                navigation.budgetPath.append(BudgetPage.transaction(last.key))
-                if screen == .budgetSplit { navigation.budgetPath.append(BudgetPage.split(last.key)) }
-            }
-        case .budgetSort, .monthSorted:
-            navigation.showBudget()
-            if let last = library.months.values.filter({ !$0.lines.isEmpty }).map(\.month).max() {
-                navigation.budgetPath.append(BudgetPage.sort(last))
-            }
-        case .add:
-            navigation.sheet = .add
-        case .files:
-            let file = FileManager.default.temporaryDirectory.appendingPathComponent(ImportPreviewData.octoberFileName)
-            try? Data(ImportPreviewData.october.utf8).write(to: file)
-            navigation.startImport(file)
-        case .budgetChange:
-            navigation.showBudget()
-            navigation.budgetPath.append(BudgetPage.change)
-        case .budgetRegular:
-            navigation.showBudget()
-            navigation.budgetPath.append(BudgetPage.regular)
+        case .budgetCategory: navigation.showBudget(sheet: .category("groceries"))
+        case .budgetChange: navigation.showBudget(sheet: .change)
+        case .budgetRegular: navigation.showBudget(sheet: .regular)
+        case .budgetSort:
+            navigation.showBudget(sheet: .sort(library.months.values.filter { !$0.lines.isEmpty }.map(\.month)
+                .max().map { [$0] } ?? []))
         case .soFar, .spending:
             navigation.showSoFar()
         case .whatIf:
             navigation.showPlan(main, at: PlanRoute(sheet: .whatIf))
         case .newEvent:
             navigation.showPlan(main, at: PlanRoute(sheet: .newEvent))
+        case .somethingAhead:
+            navigation.showPlan(main, at: PlanRoute(sheet: .somethingAhead))
         case .targetMix:
             let plans = library.plans.values.sorted { $0.id.rawValue < $1.id.rawValue }
             navigation.showPlan(plans.first { !$0.portfolio.targetMixByAge.isEmpty }?.id ?? main,
                                 at: PlanRoute(sheet: .targetMix))
-        case .accounts:
+        case .accounts, .tradesAccount, .cashAccount, .holding, .transactions, .paidInCash, .countCash:
             // Both layouts', since the root view sets the layout once it appears.
-            navigation.tab = usesNewDesign ? .accounts : .today
+            navigation.showToday()
             navigation.todayPath.append(TodayPage.accounts)
             navigation.sidebarSelection = .accounts
-        case .accountsOverTime:
-            navigation.tab = .accounts
-            navigation.sidebarSelection = .accounts
-            navigation.accountsPart = .overTime
-        case .typedBalance:
-            navigation.tab = .accounts
-            navigation.sidebarSelection = .accounts
-            navigation.accountsPath.append(AccountID("casa"))
-            navigation.accountsPath.append(AccountsPage.balance("casa"))
-        case .paidInCash, .countCash:
-            navigation.tab = .accounts
-            navigation.sidebarSelection = .accounts
-            navigation.accountsPath.append(PreviewLibrary.wallet)
-            navigation.accountsPath.append(screen == .paidInCash ? AccountsPage.pay(PreviewLibrary.wallet)
-                : .count(PreviewLibrary.wallet))
-        case .holding, .addTrade:
-            navigation.tab = .accounts
-            navigation.sidebarSelection = .accounts
-            navigation.accountsPath.append(AccountID("directa"))
-            navigation.accountsPath.append(screen == .holding ? AccountsPage.holding("directa", "vwce")
-                : .trade("directa", "vwce"))
-        case .addAccount:
-            navigation.tab = .accounts
-            navigation.sidebarSelection = .accounts
-            navigation.newAccount()
-        case .tradesAccount, .cashAccount:
-            // Both layouts', as above.
-            if let account = screen.account {
-                navigation.tab = usesNewDesign ? .accounts : .today
-                navigation.todayPath.append(TodayPage.accounts)
+            if let account {
                 navigation.todayPath.append(account)
-                navigation.sidebarSelection = .accounts
                 navigation.accountsPath.append(account)
+                if let page = page(over: account) {
+                    navigation.todayPath.append(page)
+                    navigation.accountsPath.append(page)
+                }
             }
         case .checkIn:
             CheckInPreviewData.fill(model)
@@ -367,17 +280,8 @@ struct ScreenLaunch {
             navigation.sidebarSelection = .checkIn
         case .settings:
             navigation.showSettings()
-        case .monthClosed:
-            CheckInPreviewData.fill(model)
-            Task {
-                // Saving it calculates the plan.
-                _ = try? await model.checkIn.save()
-                navigation.isCheckInSaved = true
-                navigation.isCheckInPresented = true
-                navigation.sidebarSelection = .checkIn
-            }
         }
-        if calculates, screen != .monthClosed, let main {
+        if calculates, let main {
             // As the root view does once a library is open; a library in
             // memory is open from the start. What if then moves the age
             // lever two years sooner and runs it, as letting go of it does.
@@ -397,6 +301,28 @@ struct ScreenLaunch {
             }
         }
         return model
+    }
+
+    /// The page behind Ahead that ``screen`` is, of `plan`.
+    private func page(of plan: PlanID) -> PlanPage {
+        switch screen {
+        case .howSure: .howSure(plan)
+        case .laterMonth: .laterMonth(plan)
+        case .mix: .mix(plan)
+        case .comparePlans: .comparePlans
+        default: .pickDay(plan)
+        }
+    }
+
+    /// The page over `account`'s details that ``screen`` is, if it's one.
+    private func page(over account: AccountID) -> AccountsPage? {
+        switch screen {
+        case .holding: .holding(account, library.settings.baseCurrency == .usd ? "vti" : "vwce")
+        case .transactions: .transactions(account)
+        case .paidInCash: .pay(account)
+        case .countCash: .count(account)
+        default: nil
+        }
     }
 
     /// First launch on `step`, with ``sampleAnswers`` given. Before *See My

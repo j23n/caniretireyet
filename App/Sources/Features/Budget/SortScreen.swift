@@ -3,175 +3,198 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Sorting a month's spending into groups, one transaction at a time
-/// (UI.md, "Sorting"). A tap sorts it and brings the next.
+/// Sorting the spending that has no category, one transaction at a time
+/// (UI.md, "Sorting"), over the months Budget shows.
 struct SortScreen: View {
-    private struct AlwaysKey: Equatable {
-        let line: BankLineKey
-        let revision: Int
-    }
+    let months: [YearMonth]
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
-    @Environment(CheckInStore.self) private var checkIn
-    @Environment(AppNavigation.self) private var navigation
-    @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
-    @State private var month: YearMonth
     @State private var queue = SortQueue()
     @State private var steps: [SortStep] = []
     @State private var history: CategoryHistory?
-    /// *Always do this* as it was set for a transaction: the next one
-    /// starts as ``SortStep/startsWithAlways(_:in:)`` says.
-    @State private var always: (line: BankLineKey, isOn: Bool)?
-    /// How it starts for the transaction shown, which reads every line of
-    /// its account.
-    @State private var starts = Memo<AlwaysKey, Bool>()
+    /// What's chosen for the transaction shown, once it is.
+    @State private var choice: Choice?
+    @State private var splits: Splitting?
+    @State private var newCategory: NewCategoryDraft?
     @State private var error: String?
+    /// How many there were to sort when it opened.
+    @State private var total: Int?
 
-    /// Whether it's a part of finishing the month, which goes on once
-    /// they're sorted.
-    private let isMonthEnd: Bool
+    /// The transaction being split.
+    private struct Splitting: Identifiable {
+        let id: BankLineKey
+    }
 
-    init(month: YearMonth, isMonthEnd: Bool = false) {
-        _month = State(initialValue: month)
-        self.isMonthEnd = isMonthEnd
+    private struct Choice: Equatable {
+        let line: BankLineKey
+        var category: CategoryID?
+        var similar: Bool
+        var remembers: Bool
     }
 
     var body: some View {
-        let month = budgets.month(self.month)
-        let current = queue.current(in: month)
+        let shown = budgets.months(months)
+        let line = queue.current(in: shown)?.line
+        let left = SortQueue.unsorted(shown).count
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
-                if let line = current?.line, let account = library.library.accounts[line.account] {
-                    card(line, account)
-                    choices(line)
-                    options(line)
+            VStack(alignment: .leading, spacing: Metrics.m) {
+                if let line, let account = library.library.accounts[line.account] {
+                    sorting(line, account)
                 } else {
-                    finished(month)
+                    finished(shown)
                 }
                 if let last = steps.last, last.canUndo(in: library.library) { undo(last) }
                 if let error {
                     Text(verbatim: error)
-                        .font(.app(.callout))
+                        .font(.app(.footnote))
                         .foregroundStyle(Palette.critical)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(.horizontal, layout.gutter)
-            .padding(.vertical, Metrics.s)
-            .frame(maxWidth: Metrics.readableWidth, alignment: .leading)
-            .frame(maxWidth: .infinity)
+            .padding(Metrics.l)
         }
         .background(Palette.page)
-        .navigationTitle(SortWords.title(SortQueue.unsorted(month).count))
+        .navigationTitle(line == nil ? "Sort" : SortWords.position(left: left - queue.putOff(in: shown),
+                                                                   of: max(total ?? left, left)))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Done") { dismiss() }
+            }
         }
+        .navigationDestination(for: BankLineKey.self) { BankLineScreen(key: $0) }
+        .sheet(item: $splits) { splitting in
+            NavigationStack { SplitScreen(key: splitting.id) }
+        }
+        .newCategoryAlert($newCategory) { id in
+            if let line { update(line) { $0.category = id } }
+        }
+        .onAppear { total = total ?? left }
         // What's sorted here says where the next ones go.
         .task(id: library.revision) { history = CategoryHistory(library.library) }
     }
 
-    private var words: TransactionWords {
-        TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)
-    }
-
     // MARK: The transaction
 
-    private func card(_ line: BankLine, _ account: Account) -> some View {
-        VStack(alignment: .leading, spacing: Metrics.s) {
-            LineOrStack(Text(verbatim: line.suggestedPhrase.isEmpty ? TransactionWords.title(of: line, in: words.accounts)
-                             : line.suggestedPhrase)
-                            .fixedSize(horizontal: false, vertical: true),
-                        TransactionAmount(amount: line.amount, currency: account.currency), spread: true)
-                .font(.app(.title2).bold())
-            Text(verbatim: "\(words.day(line.date, today: .today())), \(account.name)")
-                .foregroundStyle(Palette.secondaryInk)
-            if line.text != line.suggestedPhrase, !line.text.isEmpty {
-                Text(verbatim: line.text)
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .font(.app(.callout))
-        .foregroundStyle(Palette.ink)
-        .privacySensitiveInFeedback()
-        .accessibilityElement(children: .combine)
-        .calmCard()
-    }
-
-    // MARK: Where it goes
-
     @ViewBuilder
-    private func choices(_ line: BankLine) -> some View {
+    private func sorting(_ line: BankLine, _ account: Account) -> some View {
         let suggestion = history?.suggestion(for: line)
-        VStack(spacing: Metrics.s) {
-            if let suggestion {
-                SuggestionTile(category: library.settings.category(suggestion.category),
-                               group: library.settings.category(library.settings.group(of: suggestion.category)),
-                               reason: SortWords.reason(suggestion)) { sort(line, into: suggestion.category) }
+        let choice = choice(for: line, suggestion: suggestion)
+        Card {
+            VStack(alignment: .leading, spacing: Metrics.xs) {
+                LineOrStack(
+                    Text(verbatim: TransactionWords.title(of: line, in: library.library.accounts))
+                        .font(.app(.headline))
+                        .fixedSize(horizontal: false, vertical: true),
+                    AmountText(line.amount, currency: account.currency, precision: .cents, signed: true)
+                        .font(.app(.title3).bold()),
+                    spread: true)
+                    .foregroundStyle(Palette.ink)
+                Text(verbatim: "\(AmountFormat.mediumDate(line.date, locale: locale)) · \(account.name)")
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.secondaryInk)
             }
-            GroupTiles(groups: library.settings.visibleGroups.filter { $0.id != suggestion?.category }) {
-                sort(line, into: $0)
+            .privacySensitiveInFeedback()
+            .accessibilityElement(children: .combine)
+        }
+        Card("Category") {
+            CategoryChoice(selection: Binding { choice.category } set: { category in
+                update(line) { $0.category = category }
+            }, add: { newCategory = NewCategoryDraft() })
+            if let suggestion, choice.category == suggestion.category {
+                Text(verbatim: SortWords.reason(suggestion))
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .privacySensitiveInFeedback()
             }
         }
         .disabled(!library.canEdit)
+        toggles(line, choice)
+        HStack(spacing: Metrics.s) {
+            Button { queue.putOff(line.key) } label: { Text("Skip").frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered)
+            Button { save(line, choice) } label: { Text("Save and Next").frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent)
+                .disabled(choice.category == nil || !library.canEdit)
+        }
+        .controlSize(.large)
+        FlowRows(spacing: Metrics.xl, lineSpacing: Metrics.s) {
+            Button("Split…") { splits = Splitting(id: line.key) }
+            NavigationLink("It wasn’t spending…", value: line.key)
+        }
+        .buttonStyle(.borderless)
+        .frame(maxWidth: .infinity)
+        .padding(.top, Metrics.xs)
     }
 
     @ViewBuilder
-    private func options(_ line: BankLine) -> some View {
-        if let detail = TransactionWords.always(similar: similar(line), remembers: remembers(line)) {
-            Toggle(isOn: Binding(get: { isAlways(line) }, set: { always = (line.key, $0) })) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Always do this for \(line.suggestedPhrase)")
-                        .foregroundStyle(Palette.ink)
-                        .privacySensitiveInFeedback()
-                    Text(verbatim: detail)
-                        .font(.app(.subheadline))
-                        .foregroundStyle(Palette.secondaryInk)
+    private func toggles(_ line: BankLine, _ choice: Choice) -> some View {
+        let others = similar(line), remembers = canRemember(line)
+        if others > 0 || remembers {
+            Card {
+                if others > 0 {
+                    Toggle(isOn: Binding { choice.similar } set: { isOn in update(line) { $0.similar = isOn } }) {
+                        Text(verbatim: "The same for \(others == 1 ? "the other one" : "the \(others) others") from "
+                            + line.suggestedPhrase)
+                            .privacySensitiveInFeedback()
+                    }
                 }
-                .fixedSize(horizontal: false, vertical: true)
+                if others > 0, remembers { Divider() }
+                if remembers {
+                    Toggle("Remember it for the next import",
+                           isOn: Binding { choice.remembers } set: { isOn in update(line) { $0.remembers = isOn } })
+                }
             }
-            .font(.app(.body))
-            .toggleStyle(.calmSwitch)
-            .calmCard()
+            .toggleStyle(.rowSwitch)
+            .disabled(!library.canEdit)
         }
-        FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
-            NavigationLink("Split It", value: BudgetPage.split(line.key))
-            NavigationLink("Something Else…", value: BudgetPage.transaction(line.key))
-            Button("Later") { queue.putOff(line.key) }
-        }
-        .buttonStyle(.calm(.quiet))
     }
 
-    private func isAlways(_ line: BankLine) -> Bool {
-        if let always, always.line == line.key { return always.isOn }
-        return starts.value(for: AlwaysKey(line: line.key, revision: library.revision)) {
-            SortStep.startsWithAlways(line, in: library.library)
-        }
+    /// What's chosen for `line`: as it was set, else the suggestion.
+    private func choice(for line: BankLine, suggestion: CategoryHistory.Suggestion?) -> Choice {
+        if let choice, choice.line == line.key { return choice }
+        let always = SortStep.startsWithAlways(line, in: library.library)
+        return Choice(line: line.key, category: suggestion?.category, similar: always, remembers: always)
+    }
+
+    private func update(_ line: BankLine, _ edit: (inout Choice) -> Void) {
+        var next = choice(for: line, suggestion: history?.suggestion(for: line))
+        edit(&next)
+        choice = next
+    }
+
+    /// The days whose transactions like it go along.
+    private var days: (after: CalendarDate, through: CalendarDate) {
+        let first = months.min() ?? budgets.latestMonth, last = months.max() ?? first
+        return (first.previous.lastDay, last.lastDay)
     }
 
     private func similar(_ line: BankLine) -> Int {
-        let month = line.date.yearMonth
-        return library.library.lines(of: line.account, matching: line.suggestedPhrase, after: month.previous.lastDay,
-                                     through: month.lastDay)
+        guard !line.suggestedPhrase.isEmpty else { return 0 }
+        return library.library.lines(of: line.account, matching: line.suggestedPhrase, after: days.after,
+                                     through: days.through)
             .filter { $0.key != line.key && !$0.isConfirmed }
             .count
     }
 
-    private func remembers(_ line: BankLine) -> Bool {
+    private func canRemember(_ line: BankLine) -> Bool {
         !line.suggestedPhrase.isEmpty && library.library.statementProfile(for: line.account) != nil
     }
 
-    private func sort(_ line: BankLine, into category: CategoryID) {
-        let always = isAlways(line) && !line.suggestedPhrase.isEmpty
+    private func save(_ line: BankLine, _ choice: Choice) {
+        guard let category = choice.category else { return }
         change {
             var step: SortStep?
-            try library.update { step = SortStep(line, into: category, always: always, library: &$0) }
+            try library.update {
+                step = SortStep(line, into: category, similar: choice.similar && similar(line) > 0,
+                                remembers: choice.remembers && canRemember(line), after: days.after,
+                                through: days.through, library: &$0)
+            }
             if let step { steps.append(step) }
         }
     }
@@ -180,10 +203,10 @@ struct SortScreen: View {
 
     private func undo(_ step: SortStep) -> some View {
         let category = library.settings.category(step.category)
-        let name = step.before.first?.suggestedPhrase ?? ""
+        let name = step.before.first.map { TransactionWords.title(of: $0, in: library.library.accounts) } ?? ""
+        let others = step.before.count - 1
         return LineOrStack(
-            Text(verbatim: "\(name) went to \(category.effectiveEmoji) \(category.name)"
-                    + (step.before.count > 1 ? ", and \(step.before.count - 1) more" : ""))
+            Text(verbatim: "\(name) went to \(category.name)" + (others > 0 ? ", and \(others) more" : "") + ".")
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .privacySensitiveInFeedback(),
@@ -193,64 +216,33 @@ struct SortScreen: View {
                     steps.removeLast()
                 }
             }
-            .buttonStyle(.calm(.quiet))
+            .buttonStyle(.borderless)
             .disabled(!library.canEdit),
             spread: true)
-            .font(.app(.callout))
+            .font(.app(.footnote))
+            .padding(.horizontal, Metrics.l)
     }
 
     // MARK: Nothing left
 
-    private func finished(_ month: BudgetMonth) -> some View {
-        let putOff = queue.putOff(in: month)
-        let range = budgets.monthRange
-        let earlier = SortQueue.earlier(than: self.month, in: budgets.months(12, through: self.month)
-            .filter { range.contains($0.month) })
-        let closes = closesMonth(month.month)
-        return VStack(alignment: .leading, spacing: Metrics.l) {
-            if putOff == 0, !month.isEmpty {
-                MonthSortedView(month: month)
-            } else {
-                VStack(alignment: .leading, spacing: Metrics.l) {
-                    Text(verbatim: putOff == 0 ? "🎉" : "🕰️")
-                        .font(.app(.largeTitle))
-                        .accessibilityHidden(true)
-                    Text(verbatim: SortWords.done(putOff: putOff))
-                        .font(.app(.title2).bold())
-                        .foregroundStyle(Palette.ink)
+    private func finished(_ shown: [BudgetMonth]) -> some View {
+        let putOff = queue.putOff(in: shown)
+        return VStack(spacing: Metrics.l) {
+            ContentUnavailableView {
+                Label(SortWords.done(putOff: putOff), systemImage: putOff == 0 ? "checkmark.circle" : "clock")
+            } description: {
+                Text(putOff == 0 ? "All of your spending here has a category."
+                     : "The ones you skipped count under Everything else until they have a category.")
+            } actions: {
+                if putOff > 0 {
+                    Button("Sort Them Now") { queue.startAgain() }
+                        .buttonStyle(.bordered)
                 }
-                .calmCard()
+                Button("Done") { dismiss() }
+                    .buttonStyle(.borderedProminent)
             }
-            if putOff > 0 || earlier != nil {
-                FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
-                    if putOff > 0 {
-                        Button("Sort Them Now") { queue.startAgain() }
-                    }
-                    if let earlier {
-                        Button(SortWords.more(earlier, today: .today(), locale: locale)) {
-                            self.month = earlier.month
-                            queue.startAgain()
-                        }
-                        .privacySensitiveInFeedback()
-                    }
-                }
-                .buttonStyle(.calm(.quiet))
-            }
-            if closes {
-                Button { navigation.finishMonth() } label: { Text("See What Changed").frame(maxWidth: .infinity) }
-                    .buttonStyle(.calm(.main))
-            }
-            Button { dismiss() } label: { Text("Done").frame(maxWidth: .infinity) }
-                .buttonStyle(.calm(closes ? .quiet : .main))
         }
-    }
-
-    /// Whether finishing `month` comes next: its check-in is due, and this
-    /// page isn't a part of it already.
-    private func closesMonth(_ month: YearMonth) -> Bool {
-        guard !isMonthEnd, checkIn.status.isActive else { return false }
-        let date = checkIn.date ?? checkIn.suggestedDate
-        return MonthEnd.month(after: checkIn.status.lastCheckIn, through: date) == month
+        .frame(maxWidth: .infinity, minHeight: 320)
     }
 
     private func change(_ save: () throws -> Void) {
@@ -263,58 +255,6 @@ struct SortScreen: View {
     }
 }
 
-/// The category suggested, in its group's color, with why.
-private struct SuggestionTile: View {
-    let category: SpendingCategory
-    let group: SpendingCategory
-    let reason: String
-    let choose: () -> Void
-
-    var body: some View {
-        let tint = BlockTint(group)
-        let shape = RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous)
-        Button(action: choose) {
-            HStack(spacing: Metrics.l) {
-                Text(verbatim: category.effectiveEmoji)
-                    .font(.app(.largeTitle))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: category.name)
-                        .font(.app(.title3).bold())
-                        .privacySensitiveInFeedback(!category.isBuiltIn)
-                    Text(verbatim: reason)
-                        .font(.app(.callout))
-                        .privacySensitiveInFeedback()
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            .foregroundStyle(tint.ink)
-            .padding(Metrics.l)
-            .background(tint.surface, in: shape)
-            .contentShape(shape)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-/// The groups to choose from, four in a row.
-struct GroupTiles: View {
-    let groups: [SpendingCategory]
-    let choose: (CategoryID) -> Void
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.s),
-                                 count: dynamicTypeSize.isAccessibilitySize ? 2 : 4), spacing: Metrics.s) {
-            ForEach(groups) { group in
-                GroupTile(group: group, isChosen: false) { choose(group.id) }
-            }
-        }
-    }
-}
-
 #Preview("Sorting") {
-    NavigationStack { SortScreen(month: "2026-09") }.previewEnvironment()
+    NavigationStack { SortScreen(months: ["2026-09"]) }.previewEnvironment()
 }

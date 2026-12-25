@@ -12,7 +12,7 @@ struct CashCountScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
+            VStack(alignment: .leading, spacing: Metrics.m) {
                 if let account = library.account(id), account.kind == .wallet, !account.isClosed {
                     CashCountEditor(account: account, count: CashCount(id, on: .today(), library: library.library))
                 } else {
@@ -61,7 +61,7 @@ private struct CashCountEditor: View {
     private var words: CashWords { CashWords(currency: account.currency, locale: locale) }
 
     var body: some View {
-        header
+        counting
             .onAppear {
                 if text.isEmpty { text = AmountInput.text(for: count.counted ?? 0, locale: locale) }
             }
@@ -69,78 +69,76 @@ private struct CashCountEditor: View {
             .onChange(of: library.revision) {
                 if !isDone { count = count.renewed(in: library.library) }
             }
-        amount
-        if let spent = words.spent(count) {
-            VStack(alignment: .leading, spacing: Metrics.xs) {
-                AmountSentenceText(spent)
-                    .font(.app(.title2).bold())
-                    .foregroundStyle(Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                if let note = words.note(count) {
-                    AmountSentenceText(note)
-                        .font(.app(.callout))
-                        .foregroundStyle(Palette.secondaryInk)
-                }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        if count.missing > 0 { parts }
+        if words.spent(count) != nil || count.missing > 0 { spending }
         if let error {
             Text(verbatim: error)
-                .font(.app(.callout))
+                .font(.app(.footnote))
                 .foregroundStyle(Palette.critical)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        Button { save() } label: { Text("Looks Right").frame(maxWidth: .infinity) }
-            .buttonStyle(.calm(.main))
+        Button { save() } label: { Text("Save the Count").frame(maxWidth: .infinity) }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
             .disabled(!library.canEdit || (count.counted ?? -1) < 0)
-    }
-
-    private var header: some View {
-        VStack(alignment: .leading, spacing: Metrics.xs) {
-            Text("How much cash is left in your wallet?")
-                .font(.app(.title2).bold())
-                .foregroundStyle(Palette.ink)
-                .accessibilityAddTraits(.isHeader)
-            if let since = words.since(count) {
-                AmountSentenceText(since)
-                    .font(.app(.callout))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .privacySensitiveInFeedback()
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: What's left
 
-    private var amount: some View {
+    private var counting: some View {
         // Up to what should be there, and at least to 100.
         let dial = SplitDial(total: max(count.expected ?? 0, 100))
-        return VStack(alignment: .leading, spacing: Metrics.xs) {
-            LineOrStack(Text("Left").accessibilityHidden(true),
-                        OutlinedAmountField(title: "Left", text: $text, currency: account.currency,
-                                            isFocused: $isFocused),
-                        spread: true)
-            Slider(value: Binding { dial.position(of: count.counted) } set: {
-                isFocused = false
-                text = AmountInput.text(for: dial.amount(at: $0), locale: locale)
-            }, in: dial.range) { Text("Left") }
-                .labelsHidden()
-                .tint(BlockTint(AccountsHomeWords.color(account.kind)).solid)
-                // The field above says and takes the same amount.
-                .accessibilityHidden(true)
+        return Card("How much cash is left?") {
+            VStack(alignment: .leading, spacing: Metrics.xs) {
+                LineOrStack(Text("Left").accessibilityHidden(true),
+                            OutlinedAmountField(title: "Left", text: $text, currency: account.currency,
+                                                isFocused: $isFocused),
+                            spread: true)
+                Slider(value: Binding { dial.position(of: count.counted) } set: {
+                    isFocused = false
+                    text = AmountInput.text(for: dial.amount(at: $0), locale: locale)
+                }, in: dial.range) { Text("Left") }
+                    .labelsHidden()
+                    .tint(Palette.accent)
+                    // The field above says and takes the same amount.
+                    .accessibilityHidden(true)
+            }
+            .disabled(!library.canEdit)
+            if let since = words.since(count) {
+                AmountSentenceText(since)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitiveInFeedback()
+            }
         }
-        .font(.app(.body))
         .foregroundStyle(Palette.ink)
-        .calmCard()
-        .disabled(!library.canEdit)
+    }
+
+    /// What's gone since the last count, and what it was for.
+    private var spending: some View {
+        Card {
+            if let spent = words.spent(count) {
+                VStack(alignment: .leading, spacing: Metrics.xs) {
+                    AmountSentenceText(spent)
+                        .font(.cardTitle)
+                        .foregroundStyle(Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if let note = words.note(count) {
+                        AmountSentenceText(note)
+                            .font(.app(.footnote))
+                            .foregroundStyle(Palette.secondaryInk)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            if count.missing > 0 { parts }
+        }
     }
 
     // MARK: What it was for
 
     private var parts: some View {
-        VStack(alignment: .leading, spacing: Metrics.l) {
+        VStack(alignment: .leading, spacing: Metrics.m) {
             ForEach(count.parts) { part($0) }
             if count.notSorted > 0 {
                 row("Not sorted", emoji: "❔", tint: .neutral, amount: count.notSorted)
@@ -154,11 +152,9 @@ private struct CashCountEditor: View {
                 }
             }
             .personalControl()
-            .font(.app(.callout))
-            .tint(Calm.link)
-            .frame(minHeight: Calm.touchTarget)
+            .fixedSize()
+            .buttonStyle(.bordered)
         }
-        .calmCard()
         .disabled(!library.canEdit)
     }
 
@@ -169,7 +165,7 @@ private struct CashCountEditor: View {
     private func part(_ part: CashCount.Part) -> some View {
         let settings = library.settings
         let category = settings.category(part.category)
-        let tint = BlockTint(settings.category(settings.group(of: part.category)))
+        let tint = CategoryTint(settings.category(settings.group(of: part.category)))
         return VStack(alignment: .leading, spacing: Metrics.xs) {
             row(category.name, emoji: category.effectiveEmoji, tint: tint, amount: part.amount)
                 .privacySensitiveInFeedback(!category.isBuiltIn)
@@ -184,7 +180,7 @@ private struct CashCountEditor: View {
                     held = isHeld ? count : nil
                 }
                 .labelsHidden()
-                .tint(tint.solid)
+                .tint(tint.accent)
                 .accessibilityValue(AmountFormat.amount(part.amount, currency: account.currency, locale: locale))
                 .privacySensitiveInFeedback()
             }
@@ -197,7 +193,7 @@ private struct CashCountEditor: View {
         count = next
     }
 
-    private func row(_ title: String, emoji: String, tint: BlockTint, amount: Decimal) -> some View {
+    private func row(_ title: String, emoji: String, tint: CategoryTint, amount: Decimal) -> some View {
         let isWhole = amount == amount.rounded(scale: 0)
         return HStack(spacing: Metrics.m) {
             EmojiDisc(emoji: emoji, tint: tint)
@@ -206,7 +202,7 @@ private struct CashCountEditor: View {
             Spacer(minLength: Metrics.s)
             AmountText(amount, currency: account.currency, precision: isWhole ? .whole : .cents)
         }
-        .font(.app(.body).weight(.semibold))
+        .font(.app(.body))
         .foregroundStyle(Palette.ink)
     }
 

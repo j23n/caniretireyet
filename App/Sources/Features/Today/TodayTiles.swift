@@ -10,7 +10,8 @@ import Tracker
 // size on the home screen's grid of icons (``TileGrid``), so other screens
 // can use them too.
 
-/// Where you stand, as tiles: net worth (opening the accounts), the next
+/// Where you stand, as tiles: net worth (opening the accounts), the latest
+/// month's budget (opening Budget), the next
 /// milestone (opening So far), the savings rate over the last 12 months
 /// (opening So far too), this year so far, the next
 /// check-in and saving nothing more as half tiles, and your pay and how
@@ -47,6 +48,7 @@ struct TodayTiles: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(CheckInStore.self) private var checkIn
+    @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
 
@@ -56,6 +58,7 @@ struct TodayTiles: View {
             let twelveMonths = self.twelveMonths
             netWorth(isTall: false)
                 .tileSize(.wide)
+            budget
             figures(twelveMonths, pairSize: plan != nil && twelveMonths != nil ? .small : .wide)
             year
             halves
@@ -69,6 +72,7 @@ struct TodayTiles: View {
             if withMoved {
                 movedTiles
             }
+            budget
             figures(twelveMonths, pairSize: .small)
             year
             halves
@@ -89,6 +93,25 @@ struct TodayTiles: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows your accounts")
+    }
+
+    /// The latest month against its budget, once there's spending.
+    @ViewBuilder
+    private var budget: some View {
+        let month = budgets.month(budgets.latestMonth)
+        if !month.isEmpty {
+            Button {
+                navigation.showBudget(BudgetPlace(month: month.month))
+            } label: {
+                BudgetTile(month: month, result: budgets.result(month.month, plan: plan ?? library.sortedPlans.first),
+                           words: BudgetWords(settings: library.settings, currency: library.settings.baseCurrency,
+                                              locale: locale,
+                                              spending: (plan ?? library.sortedPlans.first)?.spending))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows your budget")
+            .tileSize(.wide)
+        }
     }
 
     /// The next milestone and the savings rate.
@@ -356,6 +379,51 @@ struct CheckInTile: View {
                 .privacySensitiveInFeedback()
         } caption: {
             Text(verbatim: words.caption)
+        }
+    }
+}
+
+// MARK: - Budget
+
+/// The latest month against its budget as a wide tile on the card (UI.md,
+/// "Today"): what's left over, what was spent and put aside, and its bar.
+/// Without a plan, what was spent.
+struct BudgetTile: View {
+    let month: BudgetMonth
+    let result: BudgetResult?
+    let words: BudgetWords
+
+    var body: some View {
+        ColorTile {
+            TileLabel("Budget in \(words.month(month.month))", emoji: "👛")
+            Spacer(minLength: Metrics.s)
+            BudgetTileFigures(month: month, result: result, words: words)
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// What ``BudgetTile`` says, which the Mac's menu bar panel shows too.
+struct BudgetTileFigures: View {
+    let month: BudgetMonth
+    let result: BudgetResult?
+    let words: BudgetWords
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            AmountSentenceText(result.map { words.leftOver($0.leftOver) }
+                               ?? "\(amount: words.amount(month.spent)) spent")
+                .font(.figure)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            if let result {
+                AmountSentenceText(words.summary(result))
+                    .font(.app(.footnote))
+                    .opacity(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            BudgetStrip(pieces: words.pieces(month, result), whole: result?.budget ?? month.spent, height: 10)
+                .padding(.top, Metrics.s)
         }
     }
 }

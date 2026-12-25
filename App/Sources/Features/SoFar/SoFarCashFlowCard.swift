@@ -4,8 +4,8 @@ import SwiftUI
 import Tracker
 
 /// Where the chosen year's money went on So far (UI.md, "Where your money
-/// went"): the cash flow, and what was spent in each category, over the
-/// period chosen: the year, its latest month or the last 12 months.
+/// went"): the cash flow over the period chosen: the year, its latest month
+/// or the last 12 months. What each category took is on Budget.
 struct SoFarSpending: View {
     let year: PlanProgressYear
     /// The year's pay.
@@ -22,12 +22,6 @@ struct SoFarSpending: View {
         if let option = options.first(where: { $0.period == period }) ?? options.first {
             SoFarCashFlowCard(options: options, option: option, period: $period, isSoFar: year.isLatest,
                               currency: currency)
-            if !option.flow.categories.isEmpty || !option.flow.categories.unsortedLines.isEmpty {
-                SoFarCategoriesCard(option: option,
-                                    before: CashFlowOption.yearBefore(year.year, library: library.library,
-                                                                      valuator: valuator),
-                                    currency: currency)
-            }
         }
     }
 }

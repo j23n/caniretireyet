@@ -6,17 +6,17 @@ import SwiftUI
 /// Ahead (UI.md, "Ahead"): the plan. On iPhone the plan menu and the eye
 /// in the bar, your last Monday on a card with the plan's chart to its end,
 /// *What if…* and how far ahead of January's plan you are, which opens So
-/// far; then the key numbers as tiles (``PlanResultTiles``) and *Your life
-/// ahead*, the chapters and what changes along the way down a line, with
-/// when you stop on it (``AheadLifeSection``). On the Mac and iPad a
-/// header row, your date beside What if's levers, the chart on a card of
-/// its own, your life ahead on the same line with what changes in a
-/// chapter beside it, then the tiles.
+/// far; then the key numbers as tiles (``PlanResultTiles``), the pages behind
+/// Ahead (``AheadPageRows``) and *Your life ahead*, the chapters and what
+/// changes along the way down a line, with when you stop on it
+/// (``AheadLifeSection``). On the Mac and iPad a header row, your date over
+/// the chart with What if beside them, the pages, your life ahead on the
+/// same line with what changes in a chapter beside it, then the tiles.
 ///
 /// What every chapter shares (*Assumptions…*, *Target Mix…*, *Flexible
 /// Spending…*) is in the plan menu. The plan calculates on its own: when it
 /// or the library changes, its results run again in the background, and
-/// What if's levers run as they come to rest. Recalculate stays a Plan menu
+/// What if runs as its levers come to rest. Recalculate stays a Plan menu
 /// command (⌘R).
 struct AheadView: View {
     let session: PlanSession
@@ -35,6 +35,7 @@ struct AheadView: View {
     @State private var showsAssumptions = false
     @State private var showsWhatIf = false
     @State private var showsChapter = false
+    @State private var showsSomethingAhead = false
 
     private var words: PlanWords {
         PlanWords(currency: session.currency, locale: locale)
@@ -96,6 +97,9 @@ struct AheadView: View {
         .sheet(isPresented: $showsWhatIf) {
             PlanWhatIfSheet(session: session)
         }
+        .sheet(isPresented: $showsSomethingAhead) {
+            SomethingAheadSheet(session: session)
+        }
         .onChange(of: opening, initial: true) { _, sheet in
             if let sheet { open(sheet) }
         }
@@ -111,6 +115,8 @@ struct AheadView: View {
         case .whatIf:
             // On the Mac and iPad the levers are on the page.
             if !layout.isWide { showsWhatIf = true }
+        case .somethingAhead:
+            showsSomethingAhead = true
         case .newEvent:
             if let plan = session.plan {
                 editing = .event(index: plan.events.count,
@@ -148,6 +154,7 @@ struct AheadView: View {
                 if let results = state.results {
                     PlanResultTiles(session: session, results: results, milestones: derived.milestones)
                 }
+                AheadPageRows(session: session)
                 life(state: state, derived: derived, columns: false)
                 disclaimer
             }
@@ -164,22 +171,28 @@ struct AheadView: View {
             tryAgain(state: state)
             PlanResultWarnings(session: session)
             if let plan = session.plan {
+                let answer = AheadAnswerCard(session: session, plan: plan, showsChart: false,
+                                             onSoFar: { navigation.showSoFar() })
+                    .fixedSize(horizontal: false, vertical: true)
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: Metrics.m) {
-                        AheadAnswerCard(session: session, plan: plan, showsChart: false,
-                                        onSoFar: { navigation.showSoFar() })
-                            .frame(minWidth: Self.leversWidth)
+                        VStack(alignment: .leading, spacing: Metrics.m) {
+                            answer
+                            chartCard(plan, state: state, height: 480)
+                                .frame(maxHeight: .infinity, alignment: .top)
+                        }
+                        .frame(minWidth: Self.chartWidth)
                         PlanLeversCard(session: session)
                             .frame(width: Self.leversWidth)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: Metrics.m) {
-                        AheadAnswerCard(session: session, plan: plan, showsChart: false,
-                                        onSoFar: { navigation.showSoFar() })
+                        answer
+                        chartCard(plan, state: state, height: 380)
                         PlanLeversCard(session: session)
                     }
                 }
-                chartCard(plan, state: state)
+                AheadPageRows(session: session, columns: true)
                 life(state: state, derived: derived, columns: true)
                 if let results = state.results {
                     PlanResultTiles(session: session, results: results, milestones: derived.milestones)
@@ -189,9 +202,10 @@ struct AheadView: View {
         }
     }
 
-    /// The levers' width beside the answer, and the narrowest the answer
-    /// gets beside them before the levers go under it.
-    private static let leversWidth: CGFloat = 320
+    /// What if's width beside the answer and the chart.
+    private static let leversWidth: CGFloat = 330
+    /// The narrowest the chart gets beside What if before that goes under it.
+    private static let chartWidth: CGFloat = 400
 
     /// The header row on the Mac and iPad: "Ahead", the plan menu under
     /// it, and how the results shown were calculated.
@@ -218,7 +232,7 @@ struct AheadView: View {
     /// "Your money to 95", the legend beside it,
     /// and the chart, the plan as it is dashed under the levers once they
     /// moved.
-    private func chartCard(_ plan: PlanDocument, state: PlanResultsState) -> some View {
+    private func chartCard(_ plan: PlanDocument, state: PlanResultsState, height: CGFloat) -> some View {
         let compared = session.hasWhatIf && session.whatIfResults != nil ? session.baseResults : nil
         let endAge = state.results?.details.endAge ?? plan.effectiveEndAge
         return VStack(alignment: .leading, spacing: Metrics.m) {
@@ -226,16 +240,16 @@ struct AheadView: View {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
                     chartTitle(endAge)
                     Spacer(minLength: Metrics.m)
-                    DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With the levers")
+                    DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With this")
                         .fixedSize()
                 }
                 VStack(alignment: .leading, spacing: Metrics.s) {
                     chartTitle(endAge)
-                    DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With the levers")
+                    DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With this")
                 }
             }
             DecadesChart(plan: session.shownPlan ?? plan, results: state.results, compared: compared, today: .today(),
-                         chartHeight: 380)
+                         chartHeight: height)
                 .opacity(state.dimsResults ? Metrics.dimmedOpacity : 1)
         }
         .padding(Metrics.l)
@@ -273,7 +287,8 @@ struct AheadView: View {
                                      showsChapter = true
                                  },
                                  onSheet: show,
-                                 onTargetMix: { showsTargetMix = true })
+                                 onTargetMix: { showsTargetMix = true },
+                                 onSomethingAhead: { showsSomethingAhead = true })
                     .opacity(state.dimsResults ? Metrics.dimmedOpacity : 1)
             }
             if !model.chapters.outside.isEmpty {
@@ -341,7 +356,7 @@ struct AheadAnswerCard: View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             VStack(alignment: .leading, spacing: Metrics.xs) {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                    Text(PlanResultsText.dayTitle(in: session.shownPlan ?? plan, withLevers: session.hasWhatIf))
+                    Text(PlanResultsText.dayTitle(in: session.shownPlan ?? plan, withWhatIf: session.hasWhatIf))
                         .font(.app(.subheadline))
                         .foregroundStyle(session.hasWhatIf ? Palette.accent : Palette.secondaryInk)
                         .lineLimit(1)
@@ -364,7 +379,12 @@ struct AheadAnswerCard: View {
                         .opacity(words.dims ? Metrics.dimmedOpacity : 1)
                         .privacySensitiveInFeedback()
                         .accessibilityLabel(Text(verbatim: "\(date), in \(words.futures) futures"))
-                    if let sentence = sentence(state.results) {
+                    if let idea = session.triedIdea {
+                        AmountSentenceText(IdeaWords.tried(idea, currency: session.currency, locale: locale))
+                            .font(.app(.subheadline))
+                            .foregroundStyle(Palette.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else if let sentence = sentence(state.results) {
                         Text(verbatim: sentence)
                             .font(.app(.subheadline))
                             .foregroundStyle(Palette.secondaryInk)
@@ -394,7 +414,7 @@ struct AheadAnswerCard: View {
                 let compared = session.hasWhatIf && session.whatIfResults != nil ? session.baseResults : nil
                 VStack(alignment: .leading, spacing: Metrics.s) {
                     if state.results != nil {
-                        DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With the levers")
+                        DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With this")
                     }
                     DecadesChart(plan: session.shownPlan ?? plan, results: state.results, compared: compared,
                                  today: .today(), chartHeight: 230)

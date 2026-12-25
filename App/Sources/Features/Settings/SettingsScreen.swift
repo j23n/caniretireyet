@@ -7,6 +7,20 @@ import Prices
 import Storage
 import SwiftUI
 
+/// Settings, or the lock while the app waits for Face ID: the Mac's window
+/// of its own waits for it too.
+struct SettingsRoot: View {
+    @Environment(AppLock.self) private var lock
+
+    var body: some View {
+        if lock.isClosed {
+            LockedView(lock: lock)
+        } else {
+            SettingsScreen()
+        }
+    }
+}
+
 /// Settings (UI.md, "Settings"): the library, you, prices, notifications,
 /// privacy and Plus. The Mac shows it in the Settings window (⌘,);
 /// iPhone and iPad in a sheet from Today's gear.
@@ -47,6 +61,9 @@ struct SettingsScreen: View {
                 Text("Spending")
             }
             NotesSection()
+            #if os(macOS)
+            MenuBarSection()
+            #endif
             PrivacySection()
             PlusSection()
             #if FEEDBACK
@@ -352,7 +369,26 @@ private struct NotesSection: View {
     }
 }
 
-/// Hiding amounts.
+#if os(macOS)
+/// The Mac's menu bar item (``MenuBarItem``), which is off until it's
+/// turned on here.
+private struct MenuBarSection: View {
+    @Environment(AppPreferences.self) private var preferences
+
+    var body: some View {
+        @Bindable var preferences = preferences
+        Section {
+            Toggle("Show your last Monday in the menu bar", isOn: $preferences.showsMenuBarItem)
+        } header: {
+            Text("Menu bar")
+        } footer: {
+            Text("A click on it shows your date and this month’s budget.")
+        }
+    }
+}
+#endif
+
+/// Hiding amounts, and the lock.
 struct PrivacySection: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(AppLock.self) private var lock
@@ -369,7 +405,7 @@ struct PrivacySection: View {
                    isOn: lock.asks ? .constant(true) : $preferences.hideInAppSwitcher)
                 .disabled(lock.asks)
             #endif
-            Toggle(LockMethod.device.title + " each time the app opens", isOn: $lock.asks)
+            Toggle(LockMethod.device.title, isOn: $lock.asks)
             if lock.needsPasscode {
                 Text(LockMethod.needsPasscode).foregroundStyle(Palette.warning)
             }

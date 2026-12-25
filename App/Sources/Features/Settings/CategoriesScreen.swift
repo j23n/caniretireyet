@@ -1,88 +1,108 @@
+import Importer
 import Model
 import SwiftUI
 
-/// Settings › Categories (UI.md, "Spending categories"): the categories
-/// spending lines can be sorted into, the app's and your own, each with its
-/// emoji and color. One opens to be renamed, recolored or hidden from the
-/// lists to choose from; *Add Category* adds one of your own. A category
-/// isn't deleted, because lines keep it: hiding it is enough.
+/// Settings › Categories (UI.md, "Spending categories"): the categories with
+/// a budget, each with the ones inside it, which only say where the money
+/// went. One opens to be renamed, recolored or hidden from the lists to
+/// choose from. A category isn't deleted, because transactions keep it:
+/// hiding it is enough. *What sorting remembers* lists the rules.
 struct CategoriesScreen: View {
     @Environment(LibraryStore.self) private var library
+    /// The one whose inner categories show.
+    @State private var opened: CategoryID?
     @State private var newCategory: NewCategoryDraft?
-    @State private var error: String?
 
     var body: some View {
-        let categories = library.settings.allGroups
+        let cards = CategoryCards(library.settings)
         Form {
             Section {
-                ForEach(categories.filter { !$0.isHidden }) { category in
-                    link(category)
+                ForEach(cards.cards) { card in
+                    row(card)
+                    if opened == card.id { inside(card) }
                 }
                 Button("Add Category…") { newCategory = NewCategoryDraft() }
                     .disabled(!library.canEdit)
             } footer: {
-                Text("Spending lines are sorted into these on a month's page; So far shows where the money went.")
+                Text("You can set a budget for each of these. What’s inside them only shows where the money went, "
+                    + "and you can leave it unused.")
             }
-            let hidden = categories.filter(\.isHidden)
-            if !hidden.isEmpty {
+            if !cards.hidden.isEmpty {
                 Section {
-                    ForEach(hidden) { category in
-                        link(category)
-                    }
+                    ForEach(cards.hidden) { link($0) }
                 } header: {
                     Text("Hidden")
                 } footer: {
-                    Text("Not offered when you sort a line. Lines sorted into them keep them.")
+                    Text("Not offered when you sort. What’s in them stays there.")
                 }
             }
-            if let error {
-                Text(error)
-                    .foregroundStyle(Palette.critical)
+            Section {
+                NavigationLink("What sorting remembers") { RulesScreen() }
+                    .badge(library.library.rememberedRules.count)
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Categories")
-        .alert("New Category", isPresented: newCategoryShown, presenting: newCategory) { _ in
-            TextField("Name", text: Binding { newCategory?.name ?? "" } set: { newCategory?.name = $0 })
-            TextField("Emoji (optional)", text: Binding { newCategory?.emoji ?? "" } set: { newCategory?.emoji = $0 })
-            Button("Cancel", role: .cancel) { newCategory = nil }
-            Button("Add") { add() }
+        .newCategoryAlert($newCategory) { _ in }
+    }
+
+    /// Opens what's inside it.
+    private func row(_ card: CategoryCards.Card) -> some View {
+        let isOpen = opened == card.id
+        return Button {
+            withAnimation(.snappy) { opened = isOpen ? nil : card.id }
+        } label: {
+            HStack(spacing: Metrics.m) {
+                EmojiDisc(emoji: card.group.effectiveEmoji, tint: CategoryTint(card.group))
+                Text(verbatim: card.group.name)
+                    .foregroundStyle(Palette.ink)
+                    .privacySensitiveInFeedback(!card.group.isBuiltIn)
+                Spacer(minLength: Metrics.s)
+                if !card.categories.isEmpty {
+                    Text(verbatim: "\(card.categories.count)")
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                Image(systemName: "chevron.right")
+                    .font(.app(.footnote).weight(.semibold))
+                    .foregroundStyle(isOpen ? Palette.accent : Palette.mutedInk)
+                    .rotationEffect(.degrees(isOpen ? 90 : 0))
+                    .accessibilityHidden(true)
+            }
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(verbatim: isOpen ? "Open" : "Closed"))
+    }
+
+    @ViewBuilder
+    private func inside(_ card: CategoryCards.Card) -> some View {
+        Group {
+            ForEach(card.categories) { link($0) }
+            Button("Add to \(card.group.name)…") { newCategory = NewCategoryDraft(group: card.id) }
+                .disabled(!library.canEdit)
+            NavigationLink("Change \(card.group.name)…") { CategoryEditor(category: card.group) }
+                .foregroundStyle(Palette.accent)
+        }
+        .privacySensitiveInFeedback(!card.group.isBuiltIn)
+        .padding(.leading, EmojiDisc.size + Metrics.m)
     }
 
     private func link(_ category: SpendingCategory) -> some View {
         NavigationLink {
             CategoryEditor(category: category)
         } label: {
-            HStack {
-                CategoryBadge(category: category)
-                Spacer()
+            HStack(spacing: Metrics.s) {
+                Text(verbatim: category.effectiveEmoji).accessibilityHidden(true)
+                Text(verbatim: category.name).privacySensitiveInFeedback(!category.isBuiltIn)
             }
-        }
-    }
-
-    private var newCategoryShown: Binding<Bool> {
-        Binding { newCategory != nil } set: { if !$0 { newCategory = nil } }
-    }
-
-    private func add() {
-        guard let draft = newCategory, let name = draft.trimmedName else {
-            newCategory = nil
-            return
-        }
-        newCategory = nil
-        do {
-            try library.update { $0.settings.addCategory(name: name, emoji: draft.trimmedEmoji, color: nil) }
-            error = nil
-        } catch {
-            self.error = LibraryStore.describe(error)
         }
     }
 }
 
 /// One category: its name, emoji and color, and whether it's offered when
-/// you sort a line. Saved when you leave it.
-private struct CategoryEditor: View {
+/// you sort. One inside another has the other's color. Saved when you
+/// leave it.
+struct CategoryEditor: View {
     @Environment(LibraryStore.self) private var library
     @State private var draft: SpendingCategory
     @State private var error: String?
@@ -98,19 +118,25 @@ private struct CategoryEditor: View {
             Section {
                 HStack {
                     Spacer()
-                    CategoryBadge(category: draft)
+                    CategoryBadge(category: shown)
                     Spacer()
                 }
             }
             Section {
                 FormTextField(title: "Name", text: $draft.name)
                 FormTextField(title: "Emoji", text: emojiBinding, prompt: "🏷️")
-                Picker("Color", selection: colorBinding) {
-                    ForEach(CategoryTint.choices, id: \.self) { color in
-                        Text(CategoryTint.name(color)).tag(color)
+                if group == nil {
+                    Picker("Color", selection: colorBinding) {
+                        ForEach(CategoryTint.choices, id: \.self) { color in
+                            Text(CategoryTint.name(color)).tag(color)
+                        }
+                    }
+                } else if let group {
+                    LabeledContent("Inside") {
+                        Text(verbatim: group.name).privacySensitiveInFeedback(!group.isBuiltIn)
                     }
                 }
-                Toggle("Offer when sorting a line", isOn: shownBinding)
+                Toggle("Offer it when sorting", isOn: shownBinding)
             } footer: {
                 Text(SpendingCategory.builtIn.contains { $0.id == original.id }
                      ? "One of the app's categories. Your changes are kept in the library."
@@ -127,10 +153,24 @@ private struct CategoryEditor: View {
         .onDisappear(perform: save)
     }
 
+    /// The one it's inside; `nil` for one with its own budget.
+    private var group: SpendingCategory? {
+        let id = library.settings.group(of: original.id)
+        return id == original.id ? nil : library.settings.category(id)
+    }
+
+    /// The draft as its badge shows it.
+    private var shown: SpendingCategory {
+        guard let group else { return draft }
+        var category = draft
+        category.color = group.effectiveColor
+        return category
+    }
+
     private var emojiBinding: Binding<String> {
         Binding { draft.emoji ?? "" } set: { typed in
-            let first = typed.trimmingCharacters(in: .whitespacesAndNewlines).first.map(String.init)
-            draft.emoji = first
+            // The one typed last takes the other's place.
+            draft.emoji = typed.trimmingCharacters(in: .whitespacesAndNewlines).last.map(String.init)
         }
     }
 
@@ -153,4 +193,107 @@ private struct CategoryEditor: View {
             self.error = LibraryStore.describe(error)
         }
     }
+}
+
+// MARK: - What sorting remembers
+
+/// The rules the app sorts the next transactions by (UI.md, "What sorting
+/// remembers"): the words, and what they become.
+struct RulesScreen: View {
+    @Environment(LibraryStore.self) private var library
+
+    var body: some View {
+        let rules = library.library.rememberedRules
+        let words = RuleWords(settings: library.settings, accounts: library.library.accounts)
+        Form {
+            Section {
+                ForEach(rules) { rule in
+                    NavigationLink { RuleScreen(rule: rule) } label: {
+                        LabeledContent {
+                            Text(verbatim: "\(words.emoji(rule)) \(words.what(rule))")
+                        } label: {
+                            Text(verbatim: rule.phrase)
+                        }
+                        .privacySensitiveInFeedback()
+                    }
+                }
+                if rules.isEmpty { Text("Nothing yet").foregroundStyle(Palette.secondaryInk) }
+            } footer: {
+                Text(rules.isEmpty
+                     ? "“Remember it for the next import” makes a rule while you sort. The next transactions like it are sorted by it."
+                     : "The next transactions you import with these words are sorted like this.")
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("What Sorting Remembers")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+}
+
+/// A rule: another category for its words, or forgetting it.
+private struct RuleScreen: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    /// The rule as it is now.
+    @State private var rule: RememberedRule
+    @State private var error: String?
+
+    init(rule: RememberedRule) { _rule = State(initialValue: rule) }
+
+    var body: some View {
+        let words = RuleWords(settings: library.settings, accounts: library.library.accounts)
+        Form {
+            Section {
+                LabeledContent("Words", value: rule.phrase)
+                LabeledContent("Become", value: "\(words.emoji(rule)) \(words.what(rule))")
+            } footer: {
+                Text("A change counts for the next transactions. The ones you have stay as they are.")
+            }
+            .privacySensitiveInFeedback()
+            if rule.statementClass == .spending {
+                Section("Category") {
+                    CategoryChoice(selection: Binding { rule.category } set: { category in
+                        if let category { sort(into: category) }
+                    }, keeping: rule.category, allowsNone: false)
+                }
+            }
+            Section {
+                Button("Forget This Rule", role: .destructive) {
+                    change { $0.forget(rule) }
+                    if error == nil { dismiss() }
+                }
+                if let error { Text(error).foregroundStyle(Palette.critical) }
+            }
+        }
+        .formStyle(.grouped)
+        .disabled(!library.canEdit)
+        .navigationTitle("Rule")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+
+    private func sort(into category: CategoryID) {
+        change { $0.sort(rule, into: category) }
+        if error == nil { rule.category = category }
+    }
+
+    private func change(_ edit: (inout Library) -> Void) {
+        do {
+            try library.update { edit(&$0) }
+            error = nil
+        } catch {
+            self.error = LibraryStore.describe(error)
+        }
+    }
+}
+
+#Preview("Categories") {
+    NavigationStack { CategoriesScreen() }.previewEnvironment()
+}
+
+#Preview("What sorting remembers") {
+    NavigationStack { RulesScreen() }.previewEnvironment()
 }

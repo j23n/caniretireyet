@@ -112,6 +112,10 @@ struct AccountForm: Hashable, Sendable {
     var includedInPlan: Bool
     /// Whether "include in plans" was set by hand; otherwise it follows the kind.
     var isPlanInclusionChosen: Bool
+    /// Whether money in and out of it counts in the budget.
+    var isOnBudget: Bool
+    /// Whether "include in the budget" was set by hand; otherwise it follows the kind.
+    var isBudgetChosen: Bool
     /// The mix of a balance account; empty for the kind's default.
     var assetMix: AccountsAssetMixForm
     /// An estimated loss of value a year, in per cent as typed
@@ -154,6 +158,8 @@ struct AccountForm: Hashable, Sendable {
         isNetWorthInclusionChosen = false
         includedInPlan = true
         isPlanInclusionChosen = false
+        isOnBudget = AccountKind.cash.isOnBudgetByDefault
+        isBudgetChosen = false
         assetMix = AccountsAssetMixForm()
         depreciation = ""
         withdrawalTaxRate = ""
@@ -181,6 +187,8 @@ struct AccountForm: Hashable, Sendable {
         isNetWorthInclusionChosen = true
         includedInPlan = account.includedInPlan
         isPlanInclusionChosen = true
+        isOnBudget = account.isOnBudget
+        isBudgetChosen = account.includeIn?.budget != nil
         assetMix = AccountsAssetMixForm(account.assetClasses, locale: locale)
         depreciation = account.depreciation.map { AmountInput.text(for: $0 * 100, locale: locale) } ?? ""
         withdrawalTaxRate = account.withdrawalTaxRate.map { AmountInput.text(for: $0 * 100, locale: locale) } ?? ""
@@ -210,6 +218,7 @@ struct AccountForm: Hashable, Sendable {
         if !isAvailabilityChosen { availableFromAge = AccountDefaults.availableFromAge(for: kind) }
         if !isNetWorthInclusionChosen { includedInNetWorth = AccountDefaults.includedInNetWorth(kind) }
         if !isPlanInclusionChosen { includedInPlan = AccountDefaults.includedInPlan(kind) }
+        if !isBudgetChosen { isOnBudget = kind.isOnBudgetByDefault }
     }
 
     // For pickers and toggles: setting these is choosing by hand.
@@ -255,6 +264,23 @@ struct AccountForm: Hashable, Sendable {
             includedInPlan = newValue
             isPlanInclusionChosen = true
         }
+    }
+
+    /// Whether the budget counts it; setting it stops it following the kind.
+    var chosenIsOnBudget: Bool {
+        get { isOnBudget }
+        set {
+            isOnBudget = newValue
+            isBudgetChosen = true
+        }
+    }
+
+    /// Whether it asks if the budget counts it: an account recorded as a
+    /// balance that money is spent from or saved in.
+    var takesBudget: Bool { !recordsTrades && Self.takesBudget(kind) }
+
+    static func takesBudget(_ kind: AccountKind) -> Bool {
+        ![.property, .belongings, .mortgage, .loan, .pensionFund, .tfr, .taxPot].contains(kind)
     }
 
     /// The opening day as a `Date` (noon, this device's time zone), for a date picker.
@@ -398,16 +424,14 @@ struct AccountForm: Hashable, Sendable {
 
         // What the file leaves out follows the kind: true, or false for a tax pot.
         let byDefault = kind.isIncludedByDefault
-        if let original, original.kind.isIncludedByDefault == byDefault,
-           original.includedInNetWorth == includedInNetWorth, original.includedInPlan == includedInPlan {
-            account.includeIn = original.includeIn
-        } else {
-            // The form doesn't ask whether the account is on budget, so what its file says is kept.
-            let included = IncludeIn(netWorth: includedInNetWorth == byDefault ? nil : includedInNetWorth,
-                                     plan: includedInPlan == byDefault ? nil : includedInPlan,
-                                     budget: original?.includeIn?.budget)
+        if original?.kind.isIncludedByDefault != byDefault || original?.includedInNetWorth != includedInNetWorth
+            || original?.includedInPlan != includedInPlan {
+            var included = account.includeIn ?? IncludeIn()
+            included.netWorth = includedInNetWorth == byDefault ? nil : includedInNetWorth
+            included.plan = includedInPlan == byDefault ? nil : includedInPlan
             account.includeIn = included == IncludeIn() ? nil : included
         }
+        if takesBudget, account.isOnBudget != isOnBudget { account.setOnBudget(isOnBudget) }
 
         if !takesAssetMix {
             account.assetClasses = original?.assetClasses

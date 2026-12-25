@@ -47,7 +47,7 @@ struct PlanChangeWordsTests {
         var plan = try #require(model.library.library.plans["base"])
         let results = try #require(await model.plans.run("base"))
         #expect(PlanResultsText.dayTitle(in: plan) == "Earliest day you could stop")
-        #expect(PlanResultsText.dayTitle(in: plan, withLevers: true) == "Earliest day, with the levers")
+        #expect(PlanResultsText.dayTitle(in: plan, withWhatIf: true) == "Earliest day, with this")
         let set = try #require(PlanResultsText.setAge(in: plan, results: results, locale: english))
         #expect(set.hasPrefix("Stopping on April 6, 2043, at 55: "))
         #expect(DecadesChart.stopLabel("2043-04-06", age: 55, isSet: true, locale: english)

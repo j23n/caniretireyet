@@ -2,7 +2,7 @@ import Foundation
 import Importer
 import Model
 
-/// What the categories' page lists (``CategoriesPage``): a card for each
+/// What the categories' page lists (``CategoriesScreen``): a card for each
 /// group with its categories, and what's hidden. Free of SwiftUI so it can
 /// be tested on Linux.
 struct CategoryCards: Hashable, Sendable {

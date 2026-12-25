@@ -3,261 +3,276 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// Budget in the new design (UI.md, "The Budget screen"): where a month's
-/// money went and how it stands against the plan's budgets, a year with its
-/// months next to each other, or a month's transactions. Its budgets are the main plan's, or the
-/// first one's, with the change being tried.
+/// Budget (UI.md, "Budget"): a month's or a year's spending against the main
+/// plan's budgets, by category. Its budgets have the change being tried,
+/// which the bar at the bottom undoes or keeps (``TrialBar``). Where there's
+/// room, changing them is a column beside it.
 struct BudgetScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
+    @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
+    @State private var width: CGFloat = 0
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
 
+    private var words: BudgetWords {
+        BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale,
+                    spending: saved?.spending)
+    }
+
+    /// Whether changing the budget has a column of its own.
+    private var changesBeside: Bool {
+        guard layout.isWide, width >= 820, let saved else { return false }
+        return saved.spending.hasBudgets
+    }
+
     var body: some View {
         @Bindable var navigation = navigation
-        let plan = saved.flatMap { trials.plan($0.id) }
-        CalmPage(hasSide: hasSide(plan), widthAlone: navigation.budgetPlace.part == .year
-            ? Metrics.wideReadableWidth : Metrics.readableWidth) { isSplit in
-            VStack(alignment: .leading, spacing: 0) {
-                if let saved { stopLink(saved) }
-                switch navigation.budgetPlace.part {
-                case .month, .transactions: monthTitle
-                case .year: yearTitle
+        ScrollView {
+            Group {
+                if budgets.years.allSatisfy(\.isEmpty) {
+                    nothing
+                } else if changesBeside, let saved {
+                    HStack(alignment: .top, spacing: Metrics.m) {
+                        page
+                        ChangeBudgetColumn(planID: saved.id)
+                            .frame(width: 330)
+                    }
+                } else {
+                    page
                 }
             }
-            Picker("Show", selection: $navigation.budgetPlace.part) {
-                Text("Month").tag(BudgetPlace.Part.month)
-                Text("Year").tag(BudgetPlace.Part.year)
-                Text("Transactions").tag(BudgetPlace.Part.transactions)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            switch navigation.budgetPlace.part {
-            case .month:
-                BudgetMonthView(month: budgets.month(month), plan: plan, part: isSplit ? .whereItWent : .all)
-            case .year:
-                if let year { BudgetYearView(year: year, years: budgets.years, plan: plan) }
-            case .transactions:
-                BudgetTransactionsView(month: budgets.month(month), isBesideOne: isSplit)
-            }
-        } side: {
-            let month = budgets.month(self.month)
-            switch navigation.budgetPlace.part {
-            case .month: BudgetMonthView(month: month, plan: plan, part: .budget)
-            case .year: EmptyView()
-            case .transactions: BudgetTransactionBeside(month: month)
-            }
+            .measuringPageWidth($width)
+            .padding(.horizontal, layout.gutter)
+            .padding(.vertical, layout.isWide ? layout.gutter : Metrics.s)
+            .frame(maxWidth: changesBeside ? Metrics.wideReadableWidth : Metrics.readableWidth, alignment: .leading)
+            .frame(maxWidth: .infinity)
         }
+        .background(Palette.page)
         .navigationTitle("Budget")
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
         .toolbar {
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
-    }
-
-    /// Whether the month has something for a column beside it: its budget,
-    /// or the transaction chosen.
-    private func hasSide(_ plan: PlanDocument?) -> Bool {
-        switch navigation.budgetPlace.part {
-        case .month: plan != nil && !budgets.month(month).isEmpty
-        case .year: false
-        case .transactions: !budgets.month(month).lines.isEmpty
-        }
-    }
-
-    /// The day you could stop, which opens Plan.
-    @ViewBuilder
-    private func stopLink(_ saved: PlanDocument) -> some View {
-        let shown = StopDayShown.of(saved.id, trials: trials, plans: plans)
-        if let words = BudgetScreenWords.stop(shown, locale: locale) {
-            Button {
-                navigation.showPlan()
-            } label: {
-                HStack(spacing: Metrics.s) {
-                    Text(verbatim: words)
-                        .contentTransition(.numericText())
-                        .privacySensitiveInFeedback()
-                    if shown.isWorking {
-                        ProgressView().controlSize(.small)
-                            .accessibilityHidden(true)
-                    }
-                }
-                .font(.app(.callout).weight(.semibold))
-                .foregroundStyle(Calm.link)
-                .frame(minHeight: Calm.touchTarget)
-                .contentShape(Rectangle())
+        .safeAreaInset(edge: .bottom) {
+            if !changesBeside {
+                TrialBar()
+                    .padding(.horizontal, layout.gutter)
+                    .padding(.bottom, Metrics.s)
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Opens Plan")
+        }
+        .sheet(item: $navigation.budgetSheet) { sheet in
+            BudgetSheetView(sheet: sheet)
+        }
+        .onChange(of: navigation.budgetSheet) { _, sheet in
+            // It's on the page already.
+            if sheet == .change, changesBeside { navigation.budgetSheet = nil }
+        }
+        .keepsPlanUpToDate()
+    }
+
+    @ViewBuilder
+    private var nothing: some View {
+        ContentUnavailableView {
+            Label("No spending yet", systemImage: AppSymbol.budget)
+        } description: {
+            Text("Budget shows where your money goes, from your bank’s transactions.")
+        } actions: {
+            Button("Import a File…") { navigation.startImport() }
+                .buttonStyle(.borderedProminent)
+        }
+        .frame(maxWidth: .infinity, minHeight: 360)
+    }
+
+    private var page: some View {
+        @Bindable var navigation = navigation
+        let plan = saved.flatMap { trials.plan($0.id) }
+        return VStack(alignment: .leading, spacing: Metrics.m) {
+            Picker("Show", selection: $navigation.budgetPlace.part) {
+                Text("Month").tag(BudgetPlace.Part.month)
+                Text("Year").tag(BudgetPlace.Part.year)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .frame(maxWidth: layout.isWide ? 220 : .infinity)
+            switch navigation.budgetPlace.part {
+            case .month: month(plan)
+            case .year: year(plan)
+            }
         }
     }
 
-    // MARK: The month and the year shown
+    // MARK: A month
 
-    private var month: YearMonth {
+    private var shownMonth: YearMonth {
         let range = budgets.monthRange
         guard let month = navigation.budgetPlace.month else { return range.upperBound }
         return min(max(month, range.lowerBound), range.upperBound)
     }
 
-    private var monthTitle: some View {
-        let month = self.month, range = budgets.monthRange
-        return StepTitle(title: GoingWords.month(month, locale: locale), previous: "Previous month",
-                         next: "Next month", canGoBack: month > range.lowerBound,
-                         canGoOn: month < range.upperBound) { step in
-            navigation.budgetPlace.month = month.adding(months: step)
-        }
-    }
-
-    /// The year chosen, or the latest.
-    private var year: BudgetYear? {
-        let years = budgets.years
-        return years.first { $0.year == navigation.budgetPlace.year } ?? years.last
-    }
-
     @ViewBuilder
-    private var yearTitle: some View {
-        let years = budgets.years
-        if let year, let index = years.firstIndex(where: { $0.year == year.year }) {
-            StepTitle(title: BudgetScreenWords.title(of: year), previous: "Previous year", next: "Next year",
-                      canGoBack: index > 0, canGoOn: index < years.count - 1) { step in
-                navigation.budgetPlace.year = years[index + step].year
+    private func month(_ plan: PlanDocument?) -> some View {
+        let shown = shownMonth, range = budgets.monthRange
+        let month = budgets.month(shown)
+        let result = budgets.result(shown, plan: plan)
+        BudgetMonthCard(month: month, result: result, words: words,
+                        back: shown > range.lowerBound ? { navigation.budgetPlace.month = shown.previous } : nil,
+                        on: shown < range.upperBound ? { navigation.budgetPlace.month = shown.next } : nil)
+        if month.isEmpty {
+            Card {
+                Text("Nothing was recorded this month.")
+                    .foregroundStyle(Palette.secondaryInk)
             }
-        }
-    }
-}
-
-/// The large title of a month or a year, with a button to each side of it.
-private struct StepTitle: View {
-    let title: String
-    let previous: LocalizedStringKey
-    let next: LocalizedStringKey
-    let canGoBack: Bool
-    let canGoOn: Bool
-    /// Goes one back (-1) or on (1).
-    let go: (Int) -> Void
-
-    var body: some View {
-        HStack(spacing: Metrics.s) {
-            Text(verbatim: title)
-                .font(.app(.largeTitle).bold())
-                .foregroundStyle(Palette.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-                .privacySensitiveInFeedback()
-                .accessibilityAddTraits(.isHeader)
-            Spacer(minLength: Metrics.s)
-            if canGoBack || canGoOn {
-                step(-1, previous, "chevron.backward", isOn: canGoBack)
-                step(1, next, "chevron.forward", isOn: canGoOn)
-            }
-        }
-    }
-
-    private func step(_ step: Int, _ label: LocalizedStringKey, _ symbol: String, isOn: Bool) -> some View {
-        Button {
-            go(step)
-        } label: {
-            Image(systemName: symbol)
-                .font(.app(.body).weight(.semibold))
-                .foregroundStyle(Palette.ink)
-                .frame(width: Calm.touchTarget, height: Calm.touchTarget)
-                .background(Palette.card, in: Circle())
-                .contentShape(Circle())
-                .opacity(isOn ? 1 : 0.35)
-        }
-        .buttonStyle(.plain)
-        .disabled(!isOn)
-        .accessibilityLabel(label)
-    }
-}
-
-/// What came in, what went out and what was kept, side by side.
-struct BudgetTiles: View {
-    let cameIn: Decimal
-    let wentOut: Decimal
-    let kept: Decimal
-
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
-    var body: some View {
-        if dynamicTypeSize.isAccessibilitySize {
-            VStack(spacing: Metrics.s) { tiles }
         } else {
-            EqualColumns(spacing: 6, equalHeights: true) { tiles }
+            BudgetRowsCard(rows: result.flatMap { hasBudgets($0) ? BudgetRow.rows($0, fullAt: fullAt) : nil }
+                               ?? BudgetRow.rows([month]),
+                           months: [month], period: "this month", words: words)
         }
+        MissingCard(notes: words.missing(month, accounts: library.library.accounts))
+        cards(plan)
     }
+
+    // MARK: A year
 
     @ViewBuilder
-    private var tiles: some View {
-        BudgetTile(title: "Came in", amount: cameIn, surface: Palette.card, ink: Palette.ink,
-                   label: Palette.secondaryInk)
-        BudgetTile(title: "Went out", amount: wentOut, surface: Palette.card, ink: Palette.ink,
-                   label: Palette.secondaryInk)
-        let tint = kept < 0 ? BlockTint(.orange) : .kept
-        BudgetTile(title: AmountSentence(BudgetScreenWords.keptLabel(kept)), amount: abs(kept), surface: tint.surface,
-                   ink: tint.ink, label: tint.ink)
+    private func year(_ plan: PlanDocument?) -> some View {
+        let years = budgets.years
+        if let index = years.firstIndex(where: { $0.year == navigation.budgetPlace.year }) ?? years.indices.last {
+            let year = years[index]
+            let results = budgets.results(year.months.map(\.month), plan: plan)
+            let hasBudgets = results.last.map(hasBudgets) ?? false
+            BudgetYearCard(year: year, results: results, words: words,
+                           back: index > 0 ? { navigation.budgetPlace.year = years[index - 1].year } : nil,
+                           on: index < years.count - 1 ? { navigation.budgetPlace.year = years[index + 1].year } : nil,
+                           open: { month in
+                navigation.budgetPlace.month = month
+                navigation.budgetPlace.part = .month
+            })
+            BudgetRowsCard(rows: hasBudgets ? BudgetRow.rows(results, fullAt: fullAt) : BudgetRow.rows(year.months),
+                           months: year.months, period: "a month", words: words)
+            MissingCard(notes: words.missing(year))
+        }
+        cards(plan)
+    }
+
+    private func hasBudgets(_ result: BudgetResult) -> Bool { result.rows.contains { $0.category != nil && $0.use.budget > 0 } }
+
+    private var fullAt: [CategoryID: Decimal] {
+        Dictionary(library.settings.allGroups.compactMap { group in group.fullAt.map { (group.id, $0) } },
+                   uniquingKeysWith: { first, _ in first })
+    }
+
+    // MARK: Under the categories
+
+    @ViewBuilder
+    private func cards(_ plan: PlanDocument?) -> some View {
+        if !budgets.regularPayments.isEmpty {
+            CardRows {
+                Button { navigation.budgetSheet = .regular } label: {
+                    EmojiRow("Regular payments", emoji: "🔁", tint: CategoryTint(.violet),
+                             detail: RegularPaymentWords(settings: library.settings,
+                                                         currency: library.settings.baseCurrency, locale: locale)
+                                 .row(budgets.regularPayments))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        if trials.trial == nil {
+            if let plan {
+                if !plan.spending.hasBudgets {
+                    firstBudget
+                } else {
+                    if let habits = budgets.spendingHabits, navigation.budgetPlace.part == .year {
+                        SpareBudgetCard(planID: plan.id, habits: habits, words: words, offersChange: !changesBeside)
+                    }
+                    if !changesBeside, navigation.budgetPlace.part == .month { planCard(plan) }
+                }
+            } else {
+                noPlan
+            }
+        }
+    }
+
+    private func planCard(_ plan: PlanDocument) -> some View {
+        let hasStopped = plan.hasStoppedWork(by: library.asOfDate, birthDate: library.settings.person?.birthDate)
+        let shown = StopDayShown.saved(plan.id, trials: trials, plans: plans)
+        return Card("Your plan uses this budget") {
+            AmountSentenceText(words.plan(plan.spending[hasStopped ? .retired : .working] / 12, stop: shown.day,
+                                          hasStopped: hasStopped))
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Change Budget") { navigation.budgetSheet = .change }
+                .buttonStyle(.borderedProminent)
+                .disabled(!library.canEdit)
+        }
+    }
+
+    /// The plan has one total for everything.
+    private var firstBudget: some View {
+        Card("Give each category a budget") {
+            Text(budgets.spendingHabits == nil
+                 ? "Your plan has one amount for all your spending. Divide it between categories to see each against its budget."
+                 : "Your plan has one amount for all your spending. Start from what you usually spend on each category.")
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Set Budgets") { navigation.budgetSheet = .change }
+                .buttonStyle(.borderedProminent)
+                .disabled(!library.canEdit)
+        }
+    }
+
+    private var noPlan: some View {
+        Card("Budgets belong to a plan") {
+            Text("With a plan, each category gets a budget, and you see what it does to the day you can stop.")
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Go to Ahead") { navigation.showPlan() }
+                .buttonStyle(.bordered)
+        }
     }
 }
 
-/// A large amount under what it is, on a tile.
-struct BudgetTile: View {
-    let title: AmountSentence
-    let amount: Decimal
-    let surface: Color
-    let ink: Color
-    /// The title's color.
-    let label: Color
-    /// The amount's currency; `nil` for the library's.
-    var currency: CurrencyCode?
+/// A sheet over Budget.
+private struct BudgetSheetView: View {
+    let sheet: BudgetSheet
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            AmountSentenceText(title)
-                .font(.app(.subheadline))
-                .foregroundStyle(label)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            AmountText(amount, currency: currency, tabular: false, animatesChanges: true)
-                .font(.app(.title3).bold())
-                .foregroundStyle(ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+        NavigationStack {
+            switch sheet {
+            case .category(let id): BudgetCategoryScreen(category: id)
+            case .change: ChangeBudgetScreen()
+            case .sort(let months): SortScreen(months: months)
+            case .regular: RegularPaymentsScreen()
+            }
         }
-        .padding(.horizontal, Metrics.m)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        .background(surface, in: RoundedRectangle(cornerRadius: Calm.blockRadius, style: .continuous))
-        .accessibilityElement(children: .combine)
+        #if os(macOS)
+        .frame(minWidth: 480, minHeight: 620)
+        #endif
     }
 }
 
-/// Notes about what the amounts above them leave out.
-struct BudgetNotes: View {
+/// What the amounts above leave out, if anything.
+private struct MissingCard: View {
     let notes: [AmountSentence]
 
     var body: some View {
         if !notes.isEmpty {
-            VStack(alignment: .leading, spacing: Metrics.s) {
+            Card {
                 ForEach(notes, id: \.self) { note in
                     HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                         Image(systemName: "info.circle")
-                            .foregroundStyle(Calm.link)
+                            .foregroundStyle(Palette.accent)
                             .accessibilityHidden(true)
                         AmountSentenceText(note)
                             .foregroundStyle(Palette.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(.app(.callout))
+                    .font(.app(.footnote))
                 }
             }
-            .calmCard()
         }
     }
 }

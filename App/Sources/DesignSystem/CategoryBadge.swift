@@ -1,37 +1,6 @@
 import Model
 import SwiftUI
 
-/// A spending category's colors (UI.md, "Spending categories"): a pastel
-/// surface with its own ink and accent, like a tile's (``TileTint``), each
-/// with a light and a dark variant (`App/Resources/Assets.xcassets`). Ink
-/// reaches 10:1 on its surface and the accent 3:1, so the accent can draw
-/// bars and the cash flow's nodes.
-struct CategoryTint {
-    let surface: Color
-    let ink: Color
-    /// Bars, nodes and dots.
-    let accent: Color
-
-    init(_ color: CategoryColor) {
-        let name = color.assetName
-        surface = Color("Category\(name)")
-        ink = Color("Category\(name)Ink")
-        accent = Color("Category\(name)Accent")
-    }
-
-    init(_ category: SpendingCategory) {
-        self.init(category.effectiveColor)
-    }
-
-    /// The colors Settings offers for a category, in order.
-    static let choices: [CategoryColor] = [.blue, .green, .orange, .violet, .teal, .pink, .yellow, .red, .magenta, .grey]
-
-    /// "Blue", the name Settings shows for `color`.
-    static func name(_ color: CategoryColor) -> String {
-        color.assetName
-    }
-}
-
 /// A spending category's badge (UI.md, "Spending categories"): its emoji and
 /// name on its pastel surface. Dashed, with a question mark, while it's only
 /// the import's suggestion. A long name is cut with "…" (``shortName(_:)``).

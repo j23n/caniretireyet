@@ -225,7 +225,7 @@ struct CheckInConfirmationView: View {
                                          latestCheckIn: result.date) {
                 CheckInMoveChip(move: move)
             }
-            Text(verbatim: CheckInAnswer.line(headline, previousAge: previousHeadline?.earliestAge))
+            Text(verbatim: CheckInAnswer.line(headline, previousAge: before?.age ?? previousHeadline?.earliestAge))
                 .font(.app(.subheadline))
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)

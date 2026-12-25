@@ -1,6 +1,7 @@
 import Foundation
 import Model
 import SwiftUI
+import Tracker
 
 extension EnvironmentValues {
     /// Closes the Import screen when it has an import of its own (a sheet,
@@ -41,7 +42,7 @@ private struct ImportBars: ViewModifier {
 /// Bank statements' Done (UI.md, "Import"): a page of its own, centered,
 /// with no bars. "Imported 26 months for 3 accounts", what was saved this
 /// year, the starting estimates it can replace and the answer
-/// (``ImportAnswerFollowUp``), what was remembered for next time, then *Undo Import*, *Open
+/// (``ImportAnswerFollowUp``), what waits to be sorted, what was remembered for next time, then *Undo Import*, *Open
 /// So Far* and *Done*. Undone with later changes kept, it says what stayed.
 struct ImportStatementDone: View {
     let model: ImportController
@@ -50,6 +51,7 @@ struct ImportStatementDone: View {
     let confirmUndo: () -> Void
 
     @Environment(LibraryStore.self) private var library
+    @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.importClose) private var close
     @Environment(\.locale) private var locale
@@ -86,6 +88,7 @@ struct ImportStatementDone: View {
                     }
                 }
                 ImportAnswerFollowUp(model: model, receipt: receipt)
+                toSort
                 if !receipt.isUndone, !receipt.remembered.isEmpty {
                     ImportRememberedCard(items: receipt.remembered)
                 }
@@ -107,6 +110,30 @@ struct ImportStatementDone: View {
     private var title: String {
         if receipt.isUndone { return "The import was undone, except for later changes" }
         return receipt.summary ?? "Imported \(receipt.fileName)"
+    }
+
+    /// The spending of the latest imported month that waits for a category,
+    /// with a button to sort it.
+    @ViewBuilder
+    private var toSort: some View {
+        if !receipt.isUndone, let waiting = SortQueue.waiting(in: receipt.newMonths, month: { budgets.month($0) }) {
+            HStack(spacing: Metrics.m) {
+                Text(verbatim: "\(Wording.count(waiting.count, "transaction")) of "
+                    + "\(AmountFormat.monthName(waiting.month.firstDay, locale: locale)) "
+                    + "\(waiting.count == 1 ? "has" : "have") no category yet.")
+                    .font(.app(.body))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitiveInFeedback()
+                Spacer(minLength: 0)
+                Button("Sort \(waiting.count)") {
+                    leave { $0.showBudget(BudgetPlace(month: waiting.month), sheet: .sort([waiting.month])) }
+                }
+                .buttonStyle(.bordered)
+                .disabled(!library.canEdit)
+            }
+            .onCard()
+        }
     }
 
     @ViewBuilder
@@ -156,15 +183,14 @@ struct ImportStatementDone: View {
         }
     }
 
-    /// So far, with the import in its money in and out: a sheet closes first.
-    private func openSoFar() {
+    /// So far, with the import in its money in and out.
+    private func openSoFar() { leave { $0.showSoFar() } }
+
+    /// Goes on to another place of the app: a sheet closes first.
+    private func leave(to place: (AppNavigation) -> Void) {
         let navigation = navigation
-        if let close {
-            close()
-        } else {
-            model.startOver()
-        }
-        navigation.showSoFar()
+        done()
+        place(navigation)
     }
 }
 
