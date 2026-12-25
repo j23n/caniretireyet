@@ -54,7 +54,7 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
 
 Whether an account's money in and out counts toward the month's budget (`Account.isOnBudget`, `includeIn.budget` in its file). It's separate from net worth and plans, which it doesn't change.
 
-- **On by default:** current accounts, credit cards and wallets, which everyday spending is paid from. Every other kind is off (`AccountKind.isOnBudgetByDefault`), and any account can be switched.
+- **On by default:** current accounts, credit cards and wallets, which everyday spending is paid from. Every other kind is off (`AccountKind.isOnBudgetByDefault`). The app offers the switch for the accounts money is spent from or saved in: not for property, belongings, loans, mortgages, pensions, tax pots, or an account that records trades.
 - **On budget:** what comes in and what's spent counts toward the month.
 - **Off budget:** the account counts only toward what you have and the date.
 - **Moved from on to off budget** counts as kept. A move between two on-budget accounts is neither spent nor kept.
