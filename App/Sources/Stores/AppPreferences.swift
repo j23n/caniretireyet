@@ -46,6 +46,13 @@ final class AppPreferences {
         didSet { defaults.set(notesOffered, forKey: Keys.notesOffered) }
     }
 
+    /// The date of a check-in that was opened and not saved yet: closed with
+    /// some of its numbers in, it goes on from there
+    /// (`CheckInStore.unfinished`).
+    var unfinishedCheckIn: CalendarDate? {
+        didSet { defaults.set(unfinishedCheckIn?.description, forKey: Keys.unfinishedCheckIn) }
+    }
+
     /// Whether the person said Not Now to moving the library out of iCloud
     /// Drive. The Sync page still says it then, and no banner does.
     var keepsLibraryInICloudDrive: Bool {
@@ -115,6 +122,7 @@ final class AppPreferences {
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
+        unfinishedCheckIn = defaults.string(forKey: Keys.unfinishedCheckIn).flatMap { CalendarDate($0) }
         keepsLibraryInICloudDrive = defaults.bool(forKey: Keys.keepsLibraryInICloudDrive)
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
@@ -140,6 +148,7 @@ final class AppPreferences {
         static let notesRecordsAnniversary = "notes.recordsAnniversary"
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
+        static let unfinishedCheckIn = "checkIn.unfinished"
         static let keepsLibraryInICloudDrive = "sync.keepsLibraryInICloudDrive"
         static let futureHorizon = "charts.futureHorizon"
         static let showsMenuBarItem = "menuBar.shows"

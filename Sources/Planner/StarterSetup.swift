@@ -350,10 +350,11 @@ extension Library {
     /// name in `names` (else its own without "(estimate)") and typed values
     /// (`values: typed`); the investments become a brokerage account
     /// recorded as a balance. Their values stay, so the next check-in
-    /// counts them as any account's. Returns their IDs, by name.
+    /// counts them as any account's. With `only`, just those of them. Returns their IDs, by name.
     @discardableResult
-    public mutating func adoptStartingEstimates(names: [AccountID: String] = [:]) -> [AccountID] {
-        let estimates = openStartingEstimates
+    public mutating func adoptStartingEstimates(names: [AccountID: String] = [:],
+                                                only: Set<AccountID>? = nil) -> [AccountID] {
+        let estimates = openStartingEstimates.filter { only?.contains($0.id) ?? true }
         for estimate in estimates {
             var account = estimate
             account.tags.removeAll { $0 == Account.startingEstimateTag }

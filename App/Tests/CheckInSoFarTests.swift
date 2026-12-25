@@ -29,26 +29,40 @@ struct CheckInSoFarTests {
         #expect(!amounts.contains(0))
     }
 
-    @Test func theDoneCountSaysAccountOnce() {
-        let casa = TypedCheckInAccount(account: "casa", last: nil, estimate: nil, isUpdated: false)
-        let one = CheckInGroups(date: "2026-10-31", from: nil, money: [], investments: [], typed: [casa],
-                                others: [])
-        #expect(CheckInWording.doneCount(one) == "0 of 1 account done")
+    @Test func theLineOverTheAccountsSaysHowManyAreEstimated() {
+        let one = AccountEstimate(account: "conto", date: "2026-10-31", last: "2026-09-30", basis: .usualMonth,
+                                  moves: .moneyInOut, worth: 4900)
+        var estimates = CheckInEstimates(date: "2026-10-31", accounts: [one])
+        #expect(CheckInWording.left(estimates, of: 5) == "1 of 5 accounts is still estimated")
+        #expect(CheckInWording.left(estimates, of: 1) == "Your account is estimated")
+        var other = one
+        other.account = "fondo"
+        estimates = CheckInEstimates(date: "2026-10-31", accounts: [one, other])
+        #expect(CheckInWording.left(estimates, of: 5) == "2 of 5 accounts are still estimated")
+        #expect(CheckInWording.left(estimates, of: 2) == "All 2 accounts are estimated")
+        #expect(CheckInWording.left(nil, of: 5) == "Every number is in")
+        #expect(CheckInWording.monthTitle("October", left: 2) == "October as usual")
+        #expect(CheckInWording.monthTitle("October", left: 0) == "October")
     }
 
-    @Test func theProgressLineSaysDoneAndSaved() {
+    @Test func anEstimateSaysWhatItStandsOn() {
         let locale = Locale(identifier: "en_US")
-        let car = TypedCheckInAccount(account: "car", last: nil, estimate: nil, isUpdated: false)
-        let groups = CheckInGroups(date: "2026-10-31", from: nil, money: [], investments: [], typed: [car],
-                                   others: [])
-        #expect(CheckInWording.progress(groups, saved: 984, currency: .eur, locale: locale).text
-            == "0 of 1 done · saved €984 so far")
-        let none = CheckInGroups(date: "2026-10-31", from: nil, money: [], investments: [], typed: [], others: [])
-        #expect(CheckInWording.progress(none, saved: 0, currency: .eur, locale: locale).text == "Saved €0 so far")
-        #expect(CheckInWording.progress(none, saved: -500, currency: .eur, locale: locale).text
-            == "€500 more went out than came in so far")
-        #expect(CheckInWording.progress(groups, saved: -500, currency: .eur, locale: locale).text
-            == "0 of 1 done · €500 more went out than came in so far")
+        let conto = Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01")
+        let loan = Account(id: "loan", name: "Loan", kind: .loan, currency: .eur, opened: "2020-01-01")
+        var estimate = AccountEstimate(account: "conto", date: "2026-10-31", last: "2026-09-30", basis: .usualMonth,
+                                       moves: .moneyInOut, worth: 4900, cameIn: 3400, spent: 2140)
+        #expect(CheckInWording.why(estimate, account: conto, locale: locale).text
+            == "You usually spend about €2,140")
+        estimate.basis = .lines(38)
+        #expect(CheckInWording.why(estimate, account: conto, locale: locale).text
+            == "From 38 lines, without the bank's balance")
+        estimate.basis = .prices
+        estimate.paidIn = 500
+        #expect(CheckInWording.why(estimate, account: conto, locale: locale).text
+            == "Its latest prices and €500 paid in")
+        estimate.basis = .usualMonth
+        #expect(CheckInWording.why(estimate, account: loan, locale: locale).text
+            == "Your last value and the usual payment")
     }
 
     @Test func withoutAMonthItsAllZero() {

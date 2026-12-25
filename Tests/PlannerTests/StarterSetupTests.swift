@@ -72,6 +72,14 @@ struct StarterSetupTests {
         #expect(library.adoptStartingEstimates().isEmpty)
     }
 
+    /// A check-in confirms them one at a time.
+    @Test func oneEstimateBecomesATypedAccount() {
+        var library = emptyLibrary()
+        let ids = StarterSetup.addEstimates(answers, to: &library, on: today)
+        #expect(library.adoptStartingEstimates(only: [ids[0]]) == [ids[0]])
+        #expect(Set(library.openStartingEstimates.map(\.id)) == Set(ids.dropFirst()))
+    }
+
     @Test func aMortgageIsOwed() {
         #expect(StarterAnswers(home: d("200000"), mortgage: d("-1")).hasNegativeAmount)
         #expect(!StarterAnswers(mortgage: d("80000")).hasStartingAmounts)
