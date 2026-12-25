@@ -103,7 +103,7 @@ struct BudgetSnapshotTests {
     @Test func anEarlierBudgetReads() throws {
         let json = #"{"month":"2026-12","groups":[],"kept":100,"tax":0,"notSorted":12,"spent":795.5,"budget":1900}"#
         let read = try JSONDecoder().decode(BudgetGlance.self, from: Data(json.utf8))
-        #expect(read == BudgetGlance(month: "2026-12", groups: [], spent: 795.5, budget: 1900))
+        #expect(read == BudgetGlance(month: "2026-12", groups: [], spent: 795.5, budget: 1900, leftOver: 1104.5))
     }
 
     @Test func theBudgetRoundTrips() throws {

@@ -1,7 +1,7 @@
 import Foundation
 
-/// How the app says how long something takes: how much longer you work for
-/// it.
+/// How the app and the CLI say how long something takes: how much longer you
+/// work for it.
 public enum StopWords {
     /// Weeks as "6 weeks", "14 months" or "4.8 years"; short, for a block, as
     /// "6 wk", "14 mo" or "4.8 yr".

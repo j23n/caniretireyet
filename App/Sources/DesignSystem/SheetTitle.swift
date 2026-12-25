@@ -14,4 +14,12 @@ extension View {
                 }
             }
     }
+
+    /// A sheet that's as tall as the screen on iPhone, for one with a slider
+    /// in its scroll view. Without a size of its own, SwiftUI measures what's
+    /// inside to choose one, and a slider next to a `ViewThatFits` can keep it
+    /// measuring forever: the screen tests froze on *What if*.
+    func fullHeightSheet() -> some View {
+        presentationDetents([.large])
+    }
 }

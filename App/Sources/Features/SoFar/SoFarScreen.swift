@@ -7,9 +7,8 @@ import Tracker
 /// always against the main plan, one year at a time. One page: the chosen
 /// year's chart against what you planned in January, with ‹ › to step
 /// through the years; its tiles; the year month by month, on a line; where
-/// its money went, and what was spent in each category; its savings rate
-/// and money in and out by month; and year by year, which opens a year at
-/// the top.
+/// its money went; its savings rate and money in and out by month; and year
+/// by year, which opens a year at the top.
 struct SoFarScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
@@ -87,7 +86,7 @@ struct SoFarView: View {
 
     /// The year's card, which a year in *Year by year* scrolls back to.
     private static let yearCard = "year"
-    /// *Where your money went* and the spending by category.
+    /// *Where your money went*.
     private static let spending = "spending"
 
     var body: some View {

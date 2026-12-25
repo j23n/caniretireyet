@@ -2,9 +2,10 @@ import Model
 import Planner
 import SwiftUI
 
-/// Plans side by side (UI.md, "Plans side by side"): each plan with the day
-/// you could stop, who pays for the life after, and what it keeps a month.
-struct PlansScreen: View {
+/// Compare Plans (UI.md, "Compare Plans"): each plan with your last Monday,
+/// how much sooner or later than the main plan's it is, and who pays for
+/// your life with it.
+struct ComparePlansScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
@@ -22,29 +23,33 @@ struct PlansScreen: View {
         var day: StopDay?
     }
 
+    private var main: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
+
     var body: some View {
         let saved = library.sortedPlans
+        let main = main
+        let mainDay = main.flatMap { shown($0).day }
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
+            VStack(alignment: .leading, spacing: Metrics.m) {
                 if let error {
                     StatusBanner(.error, "Your change wasn't saved", message: error, personal: .message)
                 }
-                if trials.trial != nil {
-                    Text("Without the change you’re trying. Keep it or undo it to use another plan.")
-                        .font(.app(.callout))
-                        .foregroundStyle(Palette.secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
                 ForEach(saved) { plan in
                     PlanSideCard(plan: plan, shown: shown(plan), isFailed: isFailed(plan),
-                                 isMain: plan.id == (library.mainPlan ?? saved.first)?.id,
-                                 canUse: library.canEdit && trials.trial == nil,
-                                 use: { use(plan.id) },
-                                 open: { navigation.planPath.append(PlanPage.whole(plan.id)) })
+                                 isMain: plan.id == main?.id, mainDay: mainDay, use: { use(plan.id) },
+                                 open: { navigation.showPlan(plan.id) })
                 }
-                Button("Copy Your Plan") { plus.unlock(.morePlans) { copy() } }
-                    .buttonStyle(.calm(.quiet))
-                    .disabled(!library.canEdit || saved.isEmpty)
+                if let main {
+                    Button {
+                        plus.unlock(.morePlans) { copy(main.id) }
+                    } label: {
+                        Text(verbatim: "Copy \(main.name)")
+                            .frame(maxWidth: .infinity)
+                            .privacySensitiveInFeedback()
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(!library.canEdit)
+                }
             }
             .padding(.horizontal, layout.gutter)
             .padding(.vertical, Metrics.s)
@@ -53,7 +58,7 @@ struct PlansScreen: View {
             .task(id: Search(revision: library.revision, running: running)) { await find() }
         }
         .background(Palette.page)
-        .navigationTitle("Plans Side by Side")
+        .navigationTitle("Compare Plans")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -105,13 +110,9 @@ struct PlansScreen: View {
         save { try library.setMainPlan(id) }
     }
 
-    /// Copies the main plan and opens the copy, to rename and change it.
-    private func copy() {
-        guard let plan = library.mainPlan ?? library.sortedPlans.first else { return }
-        save {
-            let copy = try library.duplicatePlan(plan.id)
-            navigation.planPath.append(PlanPage.whole(copy))
-        }
+    /// Copies the plan and opens the copy, to rename and change it.
+    private func copy(_ id: PlanID) {
+        save { navigation.showPlan(try library.duplicatePlan(id)) }
     }
 
     private func save(_ change: () throws -> Void) {
@@ -124,64 +125,49 @@ struct PlansScreen: View {
     }
 }
 
-/// One plan: its name, its day, who pays for the life after, and a button
-/// to make it yours.
+/// One plan: its name, its day, who pays for the life with it, and a button
+/// to make it the main one.
 private struct PlanSideCard: View {
     let plan: PlanDocument
     let shown: StopDayShown
     let isFailed: Bool
     let isMain: Bool
-    let canUse: Bool
+    /// The main plan's day, to compare with.
+    let mainDay: StopDay?
     let use: () -> Void
     let open: () -> Void
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
 
+    private var start: CalendarDate { plan.startDate(in: library.library, today: library.asOfDate) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.m) {
+        Card {
             Button(action: open) { summary.contentShape(Rectangle()) }
                 .buttonStyle(.plain)
                 .accessibilityHint(Text("Opens the plan"))
             if !isMain {
-                Button("Use This Plan", action: use)
-                    .buttonStyle(.calm(.quiet))
-                    .disabled(!canUse)
+                Button(action: use) { Text("Use This Plan").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+                    .disabled(!library.canEdit)
                     .accessibilityLabel(Text(verbatim: "Use \(plan.name)"))
             }
         }
-        .calmCard()
         .overlay {
             if isMain {
-                RoundedRectangle(cornerRadius: Calm.cardRadius, style: .continuous)
-                    .strokeBorder(Calm.accent, lineWidth: 2)
+                RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
+                    .strokeBorder(Palette.accent, lineWidth: 2)
             }
         }
     }
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: Metrics.s) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text(verbatim: plan.name)
-                    .font(.app(.headline))
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
-                Spacer(minLength: Metrics.s)
-                if isMain {
-                    Text("Your plan")
-                        .font(.app(.footnote).weight(.semibold))
-                        .foregroundStyle(Calm.link)
-                }
-                Image(systemName: "chevron.forward")
-                    .font(.app(.footnote).weight(.semibold))
-                    .foregroundStyle(Palette.mutedInk)
-                    .accessibilityHidden(true)
-            }
+            LineOrStack(name, place, spread: true)
             HStack(spacing: Metrics.s) {
-                Text(verbatim: isFailed ? "This plan can’t run"
-                    : shown.title(locale: locale) ?? "Working out the date…")
-                    .font(.app(.title).bold())
+                Text(verbatim: isFailed ? "This plan can’t run" : title)
+                    .font(.figure)
                     .foregroundStyle(shown.isWorking || isFailed ? Palette.secondaryInk : Palette.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -190,44 +176,84 @@ private struct PlanSideCard: View {
             }
             if isFailed {
                 Text("Open it to see why.")
-                    .font(.app(.callout))
+                    .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
-            } else if let stop = shown.day?.date(orNow: plan.startDate(in: library.library, today: library.asOfDate)),
-                      let birthDate = library.settings.person?.birthDate {
+            } else if let birthDate = library.settings.person?.birthDate,
+                      let stop = plan.stop(earliest: shown.day, start: start, birthDate: birthDate) {
                 let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: stop,
                                     birthDate: birthDate, today: library.asOfDate)
                 LifeStrip(stages: life.stages)
-                AmountSentenceText(PlansWords.detail(life, birthDate: birthDate,
-                                                     currency: library.settings.baseCurrency, locale: locale))
-                    .font(.app(.callout))
+                AmountSentenceText(PlansWords.detail(life, currency: library.settings.baseCurrency, locale: locale))
+                    .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
                     .privacySensitiveInFeedback()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
     }
-}
 
-/// The words of ``PlansScreen``.
-enum PlansWords {
-    /// "1.103 € kept a month, stops at 55".
-    static func detail(_ life: PlanLife, birthDate: CalendarDate, currency: CurrencyCode,
-                       locale: Locale = .current) -> AmountSentence {
-        let stops: AmountSentence = "stops at \(birthDate.wholeYears(to: life.stop))"
-        guard let work = life.stages.first(where: { $0.payer == .work }), work.month.kept > 0 else {
-            return stops.capitalizedFirst
+    private var title: String {
+        LastMondayChange(day: shown.day, start: start, birthDate: library.settings.person?.birthDate, age: shown.age)
+            .title(locale: locale)
+    }
+
+    private var name: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Metrics.xs) {
+            if isMain {
+                Image(systemName: "star.fill")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.accent)
+                    .accessibilityHidden(true)
+            }
+            Text(verbatim: plan.name)
+                .font(.app(.headline))
+                .foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .privacySensitiveInFeedback()
         }
-        let kept = AmountFormat.amount(work.month.kept, currency: currency, locale: locale)
-        return "\(amount: kept) kept a month, \(stops)"
     }
 
-    /// Under the row on Plan: "4 saved".
-    static func count(_ count: Int) -> String {
-        count > 1 ? "\(count) saved" : "Compare your plan with another"
+    /// "Main plan", or how far from the main plan's day this one's is.
+    private var place: some View {
+        Group {
+            if isMain {
+                Text("Main plan").foregroundStyle(Palette.accent)
+            } else if !isFailed, let weeks = shown.day.flatMap({ mainDay?.weeks(until: $0, from: start) }) {
+                Text(verbatim: PlansWords.move(weeks, locale: locale))
+                    .foregroundStyle(weeks == 0 ? Palette.secondaryInk
+                        : weeks < 0 ? Palette.positive : Palette.warning)
+                    .privacySensitiveInFeedback()
+            }
+        }
+        .font(.app(.footnote).weight(.semibold))
     }
 }
 
-#Preview("Plans side by side") {
-    NavigationStack { PlansScreen() }.previewEnvironment()
+/// The words of ``ComparePlansScreen``.
+enum PlansWords {
+    /// "2.500 € saved a month until you stop, then 4.167 € spent."
+    static func detail(_ life: PlanLife, currency: CurrencyCode, locale: Locale = .current) -> AmountSentence {
+        func text(_ amount: Decimal) -> String { AmountFormat.amount(amount, currency: currency, locale: locale) }
+        let work = life.stages.first { $0.payer == .work }.map(\.month)
+        let after = life.stages.first { $0.payer != .work }.map(\.month)
+        switch (work, after) {
+        case (let work?, let after?) where work.kept > 0:
+            return "\(amount: text(work.kept)) saved a month until you stop, then \(amount: text(after.spending)) spent."
+        case (_, let after?): return "\(amount: text(after.spending)) spent a month once you stop."
+        case (let work?, nil): return "\(amount: text(work.spending)) spent a month."
+        case (nil, nil): return ""
+        }
+    }
+
+    /// "18 months sooner", "Same date".
+    static func move(_ weeks: Int, locale: Locale = .current) -> String {
+        guard weeks != 0 else { return "Same date" }
+        return "\(StopWords.length(ofWeeks: abs(weeks), locale: locale)) \(weeks < 0 ? "sooner" : "later")"
+    }
+}
+
+#Preview("Compare Plans") {
+    NavigationStack { ComparePlansScreen() }.previewEnvironment()
 }

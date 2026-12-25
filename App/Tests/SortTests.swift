@@ -33,24 +33,32 @@ struct SortTests {
         Valuator(library: library).budgetMonth(month, in: library)
     }
 
+    private func step(_ line: BankLine, always: Bool, library: inout Library) -> SortStep {
+        SortStep(line, into: "coffee", similar: always, remembers: always, after: "2026-10-31", through: "2026-11-30",
+                 library: &library)
+    }
+
     @Test func theQueue() {
         let november = month()
         var queue = SortQueue()
         // Money that left as a one-off says what it is.
         #expect(SortQueue.unsorted(november).map(\.line.id) == ["praxis", "luca-2", "luca"])
-        #expect(queue.current(in: november)?.line.id == "praxis")
+        #expect(queue.current(in: [november])?.line.id == "praxis")
         for line in SortQueue.unsorted(november) { queue.putOff(line.id) }
-        #expect(queue.current(in: november) == nil && queue.putOff(in: november) == 3)
+        #expect(queue.current(in: [november]) == nil && queue.putOff(in: [november]) == 3)
         queue.startAgain()
-        #expect(queue.current(in: november)?.line.id == "praxis" && queue.putOff(in: november) == 0)
-        #expect(SortQueue.earlier(than: "2026-11", in: [month("2026-10"), november])?.month == "2026-10")
-        #expect(SortQueue.earlier(than: "2026-10", in: [month("2026-10"), november]) == nil)
+        #expect(queue.current(in: [november])?.line.id == "praxis" && queue.putOff(in: [november]) == 0)
+        // Several months, the latest first.
+        #expect(SortQueue.unsorted([month("2026-10"), november]).last?.line.id == "october")
+        let waiting = SortQueue.waiting(in: ["2026-10", "2026-11"]) { month($0) }
+        #expect(waiting?.month == "2026-11" && waiting?.count == 3)
+        #expect(SortQueue.waiting(in: ["2026-09"]) { month($0) } == nil)
     }
 
     @Test func aStepAndTakingItBack() throws {
         var library = Self.library
         let line = try #require(SortQueue.unsorted(month()).last?.line)
-        let step = SortStep(line, into: "coffee", always: true, library: &library)
+        let step = self.step(line, always: true, library: &library)
         #expect(step.before.count == 2)
         #expect(SortQueue.unsorted(month(in: library)).map(\.line.id) == ["praxis"])
         #expect(library.importProfiles["bank"]?.rules.map(\.category) == ["coffee"])
@@ -63,7 +71,7 @@ struct SortTests {
         #expect(library == Self.library)
 
         // One alone, and changed again since.
-        let alone = SortStep(line, into: "coffee", always: false, library: &library)
+        let alone = self.step(line, always: false, library: &library)
         #expect(SortQueue.unsorted(month(in: library)).count == 2)
         #expect(library.importProfiles["bank"]?.rules.isEmpty == true)
         var changed = try #require(library.line(line.key))
@@ -78,7 +86,7 @@ struct SortTests {
         let lines = SortQueue.unsorted(month()).map(\.line)
         let (first, next) = (try #require(lines.last), try #require(lines.dropLast().last))
         #expect(CategoryHistory(library).suggestion(for: next)?.name == nil)
-        _ = SortStep(first, into: "coffee", always: false, library: &library)
+        _ = step(first, always: false, library: &library)
         #expect(CategoryHistory(library).suggestion(for: next)
             == .init(category: "coffee", name: "Luca", sorted: 1, lines: 1))
     }
@@ -99,10 +107,7 @@ struct SortTests {
             == "All 3 from Luca went here")
         #expect(SortWords.reason(.init(category: "coffee", name: "Luca", sorted: 3, lines: 4))
             == "3 of 4 from Luca went here")
-        #expect(SortWords.title(5) == "5 to sort" && SortWords.title(0) == "Sort")
-        #expect(SortWords.done(putOff: 0) == "All sorted" && SortWords.done(putOff: 2) == "2 left for later")
-        let locale = Locale(identifier: "en_US")
-        #expect(SortWords.more(month("2026-10"), today: "2026-11-30", locale: locale) == "October has 1 more")
-        #expect(SortWords.more(month("2026-10"), today: "2027-01-10", locale: locale) == "October 2026 has 1 more")
+        #expect(SortWords.position(left: 16, of: 16) == "1 of 16" && SortWords.position(left: 1, of: 16) == "16 of 16")
+        #expect(SortWords.done(putOff: 0) == "All sorted" && SortWords.done(putOff: 2) == "2 skipped")
     }
 }

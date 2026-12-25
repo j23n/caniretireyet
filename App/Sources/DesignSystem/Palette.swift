@@ -150,6 +150,8 @@ enum Metrics {
     #else
     static let cardRadius: CGFloat = 22
     #endif
+    /// The smallest a thing to tap gets.
+    static let touchTarget: CGFloat = 44
     /// The corners of a small surface inside a card.
     static let tileRadius: CGFloat = 12
     /// Chart lines (UI.md: 2 pt).

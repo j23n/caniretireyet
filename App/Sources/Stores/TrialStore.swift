@@ -3,10 +3,11 @@ import Model
 import Observation
 import Planner
 
-/// The change being tried in the new design (UI.md, "The new design", "A
-/// change is a trial first"): a plan with a change that isn't saved, and
-/// what it does to the day you could stop. The bar on every screen shows it
-/// (``TrialBar``), with *Undo* and *Keep*; nothing is saved until *Keep*.
+/// A change being tried (UI.md, "Trying a budget"): a plan with a change
+/// that isn't saved, and what it does to the day you could stop. The app's
+/// own is Budget's, with *Undo* and *Keep* (``TrialBar``); *How sure it is*,
+/// *Stocks and cash* and the like make one of their own, for as long as
+/// they're open.
 ///
 /// One plan is tried at a time. It's kept in memory only, so it survives
 /// moving between screens but not closing the app. When the library changes
@@ -31,6 +32,8 @@ final class TrialStore {
             case .failed: nil
             }
         }
+
+        var hasFailed: Bool { if case .failed = self { true } else { false } }
     }
 
     /// Works out a trial's effect, given the saved plan's day when it's

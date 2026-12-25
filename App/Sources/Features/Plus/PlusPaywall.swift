@@ -11,8 +11,6 @@ struct PlusPaywall: View {
     var feature: PlusFeature?
 
     @Environment(PlusStore.self) private var plus
-    /// Without one, as in a preview, it's today's.
-    @Environment(AppNavigation.self) private var navigation: AppNavigation?
     @Environment(\.purchase) private var purchase
     @Environment(\.dismiss) private var dismiss
     /// The product being bought.
@@ -38,13 +36,7 @@ struct PlusPaywall: View {
         #endif
     }
 
-    /// The new design's page, or today's.
-    @ViewBuilder
     private var content: some View {
-        if navigation?.isNewDesign == true { PlusPage(feature: feature) } else { todays }
-    }
-
-    private var todays: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.xl) {
                 VStack(alignment: .leading, spacing: Metrics.s) {
@@ -170,9 +162,11 @@ private struct PlusFeatureLine: Identifiable {
         PlusFeatureLine(symbol: "square.stack.3d.up", title: "More plans",
                         detail: "Keep other lives next to your main plan, such as part-time from 50, "
                             + "and duplicate one to change a thing."),
-        PlusFeatureLine(symbol: "slider.horizontal.3", title: "The levers",
-                        detail: "Move when you stop, what you spend and what you save, and watch your date "
-                            + "follow."),
+        PlusFeatureLine(symbol: "slider.horizontal.3", title: "What if",
+                        detail: "Move when you stop, what you spend and what you save, or try an idea such as "
+                            + "a year off, and watch your date follow."),
+        PlusFeatureLine(symbol: "target", title: "Pick your own date",
+                        detail: "What it takes to stop at the age you choose."),
         PlusFeatureLine(symbol: "function", title: "Export Calculations",
                         detail: "Every calculation behind an answer, to check it or give to someone else."),
     ]

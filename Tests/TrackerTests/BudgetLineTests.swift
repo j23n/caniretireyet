@@ -60,6 +60,9 @@ struct BudgetLineTests {
         #expect(month.lines(.category("health")).map(\.spent) == [40, 8])
         let part = try #require(month.lines(.category("health")).last)
         #expect(part.kind == .spent("drugstore") && part.amount == -8 && part.isPart)
+        // In a list for both, it's there once, whole.
+        #expect(month.lines(in: ["health", "shopping"]).map(\.spent) == [40, 23])
+        #expect(month.lines(in: []).isEmpty)
         #expect(month.lines(.notSorted).isEmpty)
     }
 

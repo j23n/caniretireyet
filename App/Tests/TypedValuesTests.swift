@@ -338,8 +338,7 @@ struct TypedValuesTests {
         #expect(items.first { $0.id == "stale.boat" }?.target == .account("boat"))
     }
 
-    /// *Fix* opens the page that lists the trades, which isn't the
-    /// account's own in the new design.
+    /// *Fix* opens the page that lists the trades.
     @Test func needsAttentionLeadsToTheTradesWithProblems() throws {
         var library = PreviewLibrary.library
         library.accounts["broker"] = Account(id: "broker", name: "Broker", kind: .brokerage, currency: .eur,

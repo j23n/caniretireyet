@@ -29,6 +29,7 @@ struct AheadLifeSection: View {
     var onChapter: (Int) -> Void = { _ in }
     var onSheet: (PlanSettingSheet) -> Void = { _ in }
     var onTargetMix: () -> Void = {}
+    var onSomethingAhead: () -> Void = {}
 
     /// One stop down the line.
     enum Stop: Identifiable {
@@ -131,11 +132,12 @@ struct AheadLifeSection: View {
         }
     }
 
-    /// *Add*: a work phase, a pension, other income, a contribution, an
+    /// *Add*: something ahead, a work phase, a pension, other income, a contribution, an
     /// event, later spending or a change of mix, each in the chapter it
     /// starts in.
     private var addMenu: some View {
-        PlanAddMenu(model: model, plan: session.editablePlan, editing: $editing, onTargetMix: onTargetMix) {
+        PlanAddMenu(model: model, plan: session.editablePlan, editing: $editing, onTargetMix: onTargetMix,
+                    onSomethingAhead: onSomethingAhead) {
             Text("Add")
                 .font(.app(.body))
                 .foregroundStyle(Palette.accent)

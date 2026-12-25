@@ -509,6 +509,12 @@ final class PlanSession {
         change(to: model.setting(slider, to: value))
     }
 
+    /// The idea being tried, as it changes the plan.
+    var triedIdea: PlanIdea.Option? {
+        guard let idea = whatIf.idea else { return nil }
+        return whatIfModel?.ideas.first { $0.idea == idea }
+    }
+
     /// Tries `idea` instead of another one, or stops trying it.
     func toggle(_ idea: PlanIdea) {
         guard let model = whatIfModel else { return }

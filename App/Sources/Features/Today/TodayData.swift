@@ -304,7 +304,7 @@ enum TodayAttention {
     }
 
     /// The plan's money you can draw running out before locked money opens,
-    /// in at least 5 of 100 futures: on Today, and on Plan in the new design.
+    /// in at least 5 of 100 futures.
     static func bridge(_ failure: PlanBridgeFailure?) -> TodayAttentionItem? {
         guard let failure, failure.share >= 0.05 else { return nil }
         let futures = Int(wholeNumber: failure.share * 100)

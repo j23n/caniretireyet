@@ -29,6 +29,7 @@ struct TradeTypeIcon: View {
 /// them all. The account's value is at the top of its page, so there's no
 /// total row.
 struct TradeHoldingsRows: View {
+    let account: AccountID
     let holdings: TradeHoldings
     let currency: CurrencyCode
 
@@ -41,7 +42,7 @@ struct TradeHoldingsRows: View {
         }
         ForEach(holdings.rows) { row in
             NavigationLink {
-                InstrumentEditor(instrumentID: row.instrument)
+                HoldingScreen(account: account, instrument: row.instrument)
             } label: {
                 positionRow(row)
             }
@@ -133,6 +134,7 @@ struct TradeHoldingsRows: View {
 /// A trades account's holdings as a grid on the Mac: instrument, quantity,
 /// average cost, price, value, unrealized gain and share; then cash and the total.
 struct TradeHoldingsGrid: View {
+    let account: AccountID
     let holdings: TradeHoldings
     let currency: CurrencyCode
 
@@ -155,10 +157,17 @@ struct TradeHoldingsGrid: View {
             Divider()
             ForEach(holdings.rows) { row in
                 GridRow {
-                    Text(row.name)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .gridCellAnchor(.leading)
-                        .privacySensitiveInFeedback()
+                    NavigationLink {
+                        HoldingScreen(account: account, instrument: row.instrument)
+                    } label: {
+                        Text(row.name)
+                            .foregroundStyle(Palette.accent)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .buttonStyle(.plain)
+                    .gridCellAnchor(.leading)
+                    .privacySensitiveInFeedback()
                     Text(QuantityFormat.quantity(row.quantity, locale: locale))
                         .monospacedDigit()
                         .privacySensitiveAmount()
@@ -534,7 +543,7 @@ private struct TradesPiecesPreview: View {
         List {
             Section("Holdings") {
                 if let holdings = data.tradeHoldings {
-                    TradeHoldingsRows(holdings: holdings, currency: "EUR")
+                    TradeHoldingsRows(account: "directa", holdings: holdings, currency: "EUR")
                 }
             }
             Section("Trades") {

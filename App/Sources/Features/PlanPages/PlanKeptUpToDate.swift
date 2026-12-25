@@ -1,8 +1,9 @@
 import Model
 import SwiftUI
 
-// Plan's pages show the same results as Plan does, which isn't on screen
-// while one of them covers it. So whichever is shown keeps them up to date.
+// Budget and the pages behind Ahead show the same results as Ahead, which
+// isn't on screen while one of them is. So whichever is shown keeps them up
+// to date.
 
 extension View {
     /// Calculates `session`'s plan when its results are missing or out of
@@ -12,9 +13,10 @@ extension View {
         modifier(PlanKeptUpToDate(session: session))
     }
 
-    /// The same for the main plan, or the first, for a page without a session.
-    func keepsMainPlanUpToDate() -> some View {
-        background { MainPlanKeptUpToDate() }
+    /// The same for a page without a session: for the plan with `id`, or
+    /// the main one, or the first.
+    func keepsPlanUpToDate(_ id: PlanID? = nil) -> some View {
+        background { PlanKeeper(planID: id) }
     }
 }
 
@@ -49,12 +51,15 @@ private struct PlanKeptUpToDate: ViewModifier {
     }
 }
 
-private struct MainPlanKeptUpToDate: View {
+private struct PlanKeeper: View {
+    let planID: PlanID?
+
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
 
     var body: some View {
-        if let plan = library.mainPlan ?? library.sortedPlans.first {
+        let asked = planID.flatMap { library.library.plans[$0] }
+        if let plan = asked ?? library.mainPlan ?? library.sortedPlans.first {
             Keeper(planID: plan.id, library: library, plans: plans)
                 .id(plan.id)
         }

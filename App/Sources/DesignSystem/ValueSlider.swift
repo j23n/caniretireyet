@@ -1,16 +1,15 @@
 import Model
 import SwiftUI
 
-/// Something to drag: its title, its value and the slider
-/// (UI.md, "The new design").
-struct CalmSlider: View {
+/// Something to drag: its title, its value and the slider.
+struct ValueSlider: View {
     let title: String
     let value: AmountSentence
     /// Where the slider is, within ``range``, in steps of ``step``.
     let position: Double
     let range: ClosedRange<Double>
     let step: Double
-    var tint: Color = Calm.link
+    var tint: Color = Palette.accent
     let set: (Double) -> Void
 
     @Environment(\.redactionReasons) private var redactionReasons
@@ -65,13 +64,13 @@ struct CalmSlider: View {
 }
 
 /// An amount a month to drag, in steps of ten.
-struct CalmMonthlySlider: View {
+struct MonthlySlider: View {
     let title: String
     /// The amount a month.
     let amount: Decimal
     /// The slider's end, which stays while it's dragged.
     let limit: Decimal
-    var tint: Color = Calm.link
+    var tint: Color = Palette.accent
     let set: (Decimal) -> Void
 
     @Environment(\.baseCurrency) private var baseCurrency
@@ -79,8 +78,8 @@ struct CalmMonthlySlider: View {
 
     var body: some View {
         let text = AmountFormat.amount(amount, currency: baseCurrency, locale: locale)
-        CalmSlider(title: title, value: "\(amount: text) a month", position: amount.doubleValue,
-                   range: 0...limit.doubleValue, step: 10, tint: tint) { set(Decimal(Int($0))) }
+        ValueSlider(title: title, value: "\(amount: text) a month", position: amount.doubleValue,
+                    range: 0...limit.doubleValue, step: 10, tint: tint) { set(Decimal(Int($0))) }
     }
 
     /// Twice the amount, up to a round number, so there's room both ways.

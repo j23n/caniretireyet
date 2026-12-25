@@ -3,7 +3,7 @@ import Importer
 import Model
 import Tracker
 
-/// The spending of a month that has no category, one at a time, as
+/// The spending of some months that has no category, one at a time, as
 /// ``SortScreen`` goes through it.
 struct SortQueue: Hashable, Sendable {
     /// What was put off, in the order it was.
@@ -16,14 +16,30 @@ struct SortQueue: Hashable, Sendable {
         month.lines(.notSorted).filter { $0.line.statementClass == .spending }
     }
 
+    /// What several months have to sort, the latest first.
+    static func unsorted(_ months: [BudgetMonth]) -> [BudgetLine] {
+        months.sorted { $0.month > $1.month }.flatMap { unsorted($0) }
+    }
+
+    /// The latest of `months` with something to sort, and how much; `nil`
+    /// without one.
+    static func waiting(in months: Set<YearMonth>, month: (YearMonth) -> BudgetMonth)
+        -> (month: YearMonth, count: Int)? {
+        for id in months.sorted(by: >) {
+            let count = unsorted(month(id)).count
+            if count > 0 { return (id, count) }
+        }
+        return nil
+    }
+
     /// The one to sort now; `nil` once only those put off are left.
-    func current(in month: BudgetMonth) -> BudgetLine? {
-        Self.unsorted(month).first { !later.contains($0.id) }
+    func current(in months: [BudgetMonth]) -> BudgetLine? {
+        Self.unsorted(months).first { !later.contains($0.id) }
     }
 
     /// How many were put off and still aren't sorted.
-    func putOff(in month: BudgetMonth) -> Int {
-        Self.unsorted(month).filter { later.contains($0.id) }.count
+    func putOff(in months: [BudgetMonth]) -> Int {
+        Self.unsorted(months).filter { later.contains($0.id) }.count
     }
 
     mutating func putOff(_ key: BankLineKey) {
@@ -32,11 +48,6 @@ struct SortQueue: Hashable, Sendable {
 
     /// Goes through those put off again.
     mutating func startAgain() { later = [] }
-
-    /// The latest month before `month` with something to sort, among `months`.
-    static func earlier(than month: YearMonth, in months: [BudgetMonth]) -> BudgetMonth? {
-        months.filter { $0.month < month && !unsorted($0).isEmpty }.max { $0.month < $1.month }
-    }
 }
 
 /// Sorting one transaction, and taking it back.
@@ -49,25 +60,26 @@ struct SortStep: Hashable, Sendable {
     let profile: ImportProfile?
     private let profileAfter: ImportProfile?
 
-    /// Sorts `line` into `category`; with `always`, its month's others with
-    /// the same words that nobody checked too, and the next ones.
-    init(_ line: BankLine, into category: CategoryID, always: Bool, library: inout Library) {
+    /// Sorts `line` into `category`; with `similar`, the others with the same
+    /// words after `from` through `through` that nobody checked too, and with
+    /// `remembers` the next ones.
+    init(_ line: BankLine, into category: CategoryID, similar: Bool, remembers: Bool, after from: CalendarDate,
+         through: CalendarDate, library: inout Library) {
         var edit = MonthLineEdit(line)
         edit.statementClass = .spending
         edit.category = category
-        edit.isForAll = always
-        let month = line.date.yearMonth
-        let days = (after: month.previous.lastDay, through: month.lastDay)
-        let changed = edit.changedLines(line, after: days.after, through: days.through, library: library)
+        edit.appliesToSimilar = similar
+        edit.remembers = remembers
+        let changed = edit.changedLines(line, after: from, through: through, library: library)
         self.category = category
         before = changed.compactMap { library.line($0.key) }
-        profile = always ? library.statementProfile(for: line.account) : nil
-        edit.apply(to: line, after: days.after, through: days.through, library: &library)
+        profile = remembers ? library.statementProfile(for: line.account) : nil
+        edit.apply(to: line, after: from, through: through, library: &library)
         after = changed.compactMap { library.line($0.key) }
         profileAfter = profile.flatMap { library.importProfiles[$0.id] }
     }
 
-    /// Whether *Always do this* starts on for `line`: unless one of the
+    /// Whether the others like `line` go along at first: unless one of the
     /// account's lines with the same words is something else, such as money
     /// moved to a person who was also paid.
     static func startsWithAlways(_ line: BankLine, in library: Library) -> Bool {
@@ -98,19 +110,11 @@ enum SortWords {
             : "\(suggestion.sorted) of \(suggestion.lines) from \(name) went here"
     }
 
-    /// "5 to sort".
-    static func title(_ left: Int) -> String { left == 0 ? "Sort" : "\(left) to sort" }
+    /// "1 of 16": where the one shown is, with `left` not sorted or skipped.
+    static func position(left: Int, of total: Int) -> String { "\(max(1, total - left + 1)) of \(total)" }
 
     /// Once there's nothing to show: whether all of them are sorted.
     static func done(putOff: Int) -> String {
-        putOff == 0 ? "All sorted" : "\(putOff) left for later"
-    }
-
-    /// "October has 4 more".
-    static func more(_ month: BudgetMonth, today: CalendarDate, locale: Locale) -> String {
-        let first = month.month.firstDay
-        let name = month.month.year == today.year ? AmountFormat.monthName(first, locale: locale)
-            : first.dateValue.formatted(.dateTime.month(.wide).year().locale(locale))
-        return "\(name) has \(SortQueue.unsorted(month).count) more"
+        putOff == 0 ? "All sorted" : "\(putOff) skipped"
     }
 }
