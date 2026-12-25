@@ -35,7 +35,7 @@ struct TryAChangeTests {
         #expect(line(.stop(age: nil)) == ["Stop as early as you can", "Instead of at the age you set"])
         #expect(line(.budget(from: 5_000, to: 4_800)) == ["Your budget", "$5,000 → $4,800 a month"])
         #expect(line(.confidence(Decimal(85) / 100)) == ["How sure it has to be", "In 85 of 100 futures"])
-        let car = PlanEvent(name: "A car", amount: -25_000, timing: .year(2031))
+        let car = PlanEvent(name: "A car", timing: .year(2031), amount: -25_000)
         #expect(line(.event(car)) == ["A car", "$25,000 in 2031"])
         #expect(words.year(.event(car)) == 2031)
         #expect(words.year(.flexible(true)) == nil)
