@@ -73,11 +73,21 @@ struct DecadesChart: View {
         var retirement: Date?
         var retirementLabel: String?
         var spokenRetirement: String?
-        if future, let results, let stop = results.stop(in: plan) {
-            retirement = stop.date.dateValue
-            retirementLabel = Self.stopLabel(stop.date, age: stop.age, isSet: !results.stopsAtTheEarliest(in: plan),
-                                             locale: locale)
-            spokenRetirement = Self.stopLabel(stop.date, age: stop.age, locale: locale)
+        var pick: Date?
+        var pickLabel: String?
+        if future, let results {
+            // An age that's picked never takes your last Monday's place.
+            let picked = plan.planRetiresEarliest ? nil : results.stop(in: plan)
+            if let picked {
+                pick = picked.date.dateValue
+                pickLabel = "Pick, \(picked.age)"
+                spokenRetirement = Self.stopLabel(picked.date, age: picked.age, locale: locale) + ", the age you picked"
+            }
+            if let last = picked == nil ? results.stop(in: plan) : LastMonday(results.headline) {
+                retirement = last.date.dateValue
+                retirementLabel = Self.stopLabel(last.date, age: last.age, locale: locale)
+                spokenRetirement = spokenRetirement ?? retirementLabel
+            }
         }
         var chapters: [DecadesPlotData.Chapter] = []
         if future, let model = PlanChaptersModel(
@@ -92,17 +102,15 @@ struct DecadesChart: View {
         }
         return DecadesPlotData(past: history.points, fan: history.projection, compared: compared?.portfolio ?? [],
                                now: now.dateValue, nowLabel: nowLabel, retirement: retirement,
-                               retirementLabel: retirementLabel, spokenRetirement: spokenRetirement,
+                               retirementLabel: retirementLabel, pick: pick, pickLabel: pickLabel,
+                               spokenRetirement: spokenRetirement,
                                birthDate: birthDate, chapters: chapters, currency: library.baseCurrency,
                                title: history.scope == .planAssets ? "Money in the plan" : "Net worth")
     }
 
-    /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age
-    /// then; "Stop at 55, 6 Apr 2043" for an age that's set or chosen,
-    /// which isn't the answer.
-    static func stopLabel(_ day: CalendarDate, age: Int, isSet: Bool = false, locale: Locale = .current) -> String {
-        let date = GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)
-        return isSet ? "Stop at \(age), \(date)" : "\(date), at \(age)"
+    /// "27 Mar 2051, at 63": the Monday on or before `day`, and your age then.
+    static func stopLabel(_ day: CalendarDate, age: Int, locale: Locale = .current) -> String {
+        "\(GlanceText.shortLastMonday(day.mondayOnOrBefore, locale: locale)), at \(age)"
     }
 
     /// Partial totals are drawn dashed: what they're missing, with *Fill In
@@ -161,11 +169,16 @@ struct DecadesPlotData {
     var now: Date
     /// "Now, 38".
     var nowLabel: String
-    /// The day the plan's futures stop work; `nil` without one.
+    /// Your last Monday; `nil` without one.
     var retirement: Date?
-    /// "27 Mar 2051, at 63", or "Stop at 55, 6 Apr 2043" for a set age.
+    /// "27 Mar 2051, at 63".
     var retirementLabel: String?
-    /// "27 Mar 2051, at 63" for both, for VoiceOver: "You stop on …".
+    /// The day at the age picked, where the futures drawn stop then; `nil`
+    /// while they stop on your last Monday.
+    var pick: Date?
+    /// "Pick, 55".
+    var pickLabel: String?
+    /// "27 Mar 2051, at 63" for the day they stop, for VoiceOver: "You stop on …".
     var spokenRetirement: String?
     /// Labels the time axis by age; by year without it.
     var birthDate: CalendarDate?
@@ -342,6 +355,13 @@ struct DecadesGeometry {
             rule.addLine(to: CGPoint(x: x(retirement), y: bottom))
             context.stroke(rule, with: .color(Palette.accent), lineWidth: 1.2)
         }
+        if let pick = data.pick, pick > start, pick < end {
+            var rule = Path()
+            rule.move(to: CGPoint(x: x(pick), y: top))
+            rule.addLine(to: CGPoint(x: x(pick), y: bottom))
+            context.stroke(rule, with: .color(CategoryTint(.orange).ink),
+                           style: StrokeStyle(lineWidth: 1.4, dash: [4, 3]))
+        }
         for chapter in data.chapters {
             if let rect = band(of: chapter) {
                 context.fill(Path(roundedRect: rect, cornerRadius: 4), with: .color(chapter.color.opacity(0.35)))
@@ -445,6 +465,7 @@ struct DecadesPlot: View {
                 timeLabels(geometry)
                 chapterLabels(geometry)
                 markerLabels(geometry)
+                pickLabel(geometry)
                 if let pointerX = pointer?.x {
                     readout(at: pointerX, geometry)
                 }
@@ -531,6 +552,25 @@ struct DecadesPlot: View {
                 .padding(.vertical, 3)
                 .background(Palette.accent, in: Capsule())
                 .position(x: centre, y: 11)
+        }
+    }
+
+    /// "Pick, 49" beside its dashed rule, under the other labels: on the left
+    /// unless *Now* or the plot's edge is in the way.
+    @ViewBuilder
+    private func pickLabel(_ geometry: DecadesGeometry) -> some View {
+        if let pick = data.pick, let label = data.pickLabel, pick > geometry.start, pick < geometry.end {
+            let at = geometry.x(pick)
+            let room = CGFloat(label.count) * 6.5 + 8
+            let from = max(geometry.left, pick > data.now ? geometry.x(data.now) : 0)
+            let isLeft = at - from >= room
+            Text(verbatim: label)
+                .font(.app(.caption2).weight(.semibold))
+                .foregroundStyle(CategoryTint(.orange).ink)
+                .lineLimit(1)
+                .fixedSize()
+                .frame(width: 80, alignment: isLeft ? .trailing : .leading)
+                .offset(x: isLeft ? at - 84 : at + 4, y: geometry.top + 2)
         }
     }
 

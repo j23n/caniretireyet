@@ -71,7 +71,9 @@ struct TryAChangeTests {
         var plan = try #require(model.library.library.plans["base"])
         let results = try #require(await model.plans.run("base"))
         let pick = try #require(AheadWords.pick(of: plan, results: results))
-        #expect(pick.day == results.stop(in: plan)?.date)
+        // The day picking the age on Ahead says, the first Monday at 55.
+        #expect(pick.day == "2043-04-13")
+        #expect(AheadWords.dated(pick.day, birthDate: "1988-04-12", locale: english) == "April 13, 2043, at 55")
         // Results that stop at another age don't say how sure this one is.
         plan.retirement.age = .age(60)
         #expect(AheadWords.pick(of: plan, results: results) == nil)

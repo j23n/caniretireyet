@@ -17,7 +17,8 @@ extension PlanResults {
         let focus = details.focus
         if stopsAtTheEarliest(in: plan), let last = LastMonday(headline) { return last }
         return focus.retirementDate.map {
-            LastMonday(date: $0.mondayOnOrBefore, age: focus.age, confidence: headline.confidence)
+            // The first Monday at that age, as picking it says (`Planner.monday(atAge:birthDate:start:)`).
+            LastMonday(date: $0.adding(days: 6).mondayOnOrBefore, age: focus.age, confidence: headline.confidence)
         }
     }
 
@@ -49,7 +50,7 @@ extension PlanResults {
 enum PlanResultsText {
     // MARK: The day
 
-    /// "Stopping on 11 April 2050, at 62: 8 in 10.", the day the chart has,
+    /// "Stopping on 18 April 2050, at 62: 8 in 10.", the day the chart has,
     /// while `plan` has an age set; `nil` while it stops as early as it can,
     /// or already has.
     static func setAge(in plan: PlanDocument, results: PlanResults, locale: Locale = .current) -> String? {

@@ -29,6 +29,7 @@ struct AheadView: View {
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @Environment(LibraryStore.self) private var library
+    @Environment(PlusStore.self) private var plus
     @State private var editing: PlanEditTarget?
     @State private var sheet: AheadSheet?
 
@@ -157,7 +158,8 @@ struct AheadView: View {
             PlanResultsBanners(session: session)
             tryAgain(state: state)
             if let plan = session.plan {
-                AheadAnswerCard(session: session, plan: plan, chartHeight: 230)
+                AheadAnswerCard(session: session, plan: plan, chartHeight: 230,
+                                onPick: openPick)
                 TriedChangesCard(planID: session.planID)
                 PlanResultWarnings(session: session)
                 TryDoors(planID: session.planID) { sheet = .change($0) }
@@ -181,7 +183,8 @@ struct AheadView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(alignment: .top, spacing: Metrics.m) {
                         VStack(alignment: .leading, spacing: Metrics.m) {
-                            AheadAnswerCard(session: session, plan: plan, chartHeight: 440)
+                            AheadAnswerCard(session: session, plan: plan, chartHeight: 440,
+                                            onPick: openPick)
                             TriedChangesCard(planID: session.planID)
                             life(isWide: true)
                         }
@@ -191,7 +194,8 @@ struct AheadView: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     VStack(alignment: .leading, spacing: Metrics.m) {
-                        AheadAnswerCard(session: session, plan: plan, chartHeight: 380)
+                        AheadAnswerCard(session: session, plan: plan, chartHeight: 380,
+                                        onPick: openPick)
                         TriedChangesCard(planID: session.planID)
                         TryPanel(planID: session.planID, onTargetMix: { sheet = .targetMix }) { sheet = .change($0) }
                         life(isWide: true)
@@ -201,6 +205,11 @@ struct AheadView: View {
                 disclaimer
             }
         }
+    }
+
+    /// Opens *Stop on a day you pick*; it comes with Plus.
+    private func openPick() {
+        plus.unlock(.pickDay) { sheet = .change(.pickDay) }
     }
 
     /// *Try a change*'s width beside the answer and the chart.
@@ -307,13 +316,15 @@ struct AheadView: View {
 /// large, how sure ("In 9 of 10 futures your money lasts to 95."), a
 /// calculation's progress, and the plan's chart. With something tried, how
 /// far it moved the date and the date it was, and the plan as it is dashed
-/// on the chart. With an age picked, that day and how sure it is under the
+/// on the chart. With an age picked, that day and how sure it is over the
 /// chart: it never takes your last Monday's place.
 struct AheadAnswerCard: View {
     let session: PlanSession
     /// The plan as it's saved.
     let plan: PlanDocument
     let chartHeight: CGFloat
+    /// Opens *Stop on a day you pick*, from the day picked.
+    var onPick: () -> Void = {}
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
@@ -363,6 +374,18 @@ struct AheadAnswerCard: View {
                         .padding(.top, Metrics.xs)
                 }
             }
+            if let pick = change.pick ?? AheadWords.pick(of: shownPlan, results: state.results) {
+                Button(action: onPick) {
+                    YourPickLabel(pick: pick, birthDate: birthDate)
+                        .padding(.horizontal, Metrics.m)
+                        .padding(.vertical, Metrics.s)
+                        .foregroundStyle(CategoryTint(TryDoor.pickDay.color).ink)
+                        .background(CategoryTint(TryDoor.pickDay.color).surface,
+                                    in: RoundedRectangle(cornerRadius: Metrics.tileRadius, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows what it takes")
+            }
             VStack(alignment: .leading, spacing: Metrics.s) {
                 if state.results != nil {
                     DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With this")
@@ -370,23 +393,6 @@ struct AheadAnswerCard: View {
                 DecadesChart(plan: shownPlan, results: state.results, compared: compared, today: .today(),
                              chartHeight: chartHeight)
                     .opacity(state.dimsResults ? Metrics.dimmedOpacity : 1)
-            }
-            if let pick = change.pick ?? AheadWords.pick(of: shownPlan, results: state.results) {
-                Divider()
-                HStack(spacing: Metrics.m) {
-                    EmojiDisc(emoji: TryDoor.pickDay.emoji, tint: CategoryTint(TryDoor.pickDay.color))
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: "Your pick: \(AheadWords.dated(pick.day, birthDate: birthDate, locale: locale))")
-                            .font(.app(.subheadline).weight(.semibold))
-                            .foregroundStyle(Palette.ink)
-                        Text(verbatim: TrialWords.works(pick))
-                            .font(.app(.footnote))
-                            .foregroundStyle(Palette.secondaryInk)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
-                .privacySensitiveInFeedback()
-                .accessibilityElement(children: .combine)
             }
         }
         .padding(Metrics.l)
@@ -428,6 +434,36 @@ enum AheadWords {
     static func dated(_ day: CalendarDate, birthDate: CalendarDate?, locale: Locale = .current) -> String {
         let date = AmountFormat.longDate(day, locale: locale)
         return birthDate.map { "\(date), at \($0.wholeYears(to: day))" } ?? date
+    }
+}
+
+/// *Your pick*: the day you picked instead of your last Monday, and how
+/// sure it is, on Ahead's card and on Today.
+struct YourPickLabel: View {
+    let pick: StopChance
+    let birthDate: CalendarDate?
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        HStack(spacing: Metrics.m) {
+            EmojiDisc(emoji: TryDoor.pickDay.emoji, tint: CategoryTint(TryDoor.pickDay.color))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "Your pick: \(AheadWords.dated(pick.day, birthDate: birthDate, locale: locale))")
+                    .font(.app(.subheadline).weight(.semibold))
+                Text(verbatim: TrialWords.works(pick))
+                    .font(.app(.footnote))
+                    .opacity(0.85)
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: Metrics.s)
+            RowChevron()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .privacySensitiveInFeedback()
+        .accessibilityElement(children: .combine)
     }
 }
 

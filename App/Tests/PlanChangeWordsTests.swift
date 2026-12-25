@@ -47,9 +47,8 @@ struct PlanChangeWordsTests {
         var plan = try #require(model.library.library.plans["base"])
         let results = try #require(await model.plans.run("base"))
         let set = try #require(PlanResultsText.setAge(in: plan, results: results, locale: english))
-        #expect(set.hasPrefix("Stopping on April 6, 2043, at 55: "))
-        #expect(DecadesChart.stopLabel("2043-04-06", age: 55, isSet: true, locale: english)
-                == "Stop at 55, Apr 6, 2043")
+        #expect(set.hasPrefix("Stopping on April 13, 2043, at 55: "))
+        #expect(DecadesChart.stopLabel("2051-03-27", age: 63, locale: english) == "Mar 27, 2051, at 63")
         plan.retirement.age = .earliest
         #expect(PlanResultsText.setAge(in: plan, results: results, locale: english) == nil)
     }
