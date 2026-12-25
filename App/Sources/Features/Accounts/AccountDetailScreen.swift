@@ -790,8 +790,7 @@ enum AccountSavedWords {
               let moneyOut = row.valuation.moneyOut else { return nil }
         let amounts = [moneyIn, moneyOut].map { AmountFormat.amount($0, currency: currency, locale: locale) }
         var words: AmountSentence = "in \(month): \(amount: amounts[0]) in, \(amount: amounts[1]) out"
-        if let oneOff = row.valuation.oneOff, oneOff > 0,
-           DeltaFormat.direction(of: oneOff, precision: .whole) != 0 {
+        if let oneOff = row.valuation.oneOff, DeltaFormat.direction(of: oneOff, precision: .whole) != 0 {
             words += ", \(amount: AmountFormat.amount(oneOff, currency: currency, locale: locale)) one-off"
         }
         if let moved = row.moved, DeltaFormat.direction(of: moved, precision: .whole) != 0 {
