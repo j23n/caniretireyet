@@ -75,6 +75,25 @@ struct PlanChangeWordsTests {
         }
     }
 
+    /// Futures that stop as early as the plan can mark the page's day; ones
+    /// drawn to another age keep that age's.
+    @MainActor
+    @Test func theChartMarksTheEarliestStopOnly() async throws {
+        let model = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-chart-day-tests")
+        var plan = try #require(model.library.library.plans["base"])
+        var results = try #require(await model.plans.run("base"))
+        plan.retirement.age = .earliest
+        results.headline.earliestAge = results.details.focus.age
+        let told = DecadesChart.marked(plan: plan, results: results, lastMonday: .monday("2049-05-24"),
+                                       birthDate: "1988-04-12")
+        #expect(told?.date == "2049-05-24")
+        results.headline.earliestAge = results.details.focus.age + 3
+        let drawn = DecadesChart.marked(plan: plan, results: results, lastMonday: .monday("2049-05-24"),
+                                        birthDate: "1988-04-12")
+        #expect(drawn == results.stop(in: plan))
+        #expect(drawn?.age == results.details.focus.age)
+    }
+
     /// What's worked out for a birthday doesn't name its age beside a day
     /// that comes before it.
     @MainActor
