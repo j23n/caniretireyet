@@ -187,7 +187,7 @@ enum TodayMoved {
     }
 
     /// The most columns *What changed* has before what's neither saved nor
-    /// markets folds into one *Other*.
+    /// markets folds into one *Other*, which leaves at most eight.
     static let columns = 7
 
     /// *What changed*, from what came in to net worth's change: the pay's

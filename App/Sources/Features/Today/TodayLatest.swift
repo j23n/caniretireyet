@@ -162,7 +162,7 @@ struct WhatChangedSteps: View {
                     .accessibilityElement(children: .combine)
                 }
             }
-            // As many as seven have to fit beside each other.
+            // As many as eight have to fit beside each other.
             .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         }
     }
