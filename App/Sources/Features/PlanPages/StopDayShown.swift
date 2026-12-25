@@ -54,6 +54,16 @@ struct StopDayShown: Equatable {
     }
 }
 
+extension PlanDocument {
+    /// The day work stops in the plan: the first Monday at the age it has
+    /// set, else `earliest`, its answer's own.
+    func stop(earliest: StopDay?, start: CalendarDate, birthDate: CalendarDate) -> CalendarDate? {
+        guard !planRetiresEarliest, let age = retirement.age.age else { return earliest?.date(orNow: start) }
+        return birthDate.adding(years: age) <= start ? start
+            : Planner.monday(atAge: age, birthDate: birthDate, start: start)
+    }
+}
+
 extension StopDay {
     /// The day, `now` for a plan that can stop already; `nil` without one.
     func date(orNow now: CalendarDate) -> CalendarDate? {

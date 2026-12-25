@@ -16,6 +16,8 @@ struct PlanIdeaList: View {
     @Environment(PlusStore.self) private var plus
     @Environment(\.locale) private var locale
     @State private var effects: [PlanIdea: Found] = [:]
+    /// The ideas the plan can't run with, and what it was then.
+    @State private var failed: [PlanIdea: Basis] = [:]
     @State private var showsSomethingAhead = false
 
     /// What the days are worked out from; no day while it's being worked out.
@@ -59,7 +61,8 @@ struct PlanIdeaList: View {
             plus.unlock(.whatIf) { session.toggle(option.idea) }
         } label: {
             PlanIdeaRow(option: option, isTried: isTried, effect: found?.effect,
-                        isOld: found.map { $0.basis != basis } ?? false, currency: session.currency)
+                        isOld: found.map { $0.basis != basis } ?? false, isFailed: failed[option.idea] == basis,
+                        currency: session.currency)
         }
         .buttonStyle(.plain)
         .disabled(!session.canEdit)
@@ -79,6 +82,7 @@ struct PlanIdeaList: View {
             let effect = try? await Planner.effect(of: trial, library: snapshot, before: day, options: planner)
             guard !Task.isCancelled else { return }
             effects[option.idea] = effect.map { Found(effect: $0, basis: basis) }
+            failed[option.idea] = effect == nil ? basis : nil
         }
     }
 }
@@ -91,6 +95,8 @@ private struct PlanIdeaRow: View {
     let effect: TrialEffect?
     /// Whether the effect is from before the plan's latest change.
     let isOld: Bool
+    /// Whether the plan can't run with it.
+    let isFailed: Bool
     let currency: CurrencyCode
 
     @Environment(\.locale) private var locale
@@ -146,6 +152,10 @@ private struct PlanIdeaRow: View {
                 Text(verbatim: IdeaWords.moved(effect, locale: locale))
                     .font(.app(.footnote))
                     .foregroundStyle(color(effect))
+            } else if isFailed {
+                Text("Can’t be worked out")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
             } else {
                 ProgressView().controlSize(.small)
                     .accessibilityLabel("Working it out")

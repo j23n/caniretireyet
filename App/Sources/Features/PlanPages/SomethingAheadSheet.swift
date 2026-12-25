@@ -45,7 +45,7 @@ struct SomethingAheadSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") { add() }
-                        .disabled(!session.canEdit || item == nil)
+                        .disabled(!session.canEdit || (item?.amount ?? 0) <= 0)
                 }
             }
         }

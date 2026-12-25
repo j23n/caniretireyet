@@ -58,10 +58,11 @@ private struct MixCards: View {
     private func mixes(_ saved: PlanDocument, start: StartingMix, shown: StopDayShown) -> StageMixes {
         let birthDate = library.settings.person?.birthDate
         let age = birthDate.map { $0.wholeYears(to: library.asOfDate) } ?? 0
-        let stopAge = birthDate.flatMap { birth in shown.day?.date.map { birth.wholeYears(to: $0) } }
+        let stopAge = saved.retirement.age.age
+            ?? birthDate.flatMap { birth in shown.day?.date.map { birth.wholeYears(to: $0) } }
         return StageMixes(saved: saved.portfolio,
                           today: PlanTargetMixModel(plan: saved, start: start, birthDate: birthDate).suggestion,
-                          currentAge: age, stopAge: stopAge ?? shown.age ?? saved.retirement.age.age ?? age)
+                          currentAge: age, stopAge: stopAge ?? shown.age ?? age)
     }
 
     // MARK: The two mixes

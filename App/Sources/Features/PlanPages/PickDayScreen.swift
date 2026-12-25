@@ -16,6 +16,8 @@ struct PickDayScreen: View {
     @State private var ways: WaysToStop?
     /// What ``ways`` was worked out from.
     @State private var found: Basis?
+    /// What the plan couldn't run with.
+    @State private var failed: Basis?
 
     /// What the ways are worked out from.
     private struct Basis: Equatable {
@@ -62,7 +64,12 @@ struct PickDayScreen: View {
             AgeSlider(title: "Stop at", age: picked, ages: ages) { age = $0 }
         }
         .task(id: basis) { await find(basis) }
-        if let ways {
+        if failed == basis {
+            Text("The plan can’t run as it is. Ahead says what’s missing.")
+                .font(.app(.callout))
+                .foregroundStyle(Palette.secondaryInk)
+                .padding(.horizontal, Metrics.l)
+        } else if let ways {
             if !ways.works {
                 Text("Each of these is enough on its own.")
                     .font(.app(.footnote))
@@ -90,7 +97,9 @@ struct PickDayScreen: View {
         guard !Task.isCancelled else { return }
         let result = try? await Planner.waysToStop(on: basis.day, plan: basis.plan, library: library.library,
                                                    options: PlannerOptions(today: library.asOfDate))
-        guard !Task.isCancelled, let result else { return }
+        guard !Task.isCancelled else { return }
+        failed = result == nil ? basis : nil
+        guard let result else { return }
         ways = result
         found = basis
     }

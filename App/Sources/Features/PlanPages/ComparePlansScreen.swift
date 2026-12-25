@@ -178,7 +178,8 @@ private struct PlanSideCard: View {
                 Text("Open it to see why.")
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
-            } else if let stop = shown.day?.date(orNow: start), let birthDate = library.settings.person?.birthDate {
+            } else if let birthDate = library.settings.person?.birthDate,
+                      let stop = plan.stop(earliest: shown.day, start: start, birthDate: birthDate) {
                 let life = PlanLife(plan: plan, library: library.library, valuator: library.valuator, stop: stop,
                                     birthDate: birthDate, today: library.asOfDate)
                 LifeStrip(stages: life.stages)

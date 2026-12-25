@@ -72,12 +72,12 @@ struct AheadPageRows: View {
 
     private var rows: [Row] {
         guard let plan = session.plan else { return [] }
+        let level = Int((plan.simulation.effectiveConfidence.doubleValue * 100).rounded())
         return [
             Row(page: .pickDay(plan.id), emoji: "🎯", color: .orange, title: "Pick your own date",
                 detail: "What stopping at an age you choose takes"),
             Row(page: .howSure(plan.id), emoji: "🎲", color: .blue, title: "How sure it is",
-                detail: works.map { AmountSentence("It works in \($0) of 100 futures") }
-                    ?? "How many futures it works in"),
+                detail: "It has to work in \(level) of 100 futures"),
             Row(page: .laterMonth(plan.id), emoji: "🌅", color: .yellow, title: "A month once you stop",
                 detail: "What goes out, and who pays for it"),
             Row(page: .mix(plan.id), emoji: "⚖️", color: .violet, title: "Stocks and cash",
@@ -85,13 +85,6 @@ struct AheadPageRows: View {
                     AmountSentence("\(AmountFormat.percent($0, digits: 0, locale: locale)) in stocks today")
                 } ?? "What you hold until you stop and after"),
         ]
-    }
-
-    /// How many of 100 futures the plan's own day works in.
-    private var works: Int? {
-        guard let plan = session.plan, let results = session.baseResults else { return nil }
-        let share = plan.planRetiresEarliest ? results.headline.confidence : results.details.focus.success
-        return share.map { Int(($0 * 100 + 1e-9).rounded(.down)) }
     }
 
     /// The stocks among the money you can draw today; `nil` without any money.
