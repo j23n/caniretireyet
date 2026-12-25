@@ -70,9 +70,9 @@ extension LibraryStore {
     /// closed (`Account.acceptsTypedValues`). Returns
     /// the estimates' IDs.
     ///
-    /// After *Back* from the tour's answer, the same edit first deletes the
-    /// estimates and the plan the tour added before (`replacing`,
-    /// `replacingPlan`) and takes the tour's `settings` (base currency,
+    /// After *Back* from first launch's answer, the same edit first deletes the
+    /// estimates and the plan it added before (`replacing`,
+    /// `replacingPlan`) and takes its `settings` (base currency,
     /// birth date, country).
     @discardableResult
     func addStartingEstimates(_ answers: StarterAnswers, plan: PlanDocument?, on date: CalendarDate,
@@ -136,18 +136,6 @@ extension LibraryStore {
             }
         }
     }
-
-    /// Makes the open starting estimates accounts of your own whose values
-    /// you type (`Library.adoptStartingEstimates(names:)`), named as in
-    /// `names`, in one edit with a backup.
-    func adoptStartingEstimates(names: [AccountID: String]) async throws {
-        _ = try await commit(backingUpAs: Self.adoptEstimatesBackupLabel) { library in
-            library.adoptStartingEstimates(names: names)
-        }
-    }
-
-    /// The backup label of ``adoptStartingEstimates(names:)``.
-    nonisolated static let adoptEstimatesBackupLabel = "adopt-estimates"
 
     // MARK: Instruments
 

@@ -2,10 +2,10 @@ import Model
 import SwiftUI
 import Tracker
 
-/// What a check-in's month did so far (UI.md, "Check-in"): what came in,
-/// the tax, what was spent, the one-offs and what was saved, the savings
-/// rate, the lost value, and where what was saved went. It counts only the
-/// accounts done so far.
+/// What a check-in's month did (UI.md, "Check-in"): what came in, the tax,
+/// what was spent, the one-offs and what was saved, the savings rate, the
+/// lost value, and where what was saved went. The open check-in's counts
+/// the estimates still standing.
 struct CheckInSoFar: Hashable, Sendable {
     /// An account and what it saved: money moved in when positive.
     struct Share: Hashable, Sendable, Identifiable {
@@ -79,13 +79,24 @@ struct CheckInSoFar: Hashable, Sendable {
     }
 }
 
-/// The month so far, beside the groups on the Mac and iPad: what came in,
-/// the tax, what was spent, the one-offs when there are some, and what was
-/// saved, which they add up to, the savings rate; then what lost value;
-/// then where what was saved went.
+/// The month under a check-in's date: what came in, the tax, what was
+/// spent, the one-offs when there are some, and what was saved, which they
+/// add up to, the savings rate, and the budget. On the Mac and iPad then
+/// what lost value and where what was saved went.
 struct CheckInSoFarCard: View {
+    /// What the month left of its budget, and what it was: "93 € left
+    /// over", "You spent 3.762 € of 4.333 €."
+    struct Budget {
+        var title: AmountSentence
+        var line: AmountSentence
+    }
+
     let soFar: CheckInSoFar
-    let date: CalendarDate
+    let title: String
+    /// Whether some of it is still estimated.
+    let isEstimated: Bool
+    var budget: Budget?
+    var showsDetails = true
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
@@ -95,7 +106,7 @@ struct CheckInSoFarCard: View {
             Card {
                 VStack(alignment: .leading, spacing: Metrics.s) {
                     row("Came in", soFar.cameIn)
-                    row("Tax", -soFar.tax, signed: true)
+                    if soFar.tax != 0 { row("Tax", -soFar.tax, signed: true) }
                     row("Spent", -soFar.spent, signed: true)
                     if soFar.oneOffs != 0 { row("One-offs", soFar.oneOffs, signed: true) }
                     Divider()
@@ -107,15 +118,28 @@ struct CheckInSoFarCard: View {
                             .monospacedDigit()
                             .privacySensitiveInFeedback()
                     }
-                    Text("Counts only the accounts done so far.")
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
+                    if let budget {
+                        Divider()
+                        AmountSentenceText(budget.title)
+                            .font(.app(.body).weight(.semibold))
+                            .foregroundStyle(Palette.ink)
+                        AmountSentenceText(budget.line)
+                            .font(.app(.subheadline))
+                            .foregroundStyle(Palette.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if isEstimated {
+                        Text("Counts the estimates until the real numbers are in.")
+                            .font(.app(.footnote))
+                            .foregroundStyle(Palette.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             } header: {
-                SectionHeader("\(AmountFormat.monthName(date, locale: locale)) so far")
+                SectionHeader(title)
                     .privacySensitiveInFeedback()
             }
-            if soFar.lost != 0 {
+            if showsDetails, soFar.lost != 0 {
                 Card {
                     VStack(alignment: .leading, spacing: Metrics.xs) {
                         row("Lost value", soFar.lost, signed: true)
@@ -128,7 +152,7 @@ struct CheckInSoFarCard: View {
                     SectionHeader("Things that lost value")
                 }
             }
-            if !soFar.wentTo.isEmpty {
+            if showsDetails, !soFar.wentTo.isEmpty {
                 Card {
                     VStack(alignment: .leading, spacing: Metrics.s) {
                         ForEach(soFar.wentTo) { share in
@@ -152,7 +176,7 @@ struct CheckInSoFarCard: View {
                 .lineLimit(1)
                 .privacySensitiveInFeedback(personal)
             Spacer(minLength: Metrics.s)
-            AmountText(amount, currency: library.baseCurrency, precision: .cents, signed: signed)
+            AmountText(amount, currency: library.baseCurrency, precision: isEstimated ? .whole : .cents, signed: signed)
                 .fontWeight(bold ? .semibold : .regular)
                 .lineLimit(1)
                 .fixedSize()

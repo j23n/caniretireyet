@@ -6,7 +6,26 @@ import Planner
 /// First launch's sentences (UI.md, "Empty states and first launch"), free
 /// of SwiftUI so they can be tested.
 enum OnboardingText {
-    // MARK: About you
+    // MARK: Your numbers
+
+    /// Over the sentences while the date still needs some: "4 more numbers
+    /// and your date appears.", "1 more number and your answer appears."
+    static func missing(_ count: Int, hasStoppedWorking: Bool) -> String {
+        guard count > 0 else { return "An amount is negative." }
+        return "\(count) more \(count == 1 ? "number" : "numbers") and your "
+            + (hasStoppedWorking ? "answer appears." : "date appears.")
+    }
+
+    /// When no date works: "Spending 430 € less a month would give you one,
+    /// in 2047."
+    static func lessSpending(_ less: OnboardingModel.LessSpending, currency: CurrencyCode,
+                             locale: Locale = .current) -> AmountSentence {
+        let amount = AmountFormat.amount(less.less, currency: currency, locale: locale)
+        return "Spending \(amount: amount) less a month would give you one, in \(String(less.year))."
+    }
+
+    /// How sure first launch's plan is: "9 of 10".
+    static var confidence: String { GlanceText.futures(PlanSimulation.defaultConfidence.doubleValue) }
 
     /// Under the country: what it sets. "Totals in Euro, adjusted for
     /// inflation with Germany's prices."; "Totals in Euro." without an
@@ -17,8 +36,6 @@ enum OnboardingText {
         else { return "Totals in \(name)." }
         return "Totals in \(name), adjusted for inflation with \(InflationIndexText.prices(of: index, locale: locale))."
     }
-
-    // MARK: Money
 
     /// Under pay and spending, as you type: "You save about 1.400 € a
     /// month, a third of your pay.", "You spend all you take home.", or
@@ -44,7 +61,7 @@ enum OnboardingText {
         return AmountFormat.percent(fraction, digits: 0, locale: locale)
     }
 
-    // MARK: Pension and retirement
+    // MARK: What it assumes
 
     /// Under the state pension: where its amount comes from, and what
     /// leaving it empty does.
@@ -127,15 +144,8 @@ enum OnboardingText {
         return "Spending up to \(amount: amount) a month lasts in \(GlanceText.futures(headline.confidence)) futures."
     }
 
-    /// Under the fan: what its lines are, and what the answer is.
-    static func fanLine(confidence: Double, hasStoppedWorking: Bool = false) -> String {
-        let bands = "Each band shows how your money could develop across thousands of simulated futures."
-        if hasStoppedWorking { return bands + " The answer is whether it lasts in \(GlanceText.futures(confidence))." }
-        return bands + " The answer is the earliest age that works in \(GlanceText.futures(confidence))."
-    }
-
     /// After the line: the answer stands on the rough amounts of first launch.
-    static let sketch = "It's a first sketch from your rough amounts. Your real balances make it more accurate."
+    static let sketch = "It's a first sketch from your rough amounts. Your bank file makes it firmer."
 
     /// The lever: "Saving 340 € more a month would make it 2050." with the
     /// year the last Monday at work would move to, else "would make it 2

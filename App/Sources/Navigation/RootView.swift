@@ -83,7 +83,7 @@ struct RootView: View {
     }
 
     /// Onboarding's state is `OnboardingModel`, in the app model, so its
-    /// steps keep their answers while *See My Answer* opens the library.
+    /// steps keep their answers while *Continue* opens the library.
     @ViewBuilder
     private var content: some View {
         if lock.isClosed {
@@ -110,8 +110,8 @@ struct RootView: View {
         }
     }
 
-    /// Onboarding shows while there's no library, and once *See My Answer*
-    /// has opened the new one, until its last step's *Start*
+    /// Onboarding shows while there's no library, and once *Continue*
+    /// has opened the new one, until *Open Last Monday*
     /// (`AppNavigation.finishesOnboarding`). While the library waits for
     /// iCloud Drive (`.starting`), the opening screen shows the progress,
     /// and onboarding comes back on the step it was on; when opening
@@ -139,7 +139,7 @@ struct RootView: View {
 }
 
 /// Sets `AppNavigation.layout` from the width, for everything the root
-/// shows: the tour and the import it pushes lay out as the main navigation
+/// shows: first launch lays out as the main navigation
 /// will, tabs in compact width and a sidebar otherwise.
 private struct LayoutFromSizeClass: ViewModifier {
     @Environment(AppNavigation.self) private var navigation

@@ -217,8 +217,8 @@ final class AppNavigation {
     /// (``showMonth(_:)``): the screen takes it and clears it.
     var monthRoute: MonthRoute?
     /// Whether first launch goes on once its library is open, with the
-    /// answer, files and notes: *See My Answer* sets it, and the root view
-    /// shows `OnboardingScreen` until its *Start* clears it.
+    /// answer: *Continue* sets it, and the root view shows
+    /// `OnboardingScreen` until *Open Last Monday* clears it.
     var finishesOnboarding = false
     /// The step of first launch `OnboardingScreen` opens on (``ScreenLaunch``);
     /// it clears it once taken.

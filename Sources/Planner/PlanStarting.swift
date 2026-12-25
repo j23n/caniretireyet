@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Tracker
 
 /// A first plan from what someone takes home and spends a month, and the
 /// age they'd like to retire at (UI.md, "Empty states and first launch"),
@@ -22,6 +23,31 @@ extension PlanDocument {
             work = [WorkPhase(from: start, until: .retirement, netIncome: payPerMonth * 12,
                               netIncomeYear: asOf.year)]
         }
+    }
+
+    /// What a month of pay and spending is in the plan, as first launch set
+    /// them (``setMonthly(payPerMonth:spendingPerMonth:asOf:)``); no pay
+    /// once you've stopped working.
+    public var monthlyPay: Decimal? { work.first?.netIncome.map { $0 / 12 } }
+    public var monthlySpending: Decimal { spending.working / 12 }
+
+    /// Whether `month` says something else than the plan: pay or spending
+    /// more than a twentieth away.
+    public func differs(from month: TypicalMonth) -> Bool {
+        func isFar(_ plan: Decimal, _ real: Decimal) -> Bool { abs(plan - real) * 20 > max(plan, real) }
+        if isFar(monthlySpending, month.spent) { return true }
+        guard let pay = monthlyPay, month.cameIn > 0 else { return false }
+        return isFar(pay, month.cameIn)
+    }
+
+    /// Takes pay and spending from `month`, to the ten, in place of what
+    /// was guessed. Spending in retirement stays when it was set apart, and
+    /// a plan without work gets none.
+    public mutating func setMonthly(from month: TypicalMonth, asOf: CalendarDate) {
+        let retired = spending.retired == spending.working ? nil : spending.retired
+        setMonthly(payPerMonth: work.isEmpty ? nil : month.cameIn.rounded(scale: -1),
+                   spendingPerMonth: month.spent.rounded(scale: -1), asOf: asOf)
+        if let retired { spending.retired = retired }
     }
 
     /// Retires at `age` when it's given and above 0; else the plan keeps its

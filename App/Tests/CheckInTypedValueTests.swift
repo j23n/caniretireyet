@@ -65,53 +65,6 @@ struct CheckInTypedValueTests {
         #expect(valuation.source == .manual)
     }
 
-    @Test @MainActor func aChangedFieldIsSavedWithTheCheckIn() throws {
-        let library = PreviewLibrary.library
-        let home = try #require(library.accounts["casa"])
-        let form = CheckInTypedValue.form(for: home, on: "2026-10-31", valuator: Valuator(library: library),
-                                          today: "2026-10-31", locale: locale)
-        let edits = CheckInTypedEdits()
-        edits.note(home, form: form, edited: form)
-        #expect(try edits.valuations(today: "2026-10-31", locale: locale).isEmpty)
-        var edited = form
-        edited.balance = "318,000"
-        edited.added = "1500"
-        edits.note(home, form: form, edited: edited)
-        let valuations = try edits.valuations(today: "2026-10-31", locale: locale)
-        #expect(valuations.map { $0.account } == ["casa"])
-        #expect(valuations.first?.balance == d("318000"))
-        #expect(valuations.first?.saved == 1500)
-        // Typed back to where it started, it needs no save.
-        edits.note(home, form: form, edited: form)
-        #expect(edits.edits.isEmpty)
-    }
-
-    @Test @MainActor func aFieldThatCantBeSavedStopsTheCheckInNamingItsAccount() throws {
-        let library = PreviewLibrary.library
-        let home = try #require(library.accounts["casa"])
-        let form = CheckInTypedValue.form(for: home, on: "2026-10-31", valuator: Valuator(library: library),
-                                          today: "2026-10-31", locale: locale)
-        let edits = CheckInTypedEdits()
-        var edited = form
-        edited.balance = "318,000"
-        edits.note(home, form: form, edited: edited)
-        // What was added is still missing.
-        #expect(throws: CheckInTypedEdits.Problem.self) {
-            try edits.valuations(today: "2026-10-31", locale: locale)
-        }
-        edited.added = "0"
-        edited.balance = "abc"
-        edits.note(home, form: form, edited: edited)
-        #expect(throws: CheckInTypedEdits.Problem.self) {
-            try edits.valuations(today: "2026-10-31", locale: locale)
-        }
-        do {
-            _ = try edits.valuations(today: "2026-10-31", locale: locale)
-        } catch {
-            #expect(error.localizedDescription.hasPrefix("\(home.name): "))
-        }
-    }
-
     @Test func thePriceButtonSaysTheStatusInAFewWords() {
         #expect(CheckInPriceStatus(kind: .updated, title: "Prices and FX updated (4)").shortTitle
             == "Prices updated")

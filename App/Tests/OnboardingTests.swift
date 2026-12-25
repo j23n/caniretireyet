@@ -2,6 +2,7 @@ import Foundation
 import Model
 import Planner
 import Testing
+import Tracker
 @testable import CanIRetireYet
 
 /// First launch's order and words, the starting estimates it leaves, and
@@ -10,60 +11,53 @@ import Testing
 struct OnboardingTests {
     private let english = Locale(identifier: "en_US")
 
-    // MARK: The tour
+    // MARK: The steps
 
-    @Test func theAnswerComesBeforeTheFiles() {
-        #expect(OnboardingStep.allCases == [.welcome, .you, .money, .later, .answer, .records, .keepUp, .notes])
-        #expect(OnboardingStep.allCases.filter(\.comesAfterCreating) == [.answer, .records, .keepUp, .notes])
-        #expect(OnboardingStep.later.next == .answer)
-        #expect(OnboardingStep.notes.next == nil)
+    @Test func onePageComesBeforeTheAnswer() {
+        #expect(OnboardingStep.allCases == [.welcome, .numbers, .answer])
+        #expect(OnboardingStep.allCases.filter(\.comesAfterCreating) == [.answer])
+        #expect(OnboardingStep.welcome.next == .numbers)
+        #expect(OnboardingStep.answer.next == nil)
     }
 
-    @Test func eachStepFollowsTheOneBefore() {
-        #expect(OnboardingStep.welcome.previous == nil)
-        #expect(OnboardingStep.you.previous == .welcome)
-        #expect(OnboardingStep.answer.previous == .later)
-        #expect(OnboardingStep.records.previous == .answer)
-        #expect(OnboardingStep.keepUp.previous == .records)
-    }
-
-    /// *Back* from the answer goes to the questions while the library holds
-    /// just what the tour added, and *See My Answer* then replaces it.
+    /// *Back* from the answer goes to the numbers while the library holds
+    /// just what first launch added, and *Continue* then replaces it.
     @MainActor
-    @Test func backFromTheAnswerReplacesWhatTheTourAdded() async throws {
+    @Test func backFromTheAnswerReplacesWhatWasAdded() async throws {
         let model = AppModel.preview(Library(settings: LibrarySettings()), defaults: "onboarding-back-tests")
-        let tour = model.onboarding
-        tour.currency = model.library.library.settings.baseCurrency
-        tour.age = 40
-        tour.answers.cash = 10_000
-        tour.answers.spendingPerMonth = 2_000
-        tour.step = .later
-        await tour.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
-                             preferences: model.preferences)
-        #expect(tour.step == .answer)
-        let first = try #require(tour.tourRecords)
+        let start = model.onboarding
+        start.currency = model.library.library.settings.baseCurrency
+        start.age = 40
+        start.answers.cash = 10_000
+        start.answers.payPerMonth = 3_000
+        start.answers.spendingPerMonth = 2_000
+        start.step = .numbers
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
+        #expect(start.step == .answer)
+        let first = try #require(start.starterRecords)
         #expect(first.estimates.count == 1)
-        #expect(tour.previousStep(in: model.library.library, answerIsRunning: false) == .later)
-        #expect(tour.previousStep(in: model.library.library, answerIsRunning: true) == nil)
+        #expect(start.canGoBack(in: model.library.library, answerIsRunning: false))
+        #expect(!start.canGoBack(in: model.library.library, answerIsRunning: true))
 
-        tour.step = .later
-        tour.answers.cash = 25_000
-        tour.answers.investments = 5_000
-        tour.age = 41
-        tour.currency = tour.currency == "USD" ? "EUR" : "USD"
-        await tour.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
-                             preferences: model.preferences)
-        let second = try #require(tour.tourRecords)
+        start.step = .numbers
+        start.answers.cash = 25_000
+        start.answers.investments = 5_000
+        start.age = 41
+        start.currency = start.currency == "USD" ? "EUR" : "USD"
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
+        let second = try #require(start.starterRecords)
         let library = model.library.library
-        #expect(!tour.openedExistingLibrary)
+        #expect(!start.openedExistingLibrary)
         #expect(second.plan == first.plan)
         #expect(second.estimates.count == 2)
         #expect(Set(library.accounts.keys) == Set(second.estimates))
         #expect(Set(library.plans.keys) == Set(second.plan.map { [$0] } ?? []))
         #expect(library.settings.mainPlan == second.plan)
-        #expect(library.settings.baseCurrency == tour.currency)
-        #expect(library.settings.person?.birthDate == tour.birthCalendarDate)
-        #expect(library.accounts.values.allSatisfy { $0.currency == tour.currency })
+        #expect(library.settings.baseCurrency == start.currency)
+        #expect(library.settings.person?.birthDate == start.birthCalendarDate)
+        #expect(library.accounts.values.allSatisfy { $0.currency == start.currency })
         #expect(Set(library.months.values.flatMap(\.valuations)) == second.values)
     }
 
@@ -72,88 +66,51 @@ struct OnboardingTests {
     @MainActor
     @Test func anImportEndsBackFromTheAnswer() async throws {
         let model = AppModel.preview(Library(settings: LibrarySettings()), defaults: "onboarding-import-tests")
-        let tour = model.onboarding
-        tour.currency = model.library.library.settings.baseCurrency
-        tour.age = 40
-        tour.answers.cash = 10_000
-        tour.answers.spendingPerMonth = 2_000
-        tour.step = .later
-        await tour.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
-                             preferences: model.preferences)
-        let records = try #require(tour.tourRecords)
-        #expect(tour.previousStep(in: model.library.library, answerIsRunning: false) == .later)
+        let start = model.onboarding
+        start.currency = model.library.library.settings.baseCurrency
+        start.age = 40
+        start.answers.cash = 10_000
+        start.answers.payPerMonth = 3_000
+        start.answers.spendingPerMonth = 2_000
+        start.step = .numbers
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
+        let records = try #require(start.starterRecords)
+        #expect(start.canGoBack(in: model.library.library, answerIsRunning: false))
 
         var newAccount = model.library.library
-        newAccount.accounts["bank"] = Account(id: "bank", name: "Bank", kind: .cash, currency: tour.currency,
+        newAccount.accounts["bank"] = Account(id: "bank", name: "Bank", kind: .cash, currency: start.currency,
                                               opened: "2026-01-01")
-        #expect(tour.previousStep(in: newAccount, answerIsRunning: false) == nil)
+        #expect(!start.canGoBack(in: newAccount, answerIsRunning: false))
 
-        // The starter spreadsheet's columns match the estimates by name, so
-        // its values land in them.
+        // A file whose columns match the estimates by name adds values to them.
         var intoEstimate = model.library.library
         let estimate = try #require(records.estimates.first)
         intoEstimate.upsert(Valuation(account: estimate, date: "2026-11-30", balance: 12_000, source: .manual))
-        #expect(tour.previousStep(in: intoEstimate, answerIsRunning: false) == nil)
+        #expect(!start.canGoBack(in: intoEstimate, answerIsRunning: false))
     }
 
-    @Test func everyStepAfterTheWelcomeIsNumbered() {
-        #expect(OnboardingStep.allCases.compactMap(\.number) == [1, 2, 3, 4, 5, 6, 7])
-        #expect(OnboardingStep.count == 7)
-        #expect(OnboardingStep.welcome.number == nil)
-        #expect(OnboardingStep.keepUp.number == 6)
-        #expect(OnboardingStep.notes.number == 7)
-    }
-
-    /// *Keep your answer up to date* starts on typing your balances, and
-    /// suggests each estimate's name without "(estimate)", the investments
-    /// by what they become.
+    /// The date needs your age, pay, spending and something you have; the
+    /// rest is optional. Nothing is made up: the blanks start empty.
     @MainActor
-    @Test func keepingUpStartsOnTypingWithTheEstimatesNamed() {
+    @Test func theDateWaitsForFourNumbers() {
         let model = OnboardingModel(locale: english)
-        #expect(model.keepUp == .type)
-        let cash = Account(id: "cash-and-savings-estimate", name: "Cash and savings (estimate)", kind: .savings,
-                           currency: .eur, opened: "2026-10-15", tags: [Account.startingEstimateTag])
-        let investments = Account(id: "investments-estimate", name: "Investments (estimate)", kind: .other,
-                                  currency: .eur, opened: "2026-10-15", tags: [Account.startingEstimateTag])
-        #expect(OnboardingKeepUpText.suggestedName(cash) == "Cash and savings")
-        #expect(OnboardingKeepUpText.kindName(cash) == "Savings")
-        #expect(OnboardingKeepUpText.kindName(investments) == "Investments")
-    }
-
-    /// Typing your balances makes the estimates accounts of your own, with
-    /// a backup; the tour's records are what it added.
-    @MainActor
-    @Test func typingYourBalancesMakesTheEstimatesYourAccounts() async throws {
-        let model = AppModel.preview(Library(settings: LibrarySettings()), defaults: "onboarding-keep-up-tests")
-        let tour = model.onboarding
-        tour.currency = model.library.library.settings.baseCurrency
-        tour.age = 40
-        tour.answers.cash = 10_000
-        tour.answers.investments = 20_000
-        tour.answers.spendingPerMonth = 2_000
-        tour.step = .later
-        await tour.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
-                             preferences: model.preferences)
-        let estimates = model.library.library.openStartingEstimates
-        #expect(estimates.count == 2)
-        let cash = try #require(estimates.first { $0.kind == .savings })
-        try await model.library.adoptStartingEstimates(names: [cash.id: "Conto"])
-        #expect(model.library.library.openStartingEstimates.isEmpty)
-        #expect(model.library.library.accounts[cash.id]?.name == "Conto")
-        #expect(model.library.library.accounts.values.allSatisfy { $0.values == .typed })
-    }
-
-    /// The answer is an age, so *About you* doesn't go on without one;
-    /// the picker starts unset.
-    @MainActor
-    @Test func aboutYouWaitsForAnAge() {
-        let model = OnboardingModel(locale: english)
-        model.step = .you
-        #expect(model.age == nil)
+        #expect(model.numbersMissing == 4)
         #expect(!model.canContinue)
+        #expect(model.estimateRequest(today: "2026-10-20") == nil)
         model.age = 40
+        model.answers.payPerMonth = 3_000
+        model.answers.spendingPerMonth = 2_000
+        #expect(model.numbersMissing == 1)
+        model.answers.cash = 0
+        #expect(model.numbersMissing == 0)
         #expect(model.canContinue)
-        #expect(model.currentAge == 40)
+        model.answers.payPerMonth = nil
+        #expect(!model.canContinue)
+        model.hasStoppedWorking = true
+        #expect(model.canContinue)
+        #expect(OnboardingText.missing(4, hasStoppedWorking: false) == "4 more numbers and your date appears.")
+        #expect(OnboardingText.missing(1, hasStoppedWorking: true) == "1 more number and your answer appears.")
     }
 
     /// The age chosen is saved as a birth date half a year past the last
@@ -169,16 +126,26 @@ struct OnboardingTests {
         #expect(YouSettings.birthDate(forAge: 40, today: "2026-10-17") == "1986-04-17")
     }
 
+    /// A model with the four numbers in.
     @MainActor
-    @Test func aNegativeAmountKeepsTheMoneyStepFromGoingOn() {
+    private func filledIn() -> OnboardingModel {
         let model = OnboardingModel(locale: english)
-        model.step = .money
+        model.age = 40
+        model.answers.cash = 10_000
+        model.answers.payPerMonth = 3_000
+        model.answers.spendingPerMonth = 2_000
+        return model
+    }
+
+    @MainActor
+    @Test func aNegativeAmountKeepsContinueOff() {
+        let model = filledIn()
         #expect(model.canContinue)
         model.answers.cash = -1
         #expect(!model.canContinue)
     }
 
-    /// Without a birth date the answer step asks for one, so the tour
+    /// Without a birth date the answer step asks for one, so the start
     /// doesn't start a run the planner would refuse.
     @MainActor
     @Test func theAnswerWaitsForABirthDate() throws {
@@ -295,12 +262,7 @@ struct OnboardingTests {
     /// the quick estimate pays the pension in as the plan will.
     @MainActor
     @Test func otherDebtsAndPensionPaidIn() throws {
-        let model = OnboardingModel(locale: english)
-        model.step = .money
-        model.age = 40
-        model.answers.cash = 10_000
-        model.answers.payPerMonth = 3_000
-        model.answers.spendingPerMonth = 2_000
+        let model = filledIn()
         model.answers.otherDebts = -1
         #expect(!model.canContinue)
         model.answers.otherDebts = 8_000
@@ -316,36 +278,21 @@ struct OnboardingTests {
             == [.loan, .pensionFund, .savings])
     }
 
-    /// A hidden field's negative amount doesn't hold the tour up.
+    /// A hidden field's negative amount doesn't hold it up.
     @MainActor
     @Test func hiddenFieldsDontBlockContinuing() {
-        let model = OnboardingModel(locale: english)
-        model.step = .money
+        let model = filledIn()
         model.answers.payPerMonth = -500
         #expect(!model.canContinue)
         model.hasStoppedWorking = true
         #expect(model.canContinue)
-        // Spending in retirement is the next step's.
-        model.hasStoppedWorking = false
-        model.answers.payPerMonth = nil
-        model.answers.retiredSpendingPerMonth = -500
-        #expect(model.canContinue)
-        model.step = .later
-        #expect(!model.canContinue)
-        // A mortgage without a home is left out.
-        model.step = .money
-        model.answers.mortgage = -1_000
-        #expect(model.canContinue)
-        model.answers.home = 300_000
-        #expect(!model.canContinue)
     }
 
-    @Test func theEstimateSaysWhetherTheMoneyLastsOnceRetired() {
-        let lasts = RetirementAnswer(confidence: 0.9, targetAge: 70, successAtTarget: 0.95, canRetireNow: true)
-        let short = RetirementAnswer(confidence: 0.9, earliestAge: 75, targetAge: 70, successAtTarget: 0.6)
-        #expect(OnboardingEstimatePanel.title(lasts, hasStoppedWorking: true) == "Your money lasts")
-        #expect(OnboardingEstimatePanel.title(short, hasStoppedWorking: true) == "Your money runs short")
-        #expect(OnboardingEstimatePanel.title(short) == "You could retire at 75")
+    /// When no date works, the line names a lower spending that gives one.
+    @Test func lessSpendingSaysTheYearItGives() {
+        let less = OnboardingModel.LessSpending(spending: 3_600, less: 400, year: 2047)
+        #expect(OnboardingText.lessSpending(less, currency: .eur, locale: english).text
+            == "Spending €400 less a month would give you one, in 2047.")
     }
 
     @Test func theRetiredAnswerSaysWhatYouCouldSpend() throws {
@@ -366,15 +313,98 @@ struct OnboardingTests {
         return library
     }
 
-    /// The starter spreadsheet starts from the estimates, the mortgage as
-    /// owed, as spreadsheets write a debt.
-    @Test func theStarterSpreadsheetStartsFromTheEstimates() {
-        let csv = StarterSpreadsheetButton.csv(for: library(mortgage: 120_000), on: "2026-10-20")
-        #expect(csv == "Date,Home,Mortgage,Pension\n2026-10-20,300000,120000,20000\n")
+    // MARK: Make your date firmer
+
+    /// The bank's file comes first; the broker's shows once it's in, while
+    /// the investments or the pension are rough.
+    @MainActor
+    @Test func theBankFileLeadsWhatMakesTheDateFirmer() throws {
+        var library = library(home: nil)
+        let plan = try #require(PlanEditing.starterPlan(
+            id: "p", name: "P", library: library, asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
+        #expect(FirmerDateCard.steps(library: library, plan: plan, sendsNote: false).map(\.step)
+            == [.bankFile, .retiredSpending, .home, .note])
+        library.upsert(BankLine(account: "bank", date: "2026-10-01", id: "a", amount: -20,
+                                statementClass: .spending))
+        var changed = plan
+        changed.spending.retired = 18_000
+        let steps = FirmerDateCard.steps(library: library, plan: changed, sendsNote: true)
+        #expect(steps.map(\.step) == [.bankFile, .brokerFile, .retiredSpending, .home, .note])
+        #expect(steps.filter(\.isDone).map(\.step) == [.bankFile, .retiredSpending, .note])
+    }
+
+    /// Today shows it while the estimates are open, until it's hidden.
+    @MainActor
+    @Test func hidingItKeepsItOffToday() {
+        let model = AppModel.preview(library(), defaults: "firmer-date-tests")
+        #expect(FirmerDateCard.isShown(library: model.library.library, preferences: model.preferences))
+        model.preferences.showsFirmerDate = false
+        #expect(!FirmerDateCard.isShown(library: model.library.library, preferences: model.preferences))
+        #expect(!FirmerDateCard.isShown(library: PreviewLibrary.library, preferences: AppPreferences(
+            defaults: UserDefaults(suiteName: "firmer-date-tests-none") ?? .standard)))
+    }
+
+    /// A home and debts don't move the date, and not everyone has them.
+    @MainActor
+    @Test func aMissingHomeDoesntKeepItOnToday() throws {
+        var library = self.library()
+        for id in library.openStartingEstimates.map(\.id) { library.accounts[id] = nil }
+        library.upsert(BankLine(account: "bank", date: "2026-10-01", id: "a", amount: -20,
+                                statementClass: .spending))
+        var plan = try #require(PlanEditing.starterPlan(
+            id: "p", name: "P", library: library, asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
+        plan.spending.retired = 18_000
+        library.plans = ["p": plan]
+        library.settings.mainPlan = "p"
+        let model = AppModel.preview(library, defaults: "firmer-date-home-tests")
+        model.preferences.showsFirmerDate = true
+        model.preferences.notes.monthly = false
+        #expect(FirmerDateCard.isShown(library: library, preferences: model.preferences))
+        model.preferences.notes.monthly = true
+        #expect(!FirmerDateCard.isShown(library: library, preferences: model.preferences))
     }
 
     // MARK: After an import
 
+    /// The file's month is offered only while the plan has first launch's
+    /// pay and spending, however they were changed.
+    @MainActor
+    @Test func thePlanKnowsWhetherItsMonthIsStillAGuess() async throws {
+        let model = AppModel.preview(Library(settings: LibrarySettings()), defaults: "guessed-month-tests")
+        let start = model.onboarding
+        start.currency = model.library.library.settings.baseCurrency
+        start.age = 40
+        start.answers.cash = 10_000
+        start.answers.payPerMonth = 3_000
+        start.answers.spendingPerMonth = 2_000
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
+        let plan = try #require(model.library.mainPlan)
+        #expect(model.preferences.guessedMonth == plan.monthFingerprint)
+
+        var apart = plan
+        apart.spending.retired = 18_000
+        #expect(apart.monthFingerprint == plan.monthFingerprint)
+        var typed = plan
+        typed.spending.working = 25_000
+        #expect(typed.monthFingerprint != plan.monthFingerprint)
+        var fromFile = plan
+        fromFile.setMonthly(from: TypicalMonth(months: ["2026-09"], cameIn: 3_400, spent: 2_000), asOf: "2026-10-15")
+        #expect(fromFile.monthFingerprint != plan.monthFingerprint)
+    }
+
+    @MainActor
+    @Test func theFilesMonthStandsNextToTheGuess() throws {
+        let plan = try #require(PlanEditing.starterPlan(
+            id: "p", name: "P", library: library(), asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
+        let month = TypicalMonth(months: ["2026-07", "2026-08", "2026-09"], cameIn: 3_012, spent: 2_344)
+        #expect(ImportAnswerFollowUp.monthLines(month, plan: plan, currency: .eur, locale: english).map(\.text) == [
+            "You said you spend about €2,000 a month. Your file says €2,340, in a typical month of 3.",
+            "You said you take home €3,000. Your file says €3,010.",
+        ])
+    }
+
+    @MainActor
     @Test func theAnswerAfterAnImportComparesWithTheFirstSketch() {
         let sketch = RetirementAnswer(confidence: 0.9, earliestAge: 60)
         #expect(ImportAnswerFollowUp.change(from: sketch, to: RetirementAnswer(confidence: 0.9, earliestAge: 58))

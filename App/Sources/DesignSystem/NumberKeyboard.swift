@@ -7,7 +7,7 @@ extension View {
     /// punctuation on an iPad.
     ///
     /// Since iPadOS 26 the number and decimal pads are a small pad that
-    /// floats beside the field. On an iPad, typing an amount in the tour and
+    /// floats beside the field. On an iPad, typing an amount in first launch and
     /// tapping the next field stopped the app: UIKit threw an
     /// `NSLayoutConstraint` exception while it laid out its own keyboard
     /// window (`UIInputWindowControllerHostingItem`), with none of the app's

@@ -18,7 +18,7 @@ import Storage
 ///   answer (``recordCheckInAnswer(on:)``, caught up once the library is
 ///   loaded if it's missing: ``recordMissingCheckInAnswer(today:)``). Two
 ///   moments record an answer the same way, because the answer is what the
-///   person is there for: the end of first launch's tour, and the import
+///   person is there for: the end of first launch, and the import
 ///   after it that gives the plan its first answer or replaces the starting
 ///   estimates (UI.md, "Empty states and first launch"). Opening a screen,
 ///   editing a plan or a check-in elsewhere only makes results out of date.
