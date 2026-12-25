@@ -1255,7 +1255,7 @@ A figure at a glance: tiles sized on the home screen's grid of icons, as widgets
 - **Today:** the next milestone and the next check-in, small, and *What changed* and a budget to try in the same style, in the columns of *The latest*. The page behind *What changed* has your pay and your net worth (wide each).
 - **So far:** what you saved and what markets did, a quarter of a row each, and how far your last Monday moved, half a row; on iPhone two beside each other over the third. The milestones' sheet has the next milestone and saving nothing more wide, and a wide tile for each kind of milestone.
 - **Ahead:** spending you can afford, if you stopped saving now and saving as much as last year (half), needed to retire today, money left at the end and taxes from now to the end (half), and the ages you could stop at across the row.
-- **An account** (iPhone and iPad): what its latest value saved, and its interest, as half tiles across the row, as on So far.
+- **An account** (iPhone and iPad): what its latest value saved, and its interest, as half tiles across the row.
 
 ## Widgets
 
