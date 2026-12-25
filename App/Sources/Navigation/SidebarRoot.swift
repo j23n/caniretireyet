@@ -374,11 +374,15 @@ struct SidebarDetail: View {
 
 extension View {
     /// Registers the pages any screen can push: account details (push an
-    /// `AccountID`) and the pages over them (``AccountsPage``), plans (push
-    /// a `PlanID`) and theirs (``PlanPage``).
+    /// `AccountID`), the pages over them (``AccountsPage``) and a line of the
+    /// bank's (a `BankLineKey`), plans (push a `PlanID`) and theirs
+    /// (``PlanPage``).
     func appDestinations() -> some View {
         navigationDestination(for: AccountID.self) { id in
             AccountDetailScreen(accountID: id)
+        }
+        .navigationDestination(for: BankLineKey.self) { key in
+            BankLineScreen(key: key)
         }
         .navigationDestination(for: PlanID.self) { id in
             PlanScreen(planID: id)

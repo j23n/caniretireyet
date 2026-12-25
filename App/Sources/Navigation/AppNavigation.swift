@@ -295,6 +295,12 @@ final class AppNavigation {
         showAccounts(under: AccountsPage.statements)
     }
 
+    /// Shows *Prices*, pushed over the accounts.
+    func showPrices() {
+        if waitsForCheckIn(then: { $0.showPrices() }) { return }
+        showAccounts(under: AccountsPage.prices)
+    }
+
     /// Shows an account's month over *Statements*, closing a sheet that's in
     /// the way.
     func showMonth(_ route: MonthRoute) {
@@ -387,7 +393,8 @@ final class AppNavigation {
         sheet = .newAccount
     }
 
-    /// Starts an import, of `file` if one was dropped or opened.
+    /// Starts an import, of `file` if one was dropped or opened. One started
+    /// on *Statements* leads back there.
     func startImport(_ file: URL? = nil) {
         switch layout {
         case .tabs:
@@ -395,7 +402,10 @@ final class AppNavigation {
             sheet = .importFile(file)
         case .sidebar:
             pendingImport = file
-            showAccounts(under: AccountsPage.importData)
+            let overStatements = NavigationPath([AccountsPage.statements, .importData])
+            let isOnStatements = sidebarSelection == .accounts
+                && [NavigationPath([AccountsPage.statements]), overStatements].contains(accountsPath)
+            showAccounts(path: isOnStatements ? overStatements : NavigationPath([AccountsPage.importData]))
         }
     }
 

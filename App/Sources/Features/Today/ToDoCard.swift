@@ -1,3 +1,4 @@
+import DeviceSync
 import Glance
 import Model
 import SwiftUI
@@ -133,16 +134,20 @@ struct ToDoCard: View {
         let label = ToDoRow(item: item)
         switch item.target {
         case .account(let id), .trades(let id):
-            NavigationLink(value: id) { label }
-                .buttonStyle(.plain)
+            Button {
+                navigation.showAccount(id)
+            } label: { label }
+            .buttonStyle(.plain)
         case .instrument(let id):
             NavigationLink {
                 InstrumentEditor(instrumentID: id)
             } label: { label }
             .buttonStyle(.plain)
         case .instruments:
-            NavigationLink(value: AccountsPage.prices) { label }
-                .buttonStyle(.plain)
+            Button {
+                navigation.showPrices()
+            } label: { label }
+            .buttonStyle(.plain)
         case .plan:
             Button {
                 navigation.showPlan()
