@@ -851,7 +851,7 @@ What you hold until you stop, and after ([PLANNER.md](PLANNER.md#shares-until-yo
 What's tried ends in one way everywhere: a bar over the bottom of the page or the sheet, with what it does to your last Monday on the left, and *Undo* and *Keep*.
 
 - **What it says:** how far the date moves and the new date ("9 months later", "November 12, 2040, at 52"); for a day you pick, that day and how sure it is ("April 13, 2037, at 49", "Works in 5 of 10 futures"); or why the plan can't run. Over Budget it counts in Mondays ("12 Mondays sooner").
-- **Undo** forgets everything tried. **Keep** saves it into the plan, and closes the sheet it's in. Holding *Keep* (its arrow on the Mac) offers *Keep as a New Plan…*, which asks for a name and leaves this plan as it was; it comes with [Plus](#plus).
+- **Undo** forgets everything tried. **Keep** saves it into the plan, and closes the sheet it's in. Holding *Keep* (the arrow beside it on the Mac) offers *Keep as a New Plan…*, which asks for a name and leaves this plan as it was; it comes with [Plus](#plus).
 - One plan is tried at a time. What's tried stays while you move between pages, and is forgotten when the app closes. When the plan is changed elsewhere, on another device for example, it moves onto the new plan. It ends, and the bar says so, when something it changed is gone.
 
 ### What your plan says

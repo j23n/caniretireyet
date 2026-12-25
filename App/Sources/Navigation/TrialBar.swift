@@ -56,24 +56,50 @@ struct TrialBar: View {
         }
     }
 
+    @ViewBuilder
     private var keep: some View {
-        Menu {
-            Button("Keep as a New Plan…") {
-                newName = ""
-                plus.unlock(.morePlans) { isNaming = true }
+        Group {
+            #if os(macOS)
+            // The Mac draws a menu with an action of its own as a gray button.
+            Button("Keep") { keepInPlan() }
+                .buttonStyle(.borderedProminent)
+            Menu {
+                keepAsNew
+            } label: {
+                Label("More ways to keep it", systemImage: "chevron.down")
+                    .labelStyle(.iconOnly)
             }
-        } label: {
-            Text("Keep")
-        } primaryAction: {
-            trials.keep()
-            // A save the library refused leaves the trial and says why.
-            if trials.trial == nil { onKeep() }
+            .menuStyle(.button)
+            .buttonStyle(.bordered)
+            .menuIndicator(.hidden)
+            #else
+            Menu {
+                keepAsNew
+            } label: {
+                Text("Keep")
+            } primaryAction: {
+                keepInPlan()
+            }
+            .menuStyle(.button)
+            .buttonStyle(.borderedProminent)
+            .accessibilityHint("Hold it to keep the change as a new plan")
+            #endif
         }
-        .menuStyle(.button)
-        .buttonStyle(.borderedProminent)
         .fixedSize()
         .disabled(trials.outcome.hasFailed || !library.canEdit)
-        .accessibilityHint("Hold it to keep the change as a new plan")
+    }
+
+    private var keepAsNew: some View {
+        Button("Keep as a New Plan…") {
+            newName = ""
+            plus.unlock(.morePlans) { isNaming = true }
+        }
+    }
+
+    private func keepInPlan() {
+        trials.keep()
+        // A save the library refused leaves the trial and says why.
+        if trials.trial == nil { onKeep() }
     }
 
     private func keepAsNewPlan() {
@@ -131,12 +157,18 @@ struct TrialBar: View {
     }
 
     private func bar(@ViewBuilder content: () -> some View) -> some View {
-        HStack(spacing: Metrics.s) { content() }
+        let shape = RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
+        return HStack(spacing: Metrics.s) { content() }
             .padding(.leading, Metrics.l)
             .padding(.trailing, Metrics.s)
             .padding(.vertical, Metrics.s)
             .frame(maxWidth: 560)
-            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
+            .background {
+                // Solid, so the rows it's over don't show through its words.
+                shape.fill(Palette.card)
+                    .shadow(color: .black.opacity(0.18), radius: 14, y: 4)
+            }
+            .overlay { shape.strokeBorder(Palette.border, lineWidth: 0.5) }
             .accessibilityElement(children: .contain)
     }
 }
