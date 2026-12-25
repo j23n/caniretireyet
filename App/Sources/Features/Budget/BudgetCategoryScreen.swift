@@ -73,13 +73,15 @@ struct BudgetCategoryScreen: View {
         let isYear: Bool
         /// The months of the month's year.
         let year: [BudgetMonth]
-        /// The year before's, up to the same month.
+        /// The year before's, up to the same month, from the first with something in it.
         let before: [BudgetMonth]
         let budget: Decimal
         let spent: Decimal
         let filling: FillingUp?
         let fullAt: Decimal?
-        /// What each month of ``year`` had for it: the budget it closed with, else the plan's now.
+        /// What each month of ``year`` had for it: the budget it closed
+        /// with, else the plan's now. Everything else has ``budget`` in all of
+        /// them, since what's in it goes by the categories budgeted now.
         let budgets: [YearMonth: Decimal]
         /// The categories it has: the group, or for everything else those
         /// without a budget.
@@ -100,7 +102,8 @@ struct BudgetCategoryScreen: View {
             }
             month = budgets.month(last)
             year = years.first { $0.year == last.year }?.months.filter { $0.month <= last } ?? [month]
-            before = years.first { $0.year == last.year - 1 }?.months.filter { $0.month.month <= last.month } ?? []
+            let yearBefore = years.first { $0.year == last.year - 1 }?.months ?? []
+            before = Array(yearBefore.filter { $0.month.month <= last.month }.drop(while: \.isEmpty))
             let budget = budgets.budget(for: last, plan: plan)
             let planned = Set((budget?.amounts ?? [:]).filter { $0.value > 0 }.keys)
             if let category {
@@ -115,9 +118,8 @@ struct BudgetCategoryScreen: View {
                 let listed = place.part == .year ? year : [month]
                 groups = Set(listed.flatMap { $0.spending.entries.map(\.category) }).subtracting(planned).sorted()
                 self.budget = budget?.rest ?? 0
-                self.budgets = Dictionary(uniqueKeysWithValues: year.map {
-                    ($0.month, budgets.budget(for: $0.month, plan: plan)?.rest ?? 0)
-                })
+                let rest = self.budget
+                self.budgets = Dictionary(uniqueKeysWithValues: year.map { ($0.month, rest) })
                 filling = nil
                 fullAt = nil
             }
