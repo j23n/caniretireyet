@@ -310,10 +310,12 @@ struct AddTradeSheet: View {
         fillPrice()
     }
 
-    /// The day's latest known price, unless one was typed.
+    /// The day's latest known price in the instrument's currency, the one
+    /// the field is in, unless one was typed.
     private func fillPrice() {
         guard priceText.isEmpty || priceText == filledPrice else { return }
         let price = draft.instrument.flatMap { library.valuator.prices.latest(for: $0, onOrBefore: draft.date) }
+            .flatMap { $0.currency == instrument?.currency ? $0 : nil }
         filledPrice = price.map { AmountInput.text(for: $0.price, locale: locale) } ?? ""
         priceText = filledPrice
     }

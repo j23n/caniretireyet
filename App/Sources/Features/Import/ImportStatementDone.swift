@@ -186,11 +186,16 @@ struct ImportStatementDone: View {
     /// So far, with the import in its money in and out.
     private func openSoFar() { leave { $0.showSoFar() } }
 
-    /// Goes on to another place of the app: a sheet closes first.
-    private func leave(to place: (AppNavigation) -> Void) {
-        let navigation = navigation
+    /// Goes on to another place of the app. A sheet closes first: the place
+    /// may open one of its own, which waits until this one is gone.
+    private func leave(to place: @escaping @MainActor @Sendable (AppNavigation) -> Void) {
+        let navigation = navigation, isSheet = close != nil
         done()
-        place(navigation)
+        guard isSheet else { return place(navigation) }
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            place(navigation)
+        }
     }
 }
 

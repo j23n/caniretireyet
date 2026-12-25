@@ -68,7 +68,7 @@ private struct HoldingCards: View {
             .map { AccountHoldingRow(holding: $0, name: instrument.name, unit: instrument.unit) }
         value(row, PriceLine(row, prices: library.library.prices(for: instrument.id), trades: trades.map(\.trade),
                              currency: account.currency, through: date))
-        if let row { facts(row, today: date) }
+        if let row { facts(row, today: .today()) }
         buttons
         if !trades.isEmpty { tradesCard(trades) }
     }

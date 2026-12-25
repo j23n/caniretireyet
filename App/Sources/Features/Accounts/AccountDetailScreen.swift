@@ -529,7 +529,7 @@ struct AccountDetailScreen: View {
 
     /// Whether it has transactions to search, or is a wallet to count.
     private func hasPages(_ account: Account) -> Bool {
-        !library.library.lines(for: account.id).isEmpty || countsCash(account)
+        library.library.lines(for: account.id).contains { !$0.isRemoved } || countsCash(account)
     }
 
     private func countsCash(_ account: Account) -> Bool { account.kind == .wallet && !account.isClosed }
@@ -1438,7 +1438,7 @@ private struct AccountInfoRows: View {
         Group {
             AccountInfoRow(title: "In net worth", text: account.includedInNetWorth ? "Yes" : "No")
             AccountInfoRow(title: "In plans", text: account.includedInPlan ? "Yes" : "No")
-            if AccountForm.takesBudget(account.kind), !account.recordsTrades {
+            if account.isOnBudget || (AccountForm.takesBudget(account.kind) && !account.recordsTrades) {
                 AccountInfoRow(title: "In the budget", text: account.isOnBudget ? "Yes" : "No")
             }
             if account.kind.recordsMoneyInOut {

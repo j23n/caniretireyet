@@ -151,7 +151,7 @@ struct MenuBarPanel: View {
             row("Import…") { open { $0.startImport() } }
             if unsorted > 0 {
                 Divider()
-                row("Sort \(Wording.count(unsorted, "transaction"))") {
+                row("Sort \(Wording.count(unsorted, "Transaction"))") {
                     open { $0.showBudget(BudgetPlace(month: month.month), sheet: .sort([month.month])) }
                 }
             }

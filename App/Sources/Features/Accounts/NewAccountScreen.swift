@@ -249,8 +249,8 @@ struct AccountPlanFields: View {
                 Toggle("Include in the budget", isOn: $form.chosenIsOnBudget)
             } footer: {
                 Text("Money in and out of this account counts in your budget. Current accounts, credit cards and "
-                    + "wallets start with this on. Savings, investments and pensions start with it off, so money you "
-                    + "move there counts as saved, not spent.")
+                    + "wallets start with this on. Savings and investments start with it off, so money you move there "
+                    + "counts as saved, not spent.")
             }
         }
         if form.takesWithdrawalTaxRate {
