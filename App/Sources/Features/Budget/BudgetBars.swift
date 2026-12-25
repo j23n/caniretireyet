@@ -2,20 +2,17 @@ import Model
 import SwiftUI
 
 /// A row's thin bar: its category's color up to the budget, and what's over
-/// it.
+/// it. While amounts are hidden it keeps its shape, as every chart does.
 struct BudgetRowBar: View {
     let bar: (within: Double, over: Double)
     let color: Color
 
-    @Environment(\.redactionReasons) private var redactionReasons
-
     var body: some View {
-        let shown = redactionReasons.hidesAmounts ? (within: 0, over: 0) : bar
         GeometryReader { proxy in
-            HStack(spacing: shown.over > 0 ? 2 : 0) {
+            HStack(spacing: bar.over > 0 ? 2 : 0) {
                 Capsule().fill(color)
-                    .frame(width: max(0, proxy.size.width * CGFloat(shown.within) - (shown.over > 0 ? 2 : 0)))
-                if shown.over > 0 { Capsule().fill(Palette.negative) }
+                    .frame(width: max(0, proxy.size.width * CGFloat(bar.within) - (bar.over > 0 ? 2 : 0)))
+                if bar.over > 0 { Capsule().fill(Palette.negative) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .background(Palette.gridline, in: Capsule())
