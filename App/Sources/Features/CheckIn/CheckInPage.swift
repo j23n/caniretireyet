@@ -178,7 +178,8 @@ struct CheckInPage: View {
     private var soFar: CheckInSoFar? {
         guard let from = checkIn.groups?.from, let valuator = checkIn.estimatedValuator else { return nil }
         return CheckInSoFar(rate: valuator.savingsRate(from: from.adding(days: 1), through: summary.date),
-                            split: summary.change.map { valuator.savedSplit(of: $0) })
+                            split: summary.change.map { valuator.savedSplit(of: $0) },
+                            longer: valuator.longerSavings(after: from, through: summary.date))
     }
 
     /// The month against its budget: "93 $ left over", and what it's of.
@@ -338,7 +339,7 @@ struct CheckInPage: View {
     // MARK: Net worth
 
     /// "Net worth, estimated 336.850 € ▲ +4.395 €", and under it on the Mac
-    /// and iPad what moved it: "saved 983,69 € · markets +1.307,15 €".
+    /// and iPad what moved it: "saved +984 € · markets +1.307 €".
     /// Pinned to the bottom.
     private var netWorthBar: some View {
         VStack(alignment: .leading, spacing: 2) {

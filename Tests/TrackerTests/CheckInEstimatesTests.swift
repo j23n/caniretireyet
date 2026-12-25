@@ -180,6 +180,26 @@ struct CheckInEstimatesTests {
         #expect(Self.estimates(library)["fondo"]?.paidIn == 100)
     }
 
+    /// A pension valued every quarter pays in three months at once, which
+    /// the check-in says; one valued at each check-in doesn't.
+    @Test func aQuarterlyPensionCountsThreeMonths() throws {
+        var library = Self.library()
+        library.removeValuation(ValuationKey(account: "fondo", date: "2026-08-31"))
+        library.removeValuation(ValuationKey(account: "fondo", date: "2026-09-30"))
+        let estimates = Self.estimates(library)
+        #expect(estimates["fondo"]?.months == 3)
+        let valuator = Valuator(library: library.with(estimates))
+        #expect(valuator.longerSavings(after: "2026-09-30", through: "2026-10-31")
+            == [LongerSaving(account: "fondo", amount: 300, months: 3)])
+
+        let monthly = Self.library()
+        let usual = Valuator(library: monthly.with(Self.estimates(monthly)))
+        #expect(usual.longerSavings(after: "2026-09-30", through: "2026-10-31").isEmpty)
+        // Every account's last check-in was two months ago: nothing is longer than the check-in's own.
+        let late = Valuator(library: monthly.with(Self.estimates(monthly, on: "2026-11-30")))
+        #expect(late.longerSavings(after: "2026-09-30", through: "2026-11-30").isEmpty)
+    }
+
     /// An account whose file lists its holdings keeps them: the next prices
     /// still move it.
     @Test func confirmingHoldingsKeepsThem() throws {

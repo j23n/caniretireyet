@@ -272,6 +272,43 @@ extension Valuator {
     }
 }
 
+// MARK: - Saved over several months
+
+/// What an account's value says was paid in over more months than a
+/// check-in's, such as a pension's quarterly statement: the savings rate
+/// counts all of it on the value's date (docs/PROGRESS.md, "Savings rate").
+public struct LongerSaving: Hashable, Sendable, Identifiable {
+    public var account: AccountID
+    /// In the account's currency.
+    public var amount: Decimal
+    public var months: Int
+
+    public init(account: AccountID, amount: Decimal, months: Int) {
+        self.account = account
+        self.amount = amount
+        self.months = months
+    }
+
+    public var id: AccountID { account }
+}
+
+extension Valuator {
+    /// The accounts whose latest value after `from` through `date` records
+    /// what was saved since a value before `from`, over two months or more,
+    /// by ID.
+    public func longerSavings(after from: CalendarDate, through date: CalendarDate) -> [LongerSaving] {
+        accounts.keys.sorted().compactMap { id in
+            guard let value = latestValuation(for: id, onOrBefore: date), value.date > from,
+                  let saved = value.saved, saved != 0,
+                  let before = valuations(for: id).last(where: { $0.date < value.date }), before.date < from
+            else { return nil }
+            let months = UsualMonth.count(from: before.date, to: value.date)
+            guard months > 1, months > UsualMonth.count(from: from, to: value.date) else { return nil }
+            return LongerSaving(account: id, amount: saved, months: months)
+        }
+    }
+}
+
 /// What a usual month does to an account.
 private struct UsualMonth {
     /// What the balance changes by, one-offs aside.

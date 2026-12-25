@@ -61,7 +61,7 @@ enum CheckInWording {
         case .lastValue:
             return "Your last value, from \(last)"
         case .usualMonth:
-            let months = estimate.months == 1 ? "" : " in \(estimate.months) months"
+            let months = estimate.months == 1 ? "" : " over \(estimate.months) months"
             if account.kind.isLiability {
                 return "Your last value and the usual payment\(estimate.months == 1 ? "" : "s")"
             }
@@ -71,6 +71,14 @@ enum CheckInWording {
             guard estimate.spent.rounded(scale: 0) != 0 else { return "Your last value and a usual month" }
             return "You usually spend about \(amount: amount(estimate.spent))\(months)"
         }
+    }
+
+    /// Under the savings rate, for an account whose value pays in more
+    /// months than the check-in's: "Counts 3 months of Fondo pensione:
+    /// 450 €."
+    static func longer(_ saving: LongerSaving, account: Account, locale: Locale = .current) -> AmountSentence {
+        let amount = AmountFormat.amount(saving.amount, currency: account.currency, locale: locale)
+        return "Counts \(saving.months) months of \(account.name): \(amount: amount)."
     }
 
     /// The confirmation of a past check-in, in place of the answer: "Saved a
