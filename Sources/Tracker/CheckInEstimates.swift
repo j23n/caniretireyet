@@ -295,11 +295,11 @@ public struct LongerSaving: Hashable, Sendable, Identifiable {
 extension Valuator {
     /// The accounts whose latest value after `from` through `date` records
     /// what was saved since a value before `from`, over two months or more,
-    /// by ID.
+    /// by ID. Money taken out isn't listed: the savings rate doesn't count it.
     public func longerSavings(after from: CalendarDate, through date: CalendarDate) -> [LongerSaving] {
         accounts.keys.sorted().compactMap { id in
             guard let value = latestValuation(for: id, onOrBefore: date), value.date > from,
-                  let saved = value.saved, saved != 0,
+                  let saved = value.saved, saved > 0,
                   let before = valuations(for: id).last(where: { $0.date < value.date }), before.date < from
             else { return nil }
             let months = UsualMonth.count(from: before.date, to: value.date)
