@@ -98,18 +98,16 @@ enum PlanPage: Hashable, Sendable {
     case pickDay(PlanID)
     /// The futures the day works in.
     case howSure(PlanID)
-    /// A month at an age once you've stopped.
-    case laterMonth(PlanID)
     /// Stocks and cash until you stop and after.
     case mix(PlanID)
     /// Every plan with its day.
     case comparePlans
 }
 
-/// What Budget shows: a month or a year.
+/// What Budget shows: a month, a year, or a month in retirement.
 struct BudgetPlace: Hashable, Sendable {
     enum Part: Hashable, Sendable {
-        case month, year
+        case month, year, retirement
     }
 
     var part: Part = .month

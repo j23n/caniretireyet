@@ -12,8 +12,8 @@ import SwiftUI
 /// `whatIf`, What if with the age lever moved; `newEvent`, a new event's
 /// sheet with *With this change*; `somethingAhead`, something to pay for;
 /// `targetMix`, the Target mix sheet of the first plan with changes with
-/// age; `pickDay`, `howSure`, `laterMonth`, `mix` and `comparePlans`, the
-/// pages behind Ahead; `budget`, `budgetYear`, `budgetCategory`,
+/// age; `pickDay`, `howSure`, `mix` and `comparePlans`, the
+/// pages behind Ahead; `budget`, `budgetYear`, `budgetRetirement`, `budgetCategory`,
 /// `budgetChange`, `budgetSort` and `budgetRegular`, Budget and its sheets;
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
@@ -73,10 +73,10 @@ struct ScreenLaunch {
         /// Something ahead's sheet.
         case somethingAhead
         /// The pages behind Ahead.
-        case pickDay, howSure, laterMonth, mix, comparePlans
+        case pickDay, howSure, mix, comparePlans
         /// Budget: the latest month, the year, groceries, changing the
         /// budgets, sorting and what's paid regularly.
-        case budget, budgetYear, budgetCategory, budgetChange, budgetSort, budgetRegular
+        case budget, budgetYear, budgetRetirement, budgetCategory, budgetChange, budgetSort, budgetRegular
         /// The accounts, with what's to do and what you hold.
         case accounts
         /// *Statements*, *Prices* and every account's transactions, over
@@ -236,10 +236,11 @@ struct ScreenLaunch {
             navigation.showToday()
         case .ahead:
             navigation.showPlan(main)
-        case .pickDay, .howSure, .laterMonth, .mix, .comparePlans:
+        case .pickDay, .howSure, .mix, .comparePlans:
             if let main { navigation.showPlanPage(page(of: main), of: main) }
         case .budget: navigation.showBudget()
         case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
+        case .budgetRetirement: navigation.showBudget(BudgetPlace(part: .retirement))
         case .budgetCategory: navigation.showBudget(sheet: .category("groceries"))
         case .budgetChange: navigation.showBudget(sheet: .change)
         case .budgetRegular: navigation.showBudget(sheet: .regular)
@@ -293,7 +294,6 @@ struct ScreenLaunch {
     private func page(of plan: PlanID) -> PlanPage {
         switch screen {
         case .howSure: .howSure(plan)
-        case .laterMonth: .laterMonth(plan)
         case .mix: .mix(plan)
         case .comparePlans: .comparePlans
         default: .pickDay(plan)

@@ -53,10 +53,10 @@ struct ScreenshotTests {
         try await keep("something-ahead", .us, .somethingAhead)
     }
 
-    /// The pages behind Ahead: pick your own date, how sure it is, a month
-    /// once you stop, stocks and cash, and the plans beside each other.
-    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay), ("how-sure", .howSure), ("later-month", .laterMonth),
-                      ("mix", .mix), ("compare-plans", .comparePlans)])
+    /// The pages behind Ahead: pick your own date, how sure it is,
+    /// stocks and cash, and the plans beside each other.
+    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay), ("how-sure", .howSure), ("mix", .mix),
+                      ("compare-plans", .comparePlans)])
     func pagesBehindAhead(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
         try await keep(name, .us, screen)
     }
@@ -67,6 +67,11 @@ struct ScreenshotTests {
     /// them is beside it.
     @Test func budget() async throws {
         try await keep("budget", .us, .budget)
+    }
+
+    /// A month once you've stopped: who pays and what goes out.
+    @Test func budgetRetirement() async throws {
+        try await keep("budget-retirement", .us, .budgetRetirement)
     }
 
     @Test func budgetYear() async throws {

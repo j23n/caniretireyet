@@ -391,7 +391,6 @@ extension View {
             switch page {
             case .pickDay(let id): PickDayScreen(planID: id)
             case .howSure(let id): HowSureScreen(planID: id)
-            case .laterMonth(let id): LaterMonthScreen(planID: id)
             case .mix(let id): MixScreen(planID: id)
             case .comparePlans: ComparePlansScreen()
             }

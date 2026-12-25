@@ -184,7 +184,7 @@ What the bars on Today open: the same bars, larger, with what was saved said as 
 
 ## Budget
 
-Where a month's money went, against the plan's budget ([PROGRESS.md](PROGRESS.md#the-budget-month)). Budget opens on the latest month with something to show. Until there's any spending it says "No spending yet" and offers an import.
+Where a month's money went, against the plan's budget ([PROGRESS.md](PROGRESS.md#the-budget-month)). Budget opens on the latest month with something to show. Until there's any spending, *Month* and *Year* say "No spending yet" and offer an import.
 
 A budget belongs to a category, such as *Groceries*. What's inside it, such as *Supermarket*, only shows where the money went. The budgets are the plan's spending, so changing one moves your last Monday. Going over one is information: the page shows the amount, and doesn't block or scold.
 
@@ -201,6 +201,12 @@ A closed month is held against the budget it closed with. An earlier one without
 **Year**: "2026 so far", with a bar for each month and the budget as a dashed line. A bar opens its month. The rows are a month's average. Under them is [where your money went](#where-your-money-went). Once a year has enough months, a card names the category that costs less than its budget, how much, and what counting on it would do to the date, in Mondays.
 
 A plan with one total offers *Set Budgets* ([the first budget](#the-first-budget)). Without a plan the page shows the spending alone, and says that budgets belong to a plan.
+
+**Retirement**, once there's a plan: [a month in retirement](#a-month-in-retirement).
+
+### A month in retirement
+
+"A month at 68", with a slider for the age, from when you stop to the plan's end: who pays (your money, pensions, other income) as a bar and a line each; what goes out, the largest category first; and what's left by then, typically and if markets go badly. A budget being tried counts here too, except in what's left, which is dimmed until it's kept.
 
 ### Where your money went
 
@@ -926,7 +932,7 @@ On the Mac and iPad it's the same page, wider: the header row; your last Monday'
 
 ### The pages behind Ahead
 
-Under the plan's date, a row for each of these four. They're about the plan that's open. For a plan with an age set, the date over them is the earliest you could stop, and what's before and after you stop goes by the age set. A change made on one of them is shown first, with your last Monday and how far it moves, and is saved with *Apply to Base case*; *Reset* forgets it.
+Under the plan's date, a row for each of these three. They're about the plan that's open. For a plan with an age set, the date over them is the earliest you could stop, and what's before and after you stop goes by the age set. A change made on one of them is shown first, with your last Monday and how far it moves, and is saved with *Apply to Base case*; *Reset* forgets it.
 
 #### Pick your own date
 
@@ -938,10 +944,6 @@ Under the plan's date, a row for each of these four. They're about the plan that
 
 - **It has to work in** is the plan's confidence level, a slider from 60 to 98 of 100. "Ask for more and you work longer."
 - **Spend 10% less after bad years** turns on [flexible spending](#the-editors), and says your last Monday with it.
-
-#### A month once you stop
-
-"A month at 65", with a slider for the age, from when you stop to the plan's end: who pays (your money, pensions, other income) as a bar and a line each; what goes out, the largest category first; and what's left by then, typically and if markets go badly.
 
 #### Stocks and cash
 

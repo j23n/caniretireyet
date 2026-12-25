@@ -3,8 +3,7 @@ import Planner
 import SwiftUI
 
 /// The pages behind Ahead (UI.md, "The pages behind Ahead"), a row each:
-/// *Pick your own date*, *How sure it is*, *A month once you stop* and
-/// *Stocks and cash*. On one card on iPhone; on the Mac and iPad
+/// *Pick your own date*, *How sure it is* and *Stocks and cash*. On one card on iPhone; on the Mac and iPad
 /// (`columns`) on a card each, two beside each other.
 struct AheadPageRows: View {
     let session: PlanSession
@@ -78,8 +77,6 @@ struct AheadPageRows: View {
                 detail: "What stopping at an age you choose takes"),
             Row(page: .howSure(plan.id), emoji: "🎲", color: .blue, title: "How sure it is",
                 detail: "It has to work in \(level) of 100 futures"),
-            Row(page: .laterMonth(plan.id), emoji: "🌅", color: .yellow, title: "A month once you stop",
-                detail: "What goes out, and who pays for it"),
             Row(page: .mix(plan.id), emoji: "⚖️", color: .violet, title: "Stocks and cash",
                 detail: stocksToday(plan).map {
                     AmountSentence("\(AmountFormat.percent($0, digits: 0, locale: locale)) in stocks today")
