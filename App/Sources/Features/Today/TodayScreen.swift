@@ -72,9 +72,8 @@ struct TodayScreen: View {
         let results = latest?.results
         let slots = TileGrid.slots(width: pageWidth)
         return VStack(alignment: .leading, spacing: Metrics.l) {
-            SyncOffer(spacing: Metrics.l) {
-                TodayAnswerAndTiles(answer: answer, plan: mainPlan, results: results, today: today, pageWidth: pageWidth)
-            }
+            SyncOffer()
+            TodayAnswerAndTiles(answer: answer, plan: mainPlan, results: results, today: today, pageWidth: pageWidth)
             FirmerDateCard(plan: mainPlan)
             TodayAttentionCard(today: today)
             TodayComingUp(plan: mainPlan, results: results, slots: slots)

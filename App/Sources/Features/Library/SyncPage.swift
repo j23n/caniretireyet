@@ -34,11 +34,15 @@ struct SyncPage: View {
 
     @ViewBuilder private var page: some View {
         if let error = sync.openingError {
-            SyncStateFailure(error: error)
+            // The library is fine: it only doesn't sync.
+            SyncOpeningFailureView(app: EncryptedSyncStore.app, error: error) {
+                Task { await sync.reopen() }
+            } startAgain: {
+                Task { await sync.reopen(startingAgain: true) }
+            }
+            .navigationTitle("Sync")
         } else if sync.model.hasStarted {
             SyncView(model: sync.model) { questions } options: { original }
-                // Device names, and what the cards say about the library.
-                .privacySensitiveInFeedback()
         } else {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -80,11 +84,11 @@ struct SyncPage: View {
         }
         if sync.isInICloudDrive {
             Section {
-                Text("It syncs as files that aren't encrypted, so Apple could read them. Turn on sync to move it. The files in iCloud "
-                    + "Drive stay as they are, so you can go back to them.")
+                Text("Apple could read those files. Turning on sync moves your library out of them. They stay in iCloud Drive as they "
+                    + "are, so you can go back to them.")
                     .fixedSize(horizontal: false, vertical: true)
             } header: {
-                Text("Your library is in iCloud Drive")
+                Text("Your files in iCloud Drive")
             }
         }
         if sync.hasOtherLibraryInICloud {
@@ -158,60 +162,16 @@ struct SyncPage: View {
     private var hasError: Binding<Bool> { Binding { errorMessage != nil } set: { if !$0 { errorMessage = nil } } }
 }
 
-/// When sync's own files on this device can't be opened. The library is fine:
-/// it only doesn't sync.
-private struct SyncStateFailure: View {
-    let error: any Error
-    @Environment(EncryptedSyncStore.self) private var sync
-    @State private var asksToStartAgain = false
-
-    var body: some View {
-        Form {
-            Section {
-                Text("Your library is on this device and works as usual, but sync can’t be opened. "
-                    + EncryptedSyncStore.describe(error))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Try Again") { Task { await sync.reopen() } }
-            }
-            if error as? SyncError == .unreadableCopy {
-                Section {
-                    Button("Set Up Sync Again…", role: .destructive) { asksToStartAgain = true }
-                } footer: {
-                    Text("This happens when the app was moved here from another device.")
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Sync")
-        .confirmationDialog("Set up sync again on this device?", isPresented: $asksToStartAgain, titleVisibility: .visible) {
-            Button("Set Up Again", role: .destructive) { Task { await sync.reopen(startingAgain: true) } }
-        } message: {
-            Text("Then join your other devices again. The library in sync takes the place of this one, and a copy of this one goes to "
-                + "backups first.")
-        }
-    }
-}
-
-/// Offers sync above `content`, the top of the first page, once the library has
-/// more than the first launch's rough amounts (SyncKit's `SyncOfferView`). A
-/// library in iCloud Drive has a banner instead.
-///
-/// The offer opens its sheets itself, so it's there, without any room, also
-/// while there's nothing to offer: turning on sync ends the offer before its
-/// sheet is done.
-struct SyncOffer<Content: View>: View {
-    let spacing: CGFloat
-    @ViewBuilder let content: Content
+/// Offers sync, once the library has more than the first launch's rough amounts
+/// (SyncKit's `SyncOfferView`). A library in iCloud Drive has a banner instead.
+/// It's nothing in a stack while there's nothing to offer.
+struct SyncOffer: View {
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(LibraryStore.self) private var library
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if library.location?.kind == .local, library.library.openStartingEstimates.isEmpty {
-                SyncOfferView(model: sync.model)
-                    .padding(.bottom, sync.model.offersSync ? spacing : 0)
-            }
-            content
+        if library.location?.kind == .local, library.library.openStartingEstimates.isEmpty {
+            SyncOfferView(model: sync.model)
         }
     }
 }

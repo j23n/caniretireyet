@@ -60,10 +60,6 @@ final class EncryptedSyncStore {
     @ObservationIgnored private var encrypted: EncryptedLibrary?
     @ObservationIgnored private var plain: PlainLibrary?
     @ObservationIgnored private var following: Task<Void, Never>?
-    /// Whether the app is in front (``setActive(_:)``).
-    @ObservationIgnored private var isActive = false
-    /// Whether the last step found this device getting its library.
-    @ObservationIgnored private var wasGettingLibrary = false
     /// The save that sync last heard of.
     @ObservationIgnored private var lastSave: Date?
     /// Whether the library in sync takes the place of the one that's open.
@@ -73,7 +69,7 @@ final class EncryptedSyncStore {
 
     /// How SyncKit's screens speak of the app and its library.
     static let app = SyncAppInfo(name: "Last Monday", tagline: "When could your last Monday at work be?", content: "library",
-                                 isPlural: false, isInBackups: true)
+                                 isPlural: false, isInBackups: true, keepsOwnLibrary: true)
 
     /// `isEnabled` is false for previews, screen tests and test profiles:
     /// the store then never touches iCloud or the Keychain.
@@ -170,12 +166,11 @@ final class EncryptedSyncStore {
     /// started for it.
     func syncAfterPush() async {
         await start()
-        await model.sync()
+        await model.syncWithFiles()
     }
 
     /// Syncs at once and every minute while the app is in front.
     func setActive(_ isActive: Bool) {
-        self.isActive = isActive
         model.setActive(isActive)
         if isActive, openingError != nil { Task { await reopen() } }
     }
@@ -205,7 +200,7 @@ final class EncryptedSyncStore {
         let (changes, continuation) = AsyncStream<Void>.makeStream()
         let now = withObservationTracking {
             (saved: library.lastSavedAt, questions: review.questions.count, notice: notice, cards: cards,
-             isGettingLibrary: model.isGettingLibrary)
+             isInICloudDrive: isInICloudDrive)
         } onChange: {
             continuation.finish()
         }
@@ -213,13 +208,10 @@ final class EncryptedSyncStore {
             lastSave = now.saved
             if model.isOn { model.requestSync() }
         }
-        if now.isGettingLibrary != wasGettingLibrary {
-            wasGettingLibrary = now.isGettingLibrary
-            // At once, instead of when the minute that runs is over.
-            if now.isGettingLibrary, isActive { model.setActive(true) }
-        }
         if model.appQuestions != now.questions { model.appQuestions = now.questions }
         if model.appCards.map(\.id) != now.cards.map(\.id) { model.appCards = now.cards }
+        let place = now.isInICloudDrive ? "Your library is in iCloud Drive, as files that aren’t encrypted." : nil
+        if model.libraryPlace != place { model.libraryPlace = place }
         library.setSyncNotice(now.notice)
         return changes
     }
@@ -341,6 +333,16 @@ final class EncryptedSyncStore {
         #endif
     }
 
+    /// An error for the log, without the person's data, such as an account's
+    /// name in a file's path.
+    static func logged(_ error: any Error) -> String {
+        switch error {
+        case ObjectStoreError.unavailable(let reason): "not reachable: \(reason)"
+        case is ObjectStoreError, is SyncError, is EncryptedLibraryError: String(String(describing: error).prefix { $0 != "(" })
+        default: "\((error as NSError).domain) \((error as NSError).code)"
+        }
+    }
+
     static func describe(_ error: any Error) -> String {
         switch error {
         case let error as EncryptedSyncError: error.message
@@ -384,6 +386,14 @@ extension EncryptedSyncStore: LibrarySyncHost {
     func didLookForLibrary() async { await read() }
 
     func didJoin() { isReplacing = true }
+
+    func didTurnOff() async {
+        lastReport = nil
+        await library.refreshFromDisk()
+        await read()
+    }
+
+    func didFail(_ error: any Error) { LibraryLog.notice("Sync didn't work: \(Self.logged(error))") }
 
     func didSync(_ report: LibrarySyncReport?) async {
         if let report { lastReport = report }

@@ -54,10 +54,10 @@ struct EncryptedSyncStoreTests {
         }
 
         /// Adds `new` as the screens do.
-        func pair(_ new: EncryptedSyncStore, via existing: EncryptedSyncStore) async throws {
+        func pair(_ new: EncryptedSyncStore, via existing: EncryptedSyncStore, keepingEdits: Bool = false) async throws {
             let code = PairingCode(app: EncryptedLibrary.appID), offered = Date()
             let new = new.service, existing = existing.service
-            try await new.requestToJoin(with: code, keepingEdits: false)
+            try await new.requestToJoin(with: code, keepingEdits: keepingEdits)
             _ = try await new.continueJoining(with: code)
             _ = try await existing.joinRequest(for: code, offeredAt: offered)
             _ = try await new.continueJoining(with: code)
@@ -114,6 +114,7 @@ struct EncryptedSyncStoreTests {
         #expect(mac.library.syncNotice == nil)
         #expect(mac.notice == nil)
         #expect(mac.isInICloudDrive)
+        #expect(mac.model.libraryPlace?.contains("iCloud Drive") == true)
 
         try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
         #expect(mac.library.phase == .ready)
@@ -181,6 +182,46 @@ struct EncryptedSyncStoreTests {
         }
         #expect(phone.library.library.accounts["directa"]?.name == "Directa")
         #expect(await phone.library.backups().contains { $0.label == "before-sync" })
+    }
+
+    /// Turning sync off leaves the library open. What changes meanwhile goes
+    /// along when the device joins again.
+    @Test func turningSyncOffKeepsTheLibrary() async throws {
+        let trial = try Trial(empty: true)
+        defer { trial.end() }
+        let mac = try await trial.device("Mac", library: Trial.example), phone = try await trial.device("iPhone")
+        try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
+        await mac.model.sync()
+        try await trial.pair(phone, via: mac)
+        for _ in 0..<3 {
+            await phone.model.sync()
+            await mac.model.sync()
+        }
+        #expect(phone.isOn)
+
+        try await phone.service.turnOff()
+        await phone.reload()
+        #expect(!phone.isOn)
+        #expect(phone.library.phase == .ready && phone.library.canEdit)
+        #expect(phone.library.syncNotice == nil)
+        #expect(phone.library.library == mac.library.library)
+        try await phone.library.commit { $0.accounts["directa"]?.name = "Edited while sync was off" }
+        #expect(await phone.service.joinQuestion() == .none)
+
+        try await trial.pair(phone, via: mac, keepingEdits: true)
+        for _ in 0..<3 {
+            await phone.model.sync()
+            await mac.model.sync()
+        }
+        #expect(mac.library.library.accounts["directa"]?.name == "Edited while sync was off")
+        #expect(phone.library.library == mac.library.library)
+    }
+
+    /// The log is public, and a file's path can hold an account's name.
+    @Test func theLogHasNoFileNames() {
+        let line = EncryptedSyncStore.logged(EncryptedLibraryError.unreadableFiles(["accounts/directa.json"]))
+        #expect(line == "unreadableFiles")
+        #expect(EncryptedSyncStore.logged(SyncError.notReady) == "notReady")
     }
 
     @Test func onlyASignedBuildUsesICloud() {

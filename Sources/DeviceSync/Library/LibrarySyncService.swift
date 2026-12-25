@@ -21,6 +21,12 @@ public protocol LibrarySyncHost: AnyObject, Sendable {
     /// This device joined or recovered the library in sync, which replaces the
     /// one that's open once all of it is here.
     func didJoin() async
+    /// The person turned sync off. Files may have changed with the last of what
+    /// came in.
+    func didTurnOff() async
+    /// Syncing by itself, or looking for a library in iCloud, didn't work. It's
+    /// tried again every minute.
+    func didFail(_ error: any Error) async
 }
 
 /// Lets SyncKit's shared screens (`SyncModel`) work on the library's files,
@@ -92,9 +98,10 @@ public actor LibrarySyncService: SyncService {
     public func reload() async { await host?.didJoin() }
 
     /// The library in sync always takes the place of one that was never in it.
-    /// A device that was in it before keeps its edits.
+    /// A device that was in it before, until it was removed or the person turned
+    /// sync off, keeps its edits.
     public func joinQuestion() async -> SyncJoinQuestion {
-        guard await phase == .off, let contents = await contents() else { return .none }
+        guard await opened?.library.hasBeenInSync != true, let contents = await contents() else { return .none }
         return .replace(contents, note: await host?.opensPlainLibrary() == true
             ? "The files in iCloud Drive stay as they are." : "A copy goes to the app’s backups first.")
     }
@@ -159,8 +166,8 @@ public actor LibrarySyncService: SyncService {
     public func requestToJoin(with code: PairingCode, keepingEdits: Bool) async throws {
         let library = try library
         await host?.savePendingEdits()
-        let wasIn = await library.phase != .off
-        try await library.requestToJoin(with: code, keepingEdits: keepingEdits && wasIn)
+        let keepingEdits = await library.hasBeenInSync ? keepingEdits : false
+        try await library.requestToJoin(with: code, keepingEdits: keepingEdits)
     }
 
     public func continueJoining(with code: PairingCode) async throws -> JoinProgress { try await library.continueJoining(with: code) }
@@ -177,6 +184,19 @@ public actor LibrarySyncService: SyncService {
         await host?.savePendingEdits()
         return try await library.recover(with: code, keeping: keeping, side: side, acceptingLosses: acceptingLosses).sync
     }
+
+    // MARK: Turning sync off
+
+    public func turnOff() async throws {
+        let library = try library
+        await host?.savePendingEdits()
+        try await library.turnOff()
+        await host?.didTurnOff()
+    }
+
+    // MARK: Errors
+
+    public func failed(_ work: SyncWork, _ error: any Error) async { await host?.didFail(error) }
 
     // MARK: Devices and the recovery code
 
