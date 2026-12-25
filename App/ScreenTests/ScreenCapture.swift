@@ -55,6 +55,10 @@ enum ScreenCapture {
         await window.becomeActive()
         #endif
         try await Task.sleep(for: settle)
+        #if os(macOS)
+        // Another app may have come to the front in the meantime.
+        await window.becomeActive()
+        #endif
         let png = try #require(window.png(), Comment(rawValue: "\(name): the window couldn't be drawn."))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try png.write(to: folder.appendingPathComponent("\(platform)-\(name).png"))

@@ -114,9 +114,10 @@ final class PlanStore {
     /// Whether any run of `plan` is in progress.
     func isRunning(_ plan: PlanID) -> Bool { running.contains(plan) }
 
-    /// Whether a run of `plan` of `kind` is in progress.
+    /// Whether a run of `plan` of `kind` is in progress. It asks ``progress``,
+    /// which a view is redrawn for, unlike ``inFlight``.
     func isRunning(_ plan: PlanID, _ kind: PlanRunKey.Kind) -> Bool {
-        inFlight[PlanRunKey(plan: plan, kind: kind)] != nil
+        progress[PlanRunKey(plan: plan, kind: kind)] != nil
     }
 
     /// Where the run of `plan` of `kind` is, while it's in progress.

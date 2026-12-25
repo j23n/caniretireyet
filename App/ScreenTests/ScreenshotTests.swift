@@ -205,7 +205,13 @@ struct ScreenshotTests {
         case .checkIn: "check-in"
         default: screen.rawValue
         }
-        try await keep("us-" + name, .us, screen)
+        // On the Mac the ideas beside the chart are worked out one after the other.
+        #if os(macOS)
+        let settle: Duration = screen == .ahead || screen == .whatIf ? .seconds(60) : .seconds(2)
+        #else
+        let settle: Duration = .seconds(2)
+        #endif
+        try await keep("us-" + name, .us, screen, settle: settle)
     }
 
     /// First launch, with no library: each of its steps, with made-up
