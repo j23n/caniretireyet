@@ -31,6 +31,12 @@ struct SpendLessTests {
         #expect(less.with.spending.amount(of: "travel", .working) == 6_000)
     }
 
+    @Test func aBudgetThatIsntWholeByTheMonthStaysExact() throws {
+        let less = try #require(try plan([line("eating-out", 1_250)]).spendLess)
+        #expect(less.amount == 20)
+        #expect(less.with.spending.amount(of: "eating-out", .working) == 1_010)
+    }
+
     @Test func theNextOneWhenThereIsNoneOrItsTiny() throws {
         #expect(try plan([line("eating-out", 120), line("travel", 6_000)]).spendLess?.category == "travel")
         #expect(try plan([line("home", 12_000)]).spendLess == nil)

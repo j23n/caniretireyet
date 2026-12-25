@@ -173,7 +173,7 @@ struct SyncValueSheet: View {
 
     @State private var pick = Pick.version(0)
     @State private var typed = ""
-    /// Each option's last Monday at work, once it's worked out.
+    /// Each option's last Monday, once it's worked out.
     @State private var dates: [Int: String] = [:]
     @State private var isSaving = false
 

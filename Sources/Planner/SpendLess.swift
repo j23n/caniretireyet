@@ -21,10 +21,10 @@ extension PlanDocument {
     /// has one, or it's too small to say anything.
     public var spendLess: SpendLess? {
         for category in SpendLess.categories {
-            let monthly = spending.amount(of: category, .working) / 12
-            guard let less = Self.roundStep(below: monthly / 3), less >= 10 else { continue }
+            let yearly = spending.amount(of: category, .working)
+            guard let less = Self.roundStep(below: yearly / 36), less >= 10 else { continue }
             var plan = self
-            plan.spending.setBudget((monthly - less) * 12, of: category, from: spending)
+            plan.spending.setBudget(yearly - less * 12, of: category, from: spending)
             plan.spending.setRetired(following: true, from: spending)
             guard plan != self else { continue }
             return SpendLess(category: category, amount: less, with: plan)

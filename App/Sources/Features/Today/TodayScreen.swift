@@ -71,9 +71,16 @@ struct TodayScreen: View {
             notesAndFirstValues(hasAnswer: latest?.answer != nil)
             TodayGlance(plan: mainPlan, today: today, pageWidth: pageWidth)
         }
-        .task(id: basis) {
+        .task(id: IdeasNeeded(basis: basis, isWide: pageWidth >= TodayLatest.twoColumns)) {
             if let basis { await findIdeas(basis) }
         }
+    }
+
+    /// What the ideas to work out depend on: a page that gets its second
+    /// column also shows the budget to try.
+    private struct IdeasNeeded: Equatable {
+        var basis: IdeaStore.Basis?
+        var isWide: Bool
     }
 
     /// Works out what the budget to try and Ahead's ideas do to the date.
