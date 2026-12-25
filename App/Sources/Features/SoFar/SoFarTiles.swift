@@ -79,9 +79,8 @@ struct SoFarYearWords {
         let start = year.youSavedFrom > year.from ? year.youSavedFrom.adding(days: 1) : nil
         let since = start.map { " since \(AmountFormat.shortDate($0, relativeTo: year.to, locale: locale))" } ?? ""
         if let pay = year.pay, let rate = pay.rate {
-            let hasOneOffs = MoneyInOutPeriod(from: year.from, through: year.to, savings: pay).pay?.oneOffs ?? 0 != 0
             return AmountSentence("\(AmountFormat.percent(rate, digits: 0, locale: locale)) of your pay\(since)"
-                + (hasOneOffs ? ", and one-offs" : ""))
+                + (pay.oneOffs != 0 ? ", and one-offs" : ""))
         }
         guard !year.nothingPlannedYet, let planned = year.plannedYouSaved else {
             return since.isEmpty ? nil : AmountSentence(since.trimmingCharacters(in: .whitespaces))
