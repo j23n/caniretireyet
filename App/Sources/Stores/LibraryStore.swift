@@ -174,7 +174,7 @@ final class LibraryStore {
     }
 
     /// A store without a library, for first launch's screen tests
-    /// (``ScreenLaunch``): onboarding shows at once, and *See My Answer*
+    /// (``ScreenLaunch``): onboarding shows at once, and *Continue*
     /// creates one in `folder`. It never looks at iCloud Drive.
     static func needingSetup(in folder: URL, preferences: AppPreferences?) -> LibraryStore {
         let store = LibraryStore(locator: LibraryLocator(localFolder: folder, usesICloud: false), preferences: preferences)

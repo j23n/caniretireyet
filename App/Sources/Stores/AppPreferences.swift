@@ -46,6 +46,27 @@ final class AppPreferences {
         didSet { defaults.set(notesOffered, forKey: Keys.notesOffered) }
     }
 
+    /// The date of a check-in that was opened and not saved yet: closed with
+    /// some of its numbers in, it goes on from there
+    /// (`CheckInStore.unfinished`).
+    var unfinishedCheckIn: CalendarDate? {
+        didSet { defaults.set(unfinishedCheckIn?.description, forKey: Keys.unfinishedCheckIn) }
+    }
+
+    /// Whether Today shows how to make the date firmer (UI.md, "Today"):
+    /// first launch turns it on, and *Hide This* off. While it's `nil`, as
+    /// on another device, it shows while starting estimates are open.
+    var showsFirmerDate: Bool? {
+        didSet { defaults.set(showsFirmerDate, forKey: Keys.showsFirmerDate) }
+    }
+
+    /// The pay and spending first launch put into the plan, as
+    /// `PlanDocument.monthFingerprint`: a bank's file is offered in their
+    /// place only while the plan still has them (UI.md, "Import").
+    var guessedMonth: String? {
+        didSet { defaults.set(guessedMonth, forKey: Keys.guessedMonth) }
+    }
+
     /// Whether the person said Not Now to moving the library out of iCloud
     /// Drive. The Sync page still says it then, and no banner does.
     var keepsLibraryInICloudDrive: Bool {
@@ -115,6 +136,9 @@ final class AppPreferences {
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
+        unfinishedCheckIn = defaults.string(forKey: Keys.unfinishedCheckIn).flatMap { CalendarDate($0) }
+        showsFirmerDate = defaults.object(forKey: Keys.showsFirmerDate) as? Bool
+        guessedMonth = defaults.string(forKey: Keys.guessedMonth)
         keepsLibraryInICloudDrive = defaults.bool(forKey: Keys.keepsLibraryInICloudDrive)
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
@@ -140,6 +164,9 @@ final class AppPreferences {
         static let notesRecordsAnniversary = "notes.recordsAnniversary"
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
+        static let unfinishedCheckIn = "checkIn.unfinished"
+        static let showsFirmerDate = "today.showsFirmerDate"
+        static let guessedMonth = "plan.guessedMonth"
         static let keepsLibraryInICloudDrive = "sync.keepsLibraryInICloudDrive"
         static let futureHorizon = "charts.futureHorizon"
         static let showsMenuBarItem = "menuBar.shows"

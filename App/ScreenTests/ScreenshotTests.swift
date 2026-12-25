@@ -203,10 +203,10 @@ struct ScreenshotTests {
         try await keep("us-" + (screen == .whatIf ? "what-if" : screen.rawValue), .us, screen)
     }
 
-    /// First launch, with no library: each step of the tour, with made-up
+    /// First launch, with no library: each of its steps, with made-up
     /// answers, as ``ScreenLaunch`` opens it. It's ready once onboarding has
-    /// taken the step. From the answer on, the library is the one *See My
-    /// Answer* leaves, and the answer step waits for the answer.
+    /// taken the step. On the answer, the library is the one
+    /// *Continue* leaves, and it waits for the answer.
     @Test(arguments: OnboardingStep.allCases)
     func firstLaunch(_ step: OnboardingStep) async throws {
         let model = ScreenLaunch(firstLaunchAt: step).model()
@@ -216,7 +216,7 @@ struct ScreenshotTests {
         }
     }
 
-    /// Today on the tour's day: the starting estimates as accounts.
+    /// Today on first launch's day: the starting estimates as accounts.
     @Test func todayOnDayOne() async throws {
         try await keep("today-day-one", .dayOne, .today)
     }

@@ -1,6 +1,7 @@
 import Model
 import Planner
 import SwiftUI
+import Tracker
 
 /// After an import, on Done (UI.md, "Import", "After an import"): the
 /// starting estimates the imported accounts can replace, each ticked, with
@@ -10,8 +11,12 @@ import SwiftUI
 /// the main plan then runs and records its answer, which shows here with
 /// how it moved from the first sketch.
 ///
+/// While the plan still stands on first launch's guesses, what the bank's
+/// file says a month is comes next to them, with *Use These Numbers*
+/// (``FileMonth``).
+///
 /// The first import into a library without an answer runs the main plan
-/// on its own, as the tour does. An import opened from a check-in leaves
+/// on its own, as first launch does. An import opened from a check-in leaves
 /// the answer to the check-in.
 struct ImportAnswerFollowUp: View {
     enum Style { case section, card }
@@ -23,6 +28,7 @@ struct ImportAnswerFollowUp: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(AppNavigation.self) private var navigation
+    @Environment(AppPreferences.self) private var preferences
     @Environment(\.importClose) private var close
     @Environment(\.locale) private var locale
     @State private var unticked: Set<AccountID> = []
@@ -30,6 +36,10 @@ struct ImportAnswerFollowUp: View {
     @State private var error: String?
     /// Whether this Done started the answer shown.
     @State private var startedAnswer = false
+    /// The month the bank's file shows, while it's offered to the plan.
+    @State private var fileMonth: TypicalMonth?
+    /// Whether the plan takes the file's month too.
+    @State private var usesFileMonth = true
     /// The main plan's answer before the estimates were replaced.
     @State private var before: RetirementAnswer?
 
@@ -62,7 +72,10 @@ struct ImportAnswerFollowUp: View {
                 }
             }
         }
-        .task(id: receipt) { answerFirstImport() }
+        .task(id: receipt) {
+            fileMonth = readFileMonth()
+            answerFirstImport()
+        }
     }
 
     // MARK: What's offered
@@ -74,7 +87,7 @@ struct ImportAnswerFollowUp: View {
     }
 
     private var isOffered: Bool {
-        importCounts && (!replaceable.isEmpty || startedAnswer)
+        importCounts && (!replaceable.isEmpty || fileMonth != nil || startedAnswer)
     }
 
     /// The open estimates the library's real accounts can replace.
@@ -84,7 +97,7 @@ struct ImportAnswerFollowUp: View {
     }
 
     private var header: String {
-        startedAnswer ? "Your answer" : "Your round amounts"
+        startedAnswer ? "Your answer" : fileMonth != nil ? "What your file says" : "Your round amounts"
     }
 
     @ViewBuilder
@@ -92,8 +105,78 @@ struct ImportAnswerFollowUp: View {
         if startedAnswer {
             answer
         } else {
-            estimates
+            if let fileMonth, let plan = library.mainPlan {
+                month(fileMonth, plan: plan)
+                Toggle("Use them in your plan", isOn: $usesFileMonth)
+            }
+            if !replaceable.isEmpty {
+                estimates
+            }
+            if let error {
+                Label(error, systemImage: "exclamationmark.triangle")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.warning)
+            }
+            Button {
+                Task { await apply() }
+            } label: {
+                if isReplacing {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Text(verbatim: takesFileMonth ? "Use These Numbers" : "Replace Estimates")
+                }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(isReplacing || !library.canEdit || (chosen.isEmpty && !takesFileMonth))
         }
+    }
+
+    // MARK: What the file says
+
+    private var takesFileMonth: Bool { fileMonth != nil && usesFileMonth }
+
+    /// The typical month in the bank's lines, while the main plan still
+    /// has first launch's guesses and they're something else.
+    private func readFileMonth() -> TypicalMonth? {
+        guard importCounts, !startedAnswer, let plan = library.mainPlan,
+              preferences.guessedMonth == plan.monthFingerprint,
+              let month = library.valuator.typicalMonth(in: library.library), plan.differs(from: month)
+        else { return nil }
+        return month
+    }
+
+    private func month(_ month: TypicalMonth, plan: PlanDocument) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.xs) {
+            ForEach(Self.monthLines(month, plan: plan, currency: library.baseCurrency, locale: locale), id: \.self) {
+                AmountSentenceText($0)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.app(.body))
+        .foregroundStyle(Palette.ink)
+    }
+
+    /// "You said you spend about 4.300 € a month. Your file says 3.940 €, in
+    /// a typical month of 6.", and the same for pay.
+    static func monthLines(_ month: TypicalMonth, plan: PlanDocument, currency: CurrencyCode,
+                           locale: Locale = .current) -> [AmountSentence] {
+        func text(_ amount: Decimal) -> String {
+            AmountFormat.amount(amount.rounded(scale: -1), currency: currency, locale: locale)
+        }
+        let months = month.months.count == 1 ? "in one whole month" : "in a typical month of \(month.months.count)"
+        var lines: [AmountSentence] = [
+            """
+            You said you spend about \(amount: text(plan.monthlySpending)) a month. Your file says \
+            \(amount: text(month.spent)), \(months).
+            """,
+        ]
+        if let pay = plan.monthlyPay, month.cameIn > 0 {
+            lines.append("""
+                You said you take home \(amount: text(pay)). Your file says \(amount: text(month.cameIn)).
+                """)
+        }
+        return lines
     }
 
     // MARK: Replacing estimates
@@ -119,23 +202,6 @@ struct ImportAnswerFollowUp: View {
                 .privacySensitiveInFeedback()
             }
         }
-        if let error {
-            Label(error, systemImage: "exclamationmark.triangle")
-                .font(.app(.footnote))
-                .foregroundStyle(Palette.warning)
-        }
-        Button {
-            Task { await replace() }
-        } label: {
-            if isReplacing {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Text("Replace Estimates")
-            }
-        }
-        .buttonStyle(.bordered)
-        .disabled(isReplacing || !library.canEdit || chosen.isEmpty)
     }
 
     private var chosen: [AccountID] {
@@ -147,17 +213,27 @@ struct ImportAnswerFollowUp: View {
         "Replaced by \(Wording.list(accounts.map(\.name)))"
     }
 
-    private func replace() async {
+    /// Replaces the ticked estimates, gives the plan the file's month, and
+    /// works the answer out again.
+    private func apply() async {
         isReplacing = true
         defer { isReplacing = false }
         error = nil
         let estimates = chosen
+        // Kept from here on: the import changes under it.
+        let month = takesFileMonth ? fileMonth : nil
         before = plans.mainHeadline
         do {
-            try await library.replaceStartingEstimates(estimates)
-            // Changes the receipt, which restarts the first-import task;
-            // `runAnswer()` runs the plan once either way.
-            model.noteEstimatesReplaced()
+            if !estimates.isEmpty {
+                try await library.replaceStartingEstimates(estimates)
+                // Changes the receipt, which restarts the first-import task;
+                // `runAnswer()` runs the plan once either way.
+                model.noteEstimatesReplaced()
+            }
+            if let month, var plan = library.mainPlan {
+                plan.setMonthly(from: month, asOf: library.asOfDate)
+                try library.save(plan)
+            }
             await library.waitForPendingWrites()
             runAnswer()
         } catch {
@@ -170,7 +246,7 @@ struct ImportAnswerFollowUp: View {
     /// The first import into a library with a plan and no answer yet runs
     /// it, unless estimates wait to be replaced first.
     private func answerFirstImport() {
-        guard importCounts, !startedAnswer, replaceable.isEmpty, library.canEdit,
+        guard importCounts, !startedAnswer, replaceable.isEmpty, fileMonth == nil, library.canEdit,
               let main = library.settings.mainPlan, library.library.plans[main] != nil,
               library.library.headlines(for: main).isEmpty, plans.checkInAnswer?.isRunning != true
         else { return }
@@ -202,11 +278,8 @@ struct ImportAnswerFollowUp: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             .privacySensitiveInFeedback()
-            // Inside the tour, Today comes after its last step.
-            if !navigation.finishesOnboarding {
-                Button("Open Plan", action: openPlan)
-                    .buttonStyle(.bordered)
-            }
+            Button("Open Plan", action: openPlan)
+                .buttonStyle(.bordered)
         } else if let run = plans.checkInAnswer, run.isRunning {
             HStack(spacing: Metrics.m) {
                 ProgressView()

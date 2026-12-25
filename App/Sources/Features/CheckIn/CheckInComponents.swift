@@ -36,18 +36,18 @@ struct CheckInPriceStatusIcon: View {
 
 // MARK: - The date, moved
 
-/// How the date moved since the check-in before, as a chip under it: "A
-/// year sooner" in the accent, "2 years later" in the warning color, "The
+/// How the date moved since the check-in before, as a chip under it: "2
+/// weeks sooner" in the accent, "2 years later" in the warning color, "The
 /// same date" in gray, each with an arrow.
 struct CheckInMoveChip: View {
     let move: LastMondayMove
 
     var body: some View {
-        let color = move.years == 0 ? Palette.secondaryInk : move.isSooner ? Palette.accent : Palette.warning
+        let color = move.isSame ? Palette.secondaryInk : move.isSooner ? Palette.accent : Palette.warning
         Label {
             Text(verbatim: CheckInAnswer.move(move))
         } icon: {
-            Image(systemName: move.years == 0 ? "equal" : move.isSooner ? "arrow.left" : "arrow.right")
+            Image(systemName: move.isSame ? "equal" : move.isSooner ? "arrow.left" : "arrow.right")
         }
         .font(.app(.subheadline).weight(.semibold))
         .foregroundStyle(color)

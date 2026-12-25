@@ -235,10 +235,18 @@ public struct AnswerPoint: Hashable, Sendable, Codable {
     public var date: CalendarDate
     /// `nil` when no age worked out.
     public var earliestAge: Int?
+    /// The first Monday you could stop on, when the answer said one.
+    public var earliestMonday: CalendarDate?
 
-    public init(date: CalendarDate, earliestAge: Int?) {
+    public init(date: CalendarDate, earliestAge: Int?, earliestMonday: CalendarDate? = nil) {
         self.date = date
         self.earliestAge = earliestAge
+        self.earliestMonday = earliestMonday
+    }
+
+    /// The answer recorded at a check-in.
+    public init(_ headline: Headline) {
+        self.init(date: headline.date, earliestAge: headline.earliestAge, earliestMonday: headline.earliestMonday)
     }
 }
 

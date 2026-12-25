@@ -109,15 +109,18 @@ final class BudgetStore {
 
     /// What `group` saved up, month by month through `month`; `nil` when it
     /// starts over every month, or saves up only from later on.
-    func filling(of group: CategoryID, through month: YearMonth, plan: PlanDocument?) -> FillingUp? {
+    /// `counted` takes the place of its own month.
+    func filling(of group: CategoryID, through month: YearMonth, plan: PlanDocument?,
+                 counting counted: BudgetMonth? = nil) -> FillingUp? {
         let category = library.settings.category(group)
         guard let since = category.fillsUpSince else { return nil }
         let first = max(since, monthRange.lowerBound)
         guard first <= month else { return nil }
         let count = (month.year - first.year) * 12 + month.month - first.month + 1
-        return FillingUp(months: months(count, through: month).map { counted in
-            (counted.month, budget(for: counted.month, plan: plan)?.amounts[group] ?? 0,
-             counted.spending.amount(of: group))
+        return FillingUp(months: months(count, through: month).map { known in
+            let spent = known.month == counted?.month ? counted ?? known : known
+            return (spent.month, budget(for: spent.month, plan: plan)?.amounts[group] ?? 0,
+                    spent.spending.amount(of: group))
         }, fullAt: category.fullAt)
     }
 
@@ -140,6 +143,18 @@ final class BudgetStore {
 
     func result(_ month: YearMonth, plan: PlanDocument?) -> BudgetResult? {
         results([month], plan: plan).first
+    }
+
+    /// A month against its budget as `counted` has it, such as a check-in's
+    /// with its estimates.
+    func result(counting counted: BudgetMonth, plan: PlanDocument?) -> BudgetResult? {
+        guard let budget = budget(for: counted.month, plan: plan) else { return nil }
+        var fillings: [CategoryID: FillingUp.Month] = [:]
+        for group in library.settings.allGroups where group.fillsUp {
+            fillings[group.id] = filling(of: group.id, through: counted.month, plan: plan, counting: counted)?
+                .months.first { $0.month == counted.month }
+        }
+        return BudgetResult(counted, budget: budget, filling: fillings)
     }
 
     /// The month a group starts to save up in when it's switched on in a

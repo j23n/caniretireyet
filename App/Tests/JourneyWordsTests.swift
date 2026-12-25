@@ -14,6 +14,7 @@ struct JourneyWordsTests {
         #expect(CheckInAnswer.move(LastMondayMove(since: "2026-08-31", years: -1)) == "A year sooner")
         #expect(CheckInAnswer.move(LastMondayMove(since: "2026-08-31", years: 2)) == "2 years later")
         #expect(CheckInAnswer.move(LastMondayMove(since: "2026-08-31", years: 0)) == "The same date")
+        #expect(CheckInAnswer.move(LastMondayMove(since: "2026-08-31", years: 0, weeks: -2)) == "2 weeks sooner")
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-03-31")
         #expect(CheckInAnswer.line(answer, previousAge: 63) == "Still at 63, in 9 of 10 futures.")
         #expect(CheckInAnswer.line(answer, previousAge: 64) == "At 63, in 9 of 10 futures.")

@@ -221,7 +221,7 @@ struct CheckInConfirmationView: View {
                 .minimumScaleFactor(0.5)
             if let previous = previousHeadline,
                let move = LastMondayMove(answer: headline,
-                                         history: [AnswerPoint(date: previous.date, earliestAge: previous.earliestAge)],
+                                         history: [AnswerPoint(previous)],
                                          latestCheckIn: result.date) {
                 CheckInMoveChip(move: move)
             }

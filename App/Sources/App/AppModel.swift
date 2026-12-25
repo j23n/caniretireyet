@@ -24,7 +24,7 @@ final class AppModel {
     let budgets: BudgetStore
     let widgets: WidgetStore
     let notes: NoteStore
-    /// First launch's answers and step, while the tour shows.
+    /// First launch's answers and step, while it shows.
     let onboarding: OnboardingModel
     /// Plus, the paid tier: whether this person has it, and the paywall.
     let plus: PlusStore
@@ -176,7 +176,8 @@ final class AppModel {
         if isReady && !wasReady {
             // First, so recording a missing answer finds results of exactly this library.
             await plans.restoreKeptResults()
-            plans.recordMissingCheckInAnswer()
+            // A check-in that isn't saved yet, here or on another device, has no answer to record.
+            if !checkIn.latestIsMissingNumbers { plans.recordMissingCheckInAnswer() }
         }
         wasReady = isReady
         if widgets.inputs != widgetInputs {

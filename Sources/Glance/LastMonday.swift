@@ -37,9 +37,10 @@ public struct LastMonday: Hashable, Sendable {
     }
 }
 
-/// How the earliest age moved since the check-in before the latest: what
-/// Today and the check-in's end say under the date ("A year sooner since
-/// September").
+/// How your last Monday moved since the check-in before the latest: what
+/// Today and the check-in's end say under the date ("2 weeks sooner since
+/// September"). In weeks when both check-ins say a Monday, else in years
+/// of the earliest age.
 public struct LastMondayMove: Hashable, Sendable {
     /// The check-in compared with: the last one before the latest that
     /// recorded an age.
@@ -47,13 +48,17 @@ public struct LastMondayMove: Hashable, Sendable {
     /// How many years later the answer is now; negative when sooner, 0
     /// when it didn't move.
     public var years: Int
+    /// How many weeks later the Monday is now, negative when sooner; `nil`
+    /// when either answer has only an age.
+    public var weeks: Int?
 
-    public init(since: CalendarDate, years: Int) {
+    public init(since: CalendarDate, years: Int, weeks: Int? = nil) {
         self.since = since
         self.years = years
+        self.weeks = weeks
     }
 
-    /// The move of `answer` against the age recorded at the last check-in
+    /// The move of `answer` against the Monday or the age recorded at the last check-in
     /// in `history` before `latestCheckIn`. `nil` when the answer has no
     /// age (or you could stop today), or no earlier check-in recorded one.
     public init?(answer: RetirementAnswer, history: [AnswerPoint], latestCheckIn: CalendarDate) {
@@ -61,10 +66,23 @@ public struct LastMondayMove: Hashable, Sendable {
               let previous = history.last(where: { $0.date < latestCheckIn && $0.earliestAge != nil }),
               let then = previous.earliestAge
         else { return nil }
-        self.init(since: previous.date, years: now - then)
+        let weeks = answer.earliestMonday.flatMap { monday in
+            previous.earliestMonday.map { $0.days(to: monday) / 7 }
+        }
+        self.init(since: previous.date, years: now - then, weeks: weeks)
     }
 
-    public var isSooner: Bool { years < 0 }
+    public var isSooner: Bool { (weeks ?? years) < 0 }
+
+    /// Whether the date stayed where it was.
+    public var isSame: Bool { (weeks ?? years) == 0 }
+
+    /// How far it moved: "2 weeks", "10 months", or with ages alone "a
+    /// year", "2 years".
+    public func length(locale: Locale = .current) -> String {
+        if let weeks { return StopWords.length(ofWeeks: abs(weeks), locale: locale) }
+        return abs(years) == 1 ? "a year" : "\(abs(years)) years"
+    }
 }
 
 extension GlanceText {
@@ -83,15 +101,13 @@ extension GlanceText {
         "At \(lastMonday.age), in \(futures(lastMonday.confidence)) futures."
     }
 
-    /// "A year sooner since September", "2 years later since September
+    /// "2 weeks sooner since September", "2 years later since September
     /// 2025", "The same as in September": with the year for a check-in not
     /// in `today`'s.
     public static func move(_ move: LastMondayMove, relativeTo today: CalendarDate,
                             locale: Locale = .current) -> String {
         let when = month(move.since, relativeTo: today, locale: locale)
-        guard move.years != 0 else { return "The same as in \(when)" }
-        let years = abs(move.years)
-        let count = years == 1 ? "A year" : "\(years) years"
-        return "\(count) \(move.isSooner ? "sooner" : "later") since \(when)"
+        guard !move.isSame else { return "The same as in \(when)" }
+        return "\(move.length(locale: locale).capitalizedFirst) \(move.isSooner ? "sooner" : "later") since \(when)"
     }
 }

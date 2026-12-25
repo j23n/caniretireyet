@@ -21,12 +21,12 @@ struct LastMondayWords {
     /// no date (no birth date).
     var lastMonday: LastMonday? { LastMonday(answer) }
 
-    /// How the age moved since the check-in before the latest; `nil` when it
+    /// How the date moved since the check-in before the latest; `nil` when it
     /// didn't move, or there's nothing to compare with.
     var move: LastMondayMove? {
         guard let latestCheckIn,
               let move = LastMondayMove(answer: answer, history: retirement.history, latestCheckIn: latestCheckIn),
-              move.years != 0
+              !move.isSame
         else { return nil }
         return move
     }
@@ -73,10 +73,9 @@ struct LastMondayWords {
         move.map { GlanceText.move($0, relativeTo: today, locale: locale) }
     }
 
-    /// "a year sooner", "2 years later".
+    /// "2 weeks sooner", "a year later".
     static func moved(_ move: LastMondayMove) -> String {
-        let years = abs(move.years)
-        return "\(years == 1 ? "a year" : "\(years) years") \(move.isSooner ? "sooner" : "later")"
+        "\(move.length()) \(move.isSooner ? "sooner" : "later")"
     }
 }
 
