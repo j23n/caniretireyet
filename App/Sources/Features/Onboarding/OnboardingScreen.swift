@@ -11,7 +11,7 @@ import SyncKitUI
 /// 2. One page of sentences with blanks, under the date they make
 ///    (``OnboardingNumbersPage``). *Continue* creates the library, the
 ///    starting estimates and the first plan
-///    (``OnboardingModel/seeAnswer(library:plans:navigation:)``).
+///    (``OnboardingModel/seeAnswer(library:plans:navigation:preferences:)``).
 /// 3. The answer, calculated in full (``OnboardingAnswerPage``). *Open Last
 ///    Monday* opens Today, whose *Make your date firmer* goes on from here
 ///    (``FirmerDateCard``).

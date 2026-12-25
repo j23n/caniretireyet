@@ -6,8 +6,9 @@ import SwiftUI
 /// *Make your date firmer* (UI.md, "Today"): first launch's date stands on a
 /// few rough numbers, and this is what makes it firmer, the bank's file
 /// first, since it replaces two guesses at once: what you earn and what you
-/// spend. It shows after first launch, until everything on it is done or
-/// *Hide This*.
+/// spend. It shows after first launch, until *Hide This* or until nothing
+/// that makes the date firmer is left: a home and debts don't move it, and
+/// not everyone has them.
 struct FirmerDateCard: View {
     /// What makes the date firmer, in this order.
     enum Step: Hashable {
@@ -68,7 +69,7 @@ struct FirmerDateCard: View {
     static func isShown(library: Library, preferences: AppPreferences) -> Bool {
         guard preferences.showsFirmerDate ?? !library.openStartingEstimates.isEmpty else { return false }
         return steps(library: library, plan: library.settings.mainPlan.flatMap { library.plans[$0] },
-                     sendsNote: preferences.notes.monthly).contains { !$0.isDone }
+                     sendsNote: preferences.notes.monthly).contains { !$0.isDone && $0.step != .home }
     }
 
     /// The steps that apply to `library`, each with whether it's done. The

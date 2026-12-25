@@ -12,6 +12,7 @@ struct OnboardingNumbersPage: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(AppNavigation.self) private var navigation
+    @Environment(AppPreferences.self) private var preferences
     @Environment(OnboardingModel.self) private var model
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
@@ -79,7 +80,10 @@ struct OnboardingNumbersPage: View {
         #endif
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button {
-                Task { await model.seeAnswer(library: library, plans: plans, navigation: navigation) }
+                Task {
+                    await model.seeAnswer(library: library, plans: plans, navigation: navigation,
+                                          preferences: preferences)
+                }
             } label: {
                 Group {
                     if model.isCreating {

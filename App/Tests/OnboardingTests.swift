@@ -32,7 +32,8 @@ struct OnboardingTests {
         start.answers.payPerMonth = 3_000
         start.answers.spendingPerMonth = 2_000
         start.step = .numbers
-        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation)
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
         #expect(start.step == .answer)
         let first = try #require(start.starterRecords)
         #expect(first.estimates.count == 1)
@@ -44,7 +45,8 @@ struct OnboardingTests {
         start.answers.investments = 5_000
         start.age = 41
         start.currency = start.currency == "USD" ? "EUR" : "USD"
-        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation)
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
         let second = try #require(start.starterRecords)
         let library = model.library.library
         #expect(!start.openedExistingLibrary)
@@ -71,7 +73,8 @@ struct OnboardingTests {
         start.answers.payPerMonth = 3_000
         start.answers.spendingPerMonth = 2_000
         start.step = .numbers
-        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation)
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
         let records = try #require(start.starterRecords)
         #expect(start.canGoBack(in: model.library.library, answerIsRunning: false))
 
@@ -340,7 +343,54 @@ struct OnboardingTests {
             defaults: UserDefaults(suiteName: "firmer-date-tests-none") ?? .standard)))
     }
 
+    /// A home and debts don't move the date, and not everyone has them.
+    @MainActor
+    @Test func aMissingHomeDoesntKeepItOnToday() throws {
+        var library = self.library()
+        for id in library.openStartingEstimates.map(\.id) { library.accounts[id] = nil }
+        library.upsert(BankLine(account: "bank", date: "2026-10-01", id: "a", amount: -20,
+                                statementClass: .spending))
+        var plan = try #require(PlanEditing.starterPlan(
+            id: "p", name: "P", library: library, asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
+        plan.spending.retired = 18_000
+        library.plans = ["p": plan]
+        library.settings.mainPlan = "p"
+        let model = AppModel.preview(library, defaults: "firmer-date-home-tests")
+        model.preferences.showsFirmerDate = true
+        model.preferences.notes.monthly = false
+        #expect(FirmerDateCard.isShown(library: library, preferences: model.preferences))
+        model.preferences.notes.monthly = true
+        #expect(!FirmerDateCard.isShown(library: library, preferences: model.preferences))
+    }
+
     // MARK: After an import
+
+    /// The file's month is offered only while the plan has first launch's
+    /// pay and spending, however they were changed.
+    @MainActor
+    @Test func thePlanKnowsWhetherItsMonthIsStillAGuess() async throws {
+        let model = AppModel.preview(Library(settings: LibrarySettings()), defaults: "guessed-month-tests")
+        let start = model.onboarding
+        start.currency = model.library.library.settings.baseCurrency
+        start.age = 40
+        start.answers.cash = 10_000
+        start.answers.payPerMonth = 3_000
+        start.answers.spendingPerMonth = 2_000
+        await start.seeAnswer(library: model.library, plans: model.plans, navigation: model.navigation,
+                              preferences: model.preferences)
+        let plan = try #require(model.library.mainPlan)
+        #expect(model.preferences.guessedMonth == plan.monthFingerprint)
+
+        var apart = plan
+        apart.spending.retired = 18_000
+        #expect(apart.monthFingerprint == plan.monthFingerprint)
+        var typed = plan
+        typed.spending.working = 25_000
+        #expect(typed.monthFingerprint != plan.monthFingerprint)
+        var fromFile = plan
+        fromFile.setMonthly(from: TypicalMonth(months: ["2026-09"], cameIn: 3_400, spent: 2_000), asOf: "2026-10-15")
+        #expect(fromFile.monthFingerprint != plan.monthFingerprint)
+    }
 
     @Test func theFilesMonthStandsNextToTheGuess() throws {
         let plan = try #require(PlanEditing.starterPlan(

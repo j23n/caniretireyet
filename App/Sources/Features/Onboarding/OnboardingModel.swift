@@ -230,7 +230,8 @@ final class OnboardingModel {
     /// (`PlanStore.recordCheckInAnswer(on:)`), as a check-in does. When the
     /// library can't be created, it says why and stays on the step. After
     /// *Back* from the answer, it replaces what it added before.
-    func seeAnswer(library: LibraryStore, plans: PlanStore, navigation: AppNavigation) async {
+    func seeAnswer(library: LibraryStore, plans: PlanStore, navigation: AppNavigation,
+                   preferences: AppPreferences) async {
         guard !isCreating else { return }
         isCreating = true
         error = nil
@@ -248,6 +249,9 @@ final class OnboardingModel {
             }
         }
         await addStarterRecords(library: library, settings: settings)
+        if let plan = library.mainPlan, plan.id == starterRecords?.plan {
+            preferences.guessedMonth = plan.monthFingerprint
+        }
         step = .answer
         startedAnswer = false
         lever = nil

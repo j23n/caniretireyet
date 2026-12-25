@@ -140,7 +140,7 @@ struct ImportAnswerFollowUp: View {
     /// has first launch's guesses and they're something else.
     private func readFileMonth() -> TypicalMonth? {
         guard importCounts, !startedAnswer, let plan = library.mainPlan,
-              preferences.showsFirmerDate == true || !library.library.openStartingEstimates.isEmpty,
+              preferences.guessedMonth == plan.monthFingerprint,
               let month = library.valuator.typicalMonth(in: library.library), plan.differs(from: month)
         else { return nil }
         return month
