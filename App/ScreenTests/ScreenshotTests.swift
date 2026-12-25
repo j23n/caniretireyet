@@ -47,12 +47,19 @@ struct ScreenshotTests {
         try await keep("target-mix", .example, .targetMix)
     }
 
-    /// The sheets of the changes to try. On iPhone; on the Mac a sheet is a
-    /// window of its own.
-    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay), ("levers", .levers), ("ideas", .ideas),
-                      ("something-ahead", .somethingAhead), ("mix", .mix), ("how-sure", .howSure)])
-    func changesToTry(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
+    /// The sheets of the changes to try. On the Mac a sheet is a window of
+    /// its own, so it's drawn by itself there.
+    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay, TryDoor.pickDay), ("levers", .levers, .levers),
+                      ("ideas", .ideas, .ideas), ("something-ahead", .somethingAhead, .somethingAhead),
+                      ("mix", .mix, .mix), ("how-sure", .howSure, .howSure)])
+    func changesToTry(_ name: String, _ screen: ScreenLaunch.Screen, _ door: TryDoor) async throws {
+        #if os(macOS)
+        let launch = ScreenLaunch(.us, screen: screen)
+        let main = try #require(launch.library.settings.mainPlan)
+        try await page(name, launch: launch, stack: false) { TryDoorSheet(door: door, planID: main) }
+        #else
         try await keep(name, .us, screen)
+        #endif
     }
 
     /// The plans beside each other.

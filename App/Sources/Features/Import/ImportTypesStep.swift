@@ -88,7 +88,7 @@ private struct ImportTypeRowView: View {
                         model.flow.setTradeType(nil, for: row.value)
                     }
                     .font(.app(.caption))
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
                 }
             }
         }

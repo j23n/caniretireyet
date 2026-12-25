@@ -64,6 +64,9 @@ private struct PlanIdeaRow: View {
     let currency: CurrencyCode
 
     @Environment(\.locale) private var locale
+    /// The least room the words get beside the month, on two lines or more;
+    /// with less, the month goes under them.
+    @ScaledMetric(relativeTo: .subheadline) private var nameWidth: CGFloat = 120
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Metrics.tileRadius, style: .continuous)
@@ -73,9 +76,8 @@ private struct PlanIdeaRow: View {
                 .accessibilityHidden(true)
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                    name.lineLimit(1)
-                    Spacer(minLength: Metrics.s)
-                    day(.trailing).lineLimit(1)
+                    name.frame(minWidth: nameWidth, idealWidth: nameWidth, maxWidth: .infinity, alignment: .leading)
+                    day(.trailing).lineLimit(1).fixedSize()
                 }
                 VStack(alignment: .leading, spacing: Metrics.xs) {
                     name

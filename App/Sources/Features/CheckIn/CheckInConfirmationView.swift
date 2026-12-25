@@ -140,7 +140,7 @@ struct CheckInConfirmationView: View {
             VStack(spacing: Metrics.s) {
                 movedDate(headline)
                 Button("Open the plan") { openPlan() }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
             }
         } else if let run = answerRun, run.isRunning {
             VStack(spacing: Metrics.s) {
@@ -156,7 +156,7 @@ struct CheckInConfirmationView: View {
                 Text("Create a plan to see your last Monday. Every check-in will then end with it, moved.")
                     .fixedSize(horizontal: false, vertical: true)
                 Button("Create a plan") { openPlan() }
-                    .buttonStyle(.borderless)
+                    .textButtonStyle()
             }
         } else {
             VStack(spacing: Metrics.s) {

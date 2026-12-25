@@ -172,11 +172,11 @@ struct ImportReviewConflicts: View {
             .font(.app(.footnote))
             .foregroundStyle(Palette.secondaryInk)
         Button("Show All") { showsAll = true }
-            .buttonStyle(.borderless)
+            .textButtonStyle()
         Button("Use the File's for All") { model.flow.setConflictPolicy(.overwrite) }
-            .buttonStyle(.borderless)
+            .textButtonStyle()
         Button("Keep Mine for All") { model.flow.setConflictPolicy(.keep) }
-            .buttonStyle(.borderless)
+            .textButtonStyle()
     }
 }
 

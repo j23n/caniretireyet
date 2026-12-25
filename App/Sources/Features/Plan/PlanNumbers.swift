@@ -304,7 +304,7 @@ struct PlanNumberDetail: View {
                 AmountSentenceText("Try spending \(words.amount(Decimal(wholeNumber: amount)))")
                     .font(.app(.subheadline).weight(.semibold))
             }
-            .buttonStyle(.borderless)
+            .textButtonStyle()
         }
     }
 

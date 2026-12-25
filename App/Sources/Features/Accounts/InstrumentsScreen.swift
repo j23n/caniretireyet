@@ -556,7 +556,7 @@ struct InstrumentEditor: View {
                 HStack(spacing: Metrics.s) {
                     FormTextField(title: "Symbol", text: form.symbol, prompt: form.wrappedValue.symbolPrompt)
                     Button("Find…") { findsSymbol = true }
-                        .buttonStyle(.borderless)
+                        .textButtonStyle()
                 }
             } else {
                 Button {

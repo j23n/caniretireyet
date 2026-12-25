@@ -390,8 +390,8 @@ struct AheadAnswerCard: View {
                 if state.results != nil {
                     DecadesLegend(compared: compared == nil ? nil : "As it is", changed: "With this")
                 }
-                DecadesChart(plan: shownPlan, results: state.results, compared: compared, today: .today(),
-                             chartHeight: chartHeight)
+                DecadesChart(plan: shownPlan, results: state.results, compared: compared, lastMonday: change.day,
+                             today: .today(), chartHeight: chartHeight)
                     .opacity(state.dimsResults ? Metrics.dimmedOpacity : 1)
             }
         }

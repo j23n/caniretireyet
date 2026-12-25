@@ -123,7 +123,7 @@ enum PlanRunText {
             when = "on \(formatted(date, day, calendar: calendar, locale: locale)) at \(time)"
         }
         let runs = AmountFormat.number(Decimal(results.runs), locale: locale)
-        let quick = results.mode == .fast ? ", with fewer runs" : ""
+        let quick = results.mode == .fast ? ", a quick estimate" : ""
         return "Calculated \(when) with \(runs) runs\(quick)"
     }
 

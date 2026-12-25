@@ -49,7 +49,7 @@ struct FirmerDateCard: View {
                         row(item.step, isDone: item.isDone, isNext: item.step == next)
                     }
                     Button("Hide This") { preferences.showsFirmerDate = false }
-                        .buttonStyle(.borderless)
+                        .textButtonStyle()
                         .font(.app(.footnote))
                 }
             }

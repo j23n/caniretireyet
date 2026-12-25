@@ -1,4 +1,5 @@
 import Foundation
+import Glance
 import Model
 import Planner
 import Testing
@@ -51,6 +52,27 @@ struct PlanChangeWordsTests {
         #expect(DecadesChart.stopLabel("2051-03-27", age: 63, locale: english) == "Mar 27, 2051, at 63")
         plan.retirement.age = .earliest
         #expect(PlanResultsText.setAge(in: plan, results: results, locale: english) == nil)
+    }
+
+    /// The chart marks the day its page says, not the one a quick run with
+    /// a tried change found.
+    @MainActor
+    @Test func theChartMarksThePagesDay() async throws {
+        let model = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-chart-day-tests")
+        let plan = try #require(model.library.library.plans["base"])
+        let results = try #require(await model.plans.run("base"))
+        try #require(!plan.planRetiresEarliest)
+        let told = DecadesChart.marked(plan: plan, results: results, lastMonday: .monday("2049-05-24"),
+                                       birthDate: "1988-04-12")
+        #expect(told?.date == "2049-05-24")
+        #expect(told?.age == 61)
+        // Without an answer on the page, it's the one in the results.
+        let own = DecadesChart.marked(plan: plan, results: results, lastMonday: nil, birthDate: "1988-04-12")
+        #expect(own == LastMonday(results.headline))
+        // "No date works yet" and "You could stop today" have no day to mark.
+        for day in [StopDay.never, .now] {
+            #expect(DecadesChart.marked(plan: plan, results: results, lastMonday: day, birthDate: "1988-04-12") == nil)
+        }
     }
 
     /// What's worked out for a birthday doesn't name its age beside a day

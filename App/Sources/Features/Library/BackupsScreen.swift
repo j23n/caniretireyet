@@ -134,7 +134,7 @@ struct BackupsScreen: View {
                             Text(backup.created, format: .dateTime.day().month().year().hour().minute())
                                 .privacySensitiveInFeedback()
                             Button("Restore…") { restoring = backup }
-                                .buttonStyle(.borderless)
+                                .textButtonStyle()
                                 .disabled(isRestoring)
                         }
                     } label: {
