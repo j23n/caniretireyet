@@ -63,6 +63,21 @@ struct CheckInSoFarTests {
         estimate.basis = .usualMonth
         #expect(CheckInWording.why(estimate, account: loan, locale: locale).text
             == "Your last value and the usual payment")
+        let fondo = Account(id: "fondo", name: "Fondo", kind: .pensionFund, currency: .eur, opened: "2020-01-01")
+        estimate.moves = .paidIn
+        estimate.months = 3
+        #expect(CheckInWording.why(estimate, account: fondo, locale: locale).text
+            == "Your last value and €500 paid in over 3 months")
+        #expect(CheckInWording.longer(LongerSaving(account: "fondo", amount: 500, months: 3), account: fondo,
+                                      locale: locale).text == "Counts 3 months of Fondo: €500.")
+    }
+
+    /// Whole units that add up to the rounded change, 1,001.
+    @Test func theBarsPartsAreWholeAndStillAddUp() {
+        let split = ValueChange(start: 0, market: Decimal(string: "0.4") ?? 0, saved: Decimal(string: "1000.4") ?? 0,
+                                other: 0, end: Decimal(string: "1000.8") ?? 0)
+        let text = CheckInSoFar(rate: nil, split: split).split(currency: .usd, locale: Locale(identifier: "en_US")).text
+        #expect(text == "saved +$1,000 · markets +$1")
     }
 
     @Test func withoutAMonthItsAllZero() {

@@ -38,11 +38,14 @@ struct CheckInSoFar: Hashable, Sendable {
     /// Where what was saved went: each account's share, largest first,
     /// those with none left out.
     var wentTo: [Share] = []
+    /// What was paid in over more months than the check-in's, all counted
+    /// in it, for the accounts in ``wentTo``.
+    var longer: [LongerSaving] = []
 
     /// From the savings rate over the month, and the change since the
     /// check-in before split as Saved counts it (``Tracker/Valuator/savedSplit(of:)``);
-    /// zeros without them.
-    init(rate savings: SavingsRate?, split: ValueChange?) {
+    /// zeros without them. `longer` says which amounts cover more months.
+    init(rate savings: SavingsRate?, split: ValueChange?, longer: [LongerSaving] = []) {
         if let savings {
             cameIn = savings.income + savings.tax
             tax = savings.tax
@@ -54,6 +57,7 @@ struct CheckInSoFar: Hashable, Sendable {
                 .filter { $0.value != 0 }
                 .map { Share(account: $0.key, amount: $0.value) }
                 .sorted { ($1.amount, $0.account) < ($0.amount, $1.account) }
+            self.longer = longer.filter { saving in wentTo.contains { $0.account == saving.account } }
         }
         if let split {
             lost = split.lost
@@ -65,16 +69,19 @@ struct CheckInSoFar: Hashable, Sendable {
     /// The total of ``wentTo``.
     var wentToTotal: Decimal { wentTo.reduce(0) { $0 + $1.amount } }
 
-    /// "saved 983,69 € · markets +1.307,15 € · lost value −230,00 €": what
-    /// moved net worth, under it; the parts add up to the change.
+    /// "saved +984 € · markets +1.307 € · lost value −230 €": what moved net
+    /// worth, under it, in whole units as the change is. The parts add up to
+    /// the rounded change: markets take what rounding leaves.
     func split(currency: CurrencyCode, locale: Locale = .current) -> AmountSentence {
-        func amount(_ value: Decimal, signed: Bool) -> String {
-            signed ? AmountFormat.signedAmount(value, currency: currency, precision: .cents, locale: locale)
-                : AmountFormat.amount(value, currency: currency, precision: .cents, locale: locale)
+        func amount(_ value: Decimal) -> String {
+            AmountFormat.signedAmount(value, currency: currency, locale: locale)
         }
-        var sentence: AmountSentence = "saved \(amount: amount(netSaved, signed: false))"
-        sentence += " · markets \(amount: amount(markets, signed: true))"
-        if lost != 0 { sentence += " · lost value \(amount: amount(lost, signed: true))" }
+        let saved = netSaved.rounded(scale: 0)
+        let lost = lost.rounded(scale: 0)
+        let markets = (netSaved + markets + self.lost).rounded(scale: 0) - saved - lost
+        var sentence: AmountSentence = "saved \(amount: amount(saved))"
+        sentence += " · markets \(amount: amount(markets))"
+        if lost != 0 { sentence += " · lost value \(amount: amount(lost))" }
         return sentence
     }
 }
@@ -117,6 +124,15 @@ struct CheckInSoFarCard: View {
                         Text(verbatim: soFar.rate.map { AmountFormat.percent($0, digits: 0, locale: locale) } ?? "—")
                             .monospacedDigit()
                             .privacySensitiveInFeedback()
+                    }
+                    ForEach(soFar.longer) { saving in
+                        if let account = library.library.accounts[saving.account] {
+                            AmountSentenceText(CheckInWording.longer(saving, account: account, locale: locale))
+                                .font(.app(.footnote))
+                                .foregroundStyle(Palette.secondaryInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .privacySensitiveInFeedback()
+                        }
                     }
                     if let budget {
                         Divider()

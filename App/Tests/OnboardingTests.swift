@@ -336,7 +336,11 @@ struct OnboardingTests {
     /// Today shows it while the estimates are open, until it's hidden.
     @MainActor
     @Test func hidingItKeepsItOffToday() {
-        let model = AppModel.preview(library(), defaults: "firmer-date-tests")
+        // The suite outlives the test run, and a hidden card with it.
+        let suite = "firmer-date-tests"
+        UserDefaults().removePersistentDomain(forName: suite)
+        defer { UserDefaults().removePersistentDomain(forName: suite) }
+        let model = AppModel.preview(library(), defaults: suite)
         #expect(FirmerDateCard.isShown(library: model.library.library, preferences: model.preferences))
         model.preferences.showsFirmerDate = false
         #expect(!FirmerDateCard.isShown(library: model.library.library, preferences: model.preferences))
