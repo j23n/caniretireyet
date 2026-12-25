@@ -34,7 +34,9 @@ struct DuskBackground: View {
             ], startPoint: .top, endPoint: .bottom)
             horizon
                 .frame(height: horizonHeight.map { $0 / Self.horizonShare })
-                .frame(maxHeight: .infinity, alignment: .bottom)
+                // From zero up: a view lower than the horizon's height cuts
+                // its empty top off instead of growing over what's beside it.
+                .frame(minHeight: 0, maxHeight: .infinity, alignment: .bottom)
         }
     }
 
