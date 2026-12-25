@@ -278,11 +278,14 @@ private struct AheadGlance: View {
     let plan: PlanDocument?
 
     @Environment(LibraryStore.self) private var library
+    @Environment(PlanStore.self) private var plans
+    @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
         let options = plan.map { TodayIdeas.shown(for: $0, library: library) } ?? []
+        let basis = plan.map { IdeaStore.Basis(plan: $0, library: library, trials: trials, plans: plans) }
         GlanceCard(title: "Ahead", systemImage: AppSymbol.ahead) {
             navigation.showPlan()
         } content: {
@@ -294,7 +297,7 @@ private struct AheadGlance: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     VStack(spacing: 6) {
                         ForEach(options) { option in
-                            chip(option)
+                            chip(option, basis: basis)
                         }
                     }
                     .frame(maxWidth: 200)
@@ -304,16 +307,19 @@ private struct AheadGlance: View {
         }
     }
 
-    private func chip(_ option: PlanIdea.Option) -> some View {
-        let sooner = plan.flatMap { ideas.found(.idea(option.idea), in: $0.id) }?.effect?.mondaysSooner
+    /// `option` with what it does to the date, lighter while that's from
+    /// before the plan's or the library's latest change.
+    private func chip(_ option: PlanIdea.Option, basis: IdeaStore.Basis?) -> some View {
+        let found = plan.flatMap { ideas.found(.idea(option.idea), in: $0.id) }
         return HStack(spacing: 6) {
             Text(verbatim: option.idea.emoji)
                 .accessibilityHidden(true)
             Text(verbatim: option.idea.name)
                 .foregroundStyle(Palette.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if let sooner {
+            if let found, let sooner = found.effect?.mondaysSooner {
                 IdeaMove(mondaysSooner: sooner)
+                    .opacity(found.basis == basis ? 1 : 0.5)
             }
         }
         .font(.app(.footnote))
