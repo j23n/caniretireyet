@@ -80,8 +80,8 @@ struct PlanIdeaTests {
             .add(to: &draft, start: Self.start, settings: settings)
         draft.simulation.confidence = d("0.8")
         let changes = levers(draft).changes
-        #expect(changes.map(\.id) == ["stop", "idea child", "idea yearOff", "event A boat year(2030)", "line a-boat",
-                                      "income Letting it", "pay", "retired", "confidence"])
+        #expect(changes.map(\.id) == ["stop", "idea child", "idea yearOff", "event A boat year(2030) -300",
+                                      "line a-boat", "income Letting it age(44) 1200", "pay", "retired", "confidence"])
         #expect(changes.contains(.stop(age: 50)))
         #expect(changes.contains(.takeHome(from: 3_333, to: 3_833)))
         #expect(changes.contains(.retiredSpending(from: 2_500, to: 2_000)))
@@ -279,6 +279,41 @@ struct SomethingAheadTests {
                              from: "2028-04-01"),
         ])
         #expect(plan.spending.working == 33_000)
+    }
+
+    @Test func moneyInIsAnEventOrOtherIncome() {
+        let settings = LibrarySettings(baseCurrency: "EUR", person: Person(birthDate: "1988-05-14"))
+        var plan = PlanIdeaTests.plan()
+        SomethingAhead(name: "An inheritance", rhythm: .once, isIncome: true, amount: 20_000, year: 2034)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: settings)
+        SomethingAhead(name: "A side job", rhythm: .monthly, isIncome: true, amount: 300, year: 2030, lastYear: 2034)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: settings)
+        #expect(plan.events == [PlanEvent(name: "An inheritance", timing: .year(2034), amount: 20_000)])
+        #expect(plan.income == [PlanIncome(name: "A side job", from: .age(42), untilAge: 47, perYear: 3_600)])
+    }
+
+    @Test func somethingMonthlyCanEnd() {
+        var plan = PlanIdeaTests.plan()
+        SomethingAhead(name: "Piano lessons", rhythm: .monthly, amount: 90, year: 2028, lastYear: 2033)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: Self.settings)
+        #expect(plan.spending.lines.map(\.until) == ["2033-12-31"])
+    }
+
+    /// Each part comes out on its own, and one that's gone changes nothing.
+    @Test func eachPartComesOutAgain() {
+        let settings = LibrarySettings(baseCurrency: "EUR", person: Person(birthDate: "1988-05-14"))
+        let before = PlanIdeaTests.plan()
+        var plan = before
+        let parts = SomethingAhead.Rhythm.allCases.flatMap { rhythm in
+            [false, true].map { isIncome in
+                SomethingAhead(name: "Something", rhythm: rhythm, isIncome: isIncome, amount: 100, year: 2030)
+                    .add(to: &plan, start: PlanIdeaTests.start, settings: settings)
+            }
+        }
+        #expect(Set(PlanLevers(saved: before, draft: plan, start: PlanIdeaTests.start,
+                               birthDate: "1988-05-14").changes.map(\.id)).count == 4)
+        for part in parts + parts { part.remove(from: &plan) }
+        #expect(plan == before)
     }
 
     /// A line named like a group of the library isn't one of the group's.

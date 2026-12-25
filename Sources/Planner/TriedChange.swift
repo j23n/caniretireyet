@@ -33,9 +33,10 @@ public enum TriedChange: Hashable, Sendable, Identifiable {
         switch self {
         case .stop: "stop"
         case .idea(let option): "idea \(option.idea.rawValue)"
-        case .event(let event): "event \(event.name) \(event.timing)"
+        case .event(let event): "event \(event.name) \(event.timing) \(event.amount)"
         case .line(let line): "line \(line.id.rawValue)"
-        case .income(let income): "income \(income.name ?? "")"
+        case .income(let income):
+            "income \(income.name ?? "") \(income.from.map { "\($0)" } ?? "") \(income.perYear ?? 0)"
         case .takeHome: "pay"
         case .budget: "budget"
         case .retiredSpending: "retired"

@@ -441,7 +441,7 @@ struct TriedWords {
                         detail: monthly(line.working / 12, from: line.from?.year, until: line.until?.year))
         case .income(let income):
             let end = income.untilAge.flatMap { age in birthYear.map { $0 + age - 1 } }
-            return Line(emoji: "💶", color: .green, title: income.name ?? "Other income",
+            return Line(emoji: AmountFormat.banknotes(currency), color: .green, title: income.name ?? "Other income",
                         detail: monthly((income.perYear ?? 0) / 12, from: year(change), until: end))
         case .takeHome(let from, let to):
             return door(.levers, "Take-home pay", moved(from, to))
