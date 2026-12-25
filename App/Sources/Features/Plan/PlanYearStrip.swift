@@ -361,7 +361,7 @@ struct PlanYearCardView: View {
     }
 
     /// "J", "F", … in the locale.
-    static func initial(_ month: Int, locale: Locale) -> String {
+    nonisolated static func initial(_ month: Int, locale: Locale) -> String {
         guard let date = CalendarDate(year: 2001, month: month, day: 15)?.dateValue else { return "" }
         return date.formatted(.dateTime.month(.narrow).locale(locale))
     }
