@@ -79,10 +79,32 @@ final class CheckInStore {
     /// library's latest one, without an answer recorded for it, as another
     /// device's *Save* would have.
     var unfinished: CalendarDate? {
-        guard let date = preferences.unfinishedCheckIn, library.latestCheckIn == date else { return nil }
-        if let main = library.settings.mainPlan,
-           library.library.headlines(for: main).contains(where: { $0.date >= date }) { return nil }
+        guard let date = preferences.unfinishedCheckIn, library.latestCheckIn == date, !hasAnswer(since: date)
+        else { return nil }
         return date
+    }
+
+    /// Whether the main plan has an answer recorded on or after `date`.
+    private func hasAnswer(since date: CalendarDate) -> Bool {
+        guard let main = library.settings.mainPlan else { return false }
+        return library.library.headlines(for: main).contains { $0.date >= date }
+    }
+
+    /// Whether the library's latest check-in has accounts without a number
+    /// of their own. Then it wasn't saved, whichever device it was closed
+    /// on, and its answer has to wait.
+    var latestIsMissingNumbers: Bool {
+        guard let date = library.latestCheckIn, !hasAnswer(since: date) else { return false }
+        let groups = library.valuator.checkInGroups(on: date, in: library.library)
+        return !library.valuator.checkInEstimates(groups, in: library.library).isEmpty
+    }
+
+    /// What a check-in on `date` is. One with values on its date is new all
+    /// the same while it's unfinished: here, or on another device, which
+    /// shows in the answer its *Save* would have recorded.
+    private func kind(of date: CalendarDate) -> CheckInDateKind {
+        let waitsForAnswer = date == library.latestCheckIn && library.mainPlan != nil && !hasAnswer(since: date)
+        return date == unfinished || waitsForAnswer ? .new : CheckInDateMenu.kind(of: date, in: library.library)
     }
 
     /// The date a new check-in starts on: the unfinished one's, else today,
@@ -257,8 +279,7 @@ final class CheckInStore {
             isFetchingPrices = false
             priceList = nil
             self.date = date
-            // An unfinished check-in has values on its date, and is new all the same.
-            dateKind = date == unfinished ? .new : CheckInDateMenu.kind(of: date, in: library.library)
+            dateKind = kind(of: date)
             if dateKind == .new { preferences.unfinishedCheckIn = date }
         }
         if preferences.fetchPricesOnCheckIn { fetchPrices() }

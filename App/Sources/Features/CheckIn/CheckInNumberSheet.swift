@@ -10,9 +10,9 @@ import Tracker
 struct CheckInNumberSheet: View {
     let estimate: AccountEstimate
     let account: Account
-    /// Closes the sheet and opens the import.
+    /// Opens the import once the sheet is gone.
     let addFile: () -> Void
-    /// Closes the sheet and opens the trades' month.
+    /// Opens the trades' month once the sheet is gone.
     let openTrades: (BrokerageRoute) -> Void
 
     @Environment(CheckInStore.self) private var checkIn
@@ -61,14 +61,14 @@ struct CheckInNumberSheet: View {
                 }
                 Section {
                     Button("Add Its File…") {
-                        dismiss()
                         addFile()
+                        dismiss()
                     }
                     if estimate.recordsTrades {
                         Button("Add Its Trades…") {
-                            dismiss()
                             openTrades(BrokerageRoute(account: account.id, from: checkIn.groups?.from,
                                                       through: estimate.date))
+                            dismiss()
                         }
                     }
                 } footer: {

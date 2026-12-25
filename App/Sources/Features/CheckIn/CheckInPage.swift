@@ -23,11 +23,19 @@ struct CheckInPage: View {
 
     /// The estimate being confirmed or typed over.
     @State private var confirming: AccountEstimate?
+    /// What its sheet opens once it's gone: a sheet can't open over one
+    /// that's closing.
+    @State private var opensNext: OpensNext?
     /// *Update Value* for an account that has its number.
     @State private var typing: AccountAction?
     @State private var sorting: SortingMonth?
     /// A trades account's month, opened from its estimate.
     @State private var openedTrades: BrokerageRoute?
+
+    private enum OpensNext {
+        case importing
+        case trades(BrokerageRoute)
+    }
 
     /// The month whose transactions are being sorted.
     private struct SortingMonth: Identifiable {
@@ -66,10 +74,10 @@ struct CheckInPage: View {
         .onChange(of: library.revision) { _, _ in checkIn.updateOutlook() }
         .onChange(of: checkIn.priceList) { _, _ in checkIn.updateOutlook() }
         .onChange(of: summary.date) { _, _ in checkIn.updateOutlook() }
-        .sheet(item: $confirming) { estimate in
+        .sheet(item: $confirming, onDismiss: openNext) { estimate in
             if let account = library.library.accounts[estimate.account] {
                 CheckInNumberSheet(estimate: estimate, account: account,
-                                   addFile: { showsImport = true }, openTrades: { openedTrades = $0 })
+                                   addFile: { opensNext = .importing }, openTrades: { opensNext = .trades($0) })
             }
         }
         .sheet(item: $typing) { action in
@@ -91,6 +99,15 @@ struct CheckInPage: View {
         }
         .navigationDestination(item: $openedTrades) { route in
             BrokerageMonthScreen(route: route)
+        }
+    }
+
+    private func openNext() {
+        defer { opensNext = nil }
+        switch opensNext {
+        case .importing: showsImport = true
+        case .trades(let route): openedTrades = route
+        case nil: break
         }
     }
 

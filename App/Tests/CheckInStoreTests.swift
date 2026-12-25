@@ -62,6 +62,24 @@ struct CheckInStoreTests {
         #expect(store.estimates?.count == count - 1)
     }
 
+    /// A check-in closed on another device isn't saved either: no answer is
+    /// recorded for it, and here it opens with the numbers it still needs.
+    @Test func aCheckInClosedElsewhereStillNeedsItsNumbers() async throws {
+        let (model, store) = app("elsewhere")
+        #expect(!store.latestIsMissingNumbers)
+        store.begin(on: nextDate)
+        let first = try #require(store.estimates?.accounts.first)
+        let count = try #require(store.estimates?.count)
+        try await store.confirm(first)
+        store.cancel()
+        model.preferences.unfinishedCheckIn = nil
+        #expect(store.unfinished == nil)
+        #expect(store.latestIsMissingNumbers)
+        store.begin(on: nextDate)
+        #expect(store.estimates?.count == count - 1)
+        #expect(!store.canSave)
+    }
+
     /// A saved check-in keeps what it has.
     @Test func aSavedCheckInHasNoEstimates() {
         let (_, store) = app("saved")

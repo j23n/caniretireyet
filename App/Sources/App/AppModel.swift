@@ -176,8 +176,8 @@ final class AppModel {
         if isReady && !wasReady {
             // First, so recording a missing answer finds results of exactly this library.
             await plans.restoreKeptResults()
-            // A check-in that isn't saved yet has no answer to record.
-            if checkIn.unfinished == nil { plans.recordMissingCheckInAnswer() }
+            // A check-in that isn't saved yet, here or on another device, has no answer to record.
+            if !checkIn.latestIsMissingNumbers { plans.recordMissingCheckInAnswer() }
         }
         wasReady = isReady
         if widgets.inputs != widgetInputs {
