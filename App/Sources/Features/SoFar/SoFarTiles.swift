@@ -6,9 +6,10 @@ import Tracker
 
 /// The chosen year as three tiles (UI.md, "So far"): what you saved and how
 /// much of your pay that was, what markets did, and how far your last Monday
-/// moved. In a row where there's room, else the last under the first two.
+/// moved, to `current`, the plan's latest answer, in the latest year. In a row where there's room, else the last under the first two.
 struct SoFarTiles: View {
     let card: PlanProgressTimeline.Card
+    let current: RetirementAnswer?
     let isRow: Bool
 
     @Environment(LibraryStore.self) private var library
@@ -16,7 +17,7 @@ struct SoFarTiles: View {
 
     var body: some View {
         let words = SoFarYearWords(year: card.year, currency: card.currency,
-                                   birthDate: library.settings.person?.birthDate, locale: locale)
+                                   birthDate: library.settings.person?.birthDate, current: current, locale: locale)
         if isRow {
             EqualColumns(spacing: Metrics.m, equalHeights: true) {
                 figures(words)
@@ -40,7 +41,7 @@ struct SoFarTiles: View {
 
     private func tile(_ title: String, emoji: String, tint: TileTint, value: Decimal,
                       detail: AmountSentence?) -> some View {
-        HalfTile(tint: tint, title: title, emoji: emoji) {
+        HalfTile(tint: tint, title: title, emoji: emoji, figureAtTop: true) {
             AmountText(abs(value), currency: card.currency, tabular: false)
         } caption: {
             if let detail {
@@ -54,7 +55,7 @@ struct SoFarTiles: View {
     @ViewBuilder
     private func lastMonday(_ words: SoFarYearWords) -> some View {
         if let move = words.lastMonday {
-            HalfTile(tint: .lilac, title: move.title, emoji: "🧭") {
+            HalfTile(tint: .lilac, title: move.title, emoji: "🧭", figureAtTop: true) {
                 Text(verbatim: move.figure)
             } caption: {
                 if let detail = move.detail { Text(verbatim: detail) }
@@ -70,6 +71,9 @@ struct SoFarYearWords {
     let year: PlanProgressYear
     let currency: CurrencyCode
     let birthDate: CalendarDate?
+    /// The plan's latest answer, the one Today shows, which is what "now"
+    /// means in the latest year; `nil` for the one its last check-in recorded.
+    var current: RetirementAnswer? = nil
     var locale: Locale = .current
 
     /// "51% of your pay", "48% of your pay since 1 Jul" when money in and out
@@ -113,10 +117,11 @@ struct SoFarYearWords {
     /// `nil` when the year's last check-in recorded no answer.
     var lastMonday: Move? {
         guard let to = year.answerTo else { return nil }
-        let answer = RetirementAnswer(recorded: to, birthDate: birthDate)
+        let recorded = RetirementAnswer(recorded: to, birthDate: birthDate)
+        let answer = year.isLatest ? current ?? recorded : recorded
         let title = "Your last Monday, " + (year.isLatest ? "since \(since)" : "in \(String(year.year))")
         if answer.canRetireNow { return Move(title: title, figure: "You could stop") }
-        guard to.earliestAge != nil else { return Move(title: title, figure: "No date works out") }
+        guard answer.earliestAge != nil else { return Move(title: title, figure: "No date works out") }
         let now = day(answer)
         if let from = year.answerFrom, from.date < to.date, from.earliestAge == nil {
             return Move(title: title, figure: now, detail: "no date worked out then")

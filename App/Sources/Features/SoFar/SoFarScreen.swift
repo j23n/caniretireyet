@@ -134,7 +134,7 @@ struct SoFarView: View {
                 if cards.indices.contains(target) { selectedYear = cards[target].year.year }
             }
             .id(Self.yearCard)
-            SoFarTiles(card: card, isRow: isBeside)
+            SoFarTiles(card: card, current: plans.latestAnswer(of: session.planID)?.answer, isRow: isBeside)
             let months = SoFarMonthsCard(card: card, history: history,
                                          headlines: library.library.headlines(for: session.planID))
                 .id(card.year.year)
