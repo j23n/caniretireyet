@@ -263,14 +263,14 @@ struct LastMondayLine: View {
                 if let age = words.lastMonday?.age {
                     Text("Last Monday")
                         .foregroundStyle(Palette.secondaryInk)
-                    Text(verbatim: NetWorthWords.title)
+                    Text(verbatim: words.title)
                         .fontWeight(.semibold)
                         .foregroundStyle(Palette.ink)
                     Text(verbatim: "· at \(age)")
                         .foregroundStyle(Palette.secondaryInk)
                 } else {
                     // "You could stop today", "Not yet", or "At 63" without a date.
-                    Text(verbatim: NetWorthWords.title)
+                    Text(verbatim: words.title)
                         .fontWeight(.semibold)
                         .foregroundStyle(Palette.ink)
                 }

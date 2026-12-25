@@ -5,8 +5,8 @@ import WidgetKit
 
 // The latest month against its budget (UI.md, "Widgets"): what's left over
 // in all, and the categories with the least left. They open Budget. While
-// the device is locked the bars are empty, amounts draw as placeholders and
-// what's left shows in per cent; lock screen widgets never show amounts.
+// the device is locked the bars keep their shape, amounts draw as placeholders
+// and what's left shows in per cent; lock screen widgets never show amounts.
 
 /// A budget widget on the card: its content from the month and its
 /// currency, or before there's one, a message.
