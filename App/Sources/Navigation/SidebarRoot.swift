@@ -92,7 +92,7 @@ struct SidebarRoot: View {
         #if os(macOS)
         270
         #else
-        310
+        295
         #endif
     }
 
