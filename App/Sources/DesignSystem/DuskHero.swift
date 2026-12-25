@@ -19,6 +19,9 @@ struct DuskHero<Content: View>: View {
     var isWorking = false
     /// Smaller, for over first launch's sentences on iPhone.
     var isCompact = false
+    /// Whether the horizon is as low as when it's compact, with the date at
+    /// its full size: for the check-in on iPhone, with its button further down.
+    var hasLowHorizon = false
     /// Whether it draws its own dusk; off where the dusk fills the window,
     /// as under first launch's answer.
     var hasBackground = true
@@ -31,7 +34,7 @@ struct DuskHero<Content: View>: View {
     @ScaledMetric(relativeTo: .title2) private var wordsSize: CGFloat = 26
 
     /// The room under the words for the horizon and its sun.
-    private var horizonRoom: CGFloat { isCompact ? 52 : 84 }
+    private var horizonRoom: CGFloat { isCompact || hasLowHorizon ? 52 : 84 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.xs) {
