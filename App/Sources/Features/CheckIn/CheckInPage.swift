@@ -113,7 +113,10 @@ struct CheckInPage: View {
 
     @ViewBuilder
     private var banners: some View {
-        LibraryStatusBanners()
+        // Without a banner it would still take the stack's spacing.
+        if LibraryStatusBanners.showsAny(for: library) {
+            LibraryStatusBanners()
+        }
         if let error = saveError {
             StatusBanner(.error, "Couldn't save the check-in", message: error, personal: .message,
                          actionTitle: "Dismiss") {
@@ -154,7 +157,8 @@ struct CheckInPage: View {
         if let answer = outlook.answer {
             let words = CheckInAnswer.outlook(answer)
             DuskHero(title: title, date: LastMonday(answer)?.date, words: words.title,
-                     line: AmountSentence(words.line), isWorking: outlook.isWorking) {
+                     line: AmountSentence(words.line), isWorking: outlook.isWorking,
+                     hasLowHorizon: !layout.isRoomy) {
                 if let move = move(of: answer) {
                     TodayMoveChip(move: move, onDusk: true)
                         .padding(.top, Metrics.s)
