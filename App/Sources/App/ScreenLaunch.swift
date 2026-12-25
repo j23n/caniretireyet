@@ -20,7 +20,7 @@ import SwiftUI
 /// `holding`, one thing an account holds; `transactions`, an account's
 /// transactions; `paidInCash` and `countCash`, what a wallet is for;
 /// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
-/// `CheckInPreviewData`, or with `us` a new one, every number estimated). The main plan is calculated at once, with fewer runs than it
+/// `CheckInPreviewData`, or with `us` December's, every number estimated). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
 /// names (``OnboardingStep``: `welcome`, `numbers` or `answer`), with
@@ -272,12 +272,7 @@ struct ScreenLaunch {
                 }
             }
         case .checkIn:
-            if library.settings.baseCurrency == .usd {
-                // The US person's opens as anyone's does: every number is estimated.
-                model.checkIn.begin(on: model.checkIn.suggestedDate)
-            } else {
-                CheckInPreviewData.fill(model)
-            }
+            CheckInPreviewData.fill(model)
             // Both layouts', as above.
             navigation.isCheckInPresented = true
             navigation.sidebarSelection = .checkIn
