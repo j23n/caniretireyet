@@ -276,7 +276,7 @@ public struct AnswerMove: Hashable, Sendable {
 // MARK: - Check-in
 
 /// When the next check-in is due (UI.md, "Navigation": once a month, at the
-/// month's end), for the app's check-in accessory and the widgets alike.
+/// month's end), for the app and the widgets alike.
 public struct CheckInGlance: Hashable, Sendable, Codable {
     /// How many days before ``next`` a check-in counts as due.
     public static let dueWindow = 3

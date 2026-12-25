@@ -23,7 +23,10 @@ struct TodayScreen: View {
     @Environment(PlanStore.self) private var plans
     @Environment(AppNavigation.self) private var navigation
     @Environment(AppPreferences.self) private var preferences
+    @Environment(CheckInStore.self) private var checkIn
+    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(\.pageLayout) private var layout
+    @Environment(\.locale) private var locale
     /// The page's width inside its margins, which sets the slots.
     @State private var pageWidth: CGFloat = 0
 
@@ -71,11 +74,13 @@ struct TodayScreen: View {
         let answer = latest?.answer
         let results = latest?.results
         let slots = TileGrid.slots(width: pageWidth)
+        let toDo = ToDo(on: today, library: library, checkIn: checkIn, plans: plans, sync: sync,
+                        preferences: preferences, locale: locale)
         return VStack(alignment: .leading, spacing: Metrics.l) {
+            if !toDo.isEmpty { ToDoCard(toDo: toDo) }
             SyncOffer()
             TodayAnswerAndTiles(answer: answer, plan: mainPlan, results: results, today: today, pageWidth: pageWidth)
             FirmerDateCard(plan: mainPlan)
-            TodayAttentionCard(today: today)
             TodayComingUp(plan: mainPlan, results: results, slots: slots)
             notesAndFirstValues(hasAnswer: answer != nil)
         }

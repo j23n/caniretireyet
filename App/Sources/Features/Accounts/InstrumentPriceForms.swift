@@ -3,7 +3,7 @@ import Model
 import Prices
 import Tracker
 
-// An instrument's prices outside a check-in (UI.md, "Instruments"): how the
+// An instrument's prices outside a check-in (UI.md, "Prices"): how the
 // latest saved price reads in lists, a price typed in by hand (*Set
 // Price…*), and a *Test price fetch* result that can be saved. Free of
 // SwiftUI so it can be checked on Linux.
@@ -41,7 +41,7 @@ enum InstrumentText {
     }
 }
 
-/// An instrument's latest saved price, as the Instruments list shows it:
+/// An instrument's latest saved price, as *Prices* shows it:
 /// "138,42 € on 30 Sep", marked when it's older than the staleness
 /// threshold (the one accounts use).
 struct InstrumentLatestPrice: Hashable, Sendable {

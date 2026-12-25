@@ -523,7 +523,7 @@ final class LibraryStore {
         lastError = message
     }
 
-    /// Forgets the merged conflicts and save notices shown in "Needs attention".
+    /// Forgets the merged conflicts and save notices shown with what's to do.
     func dismissMergedConflicts() {
         mergedConflicts = []
         conflictFailures = []

@@ -2,7 +2,7 @@ import Model
 import Prices
 import SwiftUI
 
-// Finding a price source on Yahoo Finance (UI.md, "Instruments"): *Find…*
+// Finding a price source on Yahoo Finance (UI.md, "Prices"): *Find…*
 // in the instrument editor (``SymbolSearchSheet``), and *Find Price
 // Sources…* in the import's Done step (``PriceSourceFinderSheet``). The
 // logic is in PriceSourceFinding.swift.

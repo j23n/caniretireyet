@@ -47,6 +47,9 @@ final class EncryptedSyncStore {
     /// Whether this device moved the plain library and still brings in what
     /// devices that weren't updated change there.
     private(set) var watchesPlainLibrary = false
+    /// How many devices the library is on, this one included; 0 while sync
+    /// is off.
+    private(set) var deviceCount = 0
 
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let reviews = Memo<ReviewKey, SyncReview>()
@@ -250,6 +253,7 @@ final class EncryptedSyncStore {
         let isOff = await encrypted.phase == .off
         conflicts = await encrypted.conflicts()
         watchesPlainLibrary = await encrypted.watchesPlainLibrary
+        deviceCount = isOff ? 0 : await service.devices().count
         plainLibraryMoved = isOff && isPlainLibraryOpen && plain?.hasMoved == true
         hasOtherLibraryInICloud = isOff && library.phase == .ready && library.location?.kind == .local
             && plain.map { $0.holdsLibrary && !$0.hasMoved } == true

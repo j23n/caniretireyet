@@ -3,7 +3,7 @@ import Model
 import Observation
 import Prices
 
-// Updating prices outside a check-in (UI.md, "Instruments"): *Update Prices*
+// Updating prices outside a check-in (UI.md, "Prices"): *Update Prices*
 // fetches today's price of every instrument an open account holds that has a
 // price source, with the exchange rates that value them in the base
 // currency, and the months of the library's inflation indices it's missing,
@@ -495,7 +495,7 @@ extension InstrumentPriceUpdate.Line {
     }
 }
 
-/// Runs *Update Prices* for the Instruments screen: fetches through the
+/// Runs *Update Prices* for *Prices*: fetches through the
 /// ``PriceStore`` one instrument at a time (all at once), shows each result
 /// as it arrives, and saves what's new in one ``LibraryStore`` edit when the
 /// fetches are done. Failures affect only their own line.

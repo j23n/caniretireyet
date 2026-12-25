@@ -17,7 +17,7 @@ struct CheckInPriceLine: Identifiable, Hashable, Sendable {
         /// Fetching failed (see ``CheckInPriceLine/failure``).
         case failed
         /// The instrument has no price source: its price is set on the
-        /// Instruments screen.
+        /// *Prices* page.
         case manual
         /// Not fetched for this check-in (yet): the latest known value is used.
         case notFetched
@@ -267,7 +267,7 @@ struct CheckInPriceStatus: Hashable, Sendable {
             return CheckInPriceStatus(
                 kind: .needsAttention,
                 title: noSource == 1 ? "1 price without a source" : "\(noSource) prices without a source",
-                subtitle: "The latest known ones are used · set them on the Instruments screen")
+                subtitle: "The latest known ones are used · set them under Prices")
         }
         if lines.contains(where: { $0.status == .notFetched }) {
             return CheckInPriceStatus(kind: .notFetched, title: "\(noun) not fetched",

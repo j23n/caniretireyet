@@ -26,7 +26,7 @@ extension Font {
     /// A heading on the page, between cards ("Your life ahead").
     static var pageHeading: Font { .app(.title2).bold() }
 
-    /// A card's title ("Your money to 95", "Net worth", "Needs attention").
+    /// A card's title ("Your money to 95", "Net worth", "What you hold").
     static var cardTitle: Font { .app(.headline) }
 
     /// A tile's or card's figure: an amount, a date, an age, a percentage

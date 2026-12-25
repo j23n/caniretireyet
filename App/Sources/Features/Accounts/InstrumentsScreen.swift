@@ -3,10 +3,10 @@ import Prices
 import SwiftUI
 import Tracker
 
-/// Every instrument (UI.md, "Instruments"): anything held as a quantity,
+/// *Prices* (UI.md, "Prices"): every instrument, which is anything held as a quantity,
 /// with its price source and latest saved price, marked when it's older
-/// than the staleness threshold. Under Library on the Mac (a table), and
-/// from an account's positions on iPhone (a list). Tapping or
+/// than the staleness threshold. A page over the accounts: a table on the
+/// Mac, a list on iPhone. Tapping or
 /// double-clicking one edits it.
 ///
 /// - *Update Prices* (the toolbar, or pulling down on iPhone) fetches today's
@@ -37,7 +37,7 @@ struct InstrumentsScreen: View {
 
     var body: some View {
         content
-            .navigationTitle("Instruments")
+            .navigationTitle("Prices")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button {
@@ -331,7 +331,7 @@ private struct InstrumentUpdateIndicator: View {
 
 // MARK: - Editor
 
-/// Adds or edits an instrument (UI.md, "Instruments"): name, ISIN or
+/// Adds or edits an instrument (UI.md, "Prices"): name, ISIN or
 /// ticker, currency, unit, asset mix and price source, with a *Test price
 /// fetch* button, its latest price and *Set Price…*. Pushed from a list, or
 /// shown in a sheet (`isSheet`).
@@ -775,7 +775,7 @@ struct InstrumentEditor: View {
     }
 }
 
-#Preview("Instruments") {
+#Preview("Prices") {
     NavigationStack {
         InstrumentsScreen()
     }

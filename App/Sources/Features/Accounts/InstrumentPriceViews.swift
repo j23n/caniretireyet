@@ -4,7 +4,7 @@ import SwiftUI
 import Tracker
 
 // The views that show and change instrument prices outside a check-in
-// (UI.md, "Instruments"): the latest price in lists, *Update Prices*'
+// (UI.md, "Prices"): the latest price in lists, *Update Prices*'
 // status and results, and *Set Price…*.
 
 // MARK: - Latest price

@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// *Money In and Out* (UI.md, "Your months"): every cash and savings
+/// *Statements* (UI.md, "Your months"): every cash and savings
 /// account's and tax pot's month at each check-in, newest first, with the
 /// check-in still to come on top. Each month opens at the balance the month
 /// before closed at, and it's done when its lines add up to the bank's
@@ -61,7 +61,7 @@ struct MonthsScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
-        .navigationTitle("Money In and Out")
+        .navigationTitle("Statements")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add Past Statements…") { navigation.startImport() }
@@ -248,7 +248,7 @@ private struct EarlierMonthRow: View {
 /// was spent and saved, and a row per account.
 struct MoneyMonthScreen: View {
     let route: MoneyMonthRoute
-    /// The check-in still to come, as *Money In and Out* lists it.
+    /// The check-in still to come, as *Statements* lists it.
     let next: CalendarDate
 
     @Environment(LibraryStore.self) private var library

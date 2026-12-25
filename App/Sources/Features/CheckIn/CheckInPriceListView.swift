@@ -6,7 +6,7 @@ import Tracker
 /// The check-in's price list (UI.md, "Prices"): every price, exchange rate
 /// and inflation value the check-in uses, with its source and time, and why
 /// any couldn't be fetched. Read-only: an instrument without a price source
-/// gets its price on the Instruments screen.
+/// gets its price under *Prices*.
 struct CheckInPriceListView: View {
     /// Shown in a sheet (Mac): adds a Done button.
     var isSheet = false
@@ -219,7 +219,7 @@ private struct PriceListRow: View {
                     .privacySensitiveInFeedback()
             }
             if line.status == .manual && line.needsAttention {
-                Text("No price source: set its price on the Instruments screen.")
+                Text("No price source: set its price under Prices.")
             }
         }
         .font(.app(.footnote))

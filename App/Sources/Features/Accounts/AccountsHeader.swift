@@ -62,6 +62,19 @@ struct AccountsHeader: View {
                 OldPriceNoteView(text: note, systemImage: "info.circle") { fillsPastPrices = true }
             }
             AllocationStrip(rows: valuator.breakdown(by: .assetClass, on: today).rows)
+            if library.mainPlan != nil {
+                let inPlan = InPlan(library: library.library, valuator: valuator, on: today)
+                Label {
+                    AmountSentenceText(AccountsWords(currency: library.baseCurrency, locale: locale).inPlan(inPlan))
+                        .foregroundStyle(Palette.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: inPlan.isAll ? "checkmark" : "info.circle")
+                        .foregroundStyle(inPlan.isAll ? Palette.good : Palette.secondaryInk)
+                }
+                .font(.app(.subheadline))
+                .privacySensitiveInFeedback(!inPlan.isAll)
+            }
             DisclosureGroup(isExpanded: $showsAllocation) {
                 VStack(alignment: .leading, spacing: Metrics.s) {
                     Picker("Group by", selection: $allocation) {

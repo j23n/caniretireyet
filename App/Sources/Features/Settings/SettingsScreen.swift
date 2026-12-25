@@ -308,7 +308,7 @@ struct PricesSection: View {
 }
 
 /// When a value is old (UI.md, "Settings"): the days after which an
-/// account's latest value is listed under *Needs attention*, this device
+/// account's latest value is listed with what's to do, this device
 /// only (`AppPreferences.stalenessThreshold`). A longer one suits typing
 /// your balances every few months.
 struct CheckInSettingsSection: View {
@@ -325,7 +325,7 @@ struct CheckInSettingsSection: View {
         } header: {
             Text("Check-in")
         } footer: {
-            Text("An account whose latest value is older is listed under Needs attention. If you type your "
+            Text("An account whose latest value is older is listed on Today. If you type your "
                 + "balances every few months, choose a longer time: your answer stands on the latest values.")
         }
     }

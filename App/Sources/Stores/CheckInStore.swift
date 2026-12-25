@@ -70,7 +70,7 @@ final class CheckInStore {
     /// Whether a check-in is open (Today's attention list).
     var hasDraft: Bool { date != nil }
 
-    /// Where the monthly check-in stands, for the accessory and the sidebar.
+    /// Where the monthly check-in stands, for Today, Accounts and the sidebar.
     var status: CheckInStatus {
         CheckInSchedule.status(today: .today(), lastCheckIn: library.latestCheckIn, openOn: date ?? unfinished)
     }
@@ -331,7 +331,7 @@ final class CheckInStore {
 
     /// Writes the check-in's fetched prices, FX rates and index values into
     /// the library and waits until the files are written. A value typed in
-    /// by hand for the date (on the Instruments screen) stays
+    /// by hand for the date (under *Prices*) stays
     /// (`MergePolicy.replaceFetched`). Then
     /// closes the check-in, starts the main plan's run that records this
     /// month's answer (`PlanStore.recordCheckInAnswer(on:)`, without waiting

@@ -2,11 +2,12 @@ import Model
 import SwiftUI
 import Tracker
 
-/// All of an account's transactions, to search (UI.md, "Searching
-/// transactions"): how many there are and what they add up to, and each by
-/// its day, newest first.
+/// All of an account's transactions, or every account's together, to search
+/// (UI.md, "Searching transactions"): how many there are and what they add
+/// up to, and each by its day, newest first.
 struct AccountTransactionsScreen: View {
-    let id: AccountID
+    /// `nil` for every account's.
+    let id: AccountID?
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.pageLayout) private var layout
@@ -22,17 +23,17 @@ struct AccountTransactionsScreen: View {
     var body: some View {
         let words = TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)
         let lines = words.found(search, in: all ?? [])
-        let currency = library.account(id)?.currency ?? library.baseCurrency
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 if !lines.isEmpty {
-                    summary(lines, currency: currency)
+                    summary(lines)
                     // A long list, drawn as it's scrolled to.
                     LazyVStack(alignment: .leading, spacing: 0) {
                         ForEach(lines.prefix(shownCount)) { line in
                             if line.id != lines.first?.id { Divider() }
                             NavigationLink(value: line.id) {
-                                AccountLineRow(line: line, words: words, currency: currency)
+                                AccountLineRow(line: line, words: words, currency: currency(of: line),
+                                               namesAccount: id == nil)
                             }
                             .buttonStyle(.plain)
                         }
@@ -53,9 +54,11 @@ struct AccountTransactionsScreen: View {
         .background(Palette.page)
         .searchable(text: $search, prompt: "Shop, note or category")
         .onChange(of: search) { shownCount = Self.page }
-        .task(id: library.revision) { all = library.valuator.lines(of: id, in: library.library) }
-        .navigationDestination(for: BankLineKey.self) { BankLineScreen(key: $0) }
-        .personalNavigationTitle(library.account(id)?.name ?? "Transactions", hidden: "Transactions")
+        .task(id: library.revision) {
+            all = id.map { library.valuator.lines(of: $0, in: library.library) }
+                ?? library.valuator.lines(in: library.library)
+        }
+        .personalNavigationTitle(id.flatMap { library.account($0)?.name } ?? "Transactions", hidden: "Transactions")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -64,13 +67,22 @@ struct AccountTransactionsScreen: View {
         }
     }
 
-    private func summary(_ lines: [BudgetLine], currency: CurrencyCode) -> some View {
-        LineOrStack(Text(verbatim: Wording.count(lines.count, "transaction"))
-            .foregroundStyle(Palette.secondaryInk),
+    private func currency(of line: BudgetLine) -> CurrencyCode {
+        library.account(line.line.account)?.currency ?? library.baseCurrency
+    }
+
+    /// What they add up to only when they're all in one currency.
+    private func summary(_ lines: [BudgetLine]) -> some View {
+        let currencies = Set(lines.map { currency(of: $0) })
+        return LineOrStack(Text(verbatim: Wording.count(lines.count, "transaction"))
+            .foregroundStyle(Palette.secondaryInk), Group {
+                if currencies.count == 1, let currency = currencies.first {
                     AmountText(lines.reduce(0) { $0 + $1.line.amount }, currency: currency, precision: .cents,
                                signed: true)
                         .fontWeight(.semibold)
-                        .foregroundStyle(Palette.ink), spread: true)
+                        .foregroundStyle(Palette.ink)
+                }
+            }, spread: true)
             .font(.app(.footnote))
             .padding(.horizontal, Metrics.xs)
             .accessibilityElement(children: .combine)
@@ -89,12 +101,19 @@ struct AccountTransactionsScreen: View {
     }
 }
 
-/// A transaction of one account: its category's emoji, the bank's text, its
-/// day, and what came in or went out.
-private struct AccountLineRow: View {
+/// A transaction: its category's emoji, the bank's text, its day and
+/// category, or its account, and what came in or went out.
+struct AccountLineRow: View {
     let line: BudgetLine
     let words: TransactionWords
     let currency: CurrencyCode
+    /// Whether it names its account and not its category.
+    var namesAccount = false
+
+    private var detail: String {
+        let account = namesAccount ? words.accounts[line.line.account]?.name : nil
+        return "\(AmountFormat.mediumDate(line.line.date, locale: words.locale)) · \(account ?? words.detail(line))"
+    }
 
     var body: some View {
         HStack(spacing: Metrics.m) {
@@ -104,7 +123,7 @@ private struct AccountLineRow: View {
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(2)
-                Text(verbatim: "\(AmountFormat.mediumDate(line.line.date, locale: words.locale)) · \(words.detail(line))")
+                Text(verbatim: detail)
                     .font(.app(.caption))
                     .foregroundStyle(Palette.secondaryInk)
             }

@@ -23,57 +23,58 @@ Plus the glance: "how am I doing?" in a widget or on Today.
 
 ## Navigation
 
-**iPhone:** a tab bar with four tabs. While a check-in is due or under way, it lives in the tab bar's accessory, so it's one tap from anywhere.
+Each place answers one question, and each number has one home. Other places show it only to lead there.
+
+| Place | Its question |
+| --- | --- |
+| Today | When can I stop, and what changed? |
+| Budget | Where does my money go? |
+| So far | Am I on track? |
+| Ahead | What would change the date? |
+| Accounts | What do I have? |
+
+**iPhone:** a tab bar with these five tabs.
 
 ```
-╭──────────────────────────────────────────╮
-│ ◷ October check-in · due in 3 days    ▸  │  ← tab bar accessory (iOS 26)
-╰──────────────────────────────────────────╯
-   ◉ Today     ◔ Budget     ◷ So far     ↗ Ahead
+   ◉ Today    ◔ Budget    ◷ So far    ↗ Ahead    ▥ Accounts
 ```
 
-- **Today:** your last Monday at work, where you stand, what changed and what needs attention.
-- **Budget:** where a month's money went, against the plan's budget, and what changing it does to your date.
-- **So far:** how you've been doing, from your own records, against the main plan: the year, your savings rate, your money in and out, year by year, and your date at each check-in.
-- **Ahead:** the plan, with its chart to the plan's end, What if, and your life ahead, chapter by chapter, for each plan.
-- **Accounts** open from Today's *Net worth* row, on Today's stack: the list with net worth and the allocation, account details, adding and closing ([Accounts](#accounts)). The list's *More* menu has *Import Files…*, *Money In and Out* ([Your months](#your-months)) and *Instruments*.
+- **Today** has a badge while a check-in is due or under way, and the check-in is in its card of what's to do ([Today](#today)).
+- **Accounts** has the accounts, what you hold, the latest transactions, and *Import*, *Statements* and *Prices* ([Accounts](#accounts)). An account opened from elsewhere in the app opens there.
 - **Settings** opens from a gear button in Today's toolbar. It's rarely needed, so it doesn't take a tab. *Sync* and *Files & backups* are in it, under Library: the library's banners (a sync conflict, a file that couldn't be read) open them there with *Review* or *Show details*, also from the check-in, which closes first and stays open. In an import they open it over the import, which is as you left it when you go back.
-- The accessory shows the check-in's state, "October check-in · due in 3 days", "Continue check-in · 31 Oct", and opens it. It shows only while a check-in is due (within a few days of the month's end, or past it) or one is open, so it doesn't sit over every screen the rest of the month. Its month is that of the date it opens the check-in on: after missed months that's today, since one check-in covers them ("December check-in · ready to start"). The rest of the month, *Check In* in Today's toolbar starts one early. (Before iOS 26.1, which can hide it, it always shows: "Last check-in 30 Sep · next 31 Oct".)
+- **A check-in** is due within a few days of the month's end, or past it. Its month is that of the date it opens on: after missed months that's today, since one check-in covers them. The rest of the month, Accounts has the next check-in as a row, which starts one early.
 
 **Mac and iPad:** a sidebar with a content area.
 
 ```
-Today
+Today                          •     ← while a check-in is due or under way
 Budget
 So far
+Check-in                             ← only while one is under way
+
 Ahead                                ← the main plan
-Check-in                       •     ← while due or under way; dot when due
+  Base case                 2051     ← the year of its last Monday
+  Part-time from 50         2050
+  Compare plans                      ← with two plans or more
+
 Accounts                  97.330     ← the total of the open accounts
-  All Accounts                 9     ← the list, with net worth and allocation
   ● Cash               ◷  12.990     ← a group: its color dot and subtotal;
   ● Investments           71.300        ◷ when one of its values is stale
   ● Crypto & gold         13.040
   ● Pension · Property · Debts
-Plans
-  Base case                   63     ← the age of its latest answer
-  Part-time from 50           62
-  Compare Plans…                     ← with two plans or more
-Library
-  Money In and Out
-  Import…
-  Instruments
-  Sync
-  Files & backups
+───────────────────────────────
+✓ Synced on 3 devices          🗂    ← opens Sync; the folder, Files & backups
 ```
 
-- **Ahead** opens the main plan, or "create your first plan" when there are none; the plan's own row under *Plans* is then selected. *Plans* lists every plan with the age of its latest answer, once there is one.
-- **Check-in** is a row while a check-in is due or under way, with a dot, and while it's selected. *New Check-in* (⌘K) starts one at any time.
+- **Ahead** opens the main plan, or "create your first plan" when there are none. Under it is every plan, with the year of its latest last Monday once there is one.
+- **Check-in** is a row while one is under way or on screen. One that's due is in the card of what's to do, on Today and Accounts. *New Check-in* (⌘K) starts one at any time.
 - **Accounts in the sidebar.** The sidebar shows the groups, not the accounts, so it stays short however many accounts there are.
-  - The *Accounts* header shows the total of the open accounts on the right: the groups' subtotals added up.
-  - *All Accounts* opens the accounts list ([Accounts](#accounts)), with net worth, its chart and the allocation at its top, and shows how many accounts are open.
-  - Under it, a row per group that has open accounts (Cash, Investments, Crypto & gold, Pension, Property, Debts), with its color dot, a small clock when one of its accounts' values is stale, and its subtotal on the right, on one line; a long name wraps. On iPad these rows are a size smaller than the places above them, so names have room beside their amounts. Subtotals and staleness are the same as in the list. Amounts are placeholders while they're hidden.
-  - Selecting a group shows the list of its accounts alone, open and closed, without the net worth card. Selecting an account in either list shows its detail over it. Opening an account from elsewhere in the app shows its detail over *All Accounts*.
-  - The sidebar follows the library, also when it changes on the other device: a group appears once it has an open account, and a selected group left without open accounts gives way to *All Accounts*. An account's detail open over it stays, so closing a group's last account leaves its detail on screen, over *All Accounts*.
+  - *Accounts* opens the accounts' page and shows the total of the open accounts on the right: the groups' subtotals added up.
+  - Under it, a row per group that has open accounts (Cash, Investments, Crypto & gold, Pension, Property, Debts), with its color dot, a small clock when one of its accounts' values is stale, and its subtotal on the right, on one line; a long name wraps. Subtotals and staleness are the same as in the list. Amounts are placeholders while they're hidden.
+  - Selecting a group shows its accounts alone, open and closed. Selecting an account shows its detail over it. Opening an account from elsewhere in the app shows its detail over *Accounts*.
+  - The sidebar follows the library, also when it changes on the other device: a group appears once it has an open account, and a selected group left without open accounts gives way to *Accounts*. An account's detail open over it stays.
+- **Import, Statements and Prices** are pages over *Accounts*, from its page. ⌘⇧I and a file dropped on the window open the import there too.
+- **The line at the bottom** says how sync is doing: "Synced on 3 devices", "Sync is off", or what it's doing, and "Sync needs you" when it has a question. It opens Sync, and the folder beside it *Files & backups*.
 - **Settings** is the standard Settings window (⌘,).
 - **Menu commands:**
 
@@ -106,7 +107,7 @@ The home screen. It answers the app's question with a date, your last Monday at 
 
 ```
 ┌──────────────────────────────────────────┐
-│ Today                    Check In  👁  ⚙︎ │
+│ Today                              👁  ⚙︎ │
 │ ╭──────────────────────────────────────╮ │
 │ │ Your last Monday at work      (dusk) │ │
 │ │ 27 March                             │ │
@@ -152,9 +153,9 @@ The home screen. It answers the app's question with a date, your last Monday at 
 └──────────────────────────────────────────┘
 ```
 
-Then the offer of the yearly notes, once there's an answer, and *Import your first values* before the first check-in. The check-in itself is the tab bar's accessory while one is due ([Navigation](#navigation)).
+Then the offer of the yearly notes, once there's an answer, and *Import your first values* before the first check-in. A check-in that's due is on top, with what else is to do.
 
-Where a row of tiles has four slots or six (the larger iPhones in landscape, the iPad, the Mac), the answer takes two of them on the left, and net worth two beside it, a tile two rows high that ends with it: the line under net worth's figures fills its height. With six slots, *Your pay* and *Your net worth* of what moved it take the last two, one above the other; with four, they lead the tiles under the answer. Net worth's tile is never smaller than two rows: two slots wide and two rows high beside the answer, wide where a row has two slots. Before there's an answer, its next step goes above, and net worth and what moved it take the first four slots. The other tiles follow under them: the latest month's budget, the next milestone, the savings rate, this year so far, and the next check-in over saving nothing more. Then *Needs attention* and *Coming up*. On the Mac, *Check In* is in the toolbar.
+Where a row of tiles has four slots or six (the larger iPhones in landscape, the iPad, the Mac), the answer takes two of them on the left, and net worth two beside it, a tile two rows high that ends with it: the line under net worth's figures fills its height. With six slots, *Your pay* and *Your net worth* of what moved it take the last two, one above the other; with four, they lead the tiles under the answer. Net worth's tile is never smaller than two rows: two slots wide and two rows high beside the answer, wide where a row has two slots. Before there's an answer, its next step goes above, and net worth and what moved it take the first four slots. The other tiles follow under them: the latest month's budget, the next milestone, the savings rate, this year so far, and the next check-in over saving nothing more. Then *Coming up*.
 
 ```
 ╭ dusk ─────────────╮ ╭ 📊 Net worth ────╮ ╭ 💶 Your pay ─────╮
@@ -199,7 +200,7 @@ COMING UP
   - *Home, mortgage and debts*: "They count in your net worth. The date stays." Rough amounts that become starting estimates.
   - *A note each month*: turns on the monthly note ([Notifications](#notifications)).
 - **Import your first values.** Before the first check-in: "Your accounts get their values from the files you import: bank statements, broker exports or a spreadsheet. Your history starts with them." with *Import Files…*. A library without accounts shows "No accounts yet" in place of the page, with *Import Files…* and *Add an Account*.
-- **Needs attention.** Only shown when something needs you: stale accounts (not one that holds nothing: see [Accounts](#accounts)), accounts with problems in their trades, prices and exchange rates that are missing, old or couldn't be fetched (each opens Instruments, or the instrument, where they're fetched or typed in), sync conflicts that were merged, and plan warnings. Each is a compact row: what ("Fondo pensione"), why in a short line ("Last value in May"), and its action ("Update", "Fix", "Add Price", "Fill In"); the whole row opens it. On iPhone a warning icon leads and the action is at the trailing edge, in a card without a title; on the Mac and iPad the card is titled "Needs attention" with an orange edge, and the action is under each. The first three show, then *2 More*. An account whose trades have problems (more sold than held, an opening without a cost, a statement that differs from the trades: the notes its page shows) gets one item that opens it: "Directa · 2 problems with trades: More sold than held · VWCE differs from the statement". Prices and exchange rates missing on past month ends get an item each, which opens *Fill In Past Prices*: "Past exchange rates for US$ are missing · US brokerage isn't fully counted in your net worth for Jun 2018 – Dec 2021".
+- **What's to do.** A card right under the title, only when something needs you: the check-in first ("December check-in", "Due in 3 days, about 5 minutes", *Start* or *Continue*), then what needs attention: stale accounts (not one that holds nothing: see [Accounts](#accounts)), accounts with problems in their trades, prices and exchange rates that are missing, old or couldn't be fetched (each opens Prices, or the instrument, where they're fetched or typed in), sync conflicts that were merged, and plan warnings. Each is a compact row: what ("Fondo pensione"), why in a short line ("Last value in May"), and its action ("Update", "Fix", "Add Price", "Fill In"); the whole row opens it. The first three show, then *2 More*. An account whose trades have problems (more sold than held, an opening without a cost, a statement that differs from the trades: the notes its page shows) gets one item that opens it: "Directa · 2 problems with trades: More sold than held · VWCE differs from the statement". Prices and exchange rates missing on past month ends get an item each, which opens *Fill In Past Prices*: "Past exchange rates for US$ are missing · US brokerage isn't fully counted in your net worth for Jun 2018 – Dec 2021".
 - **Hidden amounts:** amounts hide as they do everywhere else (`AmountText`, `DeltaText`): the *Net worth* tile's amount is a placeholder, its changes show in per cent and its line keeps its shape, and the ring and steps of *What moved it* and the milestone's bar keep their proportions, and the savings rate stays. The date, the ages and the futures have no amounts; in a feedback screenshot they hide.
 
 ## Budget
@@ -498,7 +499,7 @@ Once a month: see where the month would leave you, replace what's estimated with
 - **Your last Monday** is the first thing on the page: "If October went as usual", then "If you save October now" once every number is in, the date and "At 62 · in 9 of 10 futures". It's worked out from the check-in as it is (`Planner.stopDay(of:library:near:options:)`), a moment after each change, and is dimmed meanwhile. Nothing is recorded until *Save*. A past check-in, or a library without a main plan and a birth date, has none.
 - **The month** is under it (`CheckInSoFar`, `BudgetStore.filling(of:through:plan:counting:)`): "October as usual" while it counts estimates, what's left of the budget ("93 € left over", "You spent 2.140 € of 2.233 €."), and *Came in*, *Tax*, *Spent*, *One-offs* when there are some, *Saved* and the savings rate, as the savings rate counts them from the check-in before ([PROGRESS.md](PROGRESS.md#money-in-and-out)). An account whose value covers more months than the check-in, such as a pension's quarterly statement, counts all of them on its date, and the card says so: "Counts 3 months of Fondo pensione: 450 €." (`Valuator.longerSavings(after:through:)`). On the Mac and iPad, where it's beside the accounts, *Things that lost value* ("Not spent and not saved: it lowers net worth only.") and *Where the saved money went* follow.
 - ***Add October's Files…*** opens the import ([Import](#import-mac-first)) in a sheet for the check-in's date: bank statements are read through that date ([IMPORT.md](IMPORT.md#bank-statements)), and broker exports, pension spreadsheets and any other file import as they do anywhere. Each import is written when you tap *Import*, with its own backup, and undone from its Done step or with `retire import --undo`. Import as many files as the month has; the page follows each one.
-- **Prices.** Fetched for the date as soon as the check-in opens, and again after each import, for what the accounts hold then (Settings can turn this off). A line under *Add October's Files…* says their status in a few words ("Prices updated", "Check prices") and opens the price list, read-only: each price, rate and inflation value with its source and time, or why it couldn't be fetched. A price that couldn't be fetched uses the latest one known. An instrument without a price source gets its price on the Instruments screen.
+- **Prices.** Fetched for the date as soon as the check-in opens, and again after each import, for what the accounts hold then (Settings can turn this off). A line under *Add October's Files…* says their status in a few words ("Prices updated", "Check prices") and opens the price list, read-only: each price, rate and inflation value with its source and time, or why it couldn't be fetched. A price that couldn't be fetched uses the latest one known. An instrument without a price source gets its price on *Prices*.
 - **Net worth**, "Net worth, estimated" while it counts estimates, on the date with the fetched prices, and its change since the previous check-in, in a bar pinned to the bottom, on the Mac and iPad with what moved it under it: "saved +984 € · markets +1.307 € · lost value −230 €". The parts add up to the change: they split it as Saved counts it (`Valuator.savedSplit(of:)`), so a one-off counts as saved and what nothing explains with markets.
 - **The accounts** are one list, by what each needs (Tracker's `Valuator.checkInGroups(on:in:)`, `CheckInGroups`), under how many are left ("2 of 5 accounts are still estimated", then "Every number is in"). Each row has what the account is worth and a line on where that stands ("Adds up · 16 lines", "Typed, 31 Oct", "Your last value, from 30 Jun"). An account that holds nothing isn't listed. While some are estimated: "Save waits until each has its real number: from its file, typed, or confirmed."
 - **Estimates** (Tracker's `Valuator.checkInEstimates(_:in:)`, `AccountEstimate`) are in a dashed outline, with what they stand on:
@@ -520,34 +521,33 @@ Once a month: see where the month would leave you, replace what's estimated with
 
 ## Accounts
 
-- **List.** Grouped: Cash, Investments, Crypto & gold, Pension, Property, Debts. On iPhone (and the iPad in compact width) it opens from Today's *Net worth* row; on the Mac and iPad it's *All Accounts* in the sidebar, and each group's row there is the list of that group alone ([Navigation](#navigation)).
+- **The page.** Net worth, then the accounts in their groups: Cash, Investments, Crypto & gold, Pension, Property, Debts. What's to do, what you hold, the latest transactions and *Import*, *Statements* and *Prices* are a column beside them on a wide page (820 pt or more), and under them on a narrower one. A group's row in the sidebar opens that group's accounts alone.
 
   ```
-  Accounts                              ⋯   +
-  ╭──────────────────────────────────────╮
-  │ Net worth Today's EUR ▾ Last 3 years ▾│
-  │ 312.480 €                             │
-  │ ▲ +4.210 € in September  ▲ 14% this year
-  │ ╱‾‾‾‾‾‾‾‾‾‾‾‾‾‾  net worth            │
-  │ ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇   │
-  │ ● Real estate 66%  ● Equity 14%  …    │
-  │ Allocation                         ›  │
-  ╰──────────────────────────────────────╯
-  ╭──────────────────────────────────────╮
-  │ CASH                         12.990   │  ← a group: its name and subtotal
-  │ Conto deposito  Fineco        8.200 › │
-  │ Conto Fineco ◷  Fineco        4.790 › │  ← ◷ stale
-  ╰──────────────────────────────────────╯
-  ╭──────────────────────────────────────╮
-  │ INVESTMENTS                  71.300   │
-  │ …                                     │
-  ╰──────────────────────────────────────╯
-  ╭──────────────────────────────────────╮
-  │ CLOSED                            1   │
-  │ Old savings  Closed 31 Mar 2025   0 › │
-  ╰──────────────────────────────────────╯
+  Accounts                                               Import   +  👁
+  ╭───────────────────────────────────────╮ ╭─────────────────────────╮
+  │ Net worth  Today's EUR ▾ Last 3 years ▾│ │ ✓ Everything is up to   │
+  │ 312.480 €                              │ │   date                  │
+  │ ▲ +4.210 € in September ▲ 14% this year│ ╰─────────────────────────╯
+  │ ╱‾‾‾‾‾‾‾‾‾‾‾‾‾‾  net worth             │ WHAT YOU HOLD         Mix
+  │ ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇     │ │ VWCE     71.300   73% ⌄ │
+  │ ● Real estate 66%  ● Equity 14%  …     │ │ ▇▇▇▇▇▇▇▇▇▇▇▇░░░░        │
+  │ Allocation                          ›  │ │ Cash     12.990   13% ⌄ │
+  ╰────────────────────────────────────────╯ │ ▇▇░░░░░░░░░░░░░░        │
+  ╭───────────────────────────────────────╮ LATEST TRANSACTIONS Search all
+  │ CASH                         12.990    │ │ Supermercato     −64,20 │
+  │ Conto deposito  Fineco        8.200 ›  │ │ Affitto         −850,00 │
+  │ Conto Fineco ◷  Fineco        4.790 ›  │ ╰─────────────────────────╯
+  ╰───────────────────────────────────────╯ │ 📄 Import a file       ›│
+  ╭───────────────────────────────────────╮ │ 🗂️ Statements          ›│
+  │ CLOSED                            1    │ │ 🏷️ Prices              ›│
+  ╰───────────────────────────────────────╯ ╰─────────────────────────╯
   ```
 
+  - **What's to do** is Today's card ([Today](#today)) with what's about accounts: a check-in that's due, stale values, trades with problems, and prices that are missing. With nothing to do the column says "Everything is up to date" and when the next check-in is; without a column the next check-in is a row over *Import a file*.
+  - **What you hold** adds up what's in every account: each instrument, all of your cash, and each account that isn't split into parts, the largest first, five of them before *N More*, each with its amount, its share and a bar. One in a single account opens there; one in several opens into its accounts. *Mix* opens the main plan's stocks and cash.
+  - **Latest transactions** are the last three over every account, each opening itself. *Search all* is every account's transactions with a search ([Searching transactions](#searching-transactions)).
+  - Under the net worth card is what the plan counts of it: "All of it counts toward your last Monday.", or "Your plan counts 97.330 €. Casa and Mutuo stay out of it."
   - **Net worth** heads the list, on one card: net worth today, as Today's *Net worth* row has it, animating when it changes; under it the change at the last check-in ("▲ +4.210 € in September") and this year's ("▲ 14% this year"); a menu of the chart's money, *Today's EUR* or *As recorded* (shown only when the library has inflation values; remembered on the device), and one of its span (the *History* half of the decades chart's, sharing its choice); the chart of net worth over that span, a single line, read by dragging across it. In *Today's EUR*, each month's net worth is turned into today's money with the base currency's inflation index, so the line shows what your money was worth in today's prices; the amounts over the chart stay as recorded, and VoiceOver names the chart "Net worth in today's EUR". It's all or nothing: when the index has no value for a month shown (before its first value, or a gap between two), a line half in today's money would step where the values start, so the chart stays as recorded, the menu shows *As recorded* and is off, and a note under the chart names the months ("Shown as recorded: Mar – May 2024 have no inflation values yet.") with *Fill In Past Prices…*, which fetches the missing index months. Months after the index's latest value use it, since an index is published with a delay. Under it, a strip of what you own by asset class, with its shares as a legend ("Equity 14%"). Not shown while searching.
   - **Allocation.** Under the strip, collapsed at first: horizontal bars with values and percentages; a donut would be harder to read. *Group by* switches the dimension between asset class, account group, currency, institution, and liquid vs locked, and the device remembers it.
     - *Asset class* splits holdings by their instrument's mix and balances by the account's mix, and shows debts as their own bar.
@@ -555,11 +555,10 @@ Once a month: see where the month would leave you, replace what's estimated with
     - *Locked* is pension funds, TFR, property and belongings, and the mortgage secured on the property.
   - Each group is a card: its name and subtotal at the top, then all of its accounts. Groups don't collapse.
   - Each row shows the name and the institution on one line, a clock when the value is stale, and the value on the right. When they don't fit beside the value, the institution goes under the name, and a long name wraps; nothing is cut short, and the value stays on one line.
-  - **Stale** means the latest value is older than the threshold (45 days by default; Settings › Check-in, [Settings](#settings)). An account that holds nothing (a zero balance, or no cash and no quantity) has nothing to check in, so it's never stale: not in the list, the sidebar, its detail or *Needs attention*.
-  - Swipe actions (iPhone): *Close*. The context menu adds *Edit Account…*. Values are typed on the account's page, for an account that takes them.
+  - **Stale** means the latest value is older than the threshold (45 days by default; Settings › Check-in, [Settings](#settings)). An account that holds nothing (a zero balance, or no cash and no quantity) has nothing to check in, so it's never stale: not in the list, the sidebar, its detail or what's to do.
+  - An account's context menu has *Edit Account…* and *Close Account…*. Values are typed on the account's page, for an account that takes them.
   - Closed accounts sit under *Closed* at the bottom, a card like a group's with their count at the top.
-  - On iPhone the toolbar has *More*, with *Import Files…* and *Instruments*, *New Account* and the eye.
-  - On the Mac the cards are a scrolling page; on iPhone and iPad they're a grouped list.
+  - The toolbar has *Import*, *New Account* and the eye.
 - **Account detail.**
   - **Layout.** Under the account's name, a line with its group and its institution ("Cash, FinecoBank"), or for an account that records trades "Investments, from your trades" (on the Mac, the window's subtitle). Then one card with the value, its change and the chart; then the rest, a card each. On iPhone a trades account's holdings, trades, income and statements are behind a segmented control, one at a time.
   - **In the account's own currency.** The value, its change, the chart and the values list are in the account's currency, which needs no exchange rate: a dollar account in a euro library shows `0,00 US$`. Under the value, its value in the base currency at the day's rate, or "Value in EUR: rate missing".
@@ -586,7 +585,7 @@ Once a month: see where the month would leave you, replace what's estimated with
   - a short explanation: the account keeps its history, stays in every chart up to that date, and leaves check-ins.
 
   Reopening is one button. Deleting is for mistakes only, sits at the bottom in red, and asks for confirmation.
-- **Instruments** (under Library on the Mac and iPad; on iPhone from the accounts list's *More* menu or an account's positions): name, ISIN or ticker, currency, unit, asset mix, and price source. A new instrument's kind sets the unit, asset mix and price source that usually go with it, as the importer proposes them ([IMPORT.md](IMPORT.md)): a fund, an ETF or a stock is equity; a precious metal is gold, in grams, priced from gold-api.com, unless its name says another metal. Each row shows the latest saved price with its date and source, with a small clock when it's older than the staleness threshold. A footer says: "Prices are also fetched at every check-in. Net worth uses the price on or before each check-in's date. Fill In Past Prices fetches those missing for earlier dates."
+- **Prices** (from the accounts' page, or an account's positions) lists the instruments: name, ISIN or ticker, currency, unit, asset mix, and price source. A new instrument's kind sets the unit, asset mix and price source that usually go with it, as the importer proposes them ([IMPORT.md](IMPORT.md)): a fund, an ETF or a stock is equity; a precious metal is gold, in grams, priced from gold-api.com, unless its name says another metal. Each row shows the latest saved price with its date and source, with a small clock when it's older than the staleness threshold. A footer says: "Prices are also fetched at every check-in. Net worth uses the price on or before each check-in's date. Fill In Past Prices fetches those missing for earlier dates."
   - **Update Prices** (toolbar; pull down on iPhone) fetches today's price of every instrument an open account holds that has a price source, the FX rates that value them in the base currency, and the months the library's inflation indices are missing (as a check-in would: an *Inflation* section, "Added Sep 2026." or "No new months published yet."), and saves them for today in one edit. An index value is only added, never replaced. A banner shows the progress, then the outcome; *Details* lists each instrument as updated, unchanged, failed (with the reason) or kept. A failure doesn't stop the others. A price typed in by hand for today is kept, as in the check-in, unless you choose *Update* on its row. Instruments typed in by hand or not held in an open account are skipped; a row's *Update Price* fetches one anyway.
   - **Set Price…** (on a row, or in the editor) types a price in by hand: the date (today by default), the amount, and the currency (the instrument's by default). It's saved as a `manual` price, which *Update Prices* doesn't replace.
   - **Fill In Past Prices…** (toolbar; the overflow menu on iPhone) fills in the past: every date a position is valued on without a price for that day (each value, and the month ends it carries over to in months without one of its own), the exchange rates those dates need, and the missing inflation months.
@@ -632,7 +631,7 @@ What tapping a holding on an account's page opens.
 
 ### Searching transactions
 
-*Transactions* on the page of an account that keeps the bank's transactions: all of them, newest first, with a search over the bank's text, notes and categories. On top is how many there are and what they add up to. Fifty show first, and *Show More* says how far back the rest goes.
+*Transactions* on the page of an account that keeps the bank's transactions: all of them, newest first, with a search over the bank's text, notes and categories. On top is how many there are and what they add up to. Fifty show first, and *Show More* says how far back the rest goes. *Search all* on Accounts shows every account's the same way: each row names its account, and what they add up to shows only while they're all in one currency.
 
 ## Adding history
 
@@ -641,7 +640,7 @@ Accounts added in the app open on the day they're added, unless you set an earli
 - **Import.** For existing accounts, the import's *Accounts* step links the names in the file to them, and the profile remembers the match. Values from before an account's opening date propose to open it on the first of them, applied unless you reject it ([IMPORT.md](IMPORT.md#matching-accounts-and-instruments)).
 - **A past check-in.** Pick an earlier date in the check-in's date panel: its import reads statements through that date, and its prices are fetched for it. Yahoo Finance (crypto too, through its pairs such as `BTC-EUR`) and Frankfurter (ECB) have history. gold-api.com only has today's price, so a metal's price comes from its futures on Yahoo Finance, and the price list says so: "Yahoo Finance · GC=F (history)". Values saved after the date stay as they are, and a banner says it's a past check-in: between two you have, or before your first. What a date is, is worked out when the check-in begins on it, so the values it saves there don't make it an edited one.
 
-**Past prices.** Whichever way history arrives, its positions only have the prices it brought: a spreadsheet's price columns, what a past check-in fetched. Gold bought years ago would otherwise stay at its purchase price in every month since. *Fill In Past Prices…* fetches the rest ([Instruments](#accounts)); the import's Done step offers it ("12 past values have no price for XAU"), and so does a note under a chart that uses old prices.
+**Past prices.** Whichever way history arrives, its positions only have the prices it brought: a spreadsheet's price columns, what a past check-in fetched. Gold bought years ago would otherwise stay at its purchase price in every month since. *Fill In Past Prices…* fetches the rest ([Prices](#accounts)); the import's Done step offers it ("12 past values have no price for XAU"), and so does a note under a chart that uses old prices.
 
 **Saved after an inserted value.** What a value saved is worked out from the value before it, except on an account that asks for it (pension funds, TFR, property, other), where it's recorded. So when a value is added before another one of the same account, or one is corrected, moved or deleted, what the next value saved follows, and a recorded one stays. Money in and out ([PROGRESS.md](PROGRESS.md#money-in-and-out)) stay as they are: the confirmation for deleting a value asks to check them on the value after it. An import adds values the same way, and undoing it puts them back ([IMPORT.md](IMPORT.md#preview-conflicts-and-undo)).
 
@@ -649,7 +648,7 @@ Accounts added in the app open on the day they're added, unless you set an earli
 
 ## Your months
 
-*Money In and Out* (the sidebar's Library, and the accounts' *More* menu on iPhone) checks the money that went through your cash and savings accounts and tax pots, a month at a time: one import per account per month (IMPORT.md, "Your months"). A check-in is the month's end; the check-in still to come is on top, then the past ones, newest first, six of them before *Show Older Months*.
+*Statements*, from the accounts' page, checks the money that went through your cash and savings accounts and tax pots, a month at a time: one import per account per month (IMPORT.md, "Your months"). A check-in is the month's end; the check-in still to come is on top, then the past ones, newest first, six of them before *Show Older Months*.
 
 ```
 October 2026                                   2 of 3 to do
@@ -700,7 +699,7 @@ A brokerage, crypto or metals account that records its trades has a row in each 
 
 ### Add past statements
 
-Years of statements at once: *Add Past Statements…* on *Money In and Out* opens the import's *Files* step, with every account's files listed and their accounts found ([Import](#import-mac-first)). When the files reach back before the library's first check-in, a card under *Between these files* (a section on iPhone), "Before your first check-in (Jan 2024 – Jan 2026)", asks "How often should past check-ins be added?": *Monthly*, *Quarterly* or *Once per File* ([IMPORT.md](IMPORT.md#values)); on iPhone it's one row, "Past check-ins  Quarterly ›", with the three behind it. A past check-in records your balances on its day. Under it, what the choice adds: "25 past check-ins, with balances from the files. Your history shows every month, and a missing line is easy to find."; "8 past check-ins: one at each quarter end, and at the end of each file. A third of the checking, and a missing line shows up within 3 months."; or "3 past check-ins: one at the end of each file. The least checking, but a missing line can only be traced to the whole file." Each file's last month end always gets one, so the next file follows on from it. Then a row for each check-in added ("Mar 2025 · 58 lines · off by 12,40 €", "adds up", "no balance before to check" for an account's first value, or "No lines") and how many add up ("7 of 8 add up; Jun 2025 is off by 12,40 €."), as importing would leave them. Under *After your first check-in*, the library's check-ins the files reach: "Feb 2026 – Sep 2026: your 8 check-ins stay as they are. The lines fill in what came in and went out between them.", and how many of them add up. Then the check-ins the files add there, on days without one (month ends, and a file's own last day): "Mar 2026 – Jun 2026: 2 new check-ins, with balances from the files.", with a row each, as before the first. Each added date then has its months, as any check-in does.
+Years of statements at once: *Add Past Statements…* on *Statements* opens the import's *Files* step, with every account's files listed and their accounts found ([Import](#import-mac-first)). When the files reach back before the library's first check-in, a card under *Between these files* (a section on iPhone), "Before your first check-in (Jan 2024 – Jan 2026)", asks "How often should past check-ins be added?": *Monthly*, *Quarterly* or *Once per File* ([IMPORT.md](IMPORT.md#values)); on iPhone it's one row, "Past check-ins  Quarterly ›", with the three behind it. A past check-in records your balances on its day. Under it, what the choice adds: "25 past check-ins, with balances from the files. Your history shows every month, and a missing line is easy to find."; "8 past check-ins: one at each quarter end, and at the end of each file. A third of the checking, and a missing line shows up within 3 months."; or "3 past check-ins: one at the end of each file. The least checking, but a missing line can only be traced to the whole file." Each file's last month end always gets one, so the next file follows on from it. Then a row for each check-in added ("Mar 2025 · 58 lines · off by 12,40 €", "adds up", "no balance before to check" for an account's first value, or "No lines") and how many add up ("7 of 8 add up; Jun 2025 is off by 12,40 €."), as importing would leave them. Under *After your first check-in*, the library's check-ins the files reach: "Feb 2026 – Sep 2026: your 8 check-ins stay as they are. The lines fill in what came in and went out between them.", and how many of them add up. Then the check-ins the files add there, on days without one (month ends, and a file's own last day): "Mar 2026 – Jun 2026: 2 new check-ins, with balances from the files.", with a row each, as before the first. Each added date then has its months, as any check-in does.
 
 ## Trade history
 
@@ -748,7 +747,7 @@ A brokerage, crypto or metals account records its **trades** ([TRADES.md](TRADES
 - **Holdings**: per instrument, the quantity, price, average cost (*costo medio*: what was paid per unit, fees included), value and unrealised gain; then the cash and the unrealised gain of them all. On iPhone each position is two lines: the name, wrapping when it's long, and the value; "412,5 sh at 138,42 €, paid 116,85 € each" and the gain ("▲ +8.898 €"), the gain under it when they don't fit. On the Mac, a grid with those columns, its share of the account and the total; a long name wraps in its column.
 - **Trades**: grouped by month, newest first; each row shows the type's icon, what it was ("Buy 0,10383916 BTC") over its date, price and note ("1 Oct 2025 · at 101.437,76 €", the price in its own currency), and on the other side the cash it moved, with a sale's realised gain. A trade paid from outside the account shows what was paid or received, marked "paid from outside" (a sale: "proceeds paid out"); on the Mac the mark leads its note. At the largest text sizes the amount goes under the description. *Filter* shows one instrument or one type. Swipe or long-press a trade to delete it (the confirmation says what deleting brings in, e.g. a later sale now selling more than is held). On the Mac, a table (date, type, instrument, quantity, price, amount, note) as long as its trades, which scrolls with the page: right-click deletes.
 - **Income & gains**, by year: realised gains, dividends, interest, fees and taxes, and the net; a sale whose cost is unknown is left out and said so. In the account's currency.
-- **What needs a look**, as banners with the fix: a trade missing a price or amount, a sale of more than was held, an opening without cost, a missing exchange rate, a trade outside the account's dates, a value with a balance (which isn't used), and a statement that differs from the trades ("The statement on 30 Jun shows 12 VWCE; your trades give 10. Import the missing trade."). The fix is in the file: correct it and import it again, or delete the trade. A trade outside the account's dates offers *Edit Account…*. Today's *Needs attention* points to an account with any of these ("Directa: 2 problems with trades").
+- **What needs a look**, as banners with the fix: a trade missing a price or amount, a sale of more than was held, an opening without cost, a missing exchange rate, a trade outside the account's dates, a value with a balance (which isn't used), and a statement that differs from the trades ("The statement on 30 Jun shows 12 VWCE; your trades give 10. Import the missing trade."). The fix is in the file: correct it and import it again, or delete the trade. A trade outside the account's dates offers *Edit Account…*. Today's what's to do points to an account with any of these ("Directa: 2 problems with trades").
 - **Statements**, in place of the values at check-ins: the values that record a broker statement, newest first. The account's other values only follow the trades, so they aren't listed. A statement is a value whose cash differs from what the trades give on its day ("cash 312,10 €", and "not in the trades +11,30 €", which counts as money added or taken out), or one that lists positions ("1 position listed, 1 differs from the trades"; [Reconciliation](TRADES.md#reconciliation)). An import of a broker statement records one. Swipe one to delete it; on the Mac, a table (date, cash, not in the trades, positions, note), where right-click deletes. Without any, the section isn't shown. The history chart, the header's change and the new-money ticks come from the Valuator (deposits and transfers on their own dates).
 
 ## Ahead
@@ -1092,7 +1091,7 @@ The iPhone takes the same steps as the Mac, for every kind of file: a file a sav
 | Library | Location, *Show in Finder* (the library folder, `library.json` selected) or *Show in Files* (iPhone and iPad, a library in iCloud Drive only: Files can't see Application Support), and where to find it yourself (*iCloud Drive › Last Monday*), *Sync* ([The Sync page](#the-sync-page)), and *Files & backups*: files with problems and the newest 20 backups (*Show All N Backups* lists the rest; each with *Restore…*: after a confirmation that says how many files go back and to which day, the files as they are now are copied to a `restore` backup, then the backup's files are put back as they were, over any later changes, and the files it didn't have are deleted; a backup with a copy of an unreadable `library.json` can be restored while the library is read-only, which fixes it), the file format docs, and *Export as CSV…*: a sheet that writes the library as CSV files ([schema/README.md](schema/README.md#csv-export)), zipped as *Last Monday CSV 2026-09-30.zip*, with *Share…* and on the Mac *Save…* |
 | You | Name, birth date, base currency, country (it picks the default inflation index), and **Inflation**: *Automatic: Italy* (the tax residence's index, else the base currency's; `inflationIndex` left out) or a choice of the euro area and every country with an index: an HICP, or the United States' and the United Kingdom's CPI |
 | Prices | Price source per instrument kind: *Yahoo Finance (unofficial)* (so named wherever a price source is chosen or shown with an instrument; the footer says it has no official interface for apps and may stop working), also for crypto, gold-api.com, ECB via Frankfurter, and for inflation *Eurostat HICP, BLS (US), ONS (UK)*; fetch on check-in |
-| Check-in | **A value is old after**: *45 days* (the default), *3 months*, *6 months* or *A year*, this device only. An account whose latest value is older is listed under *Needs attention* and marked stale in the accounts. The footer: "An account whose latest value is older is listed under Needs attention. If you type your balances every few months, choose a longer time: your answer stands on the latest values." |
+| Check-in | **A value is old after**: *45 days* (the default), *3 months*, *6 months* or *A year*, this device only. An account whose latest value is older is listed under what's to do and marked stale in the accounts. The footer: "An account whose latest value is older is listed on Today. If you type your balances every few months, choose a longer time: your answer stands on the latest values." |
 | Spending | [**Categories**](#categories), a screen of its own: the app's and your own, each with what's inside it, and what sorting remembers. A category isn't deleted, since lines keep it: hiding it is enough. Saved in `library.json` ([IMPORT.md](IMPORT.md#categories)). |
 | Notifications | A screen of its own, with its summary ("Monthly and yearly", "Monthly", "Yearly", "Off"): see [Notifications](#notifications). |
 | Privacy | Hide amounts, hide amounts when the app opens, and (iPhone and iPad) cover the app in the app switcher: the whole screen is covered while the app isn't active. Also [the app's lock](#the-apps-lock). |
@@ -1120,7 +1119,7 @@ The iPhone takes the same steps as the Mac, for every kind of file: a file a sav
 
 Two devices can change the same thing before they sync. What needs no answer is settled ([SYNC.md](SYNC.md#what-the-app-asks)). The rest is asked where the number shows, and nothing waits for the answer: the value that counts until then is used everywhere.
 
-- **Today** lists each question first under *Needs attention*: "Fondo pensione, Two balances for 30 September (Choose)", "September check-in, Done on two devices, 3 balances differ (Compare)", "Conto Fineco, Two imports, off by 42,90 € (Check)".
+- **Today** lists each question first under what's to do: "Fondo pensione, Two balances for 30 September (Choose)", "September check-in, Done on two devices, 3 balances differ (Compare)", "Conto Fineco, Two imports, off by 42,90 € (Check)".
 - **An account's page** shows the other value beside the one that counts, "also 18.775,12 € on your MacBook", with *Choose*.
 - **A month's lines** that don't add up and may have a payment in twice offer to check it.
 
@@ -1177,7 +1176,7 @@ At most one note a day: the monthly note keeps its day, and a yearly note that f
 **Look.**
 
 - System components and Liquid Glass on iOS 26 and macOS 26: a floating tab bar and toolbars, sheets with detents, and the sidebar.
-- Glass is only for controls that float above content (the tab bar accessory, floating buttons). Content (numbers, charts, forms) sits on plain surfaces, where it's most legible.
+- Glass is only for controls that float above content (floating buttons). Content (numbers, charts, forms) sits on plain surfaces, where it's most legible.
 - **Surfaces.** White cards on a light grey page (`#f2f2f7`), as the system's grouped lists draw them; black and `#1c1c1e` in dark mode. Cards have large corners (22 pt) and no border on iPhone and iPad, and smaller corners (12 pt) with a hairline edge on the Mac (`cardSurface()`). Everything on a screen sits on a card, a chart included; nothing floats on the page except the screen's title and its picker.
 - **Rows before tiles.** Figures are rows on a card (`CardRows`, `CardRow`): the label on the left in ink, the value on the right in grey, a hairline between rows. No grids of figure tiles, except the tiles [Tiles](#tiles) lists. A card holds one idea; a screen has few cards.
 - **One line.** A row's label and its value share a line when both fit in full; when they don't, the value goes under the label and both wrap, so neither is cut and a row never makes the page wider than the screen. A chip, a legend and a chart's labels stay on one line. Only sentences wrap, and a card keeps them to one or two.
@@ -1343,7 +1342,7 @@ The glance: how am I doing, without opening the app. On the home screen of the i
 
   An import in progress belongs to the Import screen.
 - **Navigation.** One root view chooses between `TabView` (compact width) and `NavigationSplitView` (regular width and Mac). The screens themselves don't know which one they're in.
-- **Mac layouts.** A Mac window can't be smaller than the minimum size of its content, so every page's content scrolls, and what's pinned to a page scrolls when there's no room (`OverflowScrollView`). The window's minimum is a fixed size rather than measured through the content (`FixedMinimumSize`). Tables on a scrolling page are as tall as their rows (`PageTable`, also on iPad for the plan debugger), so the page scrolls them; a `Table` is used only as a whole page (Instruments, the import's columns). [App/README.md](../App/README.md#design-system) has the details.
+- **Mac layouts.** A Mac window can't be smaller than the minimum size of its content, so every page's content scrolls, and what's pinned to a page scrolls when there's no room (`OverflowScrollView`). The window's minimum is a fixed size rather than measured through the content (`FixedMinimumSize`). Tables on a scrolling page are as tall as their rows (`PageTable`, also on iPad for the plan debugger), so the page scrolls them; a `Table` is used only as a whole page (*Prices*, the import's columns). [App/README.md](../App/README.md#design-system) has the details.
 - **Folders.** `App/Sources/` holds `App`, `Stores`, `Navigation`, `DesignSystem` (colours, number formats, spacing, amount text, cards), `Components/Charts`, `Features/<Feature>` (Today, Budget, SoFar, Accounts, Cash, CheckIn, Plan, PlanPages, Months, Import, Settings, Onboarding, Journey) and `Preview`. [App/README.md](../App/README.md) describes them and the stores' APIs.
 - **Chart components**, reused everywhere: `NetWorthChart`, `FanChart`, `IncomeStackChart`, `WaterfallChart` (a headline and change bars), `BreakdownBars`, `Sparkline`. Their values, value scale and time span are Tracker's, tested on Linux; the layout in points (ticks, marker labels) is worked out in the app without SwiftUI.
 - **The strips.** So far's years are one strip (`PlanCardStrip`): it scrolls, chooses a card and scrolls it into view, fits the money scale to the money between the screen's edges (Planner's `PlanStripScale`), and follows the pointer or a held finger for the read-out. The strip says where its cards are and what part of it is on screen (`PlanStripWindow`); Planner's `StripFit` treats the cards' lines as one graph and picks their values there, interpolated where the screen's edges cut them, falling back to the whole lines of the cards on screen when none has a point between the edges. The cards place their graphs alike (`PlanStripPlot`) and label their gridlines alike.

@@ -71,7 +71,7 @@ enum AppSymbol {
     static let soFar = "clock.arrow.circlepath"
     /// Ahead: the plan.
     static let ahead = "chart.line.uptrend.xyaxis"
-    static let accounts = "list.bullet.rectangle"
+    static let accounts = "building.columns"
     static let budget = "chart.pie"
     static let plan = "slider.horizontal.3"
     static let checkIn = "checklist"

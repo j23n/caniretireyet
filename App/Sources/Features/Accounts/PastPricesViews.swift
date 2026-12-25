@@ -2,7 +2,7 @@ import Model
 import Prices
 import SwiftUI
 
-// *Fill In Past Prices…* (UI.md, "Instruments" and "Adding history"): what
+// *Fill In Past Prices…* (UI.md, "Prices" and "Adding history"): what
 // the library is missing on past dates, a fill with progress and a result
 // per instrument, and the note under a chart that uses old prices. The
 // logic is in PastPriceFilling.swift.
@@ -11,7 +11,7 @@ import SwiftUI
 /// them (*Fill In*) with progress, and shows what each instrument got and
 /// from where. Prices that can't be fetched (no price source, or no history
 /// anywhere) are listed with their dates, each with *Set Price…* for a date
-/// and *Choose a Price Source*. Shown from the Instruments toolbar, the
+/// and *Choose a Price Source*. Shown from the toolbar of *Prices*, the
 /// import's Done step, and the notes under charts.
 struct PastPricesSheet: View {
     @Environment(LibraryStore.self) private var library

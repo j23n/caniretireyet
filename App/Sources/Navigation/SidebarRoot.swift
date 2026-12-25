@@ -6,32 +6,31 @@ import Tracker
 /// Mac and iPad (regular width): a sidebar with a content area (UI.md,
 /// "Navigation"):
 ///
-///     Today
+///     Today                         •     ← while a check-in is due
 ///     Budget
 ///     So far
-///     Ahead                               ← the main plan, or "create a plan"
-///     Check-in                      •     ← only while one is due or under way
-///     Accounts             97.330     ← the total of the open accounts
-///       All Accounts            9         ← how many are open
-///       ● Cash          ◷  12.990         ← a group's dot and subtotal; ◷ when
-///       ● Investments      71.300            one of its values is stale
-///       …
-///     Plans                               ← when there are plans
-///       Base case                  63     ← the age of its latest answer
-///       Compare Plans…                    ← with more than one plan
-///     Library
-///       Import… · Instruments · Sync ·
-///       Files & backups
+///     Check-in                            ← only while one is under way
 ///
-/// - *All Accounts* is the list with the net-worth chart and the allocation
+///     Ahead                               ← the main plan, or "create a plan"
+///       Base case                2040     ← the year of its last Monday
+///       Compare plans                     ← with more than one plan
+///
+///     Accounts                 97.330     ← the total of the open accounts
+///       ● Cash          ◷      12.990     ← a group's dot and subtotal; ◷ when
+///       ● Investments          71.300       one of its values is stale
+///
+///     ✓ Synced on 3 devices         🗂    ← Sync, and Files & backups
+///
+/// - *Accounts* is the list with the net-worth chart and what's to do
 ///   (`SidebarItem.accounts`); a group's row is that group's accounts, open
-///   and closed (`SidebarItem.accountGroup`). An account's detail is pushed
-///   over either (`navigation.accountsPath`).
+///   and closed (`SidebarItem.accountGroup`). An account's detail, *Import*,
+///   *Statements* and *Prices* are pushed over either
+///   (`navigation.accountsPath`).
 /// - *Ahead* opens the main plan (`SidebarItem.plans`), which then selects
-///   that plan's row under *Plans*.
+///   that plan's row under it.
 /// - The sidebar follows the library: a group appears once it has an open
 ///   account, here or on the other device. A selected group left without
-///   open accounts gives way to *All Accounts*.
+///   open accounts gives way to *Accounts*.
 ///
 /// Settings is the Settings window on the Mac (⌘,) and a toolbar button on iPad.
 struct SidebarRoot: View {
@@ -39,55 +38,39 @@ struct SidebarRoot: View {
     @Environment(LibraryStore.self) private var library
     @Environment(CheckInStore.self) private var checkIn
     @Environment(PlanStore.self) private var plans
-    @Environment(EncryptedSyncStore.self) private var sync
 
     var body: some View {
         NavigationSplitView {
             List(selection: selection) {
-                Label("Today", systemImage: AppSymbol.today)
-                    .tag(SidebarItem.today)
-                Label("Budget", systemImage: AppSymbol.budget)
-                    .tag(SidebarItem.budget)
-                Label("So far", systemImage: AppSymbol.soFar)
-                    .tag(SidebarItem.soFar)
-                Label("Ahead", systemImage: AppSymbol.ahead)
-                    .tag(SidebarItem.plans)
-                if checkIn.status.isActive || navigation.sidebarSelection == .checkIn {
-                    checkInRow
-                        .tag(SidebarItem.checkIn)
-                }
-
-                SidebarAccountsSection()
-
-                if !library.sortedPlans.isEmpty {
-                    Section("Plans") {
-                        ForEach(library.sortedPlans) { plan in
-                            SidebarPlanRow(name: plan.name, age: plans.latestAnswer(of: plan.id).flatMap {
-                                LastMonday($0.answer)?.age ?? $0.answer.earliestAge
-                            })
-                            .tag(SidebarItem.plan(plan.id))
-                        }
-                        if library.sortedPlans.count > 1 {
-                            Text("Compare Plans…")
-                                .tag(SidebarItem.comparePlans)
-                        }
+                Section {
+                    todayRow
+                        .tag(SidebarItem.today)
+                    Label("Budget", systemImage: AppSymbol.budget)
+                        .tag(SidebarItem.budget)
+                    Label("So far", systemImage: AppSymbol.soFar)
+                        .tag(SidebarItem.soFar)
+                    if checkIn.status.isOpen || navigation.sidebarSelection == .checkIn {
+                        Label("Check-in", systemImage: AppSymbol.checkIn)
+                            .tag(SidebarItem.checkIn)
                     }
                 }
-
-                Section("Library") {
-                    Text("Money In and Out")
-                        .tag(SidebarItem.months)
-                    Text("Import…")
-                        .tag(SidebarItem.importData)
-                    Text("Instruments")
-                        .tag(SidebarItem.instruments)
-                    Text("Sync")
-                        .badge(sync.badge)
-                        .tag(SidebarItem.sync)
-                    Text("Files & backups")
-                        .tag(SidebarItem.files)
+                Section {
+                    Label("Ahead", systemImage: AppSymbol.ahead)
+                        .tag(SidebarItem.plans)
+                    ForEach(library.sortedPlans) { plan in
+                        SidebarPlanRow(name: plan.name, year: plans.latestAnswer(of: plan.id).flatMap {
+                            LastMonday($0.answer)?.date.year
+                        })
+                        .tag(SidebarItem.plan(plan.id))
+                    }
+                    if library.sortedPlans.count > 1 {
+                        SidebarChild { Text("Compare plans") }
+                            .tag(SidebarItem.comparePlans)
+                    }
                 }
+                SidebarAccountsSection()
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooter() }
             .navigationTitle("Last Monday")
             .navigationSplitViewColumnWidth(min: 220, ideal: 270)
         } detail: {
@@ -119,26 +102,40 @@ struct SidebarRoot: View {
         navigation.sidebarSelection = .plan(plan.id)
     }
 
-    private var checkInRow: some View {
-        let status = checkIn.status
-        return HStack {
-            Label("Check-in", systemImage: AppSymbol.checkIn)
+    /// Today, with a dot while a check-in is due.
+    private var todayRow: some View {
+        HStack {
+            Label("Today", systemImage: AppSymbol.today)
             Spacer()
-            if status.isActive {
+            if checkIn.status.needsYou {
                 Circle()
                     .fill(Palette.accent)
                     .frame(width: 8, height: 8)
-                    .accessibilityLabel(status.isOpen ? "In progress" : "Due")
+                    .accessibilityLabel("Check-in due")
             }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A row under *Ahead* or *Accounts*, which lines up with their words.
+private struct SidebarChild<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        Label {
+            content
+        } icon: {
+            Color.clear.frame(width: 1, height: 1)
         }
     }
 }
 
-/// The sidebar's Accounts section: the total of the open accounts on its
-/// header, *All Accounts* with how many are open, then a row per group that
-/// has open accounts, with its color dot and its subtotal. The values and
-/// staleness are the Accounts list's (`AccountList`, without sparklines);
-/// amounts are left out while they're hidden.
+/// The sidebar's *Accounts*, with the total of the open accounts, then a
+/// row per group that has open accounts, with its color dot and its
+/// subtotal. The values and staleness are the Accounts list's
+/// (`AccountList`, without sparklines); amounts are left out while they're
+/// hidden.
 private struct SidebarAccountsSection: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppPreferences.self) private var preferences
@@ -147,82 +144,58 @@ private struct SidebarAccountsSection: View {
         let accounts = AccountList(library: library.library, valuator: library.valuator, today: .today(),
                                    stalenessThreshold: preferences.stalenessThreshold, includesSparklines: false)
         Section {
-            SidebarCountRow(title: "All Accounts", count: accounts.openCount)
-                .tag(SidebarItem.accounts)
+            HStack(spacing: Metrics.s) {
+                Label("Accounts", systemImage: AppSymbol.accounts)
+                Spacer(minLength: Metrics.xs)
+                if !accounts.sections.isEmpty {
+                    SidebarAmount(amount: accounts.openTotal)
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .tag(SidebarItem.accounts)
             ForEach(accounts.sections) { section in
                 SidebarGroupRow(section: section)
                     .tag(SidebarItem.accountGroup(section.group))
             }
-        } header: {
-            SidebarAccountsHeader(total: accounts.sections.isEmpty ? nil : accounts.openTotal)
         }
     }
 }
 
-/// "Accounts", with the total of the open accounts on the right (a
-/// placeholder while amounts are hidden; left out without open accounts).
-private struct SidebarAccountsHeader: View {
-    let total: Decimal?
+/// An amount at the end of a row, in gray, on one line.
+private struct SidebarAmount: View {
+    let amount: Decimal
 
     var body: some View {
-        HStack(spacing: Metrics.s) {
-            Text("Accounts")
-            Spacer(minLength: Metrics.xs)
-            if let total {
-                AmountText(total)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .layoutPriority(1)
-            }
-        }
-        .accessibilityElement(children: .combine)
+        AmountText(amount)
+            .monospacedDigit()
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .fixedSize()
+            .layoutPriority(1)
     }
 }
 
-/// A row with a count on the right, in gray: *All Accounts* and how many
-/// accounts are open.
-private struct SidebarCountRow: View {
-    let title: String
-    let count: Int
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-            Text(title)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Metrics.xs)
-            if count > 0 {
-                Text(count, format: .number)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-        }
-        .accessibilityElement(children: .combine)
-        .sidebarAccountFont()
-    }
-}
-
-/// A plan's row: its name and, on the right, the age of its latest answer
+/// A plan's row: its name and, on the right, the year of its last Monday
 /// (left out without one).
 private struct SidebarPlanRow: View {
     let name: String
-    let age: Int?
+    let year: Int?
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-            Text(name)
-                .fixedSize(horizontal: false, vertical: true)
-                .privacySensitiveInFeedback()
-            Spacer(minLength: Metrics.xs)
-            if let age {
-                Text(age, format: .number)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .fixedSize()
+        SidebarChild {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                Text(name)
+                    .fixedSize(horizontal: false, vertical: true)
                     .privacySensitiveInFeedback()
-                    .accessibilityLabel("At \(age)")
+                Spacer(minLength: Metrics.xs)
+                if let year {
+                    Text(verbatim: String(year))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .privacySensitiveInFeedback()
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -236,31 +209,102 @@ private struct SidebarGroupRow: View {
     let section: AccountListSection
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-            Circle()
-                .fill(section.group.color)
-                .frame(width: 8, height: 8)
-                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                .accessibilityHidden(true)
-            Text(section.group.description)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: Metrics.xs)
-            if section.isStale {
-                Image(systemName: "clock")
-                    .font(.caption)
-                    .foregroundStyle(Palette.warning)
-                    .help("Stale: an account's latest value is too old")
-                    .accessibilityLabel("Stale")
+        SidebarChild {
+            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                Circle()
+                    .fill(section.group.color)
+                    .frame(width: 8, height: 8)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                    .accessibilityHidden(true)
+                Text(section.group.description)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Metrics.xs)
+                if section.isStale {
+                    Image(systemName: "clock")
+                        .font(.caption)
+                        .foregroundStyle(Palette.warning)
+                        .help("Stale: an account's latest value is too old")
+                        .accessibilityLabel("Stale")
+                }
+                SidebarAmount(amount: section.subtotal)
             }
-            AmountText(section.subtotal)
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .fixedSize()
-                .layoutPriority(1)
         }
         .accessibilityElement(children: .combine)
         .sidebarAccountFont()
+    }
+}
+
+/// Under the list: how sync is doing, which opens *Sync*, and *Files &
+/// backups*.
+private struct SidebarFooter: View {
+    @Environment(EncryptedSyncStore.self) private var sync
+    @Environment(AppNavigation.self) private var navigation
+
+    var body: some View {
+        let line = SyncLine(sync)
+        VStack(spacing: 0) {
+            Divider()
+            HStack(spacing: Metrics.s) {
+                Button {
+                    navigation.show(.sync)
+                } label: {
+                    Label {
+                        Text(verbatim: line.words)
+                            .lineLimit(1)
+                    } icon: {
+                        Image(systemName: line.systemImage)
+                            .foregroundStyle(line.needsYou ? Palette.warning : line.isGood ? Palette.good : .secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .help("Sync")
+                Button {
+                    navigation.show(.files)
+                } label: {
+                    Label("Files & Backups", systemImage: "folder")
+                        .labelStyle(.iconOnly)
+                        .frame(minWidth: 28, minHeight: 28)
+                        .contentShape(Rectangle())
+                }
+                .help("Files & backups")
+            }
+            .buttonStyle(.plain)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, Metrics.l)
+            .padding(.vertical, Metrics.s)
+        }
+        .background(.bar)
+    }
+}
+
+/// How sync is doing, in a few words: "Synced on 3 devices", "Sync is
+/// off", or that something there needs the person.
+struct SyncLine: Equatable {
+    var words: String
+    var systemImage: String
+    var isGood = false
+    var needsYou = false
+
+    init(isOn: Bool, headline: String?, isGood: Bool, devices: Int, badge: Int) {
+        if badge > 0 {
+            (words, systemImage, needsYou) = ("Sync needs you", "exclamationmark.circle", true)
+        } else if !isOn {
+            (words, systemImage) = ("Sync is off", "icloud.slash")
+        } else if isGood {
+            words = devices > 1 ? "Synced on \(devices) devices" : "Synced"
+            (systemImage, self.isGood) = ("checkmark", true)
+        } else {
+            (words, systemImage) = (headline ?? "Syncing", "arrow.triangle.2.circlepath")
+        }
+    }
+
+    @MainActor
+    init(_ sync: EncryptedSyncStore) {
+        let headline = sync.model.headline
+        self.init(isOn: sync.model.isOn, headline: headline?.title, isGood: headline?.kind == .good,
+                  devices: sync.deviceCount, badge: sync.badge)
     }
 }
 
@@ -316,20 +360,6 @@ struct SidebarDetail: View {
                 ComparePlansScreen()
                     .appDestinations()
             }
-        case .months:
-            NavigationStack {
-                MonthsScreen()
-                    .appDestinations()
-            }
-        case .importData:
-            NavigationStack {
-                ImportScreen(file: navigation.pendingImport)
-            }
-        case .instruments:
-            NavigationStack {
-                InstrumentsScreen()
-                    .appDestinations()
-            }
         case .sync:
             NavigationStack {
                 SyncPage()
@@ -344,12 +374,15 @@ struct SidebarDetail: View {
 
 extension View {
     /// Registers the pages any screen can push: account details (push an
-    /// `AccountID`) and the pages over them (``AccountsPage``), plans (push
-    /// a `PlanID`) and theirs (``PlanPage``), the accounts (push
-    /// ``TodayPage/accounts``) and *Money In and Out* (``TodayPage/months``).
+    /// `AccountID`), the pages over them (``AccountsPage``) and a line of the
+    /// bank's (a `BankLineKey`), plans (push a `PlanID`) and theirs
+    /// (``PlanPage``).
     func appDestinations() -> some View {
         navigationDestination(for: AccountID.self) { id in
             AccountDetailScreen(accountID: id)
+        }
+        .navigationDestination(for: BankLineKey.self) { key in
+            BankLineScreen(key: key)
         }
         .navigationDestination(for: PlanID.self) { id in
             PlanScreen(planID: id)
@@ -365,29 +398,22 @@ extension View {
         }
         .navigationDestination(for: AccountsPage.self) { page in
             switch page {
+            case .statements: MonthsScreen()
+            case .prices: InstrumentsScreen()
+            case .importData: ImportPage()
             case .transactions(let id): AccountTransactionsScreen(id: id)
             case .holding(let account, let instrument): HoldingScreen(account: account, instrument: instrument)
             case .count(let id): CashCountScreen(id: id)
             case .pay(let id): CashPaymentScreen(id: id)
             }
         }
-        .navigationDestination(for: TodayPage.self) { page in
-            switch page {
-            case .accounts: AccountsScreen()
-            case .months: MonthsScreen()
-            }
-        }
     }
 
-    /// Today's toolbar: *Check In* (iPhone, while none is due), the eye
-    /// button (hide amounts) and, on iPhone and iPad, the gear that opens
-    /// Settings.
+    /// Today's toolbar: the eye button (hide amounts) and, on iPhone and
+    /// iPad, the gear that opens Settings.
     func todayToolbar() -> some View {
         toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
-                #if os(iOS)
-                CheckInToolbarButton()
-                #endif
                 HideAmountsButton()
                 #if os(iOS)
                 SettingsButton()
@@ -414,22 +440,13 @@ struct HideAmountsButton: View {
     }
 }
 
-/// *Check In* in Today's toolbar on iPhone while no check-in is due:
-/// the tab bar's accessory, the way in otherwise, shows only when one is
-/// due or under way (UI.md, "Navigation").
-struct CheckInToolbarButton: View {
+/// The import as a page over the accounts, with the file that's waiting
+/// for it.
+private struct ImportPage: View {
     @Environment(AppNavigation.self) private var navigation
-    @Environment(CheckInStore.self) private var checkIn
 
     var body: some View {
-        let status = checkIn.status
-        if navigation.layout == .tabs, !status.isActive {
-            Button {
-                navigation.startCheckIn()
-            } label: {
-                Label("Check In", systemImage: AppSymbol.checkIn)
-            }
-        }
+        ImportScreen(file: navigation.pendingImport)
     }
 }
 
