@@ -317,6 +317,7 @@ struct OnboardingTests {
 
     /// The bank's file comes first; the broker's shows once it's in, while
     /// the investments or the pension are rough.
+    @MainActor
     @Test func theBankFileLeadsWhatMakesTheDateFirmer() throws {
         var library = library(home: nil)
         let plan = try #require(PlanEditing.starterPlan(
@@ -392,6 +393,7 @@ struct OnboardingTests {
         #expect(fromFile.monthFingerprint != plan.monthFingerprint)
     }
 
+    @MainActor
     @Test func theFilesMonthStandsNextToTheGuess() throws {
         let plan = try #require(PlanEditing.starterPlan(
             id: "p", name: "P", library: library(), asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
@@ -402,6 +404,7 @@ struct OnboardingTests {
         ])
     }
 
+    @MainActor
     @Test func theAnswerAfterAnImportComparesWithTheFirstSketch() {
         let sketch = RetirementAnswer(confidence: 0.9, earliestAge: 60)
         #expect(ImportAnswerFollowUp.change(from: sketch, to: RetirementAnswer(confidence: 0.9, earliestAge: 58))
