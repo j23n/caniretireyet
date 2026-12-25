@@ -79,10 +79,11 @@ struct PlanYearChartCard: View {
                     .privacySensitiveInFeedback()
                     .accessibilityAddTraits(.isHeader)
             }
-            if let standing = PlanProgressText.standing(card.year, currency: card.currency, locale: locale) {
+            if let position = card.year.position,
+               let standing = PlanProgressText.standing(card.year, currency: card.currency, locale: locale) {
                 steadyLine(font: .app(.subheadline).weight(.semibold), alignment: alignment) {
                     AmountSentenceText(standing)
-                        .foregroundStyle(PlanBaselineComparison.Standing.color(of: card.year.position))
+                        .foregroundStyle(PlanBaselineComparison.Standing.color(of: position))
                         // It names the plan's month or year: "January's plan".
                         .privacySensitiveInFeedback()
                 }
