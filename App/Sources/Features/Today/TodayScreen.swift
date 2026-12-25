@@ -282,6 +282,8 @@ struct TodayAnswerCard: View {
             }
             status
         }
+        // Never squeezed into a lower row beside it.
+        .fixedSize(horizontal: false, vertical: true)
         .foregroundStyle(.white)
         .padding(.top, 22)
         .padding(.horizontal, 22)

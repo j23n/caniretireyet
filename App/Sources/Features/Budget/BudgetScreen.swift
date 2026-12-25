@@ -98,6 +98,7 @@ struct BudgetScreen: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(maxWidth: layout.isWide ? 220 : .infinity)
+            .frame(maxWidth: .infinity)
             switch navigation.budgetPlace.part {
             case .month: month(plan)
             case .year: year(plan)

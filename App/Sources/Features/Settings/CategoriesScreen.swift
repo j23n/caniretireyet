@@ -37,8 +37,11 @@ struct CategoriesScreen: View {
                 }
             }
             Section {
-                NavigationLink("What sorting remembers") { RulesScreen() }
-                    .badge(library.library.rememberedRules.count)
+                NavigationLink {
+                    RulesScreen()
+                } label: {
+                    LabeledContent("What sorting remembers", value: library.library.rememberedRules.count.formatted())
+                }
             }
         }
         .formStyle(.grouped)
