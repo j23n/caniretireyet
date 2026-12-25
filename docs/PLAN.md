@@ -76,7 +76,7 @@ All data lives in a folder of plain JSON files on each device. With sync on, the
 
 ### Budgets
 
-A goal, not built yet. A budget is what a group of spending, such as groceries, gets each month. It connects the two halves of the app: the tracker shows what the group cost, and the planner works out what that means for the date.
+A budget is what a group of spending, such as groceries, gets each month. It connects the two halves of the app: the tracker shows what the group cost, and the planner works out what that means for the date.
 
 - **One set of numbers.** The budget of a group is the amount the main plan spends on it while working; the plan has another for after. The groups add up to the plan's two totals. Changing the budget changes the date, so there's no second number to keep in step.
 - **Groups and categories.** The app's eight categories become groups and keep their IDs, *Children & family* joins them, and each group holds a few categories. A category of your own is a group until you put it in one. A budget belongs to a group.
@@ -85,7 +85,7 @@ A goal, not built yet. A budget is what a group of spending, such as groceries, 
 - **Going over is information.** The app shows the amount and what it does to the date.
 - **Trying comes first.** A change to a budget or a plan shows its effect before it's kept.
 
-The screens are in [UI.md](UI.md#the-new-design).
+The screens are in [UI.md](UI.md#budget).
 
 ### Later
 
