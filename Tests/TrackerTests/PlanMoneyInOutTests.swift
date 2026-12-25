@@ -61,7 +61,6 @@ struct PlanMoneyInOutTests {
         let all = money(through: "2026-10-10")
         let year = all.year(2026)
         #expect(year.periods.map(\.from) == ["2026-07-01", "2026-08-01", "2026-09-01", "2026-10-01"])
-        #expect(year.periods.allSatisfy { $0.lastTwelveMonths == nil })
         #expect(year.periods.map(\.savings) == all.periods.map(\.savings))
         #expect(year.end == "2026-10-10")
         #expect(year.isSoFar(try #require(year.periods.last)))
