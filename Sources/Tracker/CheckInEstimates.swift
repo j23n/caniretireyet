@@ -274,7 +274,7 @@ extension Valuator {
 
 // MARK: - Saved over several months
 
-/// What an account's value says was paid in over more months than a
+/// What an account's value says was paid in or taken out over more months than a
 /// check-in's, such as a pension's quarterly statement: the savings rate
 /// counts all of it on the value's date (docs/PROGRESS.md, "Savings rate").
 public struct LongerSaving: Hashable, Sendable, Identifiable {

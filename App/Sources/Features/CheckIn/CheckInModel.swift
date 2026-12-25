@@ -73,7 +73,7 @@ enum CheckInWording {
         }
     }
 
-    /// Under the savings rate, for an account whose value pays in more
+    /// Under the savings rate, for an account whose value covers more
     /// months than the check-in's: "Counts 3 months of Fondo pensione:
     /// 450 €."
     static func longer(_ saving: LongerSaving, account: Account, locale: Locale = .current) -> AmountSentence {

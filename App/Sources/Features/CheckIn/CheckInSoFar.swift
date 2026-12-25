@@ -38,7 +38,7 @@ struct CheckInSoFar: Hashable, Sendable {
     /// Where what was saved went: each account's share, largest first,
     /// those with none left out.
     var wentTo: [Share] = []
-    /// What was paid in over more months than the check-in's, all counted
+    /// What was paid in or taken out over more months than the check-in's, all counted
     /// in it, for the accounts in ``wentTo``.
     var longer: [LongerSaving] = []
 
