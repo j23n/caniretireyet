@@ -295,7 +295,8 @@ public struct LongerSaving: Hashable, Sendable, Identifiable {
 extension Valuator {
     /// The accounts whose latest value after `from` through `date` records
     /// what was saved since a value before `from`, over two months or more,
-    /// by ID.
+    /// by ID. Money taken out is listed too, below zero: it lowers what
+    /// the check-in saved (``saved(after:through:)``).
     public func longerSavings(after from: CalendarDate, through date: CalendarDate) -> [LongerSaving] {
         accounts.keys.sorted().compactMap { id in
             guard let value = latestValuation(for: id, onOrBefore: date), value.date > from,

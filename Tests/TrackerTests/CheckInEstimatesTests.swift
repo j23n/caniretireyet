@@ -192,6 +192,13 @@ struct CheckInEstimatesTests {
         #expect(valuator.longerSavings(after: "2026-09-30", through: "2026-10-31")
             == [LongerSaving(account: "fondo", amount: 300, months: 3)])
 
+        // Money taken out over the three months lowers what was saved, so it's named too.
+        library.upsert(Valuation(account: "fondo", date: "2026-10-31", balance: 9500, saved: -900))
+        let out = Valuator(library: library)
+        #expect(out.saved(after: "2026-09-30", through: "2026-10-31").byAccount["fondo"] == -900)
+        #expect(out.longerSavings(after: "2026-09-30", through: "2026-10-31")
+            == [LongerSaving(account: "fondo", amount: -900, months: 3)])
+
         let monthly = Self.library()
         let usual = Valuator(library: monthly.with(Self.estimates(monthly)))
         #expect(usual.longerSavings(after: "2026-09-30", through: "2026-10-31").isEmpty)
