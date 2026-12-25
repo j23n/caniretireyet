@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Storage
 import SyncKit
 import SyncKitUI
 
@@ -11,6 +12,9 @@ public protocol LibrarySyncHost: AnyObject, Sendable {
     func opensPlainLibrary() async -> Bool
     /// What's in the library, or `nil` without one.
     func libraryContents() async -> SyncContents?
+    /// The folder of the library that's open, or `nil` when none is or it's in
+    /// iCloud Drive.
+    func libraryFolder() async -> URL?
     /// What the person calls what a library file holds.
     func title(of file: LibraryFile) async -> String?
     /// A sync ran, so files may have changed. `report` is `nil` for one that
@@ -126,6 +130,25 @@ public actor LibrarySyncService: SyncService {
     public func transfers() -> SyncTransfers { SyncTransfers() }
     public func fetchEverything() {}
     public func filesElsewhere() -> Int { 0 }
+
+    // MARK: Storage
+
+    /// The library's files, which are what the app works on, and their backups.
+    public func ownStorage() async -> [SyncStoragePart] {
+        guard let folder = await host?.libraryFolder() else { return [] }
+        let backups = SyncStoragePart("Backups", files: [folder.appendingPathComponent(LibraryFolder.backupsFolder, isDirectory: true)])
+        var files = SyncStoragePart("Library", files: [folder])
+        files.bytes -= backups.bytes
+        return [files, backups]
+    }
+
+    /// Everything sync keeps on this device: SyncKit's folder, and the copies
+    /// that changes are compared with. Without `async`, Swift would call
+    /// SyncKit's own version, which needs an open engine.
+    public func localSize() async -> LocalSize {
+        guard let folder = opened?.library.stateFolder else { return LocalSize(blobs: 0, database: 0) }
+        return LocalSize(blobs: 0, database: SyncStoragePart("Sync", files: [folder]).bytes)
+    }
 
     // MARK: What the screens show
 

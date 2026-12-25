@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import SyncKit
 import SyncKitUI
 import Testing
 import TestSupport
@@ -14,6 +15,7 @@ private actor TestHost: LibrarySyncHost {
     private(set) var reports: [LibrarySyncReport?] = []
     private(set) var joined = 0
     private(set) var turnedOff = 0
+    private(set) var folder: URL?
 
     init(_ contents: String? = "9 accounts", isPlain: Bool = false) {
         self.contents = contents.map { SyncContents($0) }
@@ -23,6 +25,8 @@ private actor TestHost: LibrarySyncHost {
     func savePendingEdits() {}
     func opensPlainLibrary() -> Bool { isPlain }
     func libraryContents() -> SyncContents? { contents }
+    func libraryFolder() -> URL? { folder }
+    func open(_ folder: URL) { self.folder = folder }
     func title(of file: LibraryFile) -> String? { file == .settings ? "Your settings" : nil }
     func didSync(_ report: LibrarySyncReport?) { reports.append(report) }
     func didLookForLibrary() {}
@@ -72,6 +76,9 @@ private actor TestHost: LibrarySyncHost {
         await model.start()
         #expect(model.hasStarted && !model.isOn && !model.offersSync)
         #expect(model.badge == 0)
+        // The Sync page measures the library in such a build, too.
+        await model.measureStorage()
+        #expect(await service.localSize() == LocalSize(blobs: 0, database: 0))
         await #expect(throws: (any Error).self) { try await service.start(savedCode: RecoveryCode(), besidesOthers: false) }
         #expect(await host.reports.isEmpty)
     }
@@ -90,6 +97,22 @@ private actor TestHost: LibrarySyncHost {
         #expect(model.isOn && !model.offersSync && model.badge == 0)
         #expect(await host.reports.last != nil)
         #expect(mac.has(account))
+    }
+
+    @Test func storageHasTheFilesTheirBackupsAndSyncsCopy() async throws {
+        let mac = try TestVault().device("Mac", library: TemporaryFolder.exampleLibrary()), host = TestHost(), service = try await service(mac, host)
+        // In iCloud Drive, the files aren't this app's to count.
+        #expect(await service.ownStorage().isEmpty)
+        await host.open(mac.library.url)
+        let before = await service.ownStorage()
+        #expect(before.map(\.title) == ["Library", "Backups"])
+        #expect(before[0].bytes > 0)
+        let backup = mac.library.url.appendingPathComponent("backups/2026-01-01-000000-test", isDirectory: true)
+        try FileManager.default.createDirectory(at: backup, withIntermediateDirectories: true)
+        try Data(count: 5000).write(to: backup.appendingPathComponent("settings.json"))
+        let after = await service.ownStorage()
+        #expect(after[0].bytes == before[0].bytes && after[1].bytes == before[1].bytes + 5000)
+        #expect(await service.localSize().database > 0)
     }
 
     /// A library that was never in sync makes way for the one there, whatever
