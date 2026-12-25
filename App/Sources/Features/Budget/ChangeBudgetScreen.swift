@@ -262,8 +262,8 @@ private struct BudgetAmountRow: View {
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             HStack(spacing: Metrics.s) {
                 button("minus", up: false)
