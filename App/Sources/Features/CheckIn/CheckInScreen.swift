@@ -184,8 +184,8 @@ private struct CheckInTitle: View {
                     .foregroundStyle(Palette.secondaryInk)
                 }
                 .lineLimit(1)
-                .fixedSize()
                 #if os(macOS)
+                .fixedSize()
                 // The toolbar's capsule is as wide as its content, and its ends are round.
                 .padding(.horizontal, Metrics.l)
                 #endif
