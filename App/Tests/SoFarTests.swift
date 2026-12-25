@@ -116,6 +116,7 @@ struct SoFarTests {
         }
         #expect(color(actual: 120_000, percentile: 80) == Palette.positive)
         #expect(color(actual: 104_000, percentile: 60) == Palette.positive)
+        #expect(color(actual: Decimal(999_996) / 10, percentile: 50) == Palette.positive)
         #expect(color(actual: 95_000, percentile: 40) == Palette.ink)
         #expect(color(actual: 80_000, percentile: 15) == Palette.orangeStroke)
     }

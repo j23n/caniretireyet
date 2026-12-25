@@ -1,3 +1,4 @@
+import Model
 import Planner
 import SwiftUI
 
@@ -40,6 +41,6 @@ extension BaselineStanding {
     /// plain when the money is a little under the plan's median and still on
     /// plan, since "behind" isn't good news and nothing to act on either.
     static func color(of position: PlanBaselineComparison.Position) -> Color {
-        position.standing == .onPlan && position.gap < 0 ? Palette.ink : position.standing.color
+        position.standing == .onPlan && position.gap.rounded(scale: 0) < 0 ? Palette.ink : position.standing.color
     }
 }
