@@ -3,11 +3,11 @@ import Model
 import Observation
 import Planner
 
-/// A change being tried (UI.md, "Trying a budget"): a plan with a change
-/// that isn't saved, and what it does to the day you could stop. The app's
-/// own is Budget's, with *Undo* and *Keep* (``TrialBar``); *How sure it is*,
-/// *Stocks and cash* and the like make one of their own, for as long as
-/// they're open.
+/// The changes being tried (UI.md, "Undo and Keep"): a plan with changes
+/// that aren't saved, and what they do to the day you could stop. The app
+/// has one for every place that tries something, Budget and Ahead, so a year
+/// off and a smaller budget are tried together, and the same *Undo* and
+/// *Keep* (``TrialBar``) end them.
 ///
 /// One plan is tried at a time. It's kept in memory only, so it survives
 /// moving between screens but not closing the app. When the library changes
@@ -54,14 +54,18 @@ final class TrialStore {
     /// How long a change waits before its effect is worked out, so a
     /// slider being dragged doesn't start one at every step.
     @ObservationIgnored private let delay: Duration
+    /// Whether ``PlanStore`` runs the plan being tried for its chart: the
+    /// app's own store's, not one a sheet makes for itself.
+    @ObservationIgnored private let runsPlan: Bool
 
-    init(library: LibraryStore, plans: PlanStore, delay: Duration = .milliseconds(150),
+    init(library: LibraryStore, plans: PlanStore, runsPlan: Bool = false, delay: Duration = .milliseconds(150),
          find: @escaping Finder = { trial, library, before, today in
              try await Planner.effect(of: trial, library: library, before: before,
                                       options: PlannerOptions(today: today))
          }) {
         self.library = library
         self.plans = plans
+        self.runsPlan = runsPlan
         self.delay = delay
         self.find = find
     }
@@ -91,6 +95,32 @@ final class TrialStore {
     /// Throws the changes away.
     func undo() {
         end()
+    }
+
+    /// The levers, the ideas and what's tried in the plan with `id`.
+    func levers(_ id: PlanID) -> PlanLevers? {
+        guard let plan = library.library.plans[id] else { return nil }
+        let saved = trial?.saved.id == id ? trial?.saved ?? plan : plan
+        return PlanLevers(saved: saved, draft: self.plan(id) ?? saved, results: plans.results(of: id),
+                          start: saved.startDate(in: library.library, today: library.asOfDate),
+                          birthDate: library.settings.person?.birthDate)
+    }
+
+    /// Tries the plan with `id` with what `edit` makes of its levers.
+    func move(_ id: PlanID, _ edit: (PlanLevers) -> PlanDocument) {
+        guard let levers = levers(id) else { return }
+        let moved = edit(levers)
+        change(id) { $0 = moved }
+    }
+
+    /// Saves the plan with the changes as a new plan named `name`, and
+    /// leaves the one they were tried on as it was. Returns the new plan's
+    /// ID; `nil` when nothing is tried anymore.
+    func keepAsNewPlan(named name: String) throws -> PlanID? {
+        guard let trial else { return nil }
+        let id = try library.saveCopy(of: trial.draft, named: name)
+        end()
+        return id
     }
 
     /// Saves the plan with the changes. When the library refuses it, the
@@ -132,6 +162,7 @@ final class TrialStore {
         task = nil
         trial = nil
         outcome = .working(nil)
+        if runsPlan { plans.setTried(nil) }
     }
 
     private func show(_ next: PlanTrial) {
@@ -140,6 +171,7 @@ final class TrialStore {
             return
         }
         trial = next
+        if runsPlan { plans.setTried(next.draft) }
         outcome = .working(outcome.effect)
         task?.cancel()
         task = Task { [weak self, delay] in

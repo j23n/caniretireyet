@@ -5,7 +5,7 @@ import Tracker
 
 // The pieces the plan's words are made of (UI.md, "Ahead"): sentences with
 // their values in bold, a month's money as a bar, the futures as ten dots,
-// each chapter's number in its colour, and the small editor a setting opens.
+// and the small editor a setting opens.
 
 /// Sentences with their values in bold. They only read: values change in
 /// the chapter's settings. The text wraps as text does. While amounts are
@@ -188,7 +188,7 @@ struct PlanTenthsView: View {
     }
 }
 
-/// The colours of a chapter's kind of life, on its card and badge.
+/// The colours of a chapter's kind of life.
 enum PlanChapterColors {
     static func color(_ style: PlanChaptersModel.Style) -> Color {
         switch style {
@@ -201,24 +201,6 @@ enum PlanChapterColors {
     }
 }
 
-/// A chapter's number, white in a circle of its colour; in the accent when
-/// it's the chosen one.
-struct PlanChapterBadge: View {
-    let number: Int
-    let style: PlanChaptersModel.Style
-    var isSelected = false
-
-    var body: some View {
-        Text(verbatim: "\(number)")
-            .font(.app(.footnote).weight(.semibold))
-            .monospacedDigit()
-            .foregroundStyle(Color.white)
-            .frame(width: 24, height: 24)
-            .background(isSelected ? Palette.accent : PlanChapterColors.color(style), in: Circle())
-            .accessibilityHidden(true)
-    }
-}
-
 // MARK: - Changing a value
 
 /// The small editor an age's setting opens: its stepper and switch. Edits
@@ -228,10 +210,6 @@ struct PlanValueEditor: View {
     @Binding var plan: PlanDocument
     /// When work stops, for the retirement age.
     let model: PlanChaptersModel
-    /// Goes back to the plan's own retirement age, when the charts are for another.
-    var onUsePlanAge: (() -> Void)?
-
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
@@ -255,13 +233,6 @@ struct PlanValueEditor: View {
             }
             note(model.retirementNote)
                 .privacySensitiveInFeedback()
-            if let onUsePlanAge, model.ageSource == .chosen {
-                Button("Plan's age") {
-                    dismiss()
-                    onUsePlanAge()
-                }
-                .buttonStyle(.borderless)
-            }
         case .endAge:
             title("The plan's end")
             Stepper("Plan to age \(plan.planEndAge)", value: $plan.planEndAge, in: 70...110)

@@ -49,15 +49,6 @@ extension PlanResults {
 enum PlanResultsText {
     // MARK: The day
 
-    /// What the answer's day is called. With an age set, by hand or with a
-    /// lever, work stops then, and the answer is the earliest it could.
-    /// `withWhatIf` is with the levers or the idea being tried.
-    static func dayTitle(in plan: PlanDocument?, withWhatIf: Bool = false) -> String {
-        let isSet = plan.map { !$0.planRetiresEarliest } ?? false
-        if withWhatIf { return isSet ? "Earliest day, with this" : "Your last Monday, with this" }
-        return isSet ? "Earliest day you could stop" : "Your last Monday"
-    }
-
     /// "Stopping on 11 April 2050, at 62: 8 in 10.", the day the chart has,
     /// while `plan` has an age set; `nil` while it stops as early as it can,
     /// or already has.
@@ -88,12 +79,6 @@ enum PlanResultsText {
         if headline.canRetireNow { return "You could stop working today" }
         guard let date = headline.earliestDate else { return "You could retire at \(age)" }
         return "You could retire at \(age) · \(GlanceText.monthAndYear(date, locale: locale))"
-    }
-
-    /// "54 → 53" when a what-if moves the earliest age, else `nil`.
-    static func change(from old: Int?, to new: Int?) -> String? {
-        guard old != new else { return nil }
-        return "\(old.map(String.init) ?? "none") → \(new.map(String.init) ?? "none")"
     }
 
     // MARK: What retiring today needs

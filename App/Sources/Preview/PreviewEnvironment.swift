@@ -46,7 +46,7 @@ struct PreviewResultsView<Content: View>: View {
         .task {
             let library = PreviewLibrary.library
             guard let document = library.plans[plan] else { return }
-            let request = PlanRunRequest(plan: document, library: library, mode: .full, whatIf: nil,
+            let request = PlanRunRequest(plan: document, library: library, mode: .full,
                                          asOf: PreviewLibrary.latestCheckIn)
             results = try? await PreviewPlanEngine(delay: .zero).run(request)
         }

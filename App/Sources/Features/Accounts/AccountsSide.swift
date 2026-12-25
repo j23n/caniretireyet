@@ -98,7 +98,7 @@ private struct HeldItemsCard: View {
             } header: {
                 SectionHeader("What you hold") {
                     if let plan = library.mainPlan?.id {
-                        Button("Mix") { navigation.showPlanPage(.mix(plan), of: plan) }
+                        Button("Mix") { navigation.showPlan(plan, at: PlanRoute(sheet: .change(.mix))) }
                             .buttonStyle(.plain)
                             .foregroundStyle(Palette.accent)
                             .accessibilityLabel("Stocks and cash")

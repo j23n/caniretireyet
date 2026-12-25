@@ -63,7 +63,7 @@ struct BudgetScreen: View {
         }
         .safeAreaInset(edge: .bottom) {
             if !changesBeside {
-                TrialBar()
+                TrialBar(inMondays: true)
                     .padding(.horizontal, layout.gutter)
                     .padding(.bottom, Metrics.s)
             }

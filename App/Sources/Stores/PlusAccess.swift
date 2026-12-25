@@ -76,9 +76,8 @@ enum PlusAccess: Equatable, Sendable {
 enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
     /// *New Plan* or *Duplicate* when there's a plan already.
     case morePlans
-    /// *What if*: the plan's levers, the ideas to try, and *Save as Plan…*
-    /// from them.
-    case whatIf
+    /// *Earn or spend differently* and *Try an idea*, of the changes to try.
+    case tryChanges
     /// *Pick your own date*.
     case pickDay
     /// *Export Calculations…*.
@@ -93,7 +92,7 @@ enum PlusFeature: String, CaseIterable, Identifiable, Sendable {
     var title: String {
         switch self {
         case .morePlans: "More plans come with Plus"
-        case .whatIf: "What if comes with Plus"
+        case .tryChanges: "Trying changes comes with Plus"
         case .pickDay: "Picking your own date comes with Plus"
         case .exportCalculations: "Export Calculations comes with Plus"
         }

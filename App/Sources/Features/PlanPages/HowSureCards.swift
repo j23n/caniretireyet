@@ -2,19 +2,21 @@ import Model
 import Planner
 import SwiftUI
 
-/// How sure your last Monday is (UI.md, "How sure it is"): the futures the
-/// plan works in as a hundred cells, how many it has to work in, and
-/// spending less after bad years. Changing either shows what it does to the
-/// date before the plan has it (``PlanTrialPage``).
-struct HowSureScreen: View {
+/// How sure your last Monday is (UI.md, "How sure it has to be"): the
+/// futures the plan works in as a hundred cells, how many it has to work
+/// in, and spending less after bad years. Changing either tries it
+/// (``TrialStore``).
+struct HowSureCards: View {
     let planID: PlanID
 
+    @Environment(TrialStore.self) private var trials
+
     var body: some View {
-        PlanTrialPage("How Sure It Is", planID: planID) { HowSureCards(plan: $0) }
+        if let plan = trials.plan(planID) { HowSureContent(plan: plan) }
     }
 }
 
-private struct HowSureCards: View {
+private struct HowSureContent: View {
     /// The plan, with the change being tried.
     let plan: PlanDocument
 
@@ -164,7 +166,7 @@ private struct FutureCells: View {
     }
 }
 
-/// The words of ``HowSureScreen``.
+/// The words of ``HowSureCards``.
 enum HowSureWords {
     /// "In the orange ones the money runs out, around age 78. In the others
     /// it lasts past 95."
@@ -193,5 +195,5 @@ enum HowSureWords {
 }
 
 #Preview("How sure it is") {
-    NavigationStack { HowSureScreen(planID: "base") }.previewEnvironment()
+    TrySheet("How sure it has to be") { HowSureCards(planID: "base") }.previewEnvironment()
 }

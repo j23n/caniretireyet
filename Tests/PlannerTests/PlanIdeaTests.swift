@@ -71,21 +71,35 @@ struct PlanIdeaTests {
         draft = levers(draft).setting(.takeHome, to: levers(saved).planned(.takeHome) + 500)
         draft = levers(draft).setting(.spending, to: 2_000)
         draft = levers(draft).setting(.retirementAge, to: 50)
+        let settings = LibrarySettings(baseCurrency: .eur, person: Person(birthDate: Self.birthDate))
         for rhythm in SomethingAhead.Rhythm.allCases {
             SomethingAhead(name: "A boat", rhythm: rhythm, amount: 300, year: 2030)
-                .add(to: &draft, start: Self.start, settings: LibrarySettings(baseCurrency: .eur))
+                .add(to: &draft, start: Self.start, settings: settings)
         }
+        SomethingAhead(name: "Letting it", rhythm: .monthly, isIncome: true, amount: 100, year: 2032, lastYear: 2040)
+            .add(to: &draft, start: Self.start, settings: settings)
         draft.simulation.confidence = d("0.8")
         let changes = levers(draft).changes
         #expect(changes.map(\.id) == ["stop", "idea child", "idea yearOff", "event A boat year(2030)", "line a-boat",
-                                      "pay", "retired", "confidence"])
+                                      "income Letting it", "pay", "retired", "confidence"])
         #expect(changes.contains(.stop(age: 50)))
         #expect(changes.contains(.takeHome(from: 3_333, to: 3_833)))
         #expect(changes.contains(.retiredSpending(from: 2_500, to: 2_000)))
+        #expect(draft.income.last == PlanIncome(name: "Letting it", from: .age(44), untilAge: 53, perYear: 1_200))
+        // Each can go on its own, in any order.
+        for order in [changes, changes.reversed()] {
+            var left = draft
+            for (index, change) in order.enumerated() {
+                #expect(levers(left).changes.count == order.count - index)
+                left = levers(left).undoing(change)
+            }
+            #expect(left == saved)
+        }
         // The budget says what it is, with what's spent in retirement.
         draft = saved
         draft.spending.add(-600)
         #expect(levers(draft).changes == [.budget(from: 2_750, to: 2_700)])
+        #expect(levers(draft).undoing(.budget(from: 2_750, to: 2_700)) == saved)
         draft.endAge = 90
         #expect(levers(draft).changes.last == .other)
     }

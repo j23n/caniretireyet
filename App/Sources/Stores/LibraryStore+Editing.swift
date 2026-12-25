@@ -8,6 +8,21 @@ import Tracker
 /// Common edits, each one ``LibraryStore/update(_:)`` call. They throw what
 /// `update` throws (read-only, not loaded) plus ``LibraryEditError``.
 extension LibraryStore {
+    // MARK: Plans
+
+    /// Saves `document`, a plan with a change, as a new plan named `name`
+    /// ("Base case, changed" when it's empty); the plan it came from stays
+    /// as it was. Returns the new plan's ID.
+    func saveCopy(of document: PlanDocument, named name: String) throws -> PlanID {
+        var copy = document
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        copy.name = PlanEditing.uniqueName(trimmed.isEmpty ? "\(copy.name), changed" : trimmed,
+                                           among: library.plans.values)
+        copy.id = newPlanID(for: copy.name)
+        try save(copy)
+        return copy.id
+    }
+
     // MARK: Accounts
 
     /// Adds or replaces an account.

@@ -339,9 +339,9 @@ final class OnboardingModel {
         guard lever == nil, !hasStoppedWorking, !headline.canRetireNow, headline.earliestAge != nil,
               let step = StarterSetup.leverStep(for: finalAnswers), let plan = library.mainPlan else { return }
         let date = library.asOfDate
-        let base = PlanRunRequest(plan: plan, library: library.library, mode: .fast, whatIf: nil, asOf: date)
+        let base = PlanRunRequest(plan: plan, library: library.library, mode: .fast, asOf: date)
         let more = PlanRunRequest(plan: StarterSetup.savingMore(plan, perMonth: step), library: library.library,
-                                  mode: .fast, whatIf: nil, asOf: date)
+                                  mode: .fast, asOf: date)
         let engine = plans.engine
         do {
             async let baseResults = engine.run(base, progress: nil)
@@ -374,7 +374,7 @@ final class OnboardingModel {
         else { return nil }
         StarterSetup.complete(&plan, with: answers, asOf: today)
         StarterSetup.addPensionContribution(answers, to: &plan, in: library)
-        return PlanRunRequest(plan: plan, library: library, mode: .fast, whatIf: nil, asOf: today)
+        return PlanRunRequest(plan: plan, library: library, mode: .fast, asOf: today)
     }
 
     /// What the quick estimate depends on: it runs again when this changes.

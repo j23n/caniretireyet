@@ -26,16 +26,11 @@ struct PlanResultsState: Hashable, Sendable {
         case calculate
         /// The plan or the library changed: "Recalculate".
         case recalculate
-        /// Only the what-if moved: "Run What-If".
-        case runWhatIf
-        /// Another retirement age was chosen for the charts: "Calculate".
-        case calculateFocus(Int)
 
         var title: String {
             switch self {
-            case .calculate, .calculateFocus: "Calculate"
+            case .calculate: "Calculate"
             case .recalculate: "Recalculate"
-            case .runWhatIf: "Run What-If"
             }
         }
     }
@@ -47,8 +42,6 @@ struct PlanResultsState: Hashable, Sendable {
     /// Whether the run in progress can be cancelled: a check-in's can't, it
     /// records the month's answer.
     var canCancel = true
-    /// The retirement age chosen for the charts, when it isn't the plan's own.
-    var focusAge: Int?
     /// Whether a run is going (also a check-in's).
     var isRunning = false
 
@@ -77,9 +70,6 @@ struct PlanResultsState: Hashable, Sendable {
     var action: Action? {
         guard !isRunning else { return nil }
         guard results != nil else { return .calculate }
-        if staleReasons.contains(.plan) || staleReasons.contains(.library) { return .recalculate }
-        if staleReasons.contains(.whatIf) { return .runWhatIf }
-        if staleReasons.contains(.focusAge), let age = focusAge { return .calculateFocus(age) }
         return staleReasons.isEmpty ? nil : .recalculate
     }
 }
@@ -90,33 +80,16 @@ enum PlanRunText {
 
     static let outOfDateTitle = "Not up to date"
 
-    /// "Inputs changed since this was calculated." For the plan, the
-    /// library and the what-if; another focus age has its own sentence.
-    static func staleMessage(_ reasons: [PlanStaleReason], focusAge: Int? = nil) -> String? {
-        var subjects: [String] = []
-        if reasons.contains(.plan) { subjects.append("Inputs") }
-        if reasons.contains(.library) { subjects.append("Your accounts or prices") }
-        if reasons.contains(.whatIf) { subjects.append("What-if values") }
-        if !subjects.isEmpty {
-            let lowered = subjects.enumerated().map { $0.offset == 0 ? $0.element : lowercasedFirst($0.element) }
-            return "\(Wording.list(lowered)) changed since this was calculated."
+    /// "Inputs changed since this was calculated."; `nil` when only what's
+    /// being tried is newer, which the bar says.
+    static func staleMessage(_ reasons: [PlanStaleReason]) -> String? {
+        switch (reasons.contains(.plan), reasons.contains(.library)) {
+        case (true, true): "Inputs and your accounts or prices changed since this was calculated."
+        case (true, false): "Inputs changed since this was calculated."
+        case (false, true): "Your accounts or prices changed since this was calculated."
+        case (false, false): nil
         }
-        if reasons.contains(.focusAge) {
-            guard let focusAge else { return "These charts are for another retirement age." }
-            return "Calculate to see the charts for retiring at \(focusAge)."
-        }
-        return nil
     }
-
-    /// "What-if values" → "what-if values"; "Inputs" → "inputs".
-    private static func lowercasedFirst(_ text: String) -> String {
-        guard let first = text.first else { return text }
-        return first.lowercased() + text.dropFirst()
-    }
-
-    /// The headline next to the sliders while the what-if hasn't run:
-    /// "Before your what-if changes".
-    static let beforeWhatIf = "From before your what-if changes"
 
     // MARK: Nothing yet
 

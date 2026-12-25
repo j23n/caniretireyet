@@ -3,24 +3,27 @@ import Planner
 import SwiftUI
 
 /// Stocks and cash until you stop and after (UI.md, "Stocks and cash"), and
-/// what to move today to hold that. Moving the stocks shows what it does to
-/// the date before the plan has it (``PlanTrialPage``).
-struct MixScreen: View {
+/// what to move today to hold that. Moving the stocks tries it (``TrialStore``).
+struct MixCards: View {
     let planID: PlanID
+    /// Opens the target mix, asset class by asset class.
+    var onTargetMix: () -> Void = {}
+
+    @Environment(TrialStore.self) private var trials
 
     var body: some View {
-        PlanTrialPage("Stocks and Cash", planID: planID) { MixCards(plan: $0) }
+        if let plan = trials.plan(planID) { MixContent(plan: plan, onTargetMix: onTargetMix) }
     }
 }
 
-private struct MixCards: View {
+private struct MixContent: View {
     /// The plan, with the change being tried.
     let plan: PlanDocument
+    let onTargetMix: () -> Void
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
-    @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
     @State private var starts = Memo<StartKey, StartingMix>()
 
@@ -41,11 +44,10 @@ private struct MixCards: View {
         stage("After you stop", .retired, mixes: mixes)
         today(start: start, mixes: mixes)
         notes(mixes: mixes)
-        Button("Change Each Kind of Asset…") {
-            navigation.showPlan(plan.id, at: PlanRoute(sheet: .targetMix))
-        }
-        .buttonStyle(.bordered)
-        .disabled(trials.trial != nil)
+        // The target mix's sheet changes the saved plan.
+        Button("Change Each Kind of Asset…", action: onTargetMix)
+            .buttonStyle(.bordered)
+            .disabled(plan.portfolio != saved.portfolio)
     }
 
     private func start(of saved: PlanDocument) -> StartingMix {
@@ -202,7 +204,7 @@ private struct MixBlocks: View {
     }
 }
 
-/// The words and colors of ``MixScreen``.
+/// The words and colors of ``MixCards``.
 enum MixWords {
     /// "Stocks", "Bonds", "Real estate".
     static func name(_ assetClass: AssetClass) -> String {
@@ -243,5 +245,5 @@ enum MixWords {
 }
 
 #Preview("Stocks and cash") {
-    NavigationStack { MixScreen(planID: "base") }.previewEnvironment()
+    TrySheet("Stocks and cash") { MixCards(planID: "base") }.previewEnvironment()
 }

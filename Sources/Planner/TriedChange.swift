@@ -12,6 +12,8 @@ public enum TriedChange: Hashable, Sendable, Identifiable {
     case event(PlanEvent)
     /// Spending added on top of the budget, from a day on.
     case line(PlanSpendingLine)
+    /// Other income added to the plan.
+    case income(PlanIncome)
     /// Take-home pay a month until you stop.
     case takeHome(from: Decimal, to: Decimal)
     /// The budget until you stop, a month.
@@ -33,6 +35,7 @@ public enum TriedChange: Hashable, Sendable, Identifiable {
         case .idea(let option): "idea \(option.idea.rawValue)"
         case .event(let event): "event \(event.name) \(event.timing)"
         case .line(let line): "line \(line.id.rawValue)"
+        case .income(let income): "income \(income.name ?? "")"
         case .takeHome: "pay"
         case .budget: "budget"
         case .retiredSpending: "retired"
@@ -69,6 +72,11 @@ extension PlanLevers {
         let lines = rest.spending.lines.filter { $0.isDated && !known.contains($0.id) }
         changes += lines.map(TriedChange.line)
         rest.spending.lines.removeAll(where: lines.contains)
+        let incomes = rest.income.filter { !saved.income.contains($0) }
+        if incomes.count == rest.income.count - saved.income.count {
+            changes += incomes.map(TriedChange.income)
+            rest.income = saved.income
+        }
         if isChanged(.takeHome) {
             changes.append(.takeHome(from: Decimal(wholeNumber: planned(.takeHome)),
                                      to: Decimal(wholeNumber: value(.takeHome))))
@@ -96,5 +104,32 @@ extension PlanLevers {
         }
         if rest != saved { changes.append(.other) }
         return changes
+    }
+
+    /// The tried plan without `change`, one of ``changes``.
+    public func undoing(_ change: TriedChange) -> PlanDocument {
+        var plan = draft
+        switch change {
+        case .stop: plan.retirement.age = saved.retirement.age
+        case .idea(let option): return toggling(option.idea)
+        case .event(let event): SomethingAhead.Part.event(event).remove(from: &plan)
+        case .line(let line): SomethingAhead.Part.line(line).remove(from: &plan)
+        case .income(let income): SomethingAhead.Part.income(income).remove(from: &plan)
+        case .takeHome: return setting(.takeHome, to: planned(.takeHome))
+        case .budget:
+            // What's added on top of the budget has a change of its own.
+            let known = Set(saved.spending.lines.map(\.id))
+            let added = plan.spending.lines.filter { $0.isDated && !known.contains($0.id) }
+            let flexible = plan.spending.flexible
+            plan.spending = saved.spending
+            plan.spending.lines += added
+            plan.spending.flexible = flexible
+        case .retiredSpending: plan.spending.retired = saved.spending.retired
+        case .mix: plan.portfolio = saved.portfolio
+        case .confidence: plan.simulation.confidence = saved.simulation.confidence
+        case .flexible: plan.spending.flexible = saved.spending.flexible
+        case .other: return saved
+        }
+        return plan
     }
 }

@@ -350,7 +350,7 @@ struct SidebarDetail: View {
             .id(group)
         case .plan, .plans:
             // One branch for both: when "the main plan" becomes its row, its
-            // screen stays, with the part or What if it opened on.
+            // screen stays, with the part or the sheet it opened on.
             NavigationStack(path: $navigation.planPath) {
                 PlanScreen(planID: item.plan)
                     .appDestinations()
@@ -389,9 +389,6 @@ extension View {
         }
         .navigationDestination(for: PlanPage.self) { page in
             switch page {
-            case .pickDay(let id): PickDayScreen(planID: id)
-            case .howSure(let id): HowSureScreen(planID: id)
-            case .mix(let id): MixScreen(planID: id)
             case .comparePlans: ComparePlansScreen()
             }
         }

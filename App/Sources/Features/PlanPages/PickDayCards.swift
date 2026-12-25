@@ -2,17 +2,17 @@ import Model
 import Planner
 import SwiftUI
 
-/// Pick your own date (UI.md, "Pick your own date"): the age you'd like to
-/// stop at, and what that takes, each way on its own (`Planner.waysToStop`).
-struct PickDayScreen: View {
+/// Stopping on a day you pick (UI.md, "Stop on a day you pick"): the age,
+/// which the plan tries as you move it, what that takes, each way on its
+/// own (`Planner.waysToStop`), and how sure the ages around your last Monday
+/// are.
+struct PickDayCards: View {
     let planID: PlanID
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(\.locale) private var locale
-    /// The age picked, once it has been.
-    @State private var age: Int?
     @State private var ways: WaysToStop?
     /// What ``ways`` was worked out from.
     @State private var found: Basis?
@@ -27,33 +27,32 @@ struct PickDayScreen: View {
     }
 
     var body: some View {
-        PlanPageView("Pick Your Own Date", planID: planID) {
-            if let plan = library.library.plans[planID] {
-                if let birthDate = library.settings.person?.birthDate {
-                    content(plan, birthDate: birthDate)
-                } else {
-                    BirthDateNote()
-                }
+        if let levers = trials.levers(planID) {
+            if let birthDate = library.settings.person?.birthDate {
+                content(levers, birthDate: birthDate)
+            } else {
+                BirthDateNote()
             }
         }
     }
 
     @ViewBuilder
-    private func content(_ plan: PlanDocument, birthDate: CalendarDate) -> some View {
-        let shown = StopDayShown.saved(plan.id, trials: trials, plans: plans)
-        let start = plan.startDate(in: library.library, today: library.asOfDate)
-        let ages = PickDayWords.ages(currentAge: birthDate.wholeYears(to: start), endAge: plan.effectiveEndAge)
-        let planned = shown.day?.date.map { birthDate.wholeYears(to: $0) } ?? shown.age
-        let picked = min(max(age ?? (planned ?? ages.upperBound) - 2, ages.lowerBound), ages.upperBound)
-        let day = Planner.monday(atAge: picked, birthDate: birthDate, start: start)
-        let basis = Basis(plan: plan, revision: library.revision, day: day)
+    private func content(_ levers: PlanLevers, birthDate: CalendarDate) -> some View {
+        let shown = StopDayShown.of(planID, trials: trials, plans: plans)
+        let start = levers.start
+        let ages = PickDayWords.ages(currentAge: birthDate.wholeYears(to: start), endAge: levers.draft.effectiveEndAge)
+        let picked = levers.draft.retirement.age.age
+        let earliest = shown.day?.date.map { birthDate.wholeYears(to: $0) } ?? shown.age
+        let age = min(max(picked ?? earliest ?? ages.upperBound, ages.lowerBound), ages.upperBound)
+        let day = Planner.monday(atAge: age, birthDate: birthDate, start: start)
         Card {
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "Stop at \(picked)")
+                Text(verbatim: picked == nil ? "As early as you can" : "Stop at \(age)")
                     .font(.app(.title).bold())
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText())
-                Text(verbatim: PickDayWords.when(day, plan: shown.day, locale: locale))
+                Text(verbatim: picked == nil ? shown.title(locale: locale) ?? "Not worked out yet"
+                     : PickDayWords.when(day, plan: shown.day, locale: locale))
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -61,34 +60,64 @@ struct PickDayScreen: View {
             .privacySensitiveInFeedback()
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
-            AgeSlider(title: "Stop at", age: picked, ages: ages) { age = $0 }
+            AgeSlider(title: "Stop at", age: age, ages: ages) { pick($0) }
+            if picked != nil {
+                Button("Stop as Early as You Can") { pick(nil) }
+                    .buttonStyle(.borderless)
+                    .font(.app(.subheadline).weight(.semibold))
+            }
         }
-        .task(id: basis) { await find(basis) }
-        if failed == basis {
-            Text("The plan can’t run as it is. Ahead says what’s missing.")
-                .font(.app(.callout))
+        .disabled(!library.canEdit)
+        if picked != nil {
+            takes(Basis(plan: levers.draft, revision: library.revision, day: day))
+        } else {
+            Text("Move it to see what stopping sooner takes.")
+                .font(.app(.footnote))
                 .foregroundStyle(Palette.secondaryInk)
                 .padding(.horizontal, Metrics.l)
-        } else if let ways {
-            if !ways.works {
-                Text("Each of these is enough on its own.")
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .padding(.horizontal, Metrics.l)
-            }
-            ForEach(PickDayWords.cards(ways)) { card in
-                WayCard(card: card)
-            }
-            .opacity(found == basis ? 1 : 0.5)
-        } else {
-            HStack(spacing: Metrics.s) {
-                ProgressView().controlSize(.small)
-                Text("Working out what it takes…")
+        }
+        if let results = plans.results(of: planID), !results.successByAge.isEmpty {
+            StopAgesTile(results: results, picked: picked) { pick($0) }
+                .disabled(!library.canEdit)
+        }
+    }
+
+    /// Tries stopping at `age`, or as early as you can.
+    private func pick(_ age: Int?) {
+        trials.change(planID) { $0.retirement.age = age.map(AgeChoice.age) ?? .earliest }
+    }
+
+    /// What stopping on the day takes, each way on a card.
+    @ViewBuilder
+    private func takes(_ basis: Basis) -> some View {
+        VStack(alignment: .leading, spacing: Metrics.m) {
+            if failed == basis {
+                Text("The plan can’t run as it is. Ahead says what’s missing.")
                     .font(.app(.callout))
                     .foregroundStyle(Palette.secondaryInk)
+                    .padding(.horizontal, Metrics.l)
+            } else if let ways {
+                if !ways.works {
+                    Text("Each of these is enough on its own.")
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                        .padding(.horizontal, Metrics.l)
+                }
+                ForEach(PickDayWords.cards(ways)) { card in
+                    WayCard(card: card)
+                }
+                .opacity(found == basis ? 1 : 0.5)
+            } else {
+                HStack(spacing: Metrics.s) {
+                    ProgressView().controlSize(.small)
+                    Text("Working out what it takes…")
+                        .font(.app(.callout))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                .padding(.horizontal, Metrics.l)
             }
-            .padding(.horizontal, Metrics.l)
         }
+        .task(id: basis) { await find(basis) }
     }
 
     /// Waits a moment, so a slider being dragged doesn't start a search at every age.
@@ -153,7 +182,7 @@ private struct WayCard: View {
     }
 }
 
-/// The words of ``PickDayScreen``.
+/// The words of ``PickDayCards``.
 enum PickDayWords {
     /// One way, as its card shows it.
     struct Card: Identifiable, Equatable {
@@ -222,6 +251,6 @@ enum PickDayWords {
     }
 }
 
-#Preview("Pick your own date") {
-    NavigationStack { PickDayScreen(planID: "base") }.previewEnvironment()
+#Preview("Stop on a day you pick") {
+    TrySheet("Stop on a day you pick") { PickDayCards(planID: "base") }.previewEnvironment()
 }

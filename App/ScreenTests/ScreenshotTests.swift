@@ -28,10 +28,10 @@ struct ScreenshotTests {
         try await keep("ahead-uncalculated", .example, .ahead, calculates: false)
     }
 
-    /// What if with the age lever two years sooner: on iPhone its sheet,
-    /// with your last Monday under it; on the Mac the levers beside your date.
-    @Test func whatIf() async throws {
-        try await keep("what-if", .example, .whatIf)
+    /// Ahead while stopping two years sooner is tried: your pick, what's
+    /// tried in a row, and *Undo* and *Keep*.
+    @Test func trying() async throws {
+        try await keep("trying", .example, .trying)
     }
 
     /// A new event's sheet: its form, then *With this change*. On iPhone;
@@ -47,18 +47,17 @@ struct ScreenshotTests {
         try await keep("target-mix", .example, .targetMix)
     }
 
-    /// Something ahead's sheet. On iPhone; on the Mac a sheet is a window
-    /// of its own.
-    @Test func somethingAhead() async throws {
-        try await keep("something-ahead", .us, .somethingAhead)
+    /// The sheets of the changes to try. On iPhone; on the Mac a sheet is a
+    /// window of its own.
+    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay), ("levers", .levers), ("ideas", .ideas),
+                      ("something-ahead", .somethingAhead), ("mix", .mix), ("how-sure", .howSure)])
+    func changesToTry(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
+        try await keep(name, .us, screen)
     }
 
-    /// The pages behind Ahead: pick your own date, how sure it is,
-    /// stocks and cash, and the plans beside each other.
-    @Test(arguments: [("pick-day", ScreenLaunch.Screen.pickDay), ("how-sure", .howSure), ("mix", .mix),
-                      ("compare-plans", .comparePlans)])
-    func pagesBehindAhead(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
-        try await keep(name, .us, screen)
+    /// The plans beside each other.
+    @Test func comparePlans() async throws {
+        try await keep("compare-plans", .us, .comparePlans)
     }
 
     // MARK: Budget
@@ -211,16 +210,15 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .whatIf, .checkIn])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .checkIn])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
         let name = switch screen {
-        case .whatIf: "what-if"
         case .checkIn: "check-in"
         default: screen.rawValue
         }
         // On the Mac the ideas beside the chart are worked out one after the other.
         #if os(macOS)
-        let settle: Duration = screen == .ahead || screen == .whatIf ? .seconds(60) : .seconds(2)
+        let settle: Duration = screen == .ahead || screen == .trying ? .seconds(60) : .seconds(2)
         #else
         let settle: Duration = .seconds(2)
         #endif

@@ -23,9 +23,9 @@ struct PlanScreenMathTests {
         plan = try #require(library.plans["base"])
     }
 
-    private func chapters(chosenAge: Int? = nil, recordedAge: Int? = nil) throws -> PlanChaptersModel {
+    private func chapters(recordedAge: Int? = nil) throws -> PlanChaptersModel {
         try #require(PlanChaptersModel(plan: plan, library: library, results: nil,
-                                       chosenAge: chosenAge, recordedAge: recordedAge, today: today))
+                                       recordedAge: recordedAge, today: today))
     }
 
     // MARK: Chapters
@@ -52,12 +52,11 @@ struct PlanScreenMathTests {
     @Test func theChaptersNameTheAgeOnTheDayYouStop() throws {
         var earliest = plan
         earliest.retirement.age = .earliest
-        func model(monday: CalendarDate?, plan: PlanDocument, whatIfAge: Int? = nil) throws -> PlanChaptersModel {
+        func model(monday: CalendarDate?, plan: PlanDocument) throws -> PlanChaptersModel {
             let answer = RetirementAnswer(confidence: 0.9, earliestAge: 55, earliestDate: "2043-04-12",
                                           earliestMonday: monday)
             let results = PlanResults.made(start: today, answer: answer)
-            return try #require(PlanChaptersModel(plan: plan, library: library, results: results,
-                                                  whatIfAge: whatIfAge, today: today))
+            return try #require(PlanChaptersModel(plan: plan, library: library, results: results, today: today))
         }
         let early = try model(monday: "2042-11-10", plan: earliest)
         let retired = try #require(early.chapters.chapters.firstIndex { $0.isRetired })
@@ -69,13 +68,12 @@ struct PlanScreenMathTests {
         #expect(early.startYear(ofChapterAt: retired) == 2042)
         #expect(early.agesAroundStop == (54, 55))
         // On the birthday or after it, before results have a day, at an age
-        // set in the plan and at a lever's, it's the age itself.
+        // set in the plan, it's the age itself.
         let after = try model(monday: "2043-04-13", plan: earliest)
         #expect(after.agesAroundStop == (55, 56))
         #expect(try model(monday: nil, plan: earliest).agesAroundStop == (54, 56))
         for other in [after, try model(monday: nil, plan: earliest),
-                      try model(monday: "2042-11-10", plan: plan),
-                      try model(monday: "2042-11-10", plan: earliest, whatIfAge: 55)] {
+                      try model(monday: "2042-11-10", plan: plan)] {
             #expect(other.stopAge == 55)
             #expect(other.stopYear == 2043)
             #expect(other.startAge(ofChapterAt: retired) == 55)
@@ -123,21 +121,17 @@ struct PlanScreenMathTests {
     @Test func theChaptersAreCutAtTheAgeChosenFirst() throws {
         #expect(try chapters().ageSource == .plan)
         #expect(try chapters().retirementAge == 55)
-        let chosen = try chapters(chosenAge: 58)
-        #expect(chosen.ageSource == .chosen)
-        #expect(chosen.retirementAge == 58)
         var earliest = plan
         earliest.retirement.age = .earliest
-        func cut(whatIf: Int? = nil, results: Int? = nil, recorded: Int?) -> PlanChaptersModel.AgeSource {
-            PlanChaptersModel.retirementAge(plan: earliest, chosenAge: nil, whatIfAge: whatIf, resultsAge: results,
-                                            recordedAge: recorded, currentAge: 38).1
+        func cut(results: Int? = nil, recorded: Int?) -> PlanChaptersModel.AgeSource {
+            PlanChaptersModel.retirementAge(plan: earliest, resultsAge: results, recordedAge: recorded,
+                                            currentAge: 38).1
         }
         #expect(cut(recorded: 53) == .recorded)
         #expect(cut(results: 52, recorded: 53) == .results)
-        #expect(cut(whatIf: 60, results: 52, recorded: 53) == .whatIf)
         #expect(cut(recorded: nil) == .assumed)
-        #expect(PlanChaptersModel.retirementAge(plan: earliest, chosenAge: nil, whatIfAge: nil, resultsAge: nil,
-                                                recordedAge: nil, currentAge: 38).0 == PlanChaptersModel.assumedAge)
+        #expect(PlanChaptersModel.retirementAge(plan: earliest, resultsAge: nil, recordedAge: nil,
+                                                currentAge: 38).0 == PlanChaptersModel.assumedAge)
     }
 
     @Test func eachChapterRunsFromTheEndOfTheYearBeforeIt() throws {

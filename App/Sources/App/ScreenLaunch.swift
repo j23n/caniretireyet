@@ -9,11 +9,11 @@ import SwiftUI
 /// `-screenLibrary example` (or `longHistory`, `longAccountName` or `us`) opens a
 /// made-up library in memory, with the real planner, no network and settings
 /// of its own, and `-screen` the screen to start on (`today`; `ahead`;
-/// `whatIf`, What if with the age lever moved; `newEvent`, a new event's
-/// sheet with *With this change*; `somethingAhead`, something to pay for;
+/// `trying`, Ahead with something tried; `levers`, `ideas`, `pickDay`,
+/// `howSure` and `mix`, the changes to try; `newEvent`, a new event's
+/// sheet with *With this change*; `somethingAhead`, a cost or income to try;
 /// `targetMix`, the Target mix sheet of the first plan with changes with
-/// age; `pickDay`, `howSure`, `mix` and `comparePlans`, the
-/// pages behind Ahead; `budget`, `budgetYear`, `budgetRetirement`, `budgetCategory`,
+/// age; `comparePlans`, the plans side by side; `budget`, `budgetYear`, `budgetRetirement`, `budgetCategory`,
 /// `budgetChange`, `budgetSort` and `budgetRegular`, Budget and its sheets;
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
@@ -64,16 +64,15 @@ struct ScreenLaunch {
         case ahead
         /// So far: the year, in and out, month by month, milestones.
         case soFar
-        /// What if, its age lever two years sooner: a sheet on iPhone, the
-        /// levers on the page on the Mac.
-        case whatIf
+        /// Ahead with stopping two years sooner tried.
+        case trying
         /// A new event's sheet, with *With this change*.
         case newEvent
         case targetMix
-        /// Something ahead's sheet.
-        case somethingAhead
-        /// The pages behind Ahead.
-        case pickDay, howSure, mix, comparePlans
+        /// The sheets of the changes to try (``TryDoor``).
+        case pickDay, levers, ideas, somethingAhead, mix, howSure
+        /// The plans side by side.
+        case comparePlans
         /// Budget: the latest month, the year, groceries, changing the
         /// budgets, sorting and what's paid regularly.
         case budget, budgetYear, budgetRetirement, budgetCategory, budgetChange, budgetSort, budgetRegular
@@ -236,8 +235,17 @@ struct ScreenLaunch {
             navigation.showToday()
         case .ahead:
             navigation.showPlan(main)
-        case .pickDay, .howSure, .mix, .comparePlans:
-            if let main { navigation.showPlanPage(page(of: main), of: main) }
+        case .trying:
+            // Once its results are there, below.
+            navigation.showPlan(main)
+        case .pickDay: navigation.showPlan(main, at: PlanRoute(sheet: .change(.pickDay)))
+        case .levers: navigation.showPlan(main, at: PlanRoute(sheet: .change(.levers)))
+        case .ideas: navigation.showPlan(main, at: PlanRoute(sheet: .change(.ideas)))
+        case .somethingAhead: navigation.showPlan(main, at: PlanRoute(sheet: .change(.somethingAhead)))
+        case .mix: navigation.showPlan(main, at: PlanRoute(sheet: .change(.mix)))
+        case .howSure: navigation.showPlan(main, at: PlanRoute(sheet: .change(.howSure)))
+        case .comparePlans:
+            if let main { navigation.showPlanPage(.comparePlans, of: main) }
         case .budget: navigation.showBudget()
         case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
         case .budgetRetirement: navigation.showBudget(BudgetPlace(part: .retirement))
@@ -249,12 +257,8 @@ struct ScreenLaunch {
                 .max().map { [$0] } ?? []))
         case .soFar:
             navigation.showSoFar()
-        case .whatIf:
-            navigation.showPlan(main, at: PlanRoute(sheet: .whatIf))
         case .newEvent:
             navigation.showPlan(main, at: PlanRoute(sheet: .newEvent))
-        case .somethingAhead:
-            navigation.showPlan(main, at: PlanRoute(sheet: .somethingAhead))
         case .targetMix:
             let plans = library.plans.values.sorted { $0.id.rawValue < $1.id.rawValue }
             navigation.showPlan(plans.first { !$0.portfolio.targetMixByAge.isEmpty }?.id ?? main,
@@ -276,28 +280,16 @@ struct ScreenLaunch {
         }
         if calculates, let main {
             // As the root view does once a library is open; a library in
-            // memory is open from the start. What if then moves the age
-            // lever two years sooner and runs it, as letting go of it does.
-            let movesLever = screen == .whatIf
+            // memory is open from the start. Then what's tried, if anything.
+            let tries = screen == .trying || screen == .pickDay
             Task {
                 let results = await model.plans.run(main)
-                guard let results, movesLever,
+                guard let results, tries,
                       let age = results.headline.earliestAge else { return }
-                model.plans.setWhatIf(PlanWhatIf(retirementAge: age - 2), for: main)
-                _ = await model.plans.run(main, .whatIf)
+                model.trials.change(main) { $0.retirement.age = .age(age - 2) }
             }
         }
         return model
-    }
-
-    /// The page behind Ahead that ``screen`` is, of `plan`.
-    private func page(of plan: PlanID) -> PlanPage {
-        switch screen {
-        case .howSure: .howSure(plan)
-        case .mix: .mix(plan)
-        case .comparePlans: .comparePlans
-        default: .pickDay(plan)
-        }
     }
 
     /// The page over `account`'s details that ``screen`` is, if it's one.

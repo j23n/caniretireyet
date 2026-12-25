@@ -10,7 +10,7 @@ import Tracker
 /// the darker band and 8 in 10 in the lighter one, *Now* and the day you
 /// stop marked, and the plan's chapters as a band under the ages. With
 /// `compared`, the typical future of those results is a dashed line under
-/// it: the plan as it is, under a what-if or a change not made yet. Under
+/// it: the plan as it is, under a change that's tried or not made yet. Under
 /// it, the notes on missing or old prices.
 ///
 /// The past is plan assets through the latest check-in, where the

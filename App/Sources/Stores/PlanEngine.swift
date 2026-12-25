@@ -10,11 +10,10 @@ import Planner
 // to `PlanResults`, which stays plain values.
 
 /// Where a run is (UI.md, "Calculating"): the Planner's `PlannerProgress`,
-/// whose `fraction` is the whole request's share done (a request that
-/// needs two runs shares the bar between them). Engines report it at most
+/// whose `fraction` is the whole request's share done. Engines report it at most
 /// about ten times a second.
 struct PlanRunProgress: Hashable, Sendable {
-    /// A what-if's quick estimate (fewer runs), or the full run.
+    /// A quick estimate (fewer runs), or the full run.
     var mode: PlanRunMode
     /// The phase, what's done of it and the whole request's share done;
     /// `nil` before the engine's first report.
@@ -43,13 +42,8 @@ struct PlanRunRequest: Sendable {
     var plan: PlanDocument
     var library: Library
     var mode: PlanRunMode
-    var whatIf: PlanWhatIf?
     /// The date the plan starts from (normally the latest check-in).
     var asOf: CalendarDate
-    /// The retirement age the fan, income and failures are for; `nil` for
-    /// the plan's own (its age, or the earliest). Tapping an age on
-    /// `PlanStopAgesTile` sets it.
-    var focusAge: Int? = nil
 }
 
 /// Computes plan results. Runs off the main thread; must stop promptly
