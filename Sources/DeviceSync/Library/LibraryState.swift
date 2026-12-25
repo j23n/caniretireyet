@@ -27,6 +27,9 @@ struct LibraryState: Codable, Sendable {
     var unwritten: Set<String> = []
     /// Values two devices wrote at once, by file.
     var conflicts: [String: [SyncConflict]] = [:]
+    /// Whether the person turned sync off here, so that joining again keeps the
+    /// library that's on this device.
+    var isTurnedOff: Bool?
     /// What each account's months were last counted from
     /// (``EncryptedLibrary/countMergedLines(_:)``).
     var counted: [String: String] = [:]

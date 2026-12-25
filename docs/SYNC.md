@@ -72,7 +72,7 @@ Everything about setting up, adding and removing devices, and the recovery code 
 | The first launch, on a device without a library | `SyncWelcomeView`: *Get Started*, which goes on with first launch, or *Join Another Device*, which comes first when iCloud has a library. The app waits up to five seconds for that answer. |
 | The first page, once the library is more than first launch's rough amounts, and it's only on this device | `SyncOfferView`: *Turn On Sync* or *Not Now*. |
 | In place of everything, while a device that joined is getting the library | `SyncArrivalView`. |
-| Settings, *Sync* | `SyncView`, with the app's own sections: what two devices changed at once, and the library that was in iCloud Drive. |
+| Settings, *Sync* | `SyncView`, with the app's own sections: what two devices changed at once, and the library that was in iCloud Drive. *Turn Off Sync…* is at its end. |
 
 - **Banners.** *Sync needs you* shows above the first page while edits wait for an answer on the Sync page. The way there has a badge with how many things need one.
 - **Without iCloud** the app works on this device, and the Sync page says so.
@@ -98,12 +98,21 @@ A library kept only on the device is set up in place.
 
 ## Joining, recovering and the library that was there
 
-- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before keeps the edits it hasn't sent.
+- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before, until it was removed or sync was turned off on it, isn't asked: its library goes along, with what changed there meanwhile (`hasBeenInSync`). The library in iCloud Drive, opened there since, wasn't in sync, so the screens do ask.
 - **Recovering** with the recovery code replaces the library the same way. The person says which devices they still have; the others are removed. It uploads the whole library again under this device's name first, and can be canceled until then.
 - **Conflicts that a deletion left** are listed under *Settled for you* with the rest, each with *Remove*, so the shared screens don't ask about them (`returned()`).
-- **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch.
+- **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch. So does a device that wasn't added on the other one.
+
+## Turning sync off
+
+*Turn Off Sync…* ends sync on this device. It syncs once more first, so that the other devices get the last changes, and writes everything that has come in into the files.
+
+- **The library stays** and can be edited as before. Nothing goes to iCloud or comes from it any more. What's there stays, encrypted.
+- **The other devices** go on. They list this one until someone removes it there.
+- **Questions** about what two devices changed go away here. The values that count stay. The other devices still ask.
+- **To sync again,** the device joins another one, or uses the recovery code. What changed here while sync was off goes along (`LibraryState.isTurnedOff`).
+- **Not while the library is still arriving:** a device that has just joined first gets all of it.
 
 ## Not built
 
-- **Turning sync off** on a device. Removing it on another device has the same effect.
 - **Replacing a lost recovery code** without the current one.

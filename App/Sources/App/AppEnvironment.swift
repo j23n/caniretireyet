@@ -3,6 +3,7 @@ import FeedbackKit
 #endif
 import Model
 import SwiftUI
+import SyncKitUI
 
 extension EnvironmentValues {
     /// The library's base currency, for `AmountText` and charts. Set by the
@@ -58,7 +59,11 @@ private struct AppEnvironmentModifier: ViewModifier {
             .environment(\.baseCurrency, model.library.shownCurrency)
             .environment(\.pageLayout, PageLayout(isWide: model.navigation.layout == .sidebar))
             .redacted(reason: model.preferences.hidesAmounts ? .privacy : [])
-            #if FEEDBACK
+            // Hidden amounts redact the scene too, and must leave the recovery code readable.
+            #if !FEEDBACK
+            .environment(\.marksSyncDetailsPrivate, false)
+            #else
+            .environment(\.marksSyncDetailsPrivate, model.feedback.isCapturing)
             // While a feedback screenshot is taken, FeedbackKit's `.privacySensitiveViews` redacts
             // the scene for `.privacy` itself, which hides amounts as the eye does; the rest of the
             // person's data is redacted only then (Feedback.swift).

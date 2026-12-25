@@ -13,6 +13,7 @@ private actor TestHost: LibrarySyncHost {
     var isPlain: Bool
     private(set) var reports: [LibrarySyncReport?] = []
     private(set) var joined = 0
+    private(set) var turnedOff = 0
 
     init(_ contents: String? = "9 accounts", isPlain: Bool = false) {
         self.contents = contents.map { SyncContents($0) }
@@ -26,6 +27,9 @@ private actor TestHost: LibrarySyncHost {
     func didSync(_ report: LibrarySyncReport?) { reports.append(report) }
     func didLookForLibrary() {}
     func didJoin() { joined += 1 }
+    func openPlainLibrary() { isPlain = true }
+    func didTurnOff() { turnedOff += 1 }
+    func didFail(_ error: any Error) {}
 }
 
 /// What SyncKit's shared screens get to do with the library.
@@ -113,6 +117,128 @@ private actor TestHost: LibrarySyncHost {
         for _ in 0..<3 { for service in [onPhone, onMac] { _ = try await service.sync() } }
         #expect(try mac.json(account)["name"] == "Edited while it was out")
         #expect(await onPhone.deviceName(phoneID) == "iPhone")
+    }
+
+    /// Turning sync off leaves the library and what changes in it. Joining again
+    /// takes that along, without replacing anything.
+    @Test func whatChangesWhileSyncIsOffGoesAlong() async throws {
+        let vault = try TestVault()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")
+        let host = TestHost(), onMac = try await service(mac, TestHost()), onPhone = try await service(phone, host)
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<2 { for service in [onMac, onPhone] { _ = try await service.sync() } }
+
+        try await onPhone.turnOff()
+        #expect(await host.turnedOff == 1)
+        #expect(await onPhone.phase == .off)
+        #expect(try phone.contents() == mac.contents())
+        try phone.edit(account) { $0["name"] = "Edited while sync was off" }
+        try mac.edit(account) { $0["notes"] = "Edited on the Mac meanwhile" }
+        _ = try await onMac.sync()
+        #expect(try mac.json(account)["name"] == "Directa")
+        // Also after the app was opened again.
+        try await phone.restart()
+        let again = try await service(phone, TestHost("9 accounts"))
+        #expect(await again.phase == .off)
+        #expect(await again.joinQuestion() == .none)
+
+        try await pair(again, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<3 { for service in [again, onMac] { _ = try await service.sync() } }
+        #expect(await again.phase == .on)
+        #expect(try mac.json(account)["name"] == "Edited while sync was off")
+        #expect(try mac.json(account)["notes"] == "Edited on the Mac meanwhile")
+        #expect(try phone.contents() == mac.contents())
+        #expect(try phone.backups().isEmpty)
+    }
+
+    /// The only device in sync comes back with the recovery code.
+    @Test func theOnlyDeviceTurnsSyncOffAndRecovers() async throws {
+        let vault = try TestVault(), code = RecoveryCode()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), service = try await service(mac, TestHost("9 accounts"))
+        try await service.start(savedCode: code, besidesOthers: false)
+        _ = try await service.sync()
+        try await service.turnOff()
+        try mac.edit(account) { $0["name"] = "Edited while sync was off" }
+        #expect(await service.joinQuestion() == .none)
+        _ = try await service.recover(with: code, keeping: [], keepingEdits: true, side: nil, acceptingLosses: false)
+        _ = try await service.sync()
+        #expect(await service.phase == .on)
+        #expect(try mac.json(account)["name"] == "Edited while sync was off")
+        let phone = try vault.device("iPhone"), onPhone = try await self.service(phone, TestHost())
+        try await pair(onPhone, via: service, vault, keepingEdits: true)
+        for _ in 0..<2 { for service in [service, onPhone] { _ = try await service.sync() } }
+        #expect(try phone.contents() == mac.contents())
+    }
+
+    /// The library in iCloud Drive that the person opened since then was never in
+    /// sync, so it doesn't make way without a question.
+    @Test func anotherLibraryOpenedSinceIsAskedAbout() async throws {
+        let vault = try TestVault(), host = TestHost("9 accounts")
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")
+        let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, host)
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<2 { for service in [onMac, onPhone] { _ = try await service.sync() } }
+        try await onPhone.turnOff()
+        #expect(await onPhone.joinQuestion() == .none)
+        await host.openPlainLibrary()
+        #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "The files in iCloud Drive stay as they are."))
+        // Then what's in sync comes, whatever is asked for.
+        try phone.edit(account) { $0["name"] = "Edited while sync was off" }
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        for _ in 0..<3 { for service in [onPhone, onMac] { _ = try await service.sync() } }
+        #expect(try mac.json(account)["name"] == "Directa")
+        #expect(try phone.contents() == mac.contents())
+    }
+
+    /// With neither another device nor the code, the library starts another one
+    /// in sync.
+    @Test func aDeviceThatTurnedSyncOffStartsAnotherLibrary() async throws {
+        let vault = try TestVault()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), service = try await service(mac, TestHost())
+        try await service.start(savedCode: RecoveryCode(), besidesOthers: false)
+        _ = try await service.sync()
+        try await service.turnOff()
+        try mac.edit(account) { $0["name"] = "Edited while sync was off" }
+        #expect(try await service.vaultExists())
+        await #expect(throws: SyncError.alreadySetUp) { try await service.start(savedCode: RecoveryCode(), besidesOthers: false) }
+        try await service.start(savedCode: RecoveryCode(), besidesOthers: true)
+        _ = try await service.sync()
+        #expect(await service.phase == .on)
+        #expect(try mac.json(account)["name"] == "Edited while sync was off")
+    }
+
+    /// A library that wasn't replaced yet when its device was removed was never
+    /// in sync.
+    @Test func aLibraryThatWasStillToMakeWayDoesntGoAlong() async throws {
+        let vault = try TestVault()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone", library: TemporaryFolder.exampleLibrary())
+        try phone.edit(account) { $0["name"] = "Never in sync" }
+        let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, TestHost("9 accounts"))
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
+        await #expect(throws: SyncError.notReady) { try await onPhone.turnOff() }
+        #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "A copy goes to the app’s backups first."))
+    }
+
+    /// The person sees that the numbers differ and doesn't add the device.
+    @Test func aDeviceThatIsntAddedStaysAsItIs() async throws {
+        let vault = try TestVault()
+        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone", library: TemporaryFolder.exampleLibrary())
+        let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, TestHost())
+        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        let code = PairingCode(app: await onPhone.appID), offered = vault.clock.now, before = try phone.contents()
+        try await onPhone.requestToJoin(with: code, keepingEdits: false)
+        _ = try await onPhone.continueJoining(with: code)
+        _ = try await onMac.joinRequest(for: code, offeredAt: offered)
+        _ = try await onPhone.continueJoining(with: code)
+        try await onMac.cancelOffer(code)
+        #expect(try await onPhone.continueJoining(with: code) == .refused)
+        #expect(await onPhone.phase == .off)
+        #expect(try phone.contents() == before)
+        // And it can try again.
+        try await pair(onPhone, via: onMac, vault, keepingEdits: false)
     }
 
     /// The question says what becomes of the files.

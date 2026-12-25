@@ -102,6 +102,17 @@ public actor EncryptedLibrary {
             return phase == .on && state.mustReplaceLibrary ? .catchingUp : phase
         }
     }
+    /// Whether this device's library is in sync, or was until the device was
+    /// removed or the person turned sync off. Then it goes along when the device
+    /// joins again. The one from before it joined doesn't.
+    public var hasBeenInSync: Bool {
+        get async {
+            // It has joined, and the next sync notes what that means.
+            if let entering = state.entering, let id = await ownID(), id != entering.formerDevice { return entering.keepingEdits }
+            let phase = await engine.phase
+            return (phase != .off || state.isTurnedOff == true) && !state.mustReplaceLibrary
+        }
+    }
     public var lastSynced: Date? { get async { await engine.lastSynced } }
     public var recoveryCodeSavedAt: Date? { get async { await engine.recoveryCodeSavedAt } }
     public func devices() async -> [SyncDevice] { await engine.devices() }
@@ -211,6 +222,7 @@ public actor EncryptedLibrary {
         guard try libraryPaths(in: library, files).contains(LibraryFile.settings.path) else { throw EncryptedLibraryError.noLibrary }
         state.entering = nil
         state.mustReplaceLibrary = false
+        state.isTurnedOff = nil
         state.unwritten = []
         state.conflicts = [:]
         try save()
@@ -250,7 +262,12 @@ public actor EncryptedLibrary {
         }
     }
 
-    public func continueJoining(with code: PairingCode) async throws -> JoinProgress { try await engine.continueJoining(with: code) }
+    public func continueJoining(with code: PairingCode) async throws -> JoinProgress {
+        let progress = try await engine.continueJoining(with: code)
+        // Nothing goes on any more.
+        if progress == .refused { try? await cancelJoining() }
+        return progress
+    }
 
     /// Call once the person says that the other device shows the same number.
     public func confirmJoining(with code: PairingCode) async throws { try await engine.confirmJoining(with: code) }
@@ -278,8 +295,7 @@ public actor EncryptedLibrary {
                         acceptingLosses: Bool = false) async throws -> LibrarySyncReport {
         try await exclusively {
             var report = LibrarySyncReport()
-            let phase = await engine.phase
-            if phase == .on || phase == .removed { try await readEdits(&report) }
+            if await hasBeenInSync, await engine.phase != .catchingUp { try await readEdits(&report) }
             try await willEnter(keepingEdits: false)
             do {
                 report.sync = try await engine.recover(with: code, keeping: keeping, keepingEdits: false, side: side,
@@ -311,11 +327,39 @@ public actor EncryptedLibrary {
         guard let entering = state.entering else { return }
         if let id = await ownID(), id != entering.formerDevice {
             state.mustReplaceLibrary = !entering.keepingEdits
+            state.isTurnedOff = nil
             state.conflicts = [:]
             state.entering = nil
             isEntering = false
         } else if !isEntering { state.entering = nil } else { return }
         try save()
+    }
+
+    // MARK: Turning sync off
+
+    /// Turns sync off on this device. The library stays, and can go on
+    /// changing. Call ``sync()`` first, so that the other devices get the last
+    /// edits. They list this one until it's removed there.
+    ///
+    /// When it joins again, or recovers the library, what changed here
+    /// meanwhile goes along.
+    ///
+    /// Throws `SyncError.notReady` while this device is still getting the
+    /// library.
+    public func turnOff() async throws {
+        try await exclusively {
+            try await finishEntering()
+            guard !state.mustReplaceLibrary else { throw SyncError.notReady }
+            // What came in with a sync that didn't finish.
+            var report = LibrarySyncReport()
+            report.sync = try await engine.unhandledChanges()
+            try await writeArrived(&report)
+            try await engine.turnOff()
+            state.isTurnedOff = true
+            // Only a device in sync can answer them.
+            state.conflicts = [:]
+            try save()
+        }
     }
 
     // MARK: Devices
