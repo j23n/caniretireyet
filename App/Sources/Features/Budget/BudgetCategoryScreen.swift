@@ -79,6 +79,8 @@ struct BudgetCategoryScreen: View {
         let spent: Decimal
         let filling: FillingUp?
         let fullAt: Decimal?
+        /// What each month of ``year`` had for it: the budget it closed with, else the plan's now.
+        let budgets: [YearMonth: Decimal]
         /// The categories it has: the group, or for everything else those
         /// without a budget.
         let groups: [CategoryID]
@@ -104,11 +106,18 @@ struct BudgetCategoryScreen: View {
             if let category {
                 groups = [category]
                 self.budget = budget?.amounts[category] ?? 0
+                self.budgets = Dictionary(uniqueKeysWithValues: year.map {
+                    ($0.month, budgets.budget(for: $0.month, plan: plan)?.amounts[category] ?? 0)
+                })
                 filling = budgets.filling(of: category, through: last, plan: plan)
                 fullAt = settings.category(category).fullAt
             } else {
-                groups = month.spending.entries.map(\.category).filter { !planned.contains($0) }
+                let listed = place.part == .year ? year : [month]
+                groups = Set(listed.flatMap { $0.spending.entries.map(\.category) }).subtracting(planned).sorted()
                 self.budget = budget?.rest ?? 0
+                self.budgets = Dictionary(uniqueKeysWithValues: year.map {
+                    ($0.month, budgets.budget(for: $0.month, plan: plan)?.rest ?? 0)
+                })
                 filling = nil
                 fullAt = nil
             }
@@ -311,15 +320,18 @@ struct BudgetCategoryScreen: View {
             let color = words.tint(category).accent
             let bars = shown.year.map { month in
                 let spent = max(0, shown.spent(in: month))
-                let use = BudgetUse(spent: spent, budget: shown.budget)
-                let over: Decimal = if case .over(let over) = use.standing, shown.budget > 0 { over } else { 0 }
+                let budget = shown.budgets[month.month] ?? 0
+                let over: Decimal = if case .over(let over) = BudgetUse(spent: spent, budget: budget).standing,
+                                       budget > 0 { over } else { 0 }
                 return MonthBars.Bar(month: month.month, parts: [(spent - over, color), (over, Palette.negative)],
                                      spoken: "\(amount: words.amount(spent)) spent")
             }
             Card {
                 MonthBars(bars: bars, line: shown.budget > 0 ? shown.budget : nil)
                 if shown.budget > 0 {
-                    Text("The dashed line is your budget.")
+                    Text(verbatim: shown.budgets.values.allSatisfy { $0 == shown.budget }
+                         ? "The dashed line is your budget."
+                         : "The dashed line is your budget in \(words.month(shown.month.month)).")
                         .font(.app(.footnote))
                         .foregroundStyle(Palette.secondaryInk)
                 }
@@ -427,7 +439,7 @@ struct BudgetCategoryScreen: View {
     private func transactionsCard(_ shown: Shown) -> some View {
         let lines = shown.listed.flatMap { month in
             category.map { month.lines(.category($0)) }
-                ?? (month.lines(.notSorted) + shown.groups.flatMap { month.lines(.category($0)) })
+                ?? (month.lines(.notSorted) + month.lines(in: shown.groups))
                     .sorted { ($1.line.date, $0.line.key) < ($0.line.date, $1.line.key) }
         }
         let unsorted = category == nil ? shown.listed.flatMap(SortQueue.unsorted).count : 0

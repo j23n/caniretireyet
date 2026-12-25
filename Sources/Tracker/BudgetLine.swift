@@ -66,10 +66,15 @@ extension BudgetMonth {
     /// The month's lines that `filter` shows, newest first. A list for a
     /// category has only what a split line spent on it.
     public func lines(_ filter: BudgetLineFilter) -> [BudgetLine] {
-        let shown = lines.filter { shows($0, filter) }
-        guard case .category(let id) = filter else { return shown }
-        return shown.map { line in
-            let parts = line.parts.filter { isCategory($0.category, in: id) }
+        if case .category(let id) = filter { return lines(in: [id]) }
+        return lines.filter { shows($0, filter) }
+    }
+
+    /// The month's lines in any of `categories`, newest first: each once,
+    /// with what a split one spent on them together.
+    public func lines(in categories: [CategoryID]) -> [BudgetLine] {
+        lines.filter { line in categories.contains { shows(line, .category($0)) } }.map { line in
+            let parts = line.parts.filter { part in categories.contains { isCategory(part.category, in: $0) } }
             guard let largest = LinePart.largest(of: parts), parts.count < line.parts.count else { return line }
             var part = line
             part.parts = parts
