@@ -126,11 +126,6 @@ import Tracker
         #expect(january.saved == 1450)
         #expect(january.spent == 2850)
         #expect(!january.coversMore(.months))
-        let bars = try #require(january.bars)
-        #expect(bars.cameIn == [.init(part: .moneyIn, from: 0, to: 4000), .init(part: .pension, from: 4000, to: 4300)])
-        #expect(bars.wentOut == [.init(part: .spent, from: 0, to: 2850)])
-        #expect(bars.top == 4300)
-        #expect(bars.bottom == 0)
     }
 
     @Test func moneySources() {

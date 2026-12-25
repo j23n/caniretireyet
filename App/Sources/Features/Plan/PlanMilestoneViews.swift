@@ -3,25 +3,9 @@ import Model
 import Planner
 import SwiftUI
 
-// Milestones on screen (UI.md, "Milestones"): a flag on a line where one
-// was reached or is reached ahead, tiles for the next one and the coast
-// age, and the list of those reached and ahead. A little color and an
+// Milestones on screen (UI.md, "Milestones"): tiles for the next one and the
+// coast age, and the list of those reached and ahead. A little color and an
 // emoji for each kind; no badges, confetti or streaks.
-
-/// A small pennant on a line: filled where a check-in reached a milestone,
-/// outlined where the median future reaches one.
-enum PlanMilestoneFlag {
-    /// A pennant whose pole stands on `point`.
-    static func path(at point: CGPoint) -> Path {
-        var path = Path()
-        path.addRect(CGRect(x: point.x - 0.75, y: point.y - 14, width: 1.5, height: 14))
-        path.move(to: CGPoint(x: point.x + 0.75, y: point.y - 14))
-        path.addLine(to: CGPoint(x: point.x + 9, y: point.y - 10.5))
-        path.addLine(to: CGPoint(x: point.x + 0.75, y: point.y - 7))
-        path.closeSubpath()
-        return path
-    }
-}
 
 /// *All Milestones* (UI.md, "Milestones"), as wide tiles (``TileGrid``):
 /// the next milestone, or those passed at the latest check-in

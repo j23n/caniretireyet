@@ -1549,6 +1549,7 @@ private struct AccountInfoRows: View {
 #Preview("Current account with money in and out") {
     NavigationStack {
         AccountDetailScreen(accountID: "conto-fineco")
+            .appDestinations()
     }
     .previewEnvironment()
 }
@@ -1556,6 +1557,7 @@ private struct AccountInfoRows: View {
 #Preview("Savings with interest") {
     NavigationStack {
         AccountDetailScreen(accountID: "conto-deposito")
+            .appDestinations()
     }
     .previewEnvironment()
 }
@@ -1563,6 +1565,7 @@ private struct AccountInfoRows: View {
 #Preview("Pension fund") {
     NavigationStack {
         AccountDetailScreen(accountID: "fondo-pensione")
+            .appDestinations()
     }
     .previewEnvironment()
 }
@@ -1570,6 +1573,7 @@ private struct AccountInfoRows: View {
 #Preview("Home with typed values") {
     NavigationStack {
         AccountDetailScreen(accountID: "casa")
+            .appDestinations()
     }
     .previewEnvironment()
 }
@@ -1577,6 +1581,7 @@ private struct AccountInfoRows: View {
 #Preview("Closed") {
     NavigationStack {
         AccountDetailScreen(accountID: "old-bank")
+            .appDestinations()
     }
     .previewEnvironment()
 }

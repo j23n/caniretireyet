@@ -56,7 +56,6 @@ The year:
 | Savings rate | `rate` | 12,000 / 36,000 (33%) | |
 | No rate | `noRate` | none | |
 | Months and years | `moneyInOutSeries` | 12 months alike, as above; the year as above; the last 12 months at December as the year | |
-| Bars, the year | `MoneyInOutBars` | came in: money in 0–48,000; went out: spent 0–24,000, tax 24,000–36,000 | |
 | This year | `changeThisYear(asOf: 31 Dec)` | change 12,000, saved 12,000, market 0 | |
 | Where the money came from | `moneySources(.years)` | 31 Dec 2024: 3,000 started with; 31 Dec 2025: total 15,000, started with 3,000, saved 12,000, markets 0 | |
 

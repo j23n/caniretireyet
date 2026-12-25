@@ -72,7 +72,7 @@ import Tracker
             #expect(month.spent == 2000)
             #expect(!month.coversMore(.months))
         }
-        let lastTwelve = try #require(months.periods.last?.lastTwelveMonths)
+        let lastTwelve = try #require(valuator.savingsRate(overYearEndingOn: "2025-12-31"))
         #expect(lastTwelve.income == 36000)
         #expect(lastTwelve.spent == 24000)
 
@@ -83,10 +83,6 @@ import Tracker
         #expect(year.tax == 12000)
         #expect(year.cameIn == 36000)
         #expect(year.spent == 24000)
-        let bars = try #require(year.bars)
-        #expect(bars.cameIn == [.init(part: .moneyIn, from: 0, to: 48000)])
-        #expect(bars.wentOut == [.init(part: .spent, from: 0, to: 24000), .init(part: .tax, from: 24000, to: 36000)])
-        #expect(bars.top == 48000)
     }
 
     @Test func changeThisYearAndMoneySources() throws {

@@ -175,10 +175,11 @@ struct PlanMilestoneText {
         return reached(milestone)
     }
 
-    /// "A quarter", "A third", "Half", "Two thirds", "Three quarters",
+    /// "A fifth", "A quarter", "A third", "Half", "Two thirds", "Three quarters",
     /// "9 in 10", "All".
     static func shareName(_ numerator: Int, _ denominator: Int) -> String {
         switch (numerator, denominator) {
+        case (1, 5): "A fifth"
         case (1, 4): "A quarter"
         case (1, 3): "A third"
         case (1, 2): "Half"

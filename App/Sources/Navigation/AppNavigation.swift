@@ -465,7 +465,5 @@ final class AppNavigation {
 /// request is new, so asking for the same year twice opens it twice.
 struct SoFarOpening: Equatable {
     var year: Int?
-    /// Whether the page scrolls down to *Where your money went*.
-    var showsSpending = false
     let id = UUID()
 }

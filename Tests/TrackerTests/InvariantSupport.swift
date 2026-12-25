@@ -149,7 +149,6 @@ enum Readings {
         for grain in PeriodGrain.allCases {
             for period in valuator.moneyInOutSeries(grain, through: end).periods {
                 if let rate = period.rate { rates["\(grain) \(period.from) rate"] = rate }
-                if let rate = period.lastTwelveMonths?.rate { rates["\(grain) \(period.from) last 12"] = rate }
             }
         }
         return rates

@@ -1,3 +1,4 @@
+import Model
 import Planner
 import SwiftUI
 
@@ -36,8 +37,10 @@ extension BaselineStanding {
     /// The tint behind ``color``, as on the plan's progress pill.
     var tint: Color { isWarning ? Palette.orange : Palette.positive }
 
-    /// ``color`` for a position; green without one.
-    static func color(of position: PlanBaselineComparison.Position?) -> Color {
-        position?.standing.color ?? Palette.positive
+    /// The color of "ahead of" and "behind" January's plan: ``color``, but
+    /// plain when the money is a little under the plan's median and still on
+    /// plan, since "behind" isn't good news and nothing to act on either.
+    static func color(of position: PlanBaselineComparison.Position) -> Color {
+        position.standing == .onPlan && position.gap.rounded(scale: 0) < 0 ? Palette.ink : position.standing.color
     }
 }

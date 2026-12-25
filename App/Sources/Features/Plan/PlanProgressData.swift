@@ -440,17 +440,20 @@ enum PlanProgressText {
         return year.isLatest ? "Measured from your next check-in" : "Baseline saved at its last check-in"
     }
 
-    /// The year's verdict in a line, over its chart: "Ahead of what you
-    /// planned in January", "On track with what you planned in October",
-    /// "Behind what you planned in 2021"; "Ended ahead of …" for a past
-    /// year. `nil` without a position.
-    static func verdict(_ year: PlanProgressYear, locale: Locale = .current) -> String? {
+    /// Where the year stands, over its chart: "3.456 € ahead of January's
+    /// plan", "Right on October's plan", "1.200 € behind the 2021 plan";
+    /// "Ended 3.456 € ahead of …" for a past year. `nil` without a position.
+    static func standing(_ year: PlanProgressYear, currency: CurrencyCode,
+                         locale: Locale = .current) -> AmountSentence? {
         guard let position = year.position else { return nil }
-        let planned = "what you planned in \(year.plannedIn(locale: locale))"
-        let words: String = switch position.standing {
-        case .ahead: "ahead of \(planned)"
-        case .onPlan: "on track with \(planned)"
-        case .behind: "behind \(planned)"
+        let when = year.plannedIn(locale: locale)
+        let plan = year.baseline?.baseline.kind == .past ? "the \(when) plan" : "\(when)'s plan"
+        let words: AmountSentence
+        if position.gap.rounded(scale: 0) == 0 {
+            words = AmountSentence("right on \(plan)")
+        } else {
+            let gap = PlanWords(currency: currency, locale: locale).unsigned(position.gap)
+            words = "\(gap) \(position.gap > 0 ? "ahead of" : "behind") \(plan)"
         }
         return year.isLatest ? words.capitalizedFirst : "Ended \(words)"
     }
