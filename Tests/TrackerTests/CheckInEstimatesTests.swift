@@ -142,6 +142,37 @@ struct CheckInEstimatesTests {
         #expect(month?.status == .checked)
     }
 
+    /// Typing another amount keeps the line's deposit and adds the rest, so
+    /// the line isn't left to add again.
+    @Test func moreThanTheLinesMovedIsADepositOfItsOwn() throws {
+        var library = Self.library()
+        library.upsert(BankLine(account: "conto", date: "2026-10-31", id: "m", amount: -700,
+                                statementClass: .transfer, otherAccount: "broker"))
+        for typed in [Decimal(1400), 500] {
+            var done = library
+            var broker = try #require(Self.estimates(done)["broker"])
+            broker.paidIn = typed
+            done.record(broker)
+            let trades = done.trades(for: "broker").filter { $0.date == "2026-10-31" }
+            #expect(trades.count == 2)
+            let month = Valuator(library: done)
+                .brokerageMonth(of: "broker", after: "2026-09-30", through: "2026-10-31", in: done)
+            #expect(month?.depositsToAdd.isEmpty == true)
+            // 2,000 in cash before.
+            #expect(Valuator(library: done).tradeCash(of: "broker", on: "2026-10-31") == 2000 + typed)
+        }
+    }
+
+    /// A check-in a few days after another isn't a month.
+    @Test func aFewDaysBetweenTwoValuesArentAUsualMonth() throws {
+        var library = Self.library()
+        for day in ["2026-09-24", "2026-09-26", "2026-09-28"] as [CalendarDate] {
+            library.upsert(Valuation(account: "fondo", date: day, balance: 10430, saved: 0))
+        }
+        let fondo = try #require(Self.estimates(library)["fondo"])
+        #expect(fondo.paidIn == 100)
+    }
+
     /// An account whose file lists its holdings keeps them: the next prices
     /// still move it.
     @Test func confirmingHoldingsKeepsThem() throws {

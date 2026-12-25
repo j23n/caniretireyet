@@ -229,6 +229,8 @@ extension Valuator {
         let values = valuations(for: account.id).filter { $0.date <= date }.suffix(UsualMonth.window + 1)
         var months: [UsualMonth] = []
         for (before, after) in zip(values, values.dropFirst()) {
+            // A few days say nothing about a month.
+            guard UsualMonth.count(from: before.date, to: after.date) > 0 else { continue }
             guard let start = before.amountForLines, let end = after.amountForLines, before.date < after.date else {
                 // Holdings: only what was paid in can be told.
                 if let saved = after.saved {
@@ -289,7 +291,7 @@ private struct UsualMonth {
     /// The amounts of a value `from` days `to`, as a month's: as they are
     /// for a month, whatever its length, and a share of a longer stretch's.
     func perMonth(from: CalendarDate, to: CalendarDate) -> UsualMonth {
-        let months = max(1, Self.count(from: from, to: to))
+        let months = Self.count(from: from, to: to)
         guard months > 1 else { return self }
         let share = Decimal(months)
         return UsualMonth(change: change / share, cameIn: cameIn / share, spent: spent / share, tax: tax / share,
@@ -326,7 +328,7 @@ extension Library {
     /// Records `estimate` as its account's number on its date, once it's
     /// confirmed or typed over: the value, with what moved for the
     /// accounts whose values say it; for one that records trades, what was
-    /// paid in as a deposit (or a withdrawal), and the broker's cash. A
+    /// paid in as deposits (or withdrawals), and the broker's cash. A
     /// month with bank lines gets the balance, and its money in and out
     /// from the lines once they add up. An account whose values list its
     /// holdings keeps them, and the rest is cash, unless it's worth less.
@@ -335,15 +337,15 @@ extension Library {
         let date = estimate.date
         if account.recordsTrades {
             // Money other accounts' lines moved to it is one deposit for each
-            // line, so the lines match them.
+            // line, so the lines match them, and what was typed besides one more.
             let moved = Valuator(library: self).ledger(for: account.id).map {
                 Valuator.depositsToAdd(to: account.id, after: estimate.last, through: date, ledger: $0, library: self)
             } ?? []
-            if !moved.isEmpty, moved.reduce(Decimal(0), { $0 - $1.amount }) == estimate.paidIn {
-                moved.forEach { addDeposit(for: $0) }
-            } else if estimate.paidIn != 0 {
-                upsert(Trade(account: account.id, date: date, type: estimate.paidIn > 0 ? .deposit : .withdrawal,
-                             amount: estimate.paidIn, source: .manual))
+            moved.forEach { addDeposit(for: $0) }
+            let rest = moved.reduce(estimate.paidIn) { $0 + $1.amount }
+            if rest != 0 {
+                upsert(Trade(account: account.id, date: date, type: rest > 0 ? .deposit : .withdrawal,
+                             amount: rest, source: .manual))
             }
             let cash = Valuator(library: self).tradeCash(of: account.id, on: date) ?? 0
             setBrokerCash(cash, of: account.id, on: date)
