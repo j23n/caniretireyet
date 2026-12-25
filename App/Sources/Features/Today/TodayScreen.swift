@@ -304,12 +304,10 @@ struct TodayAnswerCard: View {
             : "No age works out in \(futures) futures yet. The plan shows what would change that."
     }
 
-    /// How the earliest age moved since the check-in before the latest.
+    /// How the date moved since the check-in before the latest.
     private var move: LastMondayMove? {
         guard let latest = library.latestCheckIn else { return nil }
-        let history = plans.recordedHeadlines(for: plan.id).map {
-            AnswerPoint(date: $0.date, earliestAge: $0.earliestAge)
-        }
+        let history = plans.recordedHeadlines(for: plan.id).map { AnswerPoint($0) }
         return LastMondayMove(answer: answer, history: history, latestCheckIn: latest)
     }
 
@@ -339,7 +337,7 @@ struct TodayAnswerCard: View {
     }
 }
 
-/// "A year sooner since September" in a tinted capsule: blue when sooner,
+/// "2 weeks sooner since September" in a tinted capsule: blue when sooner,
 /// orange when later, grey when it stayed; on Today's dusk, white.
 struct TodayMoveChip: View {
     let move: LastMondayMove
@@ -352,7 +350,7 @@ struct TodayMoveChip: View {
     /// A move's colour: the accent when sooner, orange when later, grey
     /// when it stayed.
     static func color(of move: LastMondayMove) -> Color {
-        move.years == 0 ? Palette.secondaryInk : move.isSooner ? Palette.accent : Palette.warning
+        move.isSame ? Palette.secondaryInk : move.isSooner ? Palette.accent : Palette.warning
     }
 
     var body: some View {
@@ -361,7 +359,7 @@ struct TodayMoveChip: View {
             Text(verbatim: words ?? GlanceText.move(move, relativeTo: .today(), locale: locale))
                 .lineLimit(1)
         } icon: {
-            Image(systemName: move.years == 0 ? "equal" : move.isSooner ? "arrow.left" : "arrow.right")
+            Image(systemName: move.isSame ? "equal" : move.isSooner ? "arrow.left" : "arrow.right")
         }
         .font(.app(.subheadline).weight(.semibold))
         .foregroundStyle(color)

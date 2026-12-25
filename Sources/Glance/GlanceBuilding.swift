@@ -31,7 +31,7 @@ extension GlanceSnapshot {
                 retirement = RetirementGlance(
                     answer: answer,
                     history: recorded.filter { $0.date >= yearAgo && $0.date <= asOf }
-                        .map { AnswerPoint(date: $0.date, earliestAge: $0.earliestAge) })
+                        .map { AnswerPoint($0) })
             }
         }
 

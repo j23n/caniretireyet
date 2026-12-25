@@ -66,6 +66,23 @@ struct LastMondayMoveTests {
                                 locale: english) == "2 years later since December 2025")
     }
 
+    @Test func countsWeeksWhenBothSayAMonday() throws {
+        // The same age, and the date moved by two weeks all the same.
+        let before = AnswerPoint(date: "2026-09-30", earliestAge: 63, earliestMonday: "2051-04-10")
+        let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03",
+                                      earliestMonday: "2051-03-27")
+        let move = try #require(LastMondayMove(answer: answer, history: [before], latestCheckIn: "2026-10-31"))
+        #expect(move.weeks == -2)
+        #expect(move.isSooner && !move.isSame)
+        #expect(GlanceText.move(move, relativeTo: "2026-10-31", locale: english) == "2 weeks sooner since September")
+
+        // A birthday crossed by a week isn't a year.
+        let later = LastMondayMove(since: "2026-09-30", years: 1, weeks: 1)
+        #expect(GlanceText.move(later, relativeTo: "2026-10-31", locale: english) == "1 week later since September")
+        let same = LastMondayMove(since: "2026-09-30", years: 0, weeks: 0)
+        #expect(GlanceText.move(same, relativeTo: "2026-10-31", locale: english) == "The same as in September")
+    }
+
     @Test func noneWithoutAnEarlierAge() {
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03")
         #expect(LastMondayMove(answer: answer, history: Array(history.suffix(2)), latestCheckIn: "2026-10-21") == nil)

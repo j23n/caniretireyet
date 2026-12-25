@@ -78,11 +78,10 @@ enum CheckInWording {
 /// The words of the check-in's end (UI.md, "After saving"): how the date
 /// moved, "A year sooner", and how sure, "Still at 63, in 9 of 10 futures."
 enum CheckInAnswer {
-    /// "A year sooner", "2 years later", "The same date".
-    static func move(_ move: LastMondayMove) -> String {
-        guard move.years != 0 else { return "The same date" }
-        let years = abs(move.years)
-        return "\(years == 1 ? "A year" : "\(years) years") \(move.isSooner ? "sooner" : "later")"
+    /// "2 weeks sooner", "2 years later", "The same date".
+    static func move(_ move: LastMondayMove, locale: Locale = .current) -> String {
+        guard !move.isSame else { return "The same date" }
+        return "\(move.length(locale: locale).capitalizedFirst) \(move.isSooner ? "sooner" : "later")"
     }
 
     /// "Still at 63, in 9 of 10 futures." when the age stayed, "At 62, in 9
