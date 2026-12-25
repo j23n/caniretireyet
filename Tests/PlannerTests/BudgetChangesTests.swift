@@ -3,7 +3,7 @@ import Model
 import Planner
 import Testing
 
-/// Changing a plan's budgets a step at a time (UI.md, "Changing the budget").
+/// Changing a plan's budgets a step at a time (UI.md, "Change Budget").
 struct BudgetChangesTests {
     /// Home 900 a month, 700 of it rent and 100 energy; groceries 500;
     /// eating out 300 now and 250 later; 700 for everything else.
@@ -129,22 +129,47 @@ struct BudgetChangesTests {
         #expect(spending.rest(.working) == 8_400 && spending.rest(.retired) == 6_000)
     }
 
-    /// A new budget says what a part of everything else is for.
-    @Test func aNewBudgetComesOutOfEverythingElse() {
+    @Test func whatYouStopWithFollowsOrStays() {
         var spending = Self.saved
-        spending.addBudget(of: "health", usual: 50, categories: ["doctor": 30])
-        #expect(spending.lines.last == PlanSpendingLine(id: "health", working: 600, retired: 600,
-                                                        categories: ["doctor": 360]))
-        #expect(spending.working == Self.saved.working && spending.retired == Self.saved.retired)
-        #expect(spending.rest(.working) == 7_800)
-        var stopped = Self.saved
-        stopped.addBudget(of: "health", usual: 50, categories: ["doctor": 30], .retired)
-        #expect(stopped.lines.last == PlanSpendingLine(id: "health", working: 600, retired: 600))
-        // More than is left adds to the total.
-        spending.addBudget(of: "travel", usual: 700)
-        #expect(spending.rest(.working) == 0 && spending.working == Self.saved.working + 600)
-        let before = spending
-        spending.addBudget(of: "travel", usual: 700)
-        #expect(spending == before)
+        spending.setBudget(2_400, of: "eating-out", from: Self.saved)
+        spending.setRest(7_200, from: Self.saved)
+        spending.setRetired(following: true, from: Self.saved)
+        #expect(spending.amount(of: "eating-out", .retired) == 1_800)
+        #expect(spending.amount(of: "home", .retired) == 10_800)
+        #expect(spending.rest(.retired) == 7_200)
+        #expect(spending.retired == 25_800)
+        spending.setRetired(following: false, from: Self.saved)
+        #expect(spending.retired == 28_200 && spending.amount(of: "eating-out", .retired) == 3_000)
+        // Nothing left doesn't go below zero.
+        spending.setBudget(0, of: "eating-out", from: Self.saved)
+        spending.setRetired(following: true, from: Self.saved)
+        #expect(spending.amount(of: "eating-out", .retired) == 0)
+    }
+
+    @Test func oneTotalIsDivided() {
+        var spending = PlanSpending(working: 48_000, retired: 36_000)
+        spending.divide(into: ["home": 1_500, "groceries": 600, "health": 0], rest: 900)
+        #expect(spending.lines.map(\.id) == ["home", "groceries"])
+        #expect(spending.working == 36_000 && spending.retired == 36_000)
+        #expect(spending.amount(of: "home", .retired) == 18_000)
+        #expect(spending.rest(.working) == 10_800 && spending.rest(.retired) == 10_800)
+    }
+
+    @Test func theLinesNeverAddUpToMoreThanTheTotal() {
+        var spending = PlanSpending(working: 48_000, retired: 20_000)
+        spending.divide(into: ["home": 1_000, "groceries": 1_000, "travel": 1_000], rest: 0)
+        let sum = spending.lines.reduce(Decimal(0)) { $0 + $1.retired }
+        #expect(sum <= 20_000 && sum > 19_999 && spending.rest(.working) == 0)
+    }
+
+    /// Something paid every month from a year on leaves a plan without
+    /// budgets, and it stays when the plan gets its first ones.
+    @Test func aLineWithDatesIsNoBudget() {
+        var spending = PlanSpending(working: 48_000, retired: 36_000)
+        #expect(!spending.hasBudgets)
+        spending.lines = [PlanSpendingLine(id: "boat", working: 2_400, retired: 2_400, from: "2030-01-01")]
+        #expect(!spending.hasBudgets)
+        spending.divide(into: ["home": 1_500], rest: 900)
+        #expect(spending.hasBudgets && spending.lines.map(\.id) == ["boat", "home"])
     }
 }

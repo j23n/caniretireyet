@@ -39,11 +39,9 @@ struct BudgetYearTests {
         #expect(year.cameIn == 4_000)
         #expect(year.wentOut == 1_375)
         #expect(year.kept == 2_625)
-        #expect(year.keptShare == d("0.65625"))
         #expect(year.notSorted == 60)
         #expect(!year.isEmpty)
         #expect(BudgetYear(year: 2025, months: [Self.month("2025-12")]).isEmpty)
-        #expect(BudgetYear(year: 2025, months: []).keptShare == nil)
     }
 
     @Test func eachGroupIsARow() {

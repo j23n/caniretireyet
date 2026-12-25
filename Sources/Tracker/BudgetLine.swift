@@ -41,8 +41,6 @@ public struct BudgetLine: Hashable, Sendable, Identifiable {
 
     public var id: BankLineKey { line.key }
 
-    /// Whether it's spending that no category explains.
-    public var isNotSorted: Bool { kind == .spent(nil) }
     /// Whether what it is comes from the import, and nobody has checked it.
     public var isToCheck: Bool { !line.isConfirmed && kind != .removed }
 }
@@ -95,18 +93,5 @@ extension BudgetMonth {
             isCategory(category, in: id) || line.parts.contains { isCategory($0.category, in: id) }
         default: false
         }
-    }
-
-    /// The filters that show something in the month, but for its groups:
-    /// ``CategorySpending/entries`` has those.
-    public var filters: [BudgetLineFilter] {
-        [.all, .toCheck, .notSorted, .cameIn, .tax, .moved, .notCounted, .removed]
-            .filter { filter in filter == .all || lines.contains { shows($0, filter) } }
-    }
-
-    /// What was spent without a category that no line says: totals typed
-    /// without lines, and what left without one.
-    public var spentWithoutLine: Decimal {
-        lines.filter(\.isNotSorted).reduce(notSorted) { $0 - $1.spent }
     }
 }

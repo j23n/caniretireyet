@@ -1,9 +1,9 @@
 import Foundation
 import Testing
 
-/// The new design's colors (UI.md, "The new design"), read from the app's
+/// The categories' colors (UI.md, "Design system"), read from the app's
 /// asset catalog: they can be told from what's behind them.
-struct BlockColorTests {
+struct CategoryColorTests {
     private struct ColorSet: Decodable {
         struct Entry: Decodable {
             struct Value: Decodable { var components: [String: String] }
@@ -41,19 +41,18 @@ struct BlockColorTests {
 
     static let names = ["Blue", "Green", "Orange", "Violet", "Teal", "Pink", "Yellow", "Red", "Magenta", "Grey"]
 
-    @Test(arguments: names) func aBlocksColors(name: String) throws {
-        try Self.expect(Self.luminance("Block\(name)Ink"), on: Self.luminance("Block\(name)"), least: 4.5, "text")
+    /// What's written on a category's disc or chip, and its bars and lines.
+    @Test(arguments: names) func aCategorysColors(name: String) throws {
+        try Self.expect(Self.luminance("Category\(name)Ink"), on: Self.luminance("Category\(name)"), least: 4.5, "text")
         for back in ["SurfaceCard", "SurfacePage"] {
-            try Self.expect(Self.luminance("Block\(name)Solid"), on: Self.luminance(back), least: 3, "solid on \(back)")
+            try Self.expect(Self.luminance("Category\(name)Accent"), on: Self.luminance(back), least: 3,
+                            "accent on \(back)")
         }
     }
 
-    @Test func theAccentsColors() throws {
-        let white = [1.0, 1.0]
-        try Self.expect(white, on: Self.luminance("CalmAccent"), least: 4.5, "accent")
-        try Self.expect(Self.luminance("CalmQuietInk"), on: Self.luminance("CalmQuiet"), least: 4.5, "quiet")
+    @Test func theTextsColors() throws {
         for back in ["SurfaceCard", "SurfacePage"] {
-            for name in ["CalmLink", "CalmOver", "InkPrimary", "InkSecondary"] {
+            for name in ["InkPrimary", "InkSecondary"] {
                 try Self.expect(Self.luminance(name), on: Self.luminance(back), least: 4.5, "\(name) on \(back)")
             }
         }

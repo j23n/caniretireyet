@@ -108,8 +108,6 @@ struct BudgetLineTests {
         #expect(ids(.tax) == ["tax", "pot"] && ids(.moved) == ["save"])
         #expect(ids(.category("groceries")) == ["back", "shop"] && ids(.category("supermarket")) == ["shop"])
         #expect(ids(.notCounted) == ["left-out", "abroad", "lunch"] && ids(.removed) == ["twice"])
-        #expect(Self.november.filters == [.all, .toCheck, .notSorted, .cameIn, .tax, .moved, .notCounted, .removed])
-        #expect(Self.month([]).filters == [.all])
     }
 
     /// Once the card's statement covers the month, its lines count, and what
@@ -139,18 +137,5 @@ struct BudgetLineTests {
         #expect(month.lines(.removed).map(\.line.id) == ["twice"])
         #expect(month.lines(.notCounted).map(\.line.id) == ["shop"])
         #expect(month.lines(.notSorted).map(\.line.id) == ["paid"])
-    }
-
-    /// The balance fell by 60 more than the lines say.
-    @Test func whatNoLineSays() {
-        var library = Library(accounts: [
-            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
-        ])
-        library.upsert(Valuation(account: "conto", date: "2026-10-31", balance: 1000))
-        library.upsert(Valuation(account: "conto", date: "2026-11-30", balance: 840))
-        library.upsert(Self.line("2026-11-03", "shop", -60, .spending, "supermarket"))
-        library.upsert(Self.line("2026-11-04", "what", -40, .spending))
-        let month = Valuator(library: library).budgetMonth("2026-11", in: library)
-        #expect(month.notSorted == 100 && month.spentWithoutLine == 60)
     }
 }

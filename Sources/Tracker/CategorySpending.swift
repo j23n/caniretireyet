@@ -141,12 +141,6 @@ public struct CategorySpending: Hashable, Sendable {
         return found.reversed()
     }
 
-    /// The spending lines without a category, newest first: what can still
-    /// be sorted.
-    public var unsortedLines: [Line] {
-        lines.filter { $0.category == nil && !$0.line.isRemoved }.reversed()
-    }
-
     /// Whether no line has a category.
     public var isEmpty: Bool { entries.isEmpty }
 }

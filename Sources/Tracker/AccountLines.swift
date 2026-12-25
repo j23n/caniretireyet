@@ -34,42 +34,4 @@ extension Valuator {
                 spent: 0, parts: line.countedParts)
         }
     }
-
-    /// What `account` was worth at each month's end, oldest first: the
-    /// `count` months through the one `date` is in, which has its value on
-    /// `date`. Starts with the account's first value.
-    public func monthValues(of account: AccountID, through date: CalendarDate, count: Int,
-                            in currency: ValueCurrency = .base) -> [MonthValue] {
-        guard let first = firstRecordDate(of: account), first <= date else { return [] }
-        var values: [MonthValue] = []
-        var month = date.yearMonth
-        while values.count < count, month >= first.yearMonth {
-            let value = value(of: account, on: min(month.lastDay, date), in: currency)
-            values.append(MonthValue(month: month, value: value?.knownValue ?? 0))
-            month = month.previous
-        }
-        return values.reversed()
-    }
-
-    /// How much more `account` is worth on `date` than at the end of `month`;
-    /// `nil` when it had no value by then, or wasn't open.
-    public func change(of account: AccountID, since month: YearMonth, on date: CalendarDate,
-                       in currency: ValueCurrency = .base) -> Decimal? {
-        guard let first = firstRecordDate(of: account), first <= month.lastDay, month.lastDay < date,
-              accounts[account]?.isOpen(on: month.lastDay) == true,
-              let now = value(of: account, on: date, in: currency)?.knownValue,
-              let before = value(of: account, on: month.lastDay, in: currency)?.knownValue else { return nil }
-        return now - before
-    }
-}
-
-/// What an account was worth at a month's end.
-public struct MonthValue: Hashable, Sendable {
-    public var month: YearMonth
-    public var value: Decimal
-
-    public init(month: YearMonth, value: Decimal) {
-        self.month = month
-        self.value = value
-    }
 }

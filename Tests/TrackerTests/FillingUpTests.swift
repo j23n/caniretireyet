@@ -91,8 +91,6 @@ struct FillingUpTests {
         #expect(result.putAside == 300)
         #expect(result.savedFor == ["travel"])
         #expect(result.leftOver == 208)
-        #expect(result.mostOver?.category == "bills")
-        #expect(result.mostOver?.amount == 42)
     }
 
     @Test func whatWasSavedDoesntCountAgainstTheMonth() {
@@ -101,13 +99,11 @@ struct FillingUpTests {
                                   filling: ["travel": filling])
         #expect(result.taken == 500)
         #expect(result.leftOver == 500)
-        #expect(result.mostOver == nil)
     }
 
     @Test func withoutSavingUpItsTheBudgetLessWhatWasSpent() {
         let result = BudgetResult(Self.month(["home": 1_000, "travel": 800, "bills": 310]), budget: Self.budget)
         #expect(result.leftOver == -310)
-        #expect(result.mostOver?.category == "travel")
         // About on budget isn't over.
         #expect(result.rows.first { $0.category == "bills" }?.over == 0)
     }

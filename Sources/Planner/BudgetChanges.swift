@@ -1,8 +1,8 @@
 import Foundation
 import Model
 
-/// Changing a plan's budgets a step at a time (UI.md, "Changing the
-/// budget"). Amounts are a year's.
+/// Changing a plan's budgets a step at a time (UI.md, "Change Budget").
+/// Amounts are a year's.
 extension PlanSpending {
     /// `amount` a step up or down: 10 a month, or 20 above 600. The step
     /// nearest to `saved` is `saved` itself, so going back ends where it began.
@@ -100,25 +100,43 @@ extension PlanSpending {
         }
     }
 
-    /// Gives `group` a budget of what's usually spent on it, `usual` a month
-    /// in `stage` with `categories` of it, out of what no line is for. The
-    /// total goes up only by what that can't give. In the other stage it's
-    /// the same share of what no line is for then. Does nothing to a group
-    /// with a budget.
-    public mutating func addBudget(of group: CategoryID, usual: Decimal, categories: [CategoryID: Decimal] = [:],
-                                   _ stage: Stage = .working) {
-        guard budgetLines(of: group).isEmpty, usual > 0 else { return }
-        let other: Stage = stage == .working ? .retired : .working
-        let rest = (now: self.rest(stage), other: self.rest(other))
-        var line = PlanSpendingLine(id: freeID(for: group), working: 0, retired: 0)
-        line[stage] = usual * 12
-        line[other] = rest.now > 0 ? (usual * 12 * rest.other / rest.now).rounded(scale: 2) : usual * 12
-        // The categories divide the spending until you stop.
-        if stage == .working { line.categories = categories.mapValues { $0 * 12 } }
-        if line.effectiveGroup != group { line.group = group }
-        lines.append(line)
-        self[stage] += max(0, line[stage] - rest.now)
-        self[other] += max(0, line[other] - rest.other)
+    /// Sets the budgets after you stop. With `following`, each is the one in
+    /// `saved` with as much more or less as the budget until then, down to
+    /// zero; without, it's the one in `saved`. A group `saved` has no budget
+    /// for keeps what it was given.
+    public mutating func setRetired(following: Bool, from saved: PlanSpending) {
+        func later(_ now: Decimal, _ before: Decimal, _ retired: Decimal) -> Decimal {
+            following ? max(0, retired + now - before) : retired
+        }
+        let rest = later(self.rest(.working), saved.rest(.working), saved.rest(.retired))
+        for group in groups where !saved.budgetLines(of: group).isEmpty {
+            setAmount(later(amount(of: group, .working), saved.amount(of: group, .working),
+                            saved.amount(of: group, .retired)), of: group, .retired, from: saved)
+        }
+        setRest(rest, .retired, from: saved)
+    }
+
+    /// Whether a group has a budget. A line with dates, such as something
+    /// that's paid every month from a year on, isn't one.
+    public var hasBudgets: Bool { lines.contains { !$0.isDated } }
+
+    /// Divides the spending until you stop between groups: `amounts` and
+    /// `rest`, for no group in particular, are a month's. The total becomes
+    /// their sum. After you stop the total stays, divided the same way.
+    /// Lines with dates stay too. Each line is rounded down to the cent, so
+    /// they never add up to more than the total.
+    public mutating func divide(into amounts: [CategoryID: Decimal], rest: Decimal) {
+        let total = amounts.values.reduce(rest, +) * 12
+        lines.removeAll { !$0.isDated }
+        working = total
+        guard total > 0 else { return }
+        for (group, amount) in amounts.sorted(by: { ($1.value, $0.key) < ($0.value, $1.key) }) where amount > 0 {
+            var later = amount * 12 * retired / total, cents = Decimal()
+            NSDecimalRound(&cents, &later, 2, .down)
+            var line = PlanSpendingLine(id: freeID(for: group), working: amount * 12, retired: cents)
+            if line.effectiveGroup != group { line.group = group }
+            lines.append(line)
+        }
     }
 
     /// Sets what no line is for ("Everything else"), and moves the total by

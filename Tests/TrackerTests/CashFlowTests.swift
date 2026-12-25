@@ -22,7 +22,6 @@ struct CashFlowTests {
         #expect(spending.amount(of: "home") == 0)
         #expect(spending.sorted == d("2554.65"))
         #expect(spending.lines(in: "groceries").map(\.line.date) == ["2026-09-19", "2026-09-05"])
-        #expect(spending.unsortedLines.isEmpty)
         #expect(spending.unconverted.isEmpty)
         // Childcare is in Children & family, and so are the toys that part of what Amazon charged was for.
         #expect(spending.categories(in: "children").map(\.category) == ["childcare", "toys"])
@@ -101,7 +100,6 @@ struct CashFlowTests {
         let valuator = Valuator(library: library)
         let spending = valuator.categorySpending(in: library, from: "2026-01-01", through: "2026-01-31")
         #expect(spending.entries == [CategorySpending.Entry(category: "shopping", amount: 70, lines: 2)])
-        #expect(spending.unsortedLines.map(\.line.id) == ["c"])
     }
 
     /// Income lines, and a current account's interest; not a savings

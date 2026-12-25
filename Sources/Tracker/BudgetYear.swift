@@ -33,8 +33,6 @@ public struct BudgetYear: Hashable, Sendable {
     public var wentOut: Decimal { months.reduce(0) { $0 + $1.wentOut } }
     /// What was kept: below zero when more went out than came in.
     public var kept: Decimal { cameIn - wentOut }
-    /// ``kept`` as a share of what came in; `nil` when nothing did.
-    public var keptShare: Decimal? { cameIn > 0 ? kept / cameIn : nil }
     /// Spending no category explains, over the year.
     public var notSorted: Decimal { months.reduce(0) { $0 + $1.notSorted } }
     public var isEmpty: Bool { months.allSatisfy(\.isEmpty) }
