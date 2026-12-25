@@ -198,9 +198,14 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .whatIf])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .whatIf, .checkIn])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
-        try await keep("us-" + (screen == .whatIf ? "what-if" : screen.rawValue), .us, screen)
+        let name = switch screen {
+        case .whatIf: "what-if"
+        case .checkIn: "check-in"
+        default: screen.rawValue
+        }
+        try await keep("us-" + name, .us, screen)
     }
 
     /// First launch, with no library: each of its steps, with made-up
