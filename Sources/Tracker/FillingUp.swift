@@ -55,9 +55,10 @@ public struct FillingUp: Hashable, Sendable {
     /// `nil` when it's full, has no limit or gets nothing.
     public var fullIn: YearMonth? {
         guard let fullAt, let last = months.last, last.budget > 0, saved < fullAt else { return nil }
-        let count = Int(((fullAt - saved) / last.budget).doubleValue.rounded(.up))
+        let months = (fullAt - saved) / last.budget
         // Beyond a lifetime it never gets there.
-        return count > 1_200 ? nil : last.month.adding(months: count)
+        guard months <= 1_200 else { return nil }
+        return last.month.adding(months: Int(months.doubleValue.rounded(.up)))
     }
 }
 

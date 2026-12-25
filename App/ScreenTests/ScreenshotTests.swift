@@ -95,7 +95,8 @@ struct ScreenshotTests {
     /// and the App Store.
     @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .soFar, .accounts, .whatIf])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
-        try await keep("us-" + screen.rawValue, .us, screen)
+        let names: [ScreenLaunch.Screen: String] = [.soFar: "so-far", .whatIf: "what-if"]
+        try await keep("us-" + (names[screen] ?? screen.rawValue), .us, screen)
     }
 
     /// First launch, with no library: each step of the tour, with made-up

@@ -51,6 +51,8 @@ struct FillingUpTests {
         #expect(Self.travel([0], fullAt: 2_000).fullIn == "2026-07")
         #expect(Self.travel([0], fullAt: 600).fullIn == "2026-02")
         #expect(Self.travel([0], budget: 0, fullAt: 600).fullIn == nil)
+        // More months than a number can count.
+        #expect(Self.travel([0], budget: Decimal(string: "0.0000001")!, fullAt: 1_000_000_000_000).fullIn == nil)
         #expect(Self.travel([], fullAt: 600).fullIn == nil)
     }
 
