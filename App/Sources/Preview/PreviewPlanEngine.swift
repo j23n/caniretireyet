@@ -8,7 +8,7 @@ import Tracker
 /// running the Planner (a full run takes about a minute in a Debug build).
 /// Not a simulation; never used in the app itself.
 ///
-/// It reacts to What if's levers (retirement age, take-home pay, spending)
+/// It reacts to the levers of *Try a change* (retirement age, take-home pay, spending)
 /// the way a real engine would, roughly. Its retirement
 /// years are the Planner's kind of `YearDetail` (gross income by source,
 /// the two taxes, spending, savings) with made-up amounts: the plan's
@@ -16,7 +16,7 @@ import Tracker
 /// through the same mapping as a Planner run (``PlanResultsMapping``), so
 /// income is shown after tax with the taxes on top, in the same colours,
 /// and the markers read the same. The details the Planner adds are made up
-/// too (key numbers, the what-if's saving, a warning, the headline to
+/// too (key numbers, the saving of a try, a warning, the headline to
 /// record), so every card has something to show, and a run asked for its
 /// progress reports made-up progress through the Planner's phases, so the
 /// progress view does too. Deterministic: the same request gives the same
@@ -42,12 +42,12 @@ struct PreviewPlanEngine: PlanEngine {
         }
         let today = request.asOf
         let age = birth.wholeYears(to: today)
-        let whatIf = request.whatIf ?? PlanWhatIf()
-        let target = whatIf.retirementAge ?? plan.retirement.age.age ?? 55
+        let target = plan.retirement.age.age ?? 55
         let endAge = plan.effectiveEndAge
-        let spending = (whatIf.retiredSpending ?? plan.spending.retired).doubleValue
-        // Take-home pay moved on What if is saved, as spending while working stays.
-        let takeHome = whatIf.takeHomeChange?.doubleValue ?? 0
+        let spending = plan.spending.retired.doubleValue
+        // Take-home pay moved in a try is saved, as spending while working stays.
+        func pay(_ plan: PlanDocument) -> Double { (plan.takeHome(start: today).first ?? 0).doubleValue }
+        let takeHome = library.plans[plan.id].map { pay(plan) - pay($0) } ?? 0
         let saving = 18_000 + takeHome * 12
         let equity = plan.assumptions.returnAssumption(for: .equity)?.medianReturn ?? 0.05
         let confidence = plan.simulation.effectiveConfidence.doubleValue
@@ -156,7 +156,7 @@ struct PreviewPlanEngine: PlanEngine {
 
         // What the Planner adds, for the age the charts are for (the fan
         // above stays the target age's).
-        let focusAge = request.focusAge ?? whatIf.retirementAge ?? plan.retirement.age.age ?? earliest ?? 55
+        let focusAge = plan.retirement.age.age ?? earliest ?? 55
         let planHash = Planner.planHash(plan)
         let details = PlanResultDetails(
             planHash: planHash, currentAge: age, endAge: endAge,

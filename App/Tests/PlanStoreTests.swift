@@ -20,25 +20,28 @@ struct PlanStoreTests {
         }
     }
 
-    /// The spinner beside *What if* goes once the levers' run ends.
-    @Test func theEndOfAWhatIfsRunRedrawsItsViews() async throws {
+    /// The spinner on Ahead goes once the run of what's tried ends.
+    @Test func theEndOfATriedPlansRunRedrawsItsViews() async throws {
         let (gate, opening) = AsyncStream<Void>.makeStream()
-        let plans = AppModel.preview(planEngine: GatedEngine(gate: gate)).plans
-        plans.setWhatIf(PlanWhatIf(retirementAge: 57), for: "base")
-        let run = Task { await plans.run("base", .whatIf) }
+        let model = AppModel.preview(planEngine: GatedEngine(gate: gate))
+        let plans = model.plans
+        var tried = try #require(model.library.library.plans["base"])
+        tried.retirement.age = .age(57)
+        plans.setTried(tried)
+        let run = Task { await plans.run("base", .tried) }
         let deadline = Date().addingTimeInterval(5)
-        while !plans.isRunning("base", .whatIf), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
-        try #require(plans.isRunning("base", .whatIf))
+        while !plans.isRunning("base", .tried), Date() < deadline { try await Task.sleep(for: .milliseconds(10)) }
+        try #require(plans.isRunning("base", .tried))
 
         let isTold = Mutex(false)
         withObservationTracking {
-            _ = plans.isRunning("base", .whatIf)
+            _ = plans.isRunning("base", .tried)
         } onChange: {
             isTold.withLock { $0 = true }
         }
         opening.finish()
         _ = await run.value
-        #expect(!plans.isRunning("base", .whatIf))
+        #expect(!plans.isRunning("base", .tried))
         #expect(isTold.withLock { $0 })
     }
 }

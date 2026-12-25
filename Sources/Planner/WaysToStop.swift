@@ -130,7 +130,7 @@ private struct WaysSearch {
     private func earning(more: Decimal) -> PlanDocument {
         let start = engine.model.startDate
         guard day > start, plan.work.contains(where: { $0.from < day && $0.isGoing(on: start) }) else { return plan }
-        return PlanWhatIf(takeHomeChange: more).applied(to: plan, start: start)
+        return plan.changingTakeHome(by: more, start: start)
     }
 
     /// Spending and pay change nothing about the markets.

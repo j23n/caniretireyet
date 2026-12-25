@@ -7,7 +7,7 @@ import Planner
 /// calculation behind a plan's answer as a Markdown file
 /// (`Planner.calculations`, PLANNER.md, "Calculations"), to check it or give
 /// it to someone else, anonymized by default. Taken from the plan as the
-/// Plan screen shows it: its unsaved edits and the what-if in use.
+/// Plan screen shows it: its unsaved edits and what's being tried.
 @MainActor
 @Observable
 final class PlanCalculationsExport: Identifiable {
@@ -46,7 +46,7 @@ final class PlanCalculationsExport: Identifiable {
         self.source = source
     }
 
-    /// The plan on screen, with the what-if in use applied.
+    /// The plan on screen, with what's being tried.
     static func source(session: PlanSession, library: LibraryStore) -> Source? {
         guard let shown = session.shownPlan else { return nil }
         return Source(plan: shown, library: library.library, asOf: library.asOfDate)

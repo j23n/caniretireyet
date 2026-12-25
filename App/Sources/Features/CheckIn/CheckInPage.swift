@@ -46,7 +46,7 @@ struct CheckInPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
                 banners
-                if layout.isRoomy {
+                if layout.isWide {
                     HStack(alignment: .top, spacing: Metrics.xl) {
                         VStack(alignment: .leading, spacing: Metrics.l) {
                             result(showsWhereItWent: true)
@@ -63,7 +63,7 @@ struct CheckInPage: View {
                 }
             }
             .padding(Metrics.l)
-            .frame(maxWidth: layout.isRoomy ? Metrics.wideReadableWidth : Metrics.readableWidth)
+            .frame(maxWidth: layout.isWide ? Metrics.wideReadableWidth : Metrics.readableWidth)
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
@@ -158,7 +158,7 @@ struct CheckInPage: View {
             let words = CheckInAnswer.outlook(answer)
             DuskHero(title: title, date: LastMonday(answer)?.date, words: words.title,
                      line: AmountSentence(words.line), isWorking: outlook.isWorking,
-                     hasLowHorizon: !layout.isRoomy) {
+                     hasLowHorizon: !layout.isWide) {
                 if let move = move(of: answer) {
                     TodayMoveChip(move: move, onDusk: true)
                         .padding(.top, Metrics.s)

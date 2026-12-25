@@ -4,9 +4,8 @@ import Planner
 import SwiftUI
 
 // *With this change* (UI.md, "With this change"): what a change does to the
-// plan before it's made, under the form that makes it. The What if sheet
-// shows the levers' what-if this way, and every edit sheet its edited copy
-// of the plan.
+// plan before it's made, under the form that makes it: every edit
+// sheet shows its edited copy of the plan this way.
 
 /// How far a change moves your last Monday, in months: "10 months sooner",
 /// "A year later", "Same date".
@@ -143,7 +142,7 @@ struct PlanChangeSummary: View {
         let move = compared.flatMap { PlanDateMove(from: $0.0, to: $0.1) }
         return VStack(alignment: .leading, spacing: Metrics.xs) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text(PlanResultsText.dayTitle(in: plan))
+                Text("Your last Monday")
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
                 Spacer(minLength: Metrics.s)

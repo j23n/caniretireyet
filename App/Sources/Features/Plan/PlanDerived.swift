@@ -9,8 +9,7 @@ import Tracker
 /// works it out once for each change of those (``PlanSession/derived(locale:)``),
 /// not each time a page draws.
 struct PlanDerived {
-    /// The plan's chapters (UI.md, "The plan"), cut at the age the charts
-    /// are for, with where the money stands from the results shown; `nil`
+    /// The plan's chapters (UI.md, "The plan"), with where the money stands from the results shown; `nil`
     /// without a plan or a birth date.
     let chapters: PlanChaptersModel?
     /// The chapters as cards on a strip; `nil` without chapters.
@@ -23,17 +22,16 @@ struct PlanDerived {
 
     /// - Parameter reached: the milestones reached (``PlanSession/progress``),
     ///   which are neither next nor ahead again.
-    init(plan: PlanDocument?, library: Library, valuator: Valuator, results: PlanResults?, chosenAge: Int?,
-         whatIfAge: Int?, asOf: CalendarDate, reached: [ReachedMilestone], locale: Locale) {
+    init(plan: PlanDocument?, library: Library, valuator: Valuator, results: PlanResults?,
+         asOf: CalendarDate, reached: [ReachedMilestone], locale: Locale) {
         let currency = library.settings.baseCurrency
         let milestones = plan.map {
             PlanMilestones(plan: $0, library: library, valuator: valuator, asOf: asOf, results: results,
                            reached: reached)
         }
         let chapters = plan.flatMap {
-            PlanChaptersModel(plan: $0, library: library, results: results, chosenAge: chosenAge,
-                              whatIfAge: whatIfAge, recordedAge: library.headlines(for: $0.id).last?.earliestAge,
-                              today: asOf)
+            PlanChaptersModel(plan: $0, library: library, results: results,
+                              recordedAge: library.headlines(for: $0.id).last?.earliestAge, today: asOf)
         }
         self.milestones = milestones
         self.chapters = chapters

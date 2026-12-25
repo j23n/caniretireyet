@@ -35,7 +35,7 @@ struct PlanAllMilestones: View {
                               size: .wide, planName: planName, today: asOf)
                     .tileSize(.wide)
                 if milestones.knowsCoastAge {
-                    CoastAgeTile(age: milestones.coastAge, target: milestones.ladder.coastTarget, size: .wide)
+                    CoastAgeTile(age: milestones.coastAge, target: milestones.ladder.coastTarget)
                         .tileSize(.wide)
                 }
             }

@@ -5,8 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// The words and the numbers behind Ahead and its pages (UI.md, "The pages
-/// behind Ahead").
+/// The words and the numbers of Ahead and its changes to try (UI.md, "Ahead").
 @MainActor
 struct PlanHomeTests {
     private let english = Locale(identifier: "en_US")

@@ -20,7 +20,7 @@ import SwiftUI
 ///     VStack(spacing: 0) {
 ///         ScrollView { inputs }
 ///         Divider()
-///         OverflowScrollView(maxShare: 0.6) { whatIf }
+///         OverflowScrollView(maxShare: 0.6) { numbers }
 ///             .layoutPriority(1)   // offered the whole column first
 ///     }
 struct OverflowScrollView<Content: View>: View {

@@ -104,6 +104,8 @@ struct LastMondayChange: Hashable {
     var age: Int?
     /// Whether a newer day is being worked out.
     var isWorking = false
+    /// The day picked instead with the change, and how sure it is.
+    var pick: StopChance?
     /// Why there's no day with the change.
     var problem: String?
     /// Whether the move is told in Mondays, as a budget's is.
@@ -155,6 +157,7 @@ extension LastMondayChange {
                                       age: shown.age, isWorking: shown.isWorking, inMondays: inMondays)
         if trials.trial?.saved.id == id {
             change.before = trials.outcome.effect?.before
+            change.pick = trials.outcome.effect?.pick
             if case .failed(let reason) = trials.outcome { change.problem = reason }
         }
         return change

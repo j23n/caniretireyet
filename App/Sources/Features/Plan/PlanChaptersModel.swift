@@ -124,10 +124,6 @@ extension PlanChaptersModel {
         let when = passed ? "Work stops at the start: you're past \(retirementAge)."
             : "Work stops at \(stopAge), in \(stopYear)."
         switch ageSource {
-        case .chosen:
-            return "The chapters and charts are for retiring at \(retirementAge), chosen under \"If you stopped at another age\"."
-        case .whatIf:
-            return "The chapters follow the what-if: retiring at \(retirementAge)."
         case .plan:
             return when
         case .results:

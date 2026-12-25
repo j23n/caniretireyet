@@ -13,7 +13,7 @@ import Storage
 /// (``slots``), and saves headlines and baselines into the library.
 ///
 /// - **Nothing runs on its own.** A run starts only when asked: the Plan
-///   screens' *Calculate*, *Recalculate* (⌘R) and *Run What-If* buttons,
+///   screens' *Calculate* and *Recalculate* (⌘R), Ahead with a change being tried,
 ///   saving a baseline without results, and a check-in recording its month's
 ///   answer (``recordCheckInAnswer(on:)``, caught up once the library is
 ///   loaded if it's missing: ``recordMissingCheckInAnswer(today:)``). Two
@@ -22,11 +22,10 @@ import Storage
 ///   after it that gives the plan its first answer or replaces the starting
 ///   estimates (UI.md, "Empty states and first launch"). Opening a screen,
 ///   editing a plan or a check-in elsewhere only makes results out of date.
-/// - **What if and focus age.** Each plan's what-if and the retirement age
-///   its charts are for live here, so switching plans and coming back keeps
-///   them; the Plan screen's `PlanSession` reads and sets them here.
+/// - **The plan being tried.** ``TrialStore`` says here how a plan is with
+///   the changes being tried, so its chart and tiles can run for it.
 /// - **Out of date.** Each result keeps its ``PlanRunBasis``: the plan, the
-///   library data a run reads, the start date, the what-if and focus age.
+///   library data a run reads and the start date.
 ///   ``staleReasons(of:_:plan:)`` compares it with the plan and library as
 ///   they are now. ``lookUp(_:_:modes:)`` picks up results the engine kept
 ///   for exactly the current inputs.
@@ -41,10 +40,9 @@ import Storage
 ///   library data it reads are as they were, else out of date.
 @Observable @MainActor
 final class PlanStore {
-    /// The latest results of each plan and kind of run (`.base`, `.whatIf`,
-    /// `.focus`; a check-in's are `.base`), with what they were computed
-    /// from. Read them with ``results(of:_:)``, which leaves out results in
-    /// another currency.
+    /// The latest results of each plan and kind of run (`.base`, `.tried`; a
+    /// check-in's are `.base`), with what they were computed from. Read them
+    /// with ``results(of:_:)``, which leaves out results in another currency.
     private var slots: [PlanRunKey: PlanSlot] = [:]
     /// Plans with a run in progress.
     private(set) var running: Set<PlanID> = []
@@ -54,10 +52,8 @@ final class PlanStore {
     private(set) var errors: [PlanID: String] = [:]
     /// The answer the latest check-in is waiting for (UI.md, "After saving").
     private(set) var checkInAnswer: CheckInAnswerRun?
-    /// The what-if each plan's screen was left with, never empty. Not saved.
-    private var whatIfs: [PlanID: PlanWhatIf] = [:]
-    /// The retirement age each plan's charts were left on, when it isn't the plan's own.
-    private var focusAges: [PlanID: Int] = [:]
+    /// The plan being tried (``TrialStore``). Not saved.
+    private var triedPlan: PlanDocument?
 
     let engine: any PlanEngine
     /// Where each plan's latest results are kept between launches; `nil`
@@ -125,44 +121,27 @@ final class PlanStore {
         progress[PlanRunKey(plan: plan, kind: kind)]
     }
 
-    // MARK: What if and focus age
+    // MARK: The plan being tried
 
-    /// The what-if on top of `plan`; empty without one.
-    func whatIf(of plan: PlanID) -> PlanWhatIf {
-        whatIfs[plan] ?? PlanWhatIf()
+    /// `plan` with the changes being tried; `nil` when none are.
+    func tried(_ plan: PlanID) -> PlanDocument? {
+        triedPlan?.id == plan ? triedPlan : nil
     }
 
-    /// The retirement age `plan`'s charts are for, when it isn't the plan's own.
-    func focusAge(of plan: PlanID) -> Int? {
-        focusAges[plan]
-    }
-
-    /// Sets `plan`'s what-if. Nothing runs. An empty one throws the
-    /// what-if's results away and stops its run ("Reset").
-    func setWhatIf(_ whatIf: PlanWhatIf, for plan: PlanID) {
-        guard !whatIf.isEmpty else {
-            whatIfs[plan] = nil
-            slots[PlanRunKey(plan: plan, kind: .whatIf)] = nil
-            cancel(plan, kinds: [.whatIf])
-            return
+    /// Sets the plan being tried, for ``TrialStore``. Nothing runs. `nil`
+    /// throws the results of the last one away and stops its run.
+    func setTried(_ plan: PlanDocument?) {
+        guard plan != triedPlan else { return }
+        if let last = triedPlan?.id, last != plan?.id {
+            slots[PlanRunKey(plan: last, kind: .tried)] = nil
+            cancel(last, kinds: [.tried])
         }
-        whatIfs[plan] = whatIf
+        triedPlan = plan
     }
 
-    /// Sets the retirement age `plan`'s charts are for. Nothing runs.
-    /// `nil`, the plan's own, throws the other age's results away.
-    func setFocusAge(_ age: Int?, for plan: PlanID) {
-        focusAges[plan] = age
-        if age == nil { slots[PlanRunKey(plan: plan, kind: .focus)] = nil }
-    }
-
-    /// The what-if and the focus age a run of `plan` of `kind` is for.
-    private func inputs(of plan: PlanID, _ kind: PlanRunKey.Kind) -> (whatIf: PlanWhatIf?, focusAge: Int?) {
-        switch kind {
-        case .base, .checkIn: (nil, nil)
-        case .whatIf: (whatIfs[plan], focusAges[plan])
-        case .focus: (nil, focusAges[plan])
-        }
+    /// The document a run of `plan` of `kind` is for.
+    private func document(_ plan: PlanID, _ kind: PlanRunKey.Kind) -> PlanDocument? {
+        kind == .tried ? tried(plan) : library.library.plans[plan]
     }
 
     // MARK: Running
@@ -174,10 +153,8 @@ final class PlanStore {
     /// instead.
     ///
     /// - `.base`: the plan as it is.
-    /// - `.whatIf`: with the plan's what-if (``whatIf(of:)``), for its
-    ///   focus age; nothing without a what-if.
-    /// - `.focus`: the charts for the plan's focus age (``focusAge(of:)``);
-    ///   nothing without one.
+    /// - `.tried`: with the changes being tried (``tried(_:)``); nothing
+    ///   without any. A failure isn't among ``errors``: ``TrialBar`` says it.
     /// - `.checkIn`: the plan as it is, recording the month's answer
     ///   (``checkInSaved(on:)``); the Plan screens don't cancel it.
     ///
@@ -185,11 +162,9 @@ final class PlanStore {
     /// answer): screens never run plans on their own.
     @discardableResult
     func run(_ plan: PlanID, _ kind: PlanRunKey.Kind = .base, mode: PlanRunMode = .full) async -> PlanResults? {
-        guard let document = library.library.plans[plan] else { return nil }
-        let (whatIf, focusAge) = inputs(of: plan, kind)
-        if kind == .whatIf && whatIf == nil || kind == .focus && focusAge == nil { return nil }
+        guard let document = self.document(plan, kind) else { return nil }
         let key = PlanRunKey(plan: plan, kind: kind)
-        let signature = basis(document, mode: mode, whatIf: whatIf, focusAge: focusAge)
+        let signature = basis(document, mode: mode)
         // The very same request in progress, e.g. the Plan screen asking for
         // the main plan while a check-in's run of it is still going: join it.
         // A check-in joins only its own kind, which nothing else cancels.
@@ -205,8 +180,8 @@ final class PlanStore {
             }
         }
         inFlight[key]?.task.cancel()
-        let request = PlanRunRequest(plan: document, library: library.library, mode: mode, whatIf: whatIf,
-                                     asOf: library.asOfDate, focusAge: focusAge)
+        let request = PlanRunRequest(plan: document, library: library.library, mode: mode,
+                                     asOf: library.asOfDate)
         let libraryURL = keptLibrary
         let engine = engine
         let token = UUID()
@@ -228,13 +203,15 @@ final class PlanStore {
             let value = try await task.value
             guard inFlight[key]?.token == token else { return nil }
             slots[PlanRunKey(plan: plan, kind: kind.slot)] = PlanSlot(results: value, basis: signature)
-            if kind.slot == .base { keepOnDevice(value, basis: signature, library: libraryURL) }
-            errors[plan] = nil
+            if kind.slot == .base {
+                keepOnDevice(value, basis: signature, library: libraryURL)
+                errors[plan] = nil
+            }
             return value
         } catch is CancellationError {
             return nil
         } catch {
-            if inFlight[key]?.token == token { errors[plan] = PlanStore.describe(error) }
+            if inFlight[key]?.token == token, kind != .tried { errors[plan] = PlanStore.describe(error) }
             return nil
         }
     }
@@ -249,7 +226,7 @@ final class PlanStore {
               let stop = slot.results.headline.earliestMonday, !slot.basis.plan.spending.lines.isEmpty,
               staleReasons(of: plan).isEmpty else { return }
         let request = PlanRunRequest(plan: slot.basis.plan, library: library.library, mode: slot.basis.mode,
-                                     whatIf: nil, asOf: slot.basis.asOf)
+                                     asOf: slot.basis.asOf)
         let libraryURL = keptLibrary
         guard let times = try? await engine.groupTimes(for: request, stop: stop), !Task.isCancelled,
               var found = slots[key], found.basis == slot.basis else { return }
@@ -267,26 +244,24 @@ final class PlanStore {
         progress[key] = value
     }
 
-    /// Takes the results the engine kept for exactly the current plan,
-    /// library, what-if and focus age of `kind`, if it has them, without
-    /// running anything (e.g. a plan edited and changed back, or a focus age
-    /// shown before). Tries `modes` in order. Returns whether there were any.
+    /// Takes the results the engine kept for exactly the current plan (or
+    /// the one being tried, for `.tried`) and library, if it has them, without
+    /// running anything (e.g. a plan edited and changed back). Tries `modes`
+    /// in order. Returns whether there were any.
     @discardableResult
     func lookUp(_ plan: PlanID, _ kind: PlanRunKey.Kind = .base, modes: [PlanRunMode] = [.full]) async -> Bool {
-        guard let document = library.library.plans[plan] else { return false }
-        let (whatIf, focusAge) = inputs(of: plan, kind)
-        if kind == .whatIf && whatIf == nil || kind == .focus && focusAge == nil { return false }
+        guard let document = self.document(plan, kind) else { return false }
         let key = PlanRunKey(plan: plan, kind: kind.slot)
         for mode in modes {
-            let basis = basis(document, mode: mode, whatIf: whatIf, focusAge: focusAge)
+            let basis = basis(document, mode: mode)
             if slots[key]?.basis == basis { return true }
-            let request = PlanRunRequest(plan: document, library: library.library, mode: mode, whatIf: whatIf,
-                                         asOf: library.asOfDate, focusAge: focusAge)
+            let request = PlanRunRequest(plan: document, library: library.library, mode: mode,
+                                         asOf: library.asOfDate)
             guard let cached = await engine.cachedResults(for: request) else { continue }
             // The plan or the library may have changed while looking, or a
             // newer look replaced this one.
-            guard !Task.isCancelled, let now = library.library.plans[plan],
-                  self.basis(now, mode: mode, whatIf: whatIf, focusAge: focusAge) == basis
+            guard !Task.isCancelled, let now = self.document(plan, kind),
+                  self.basis(now, mode: mode) == basis
             else { return false }
             slots[key] = PlanSlot(results: cached, basis: basis)
             return true
@@ -304,7 +279,7 @@ final class PlanStore {
     /// plan's own runs. Cancelling the calling task stops the run. Applying
     /// the change later finds the full results in the engine's cache.
     func preview(_ document: PlanDocument, mode: PlanRunMode) async throws -> PlanResults {
-        let request = PlanRunRequest(plan: document, library: library.library, mode: mode, whatIf: nil,
+        let request = PlanRunRequest(plan: document, library: library.library, mode: mode,
                                      asOf: library.asOfDate)
         if let cached = await engine.cachedResults(for: request) { return cached }
         try Task.checkCancellation()
@@ -315,7 +290,7 @@ final class PlanStore {
     /// it has, without running anything.
     func cachedPreview(_ document: PlanDocument, modes: [PlanRunMode]) async -> PlanResults? {
         for mode in modes {
-            let request = PlanRunRequest(plan: document, library: library.library, mode: mode, whatIf: nil,
+            let request = PlanRunRequest(plan: document, library: library.library, mode: mode,
                                          asOf: library.asOfDate)
             if let cached = await engine.cachedResults(for: request) { return cached }
         }
@@ -343,7 +318,7 @@ final class PlanStore {
             let key = PlanRunKey(plan: plan, kind: .base)
             guard slots[key] == nil, library.library.plans[plan] != nil else { continue }
             let basis = PlanRunBasis(plan: entry.plan, inputs: item.inputsMatch ? PlanRunInputs(snapshot) : nil,
-                                     mode: entry.results.mode, whatIf: nil, focusAge: nil, asOf: entry.asOf)
+                                     mode: entry.results.mode, asOf: entry.asOf)
             slots[key] = PlanSlot(results: entry.results, basis: basis)
             let reasons = staleReasons(of: plan)
             PlanResultsLog.notice("Restored \(plan)'s results calculated \(entry.results.computedAt): "
@@ -351,7 +326,7 @@ final class PlanStore {
                                      : "out of date (\(reasons.map(\.rawValue).joined(separator: ", ")))."))
             if item.inputsMatch {
                 await engine.remember(entry.results, for: PlanRunRequest(
-                    plan: entry.plan, library: snapshot, mode: entry.results.mode, whatIf: nil, asOf: entry.asOf))
+                    plan: entry.plan, library: snapshot, mode: entry.results.mode, asOf: entry.asOf))
             }
         }
     }
@@ -380,7 +355,7 @@ final class PlanStore {
     /// Cancels the runs of `plan` of `kinds` in progress. By default every
     /// run the Plan screens start, not a check-in's (it records the month's
     /// answer).
-    func cancel(_ plan: PlanID, kinds: Set<PlanRunKey.Kind> = [.base, .whatIf, .focus]) {
+    func cancel(_ plan: PlanID, kinds: Set<PlanRunKey.Kind> = [.base, .tried]) {
         for (key, run) in inFlight where key.plan == plan && kinds.contains(key.kind) {
             run.task.cancel()
         }
@@ -389,23 +364,19 @@ final class PlanStore {
     // MARK: Out of date
 
     /// What a run of `document` would be computed from now.
-    private func basis(_ document: PlanDocument, mode: PlanRunMode, whatIf: PlanWhatIf?, focusAge: Int?)
-        -> PlanRunBasis {
-        PlanRunBasis(plan: document, inputs: PlanRunInputs(library.library), mode: mode, whatIf: whatIf,
-                     focusAge: focusAge, asOf: library.asOfDate)
+    private func basis(_ document: PlanDocument, mode: PlanRunMode) -> PlanRunBasis {
+        PlanRunBasis(plan: document, inputs: PlanRunInputs(library.library), mode: mode, asOf: library.asOfDate)
     }
 
     /// Why the results of `plan` of `kind` don't fit `document` (by default
-    /// the library's plan), the library as it is now, and the plan's what-if
-    /// and focus age; empty when they do, or when there are none.
+    /// the library's plan, or the one being tried) and the library as it is
+    /// now; empty when they do, or when there are none.
     func staleReasons(of plan: PlanID, _ kind: PlanRunKey.Kind = .base, plan document: PlanDocument? = nil)
         -> [PlanStaleReason] {
-        guard let stored = slot(plan, kind)?.basis, let document = document ?? library.library.plans[plan] else {
+        guard let stored = slot(plan, kind)?.basis, let document = document ?? self.document(plan, kind) else {
             return []
         }
-        let (whatIf, focusAge) = inputs(of: plan, kind)
-        return stored.staleReasons(comparedWith: basis(document, mode: stored.mode, whatIf: whatIf,
-                                                       focusAge: focusAge))
+        return stored.staleReasons(comparedWith: basis(document, mode: stored.mode))
     }
 
     // MARK: Headlines
@@ -568,7 +539,7 @@ final class PlanStore {
                           label: String?) async throws -> BaselineID {
         var past = document
         past.portfolio.start = .date(start)
-        let request = PlanRunRequest(plan: past, library: library.library, mode: .full, whatIf: nil, asOf: start)
+        let request = PlanRunRequest(plan: past, library: library.library, mode: .full, asOf: start)
         let results = try await engine.run(request, progress: nil)
         let baseline = Baseline(
             created: .today(), kind: .past, label: label, engine: results.engine, accounts: results.accounts,
@@ -599,10 +570,8 @@ struct PlanRunKey: Hashable, Sendable {
     enum Kind: Hashable, Sendable {
         /// The plan as it is.
         case base
-        /// With the plan's what-if changes.
-        case whatIf
-        /// The charts for another retirement age.
-        case focus
+        /// With the changes being tried.
+        case tried
         /// After a check-in, recording the month's answer: its results are
         /// the plan's own (`.base`), but the Plan screens don't cancel it.
         case checkIn
@@ -622,18 +591,16 @@ struct PlanSlot: Sendable {
 }
 
 /// Everything a run depends on: the plan, the library data it reads, the
-/// start date, the mode, the what-if and the focus age. Results keep the
-/// basis they were computed from, so a screen can tell when they no
-/// longer fit (``staleReasons(comparedWith:)``), and an identical request
-/// joins the run in progress instead of cancelling it.
+/// start date and the mode. Results keep the basis they were computed from,
+/// so a screen can tell when they no longer fit
+/// (``staleReasons(comparedWith:)``), and an identical request joins the run
+/// in progress instead of cancelling it.
 struct PlanRunBasis: Equatable, Sendable {
     var plan: PlanDocument
     /// `nil` for results kept on the device whose library data changed
     /// since: they're out of date (`.library`).
     var inputs: PlanRunInputs?
     var mode: PlanRunMode
-    var whatIf: PlanWhatIf?
-    var focusAge: Int?
     var asOf: CalendarDate
 
     /// Why results computed from this basis don't fit `current`, most
@@ -646,8 +613,6 @@ struct PlanRunBasis: Equatable, Sendable {
         own.name = current.plan.name
         if own != current.plan { reasons.append(.plan) }
         if inputs != current.inputs || asOf != current.asOf { reasons.append(.library) }
-        if whatIf != current.whatIf { reasons.append(.whatIf) }
-        if focusAge != current.focusAge { reasons.append(.focusAge) }
         return reasons
     }
 }
@@ -658,10 +623,8 @@ enum PlanStaleReason: String, CaseIterable, Hashable, Sendable {
     case plan
     /// The library data the plan reads changed: a check-in, prices, accounts.
     case library
-    /// The what-if sliders moved.
-    case whatIf
-    /// Another retirement age was chosen for the charts.
-    case focusAge
+    /// They're for the plan without the change being tried.
+    case trying
 }
 
 /// The run a saved check-in waits for, to show its progress and then the

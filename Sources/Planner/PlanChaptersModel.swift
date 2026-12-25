@@ -15,10 +15,6 @@ public struct PlanChaptersModel: Sendable {
     /// Where the retirement age the chapters are cut at comes from, first
     /// match first.
     public enum AgeSource: Hashable, Sendable {
-        /// An age chosen on the success curve for the charts.
-        case chosen
-        /// The what-if's retirement age.
-        case whatIf
         /// The plan's own age.
         case plan
         /// The age the results shown are for: the earliest age they found.
@@ -75,18 +71,14 @@ public struct PlanChaptersModel: Sendable {
     ///
     /// - Parameters:
     ///   - results: The results shown, for the outcomes.
-    ///   - chosenAge: An age chosen for the charts (the plan screen's focus age).
-    ///   - whatIfAge: The what-if's retirement age, while one is in use.
     ///   - recordedAge: The earliest age recorded at the last check-in.
     public init?(plan: PlanDocument, library: Library, results: PlanResults?,
-                 chosenAge: Int? = nil, whatIfAge: Int? = nil, recordedAge: Int? = nil,
-                 today: CalendarDate = .today()) {
+                 recordedAge: Int? = nil, today: CalendarDate = .today()) {
         guard let birthDate = library.settings.person?.birthDate else { return nil }
         let start = plan.startDate(in: library, today: today)
         let resultsAge = results?.details.focus.age ?? results?.headline.earliestAge
         let (age, source) = Self.retirementAge(
-            plan: plan, chosenAge: chosenAge, whatIfAge: whatIfAge, resultsAge: resultsAge, recordedAge: recordedAge,
-            currentAge: start.year - birthDate.year)
+            plan: plan, resultsAge: resultsAge, recordedAge: recordedAge, currentAge: start.year - birthDate.year)
         guard let chapters = Planner.chapters(plan: plan, library: library, retirementAge: age, today: today) else {
             return nil
         }
@@ -102,10 +94,8 @@ public struct PlanChaptersModel: Sendable {
     }
 
     /// The age the chapters are cut at, and where it comes from (``AgeSource``).
-    public static func retirementAge(plan: PlanDocument, chosenAge: Int?, whatIfAge: Int?, resultsAge: Int?,
-                                     recordedAge: Int?, currentAge: Int) -> (Int, AgeSource) {
-        if let chosenAge { return (chosenAge, .chosen) }
-        if let whatIfAge { return (whatIfAge, .whatIf) }
+    public static func retirementAge(plan: PlanDocument, resultsAge: Int?, recordedAge: Int?, currentAge: Int)
+        -> (Int, AgeSource) {
         if let age = plan.retirement.age.age { return (age, .plan) }
         if let resultsAge { return (resultsAge, .results) }
         if let recordedAge { return (recordedAge, .recorded) }

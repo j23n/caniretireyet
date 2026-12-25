@@ -4,8 +4,7 @@ import Planner
 import Testing
 @testable import CanIRetireYet
 
-/// What What if, Something ahead and Pick your own date say (UI.md, "What if"
-/// and "The pages behind Ahead").
+/// What the changes to try on Ahead say (UI.md, "Try a change").
 @MainActor
 struct PlanChangesTests {
     private let english = Locale(identifier: "en_US")

@@ -30,22 +30,17 @@ struct PlanRunInputs: Hashable, Sendable {
 /// The `PlanEngine` the app uses: the Planner.
 ///
 /// - **Modes.** `.full` runs every run the plan asks for over every
-///   retirement age; `.fast` (what-if sliders being dragged) runs
+///   retirement age; `.fast` (sliders being dragged) runs
 ///   `PlannerOptions.defaultFastRuns` runs with the same random draws, over
 ///   a coarse grid of ages refined around the answer.
-/// - **Focus age.** A request for another retirement age (tapping an
-///   age on `PlanStopAgesTile`) reuses the plan's full results and simulates only that
-///   age in detail, then merges its fan, income and failures in.
-/// - **Cache.** Results are kept per plan hash, library inputs, mode, focus
-///   age and start date, so going back to a plan, or a what-if back to where
-///   it was, doesn't run again; ``cachedResults(for:)`` looks without running.
+/// - **Cache.** Results are kept per plan, library inputs, mode and start
+///   date, so going back to a plan, trying a change again or keeping it
+///   doesn't run again; ``cachedResults(for:)`` looks without running.
 ///   An edit sheet's previews share it, two results a pause in typing, so it
 ///   holds 64: enough that a few edits don't push out the plan's own runs.
 ///   Results kept on the device from an earlier launch come back in through
 ///   ``remember(_:for:)``.
 /// - **Progress.** The Planner's `PlannerProgress`, in a `PlanRunProgress`.
-///   A request that needs two runs (a focus age needs the full run) shares
-///   the bar between them.
 /// - **Cancellation.** Runs stop promptly when their task is cancelled
 ///   (`PlanStore` cancels a superseded run); cancelled runs aren't cached.
 struct PlannerPlanEngine: PlanEngine {
@@ -65,101 +60,50 @@ struct PlannerPlanEngine: PlanEngine {
         try? await resolve(request, running: false, progress: nil)
     }
 
-    /// Keeps a plan's own results (no what-if, no other age), as its run
-    /// would have.
+    /// Keeps a plan's own results, as its run would have.
     func remember(_ results: PlanResults, for request: PlanRunRequest) async {
-        guard request.whatIf?.isEmpty ?? true, request.focusAge == nil else { return }
         await cache.insert(results, for: PlanRunCache.Key(plan: request.plan, inputs: PlanRunInputs(request.library),
-                                                         kind: .base(request.mode), focusAge: nil,
-                                                         asOf: request.asOf))
+                                                         mode: request.mode, asOf: request.asOf))
     }
 
     /// Each group of spending taken out on its own, with the futures the
     /// first Monday was found with.
     func groupTimes(for request: PlanRunRequest, stop: CalendarDate) async throws -> [GroupTime] {
         try await Planner.groupTimes(of: request.plan, library: request.library, stop: stop,
-                                     options: Self.options(for: .base(request.mode), focusAge: nil,
-                                                           asOf: request.asOf))
+                                     options: Self.options(for: request.mode, asOf: request.asOf))
     }
 
     /// The results of `request`: from the cache, else run when `running`
     /// (else `nil`).
     private func resolve(_ request: PlanRunRequest, running: Bool, progress: PlanProgressHandler?) async throws
         -> PlanResults? {
-        let inputs = PlanRunInputs(request.library)
-        /// The results of one run, which gets `share` of the request's bar.
-        func step(_ plan: PlanDocument, _ kind: RunKind, focusAge: Int? = nil, share: ClosedRange<Double> = 0...1)
-            async throws -> PlanResults? {
-            let key = PlanRunCache.Key(plan: plan, inputs: inputs, kind: kind, focusAge: focusAge, asOf: request.asOf)
-            if let cached = await cache.value(for: key) { return cached }
-            guard running else { return nil }
-            return try await results(for: key, library: request.library,
-                                     progress: progress.map { Self.share($0, share, mode: request.mode) })
-        }
-
-        if let whatIf = request.whatIf, !whatIf.isEmpty {
-            // As *Apply* keeps it (`PlanWhatIfModel.kept`), so applying reuses these results.
-            let start = request.plan.startDate(in: request.library, today: request.asOf)
-            return try await step(whatIf.applied(to: request.plan, start: start,
-                                                 birthDate: request.library.settings.person?.birthDate),
-                                  .base(request.mode), focusAge: request.focusAge)
-        }
-        if let focusAge = request.focusAge {
-            let cached = await isCached(request.plan, .base(.full), inputs: inputs, asOf: request.asOf)
-            // The full run scans every age; the focus age alone is a few.
-            guard let base = try await step(request.plan, .base(.full), share: 0...0.9) else { return nil }
-            if base.details.focus.age == focusAge { return base }
-            guard let focused = try await step(request.plan, .focus, focusAge: focusAge,
-                                               share: cached ? 0...1 : 0.9...1) else { return nil }
-            return base.withFocus(of: focused)
-        }
-        return try await step(request.plan, .base(request.mode))
+        let key = PlanRunCache.Key(plan: request.plan, inputs: PlanRunInputs(request.library), mode: request.mode,
+                                   asOf: request.asOf)
+        if let cached = await cache.value(for: key) { return cached }
+        guard running else { return nil }
+        return try await results(for: key, library: request.library,
+                                 progress: progress.map { Self.reporting($0, mode: request.mode) })
     }
 
-    private func isCached(_ plan: PlanDocument, _ kind: RunKind, inputs: PlanRunInputs, asOf: CalendarDate) async
-        -> Bool {
-        await cache.value(for: PlanRunCache.Key(plan: plan, inputs: inputs, kind: kind, focusAge: nil, asOf: asOf))
-            != nil
-    }
-
-    /// `handler` for one run of a request: the Planner's progress, with the
-    /// whole run's share mapped into `share` of the request's bar.
-    static func share(_ handler: @escaping PlanProgressHandler, _ share: ClosedRange<Double>, mode: PlanRunMode)
+    /// The Planner's progress, handed to `handler` as a `PlanRunProgress`.
+    private static func reporting(_ handler: @escaping PlanProgressHandler, mode: PlanRunMode)
         -> @Sendable (PlannerProgress) -> Void {
-        { progress in
-            var progress = progress
-            progress.fraction = share.lowerBound + (share.upperBound - share.lowerBound) * progress.fraction
-            handler(PlanRunProgress(mode: mode, planner: progress))
-        }
+        { handler(PlanRunProgress(mode: mode, planner: $0)) }
     }
 
     // MARK: Running
 
-    /// What a run computes.
-    enum RunKind: Hashable, Sendable {
-        /// The whole answer: every age (full) or a refined grid (fast).
-        case base(PlanRunMode)
-        /// Only the details for one retirement age.
-        case focus
-    }
-
-    /// The Planner's options for a run of `kind` starting on `asOf`.
-    static func options(for kind: RunKind, focusAge: Int?, asOf: CalendarDate) -> PlannerOptions {
-        switch kind {
-        case .base(.full):
+    /// The Planner's options for a run in `mode` starting on `asOf`.
+    static func options(for mode: PlanRunMode, asOf: CalendarDate) -> PlannerOptions {
+        switch mode {
+        case .full:
             // With the first Monday, the coast age and the pace age, which check-ins record,
             // and the earliest age without each uncertain windfall, for the
             // plan's words.
-            PlannerOptions(mode: .full, ageScan: .full, focusAge: focusAge, solveEarliestMonday: true,
-                           solveCoastAge: true, solveWithoutWindfalls: true, solvePaceAge: true, today: asOf)
-        case .base(.fast):
-            PlannerOptions(mode: .fast(runs: PlannerOptions.defaultFastRuns), ageScan: .headline, focusAge: focusAge,
-                           today: asOf)
-        case .focus:
-            // The fewest ages the Planner allows: today's, the plan's and the focus age. The
-            // headline numbers (sustainable spending, what retiring today needs) stay the plan's.
-            PlannerOptions(mode: .full, ageScan: .headline, focusAge: focusAge, maxRetirementAge: 0,
-                           solveSustainableSpending: false, solveAssetsNeeded: false, today: asOf)
+            PlannerOptions(mode: .full, ageScan: .full, solveEarliestMonday: true, solveCoastAge: true,
+                           solveWithoutWindfalls: true, solvePaceAge: true, today: asOf)
+        case .fast:
+            PlannerOptions(mode: .fast(runs: PlannerOptions.defaultFastRuns), ageScan: .headline, today: asOf)
         }
     }
 
@@ -170,14 +114,13 @@ struct PlannerPlanEngine: PlanEngine {
         let result: PlanResult
         do {
             result = try await Planner.run(plan: key.plan, library: library,
-                                           options: Self.options(for: key.kind, focusAge: key.focusAge, asOf: key.asOf),
+                                           options: Self.options(for: key.mode, asOf: key.asOf),
                                            progress: progress)
         } catch let error as PlannerError {
             throw PlanEngineError.invalidPlan(Self.message(for: error))
         }
         try Task.checkCancellation()
-        let mode: PlanRunMode = if case .base(let runMode) = key.kind { runMode } else { .full }
-        let results = PlanResults(result: result, mode: mode,
+        let results = PlanResults(result: result, mode: key.mode,
                                   birthDate: library.settings.person?.birthDate ?? result.start.date)
         await cache.insert(results, for: key)
         return results
@@ -206,8 +149,7 @@ actor PlanRunCache {
     struct Key: Hashable, Sendable {
         var plan: PlanDocument
         var inputs: PlanRunInputs
-        var kind: PlannerPlanEngine.RunKind
-        var focusAge: Int?
+        var mode: PlanRunMode
         var asOf: CalendarDate
     }
 

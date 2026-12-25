@@ -45,15 +45,13 @@ extension PlanMilestoneKind {
     }
 }
 
-/// When you could still retire saving nothing more, as a tile (UI.md,
-/// "Milestones"): "⛵ If you stopped saving now" and the coast age large,
-/// mint once it's at or under the coast point, else sky. The small tile
-/// names the coast point under it; the wide one says it in full; the half
-/// one says it's the earliest age to stop.
+/// When you could still retire saving nothing more, as a wide tile (UI.md,
+/// "Milestones"): "⛵ If you stopped saving now", the coast age large, and
+/// what it means in a sentence (``PlanMilestoneText/coast(_:target:)``);
+/// mint once it's at or under the coast point, else sky.
 struct CoastAgeTile: View {
     let age: Int?
     var target: Int?
-    var size: TileSize = .small
 
     private var isPastCoastPoint: Bool {
         guard let age, let target else { return false }
@@ -61,54 +59,24 @@ struct CoastAgeTile: View {
     }
 
     var body: some View {
-        if size == .half {
-            HalfTile(tint: isPastCoastPoint ? .mint : .sky, title: "If you stopped saving now", emoji: "⛵") {
-                Text(verbatim: age.map { "\($0)" } ?? "No age yet")
-                    .monospacedDigit()
-                    .privacySensitiveInFeedback()
-            } caption: {
-                Text(age == nil ? "works for stopping" : "earliest age to stop")
-            }
-        } else {
-            tile
-        }
-    }
-
-    private var tile: some View {
         ColorTile(tint: isPastCoastPoint ? .mint : .sky) {
             TileLabel("If you stopped saving now", emoji: "⛵")
             Spacer(minLength: Metrics.s)
-            Group {
-                if let age {
-                    Text(verbatim: "\(age)")
-                        .font(.figure)
-                        .monospacedDigit()
-                } else {
-                    Text("No age yet")
-                        .font(.figure)
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .privacySensitiveInFeedback()
-            Text(verbatim: caption)
+            Text(verbatim: age.map { "\($0)" } ?? "No age yet")
+                .font(.figure)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .privacySensitiveInFeedback()
+            Text(verbatim: PlanMilestoneText.coast(age, target: target))
                 .font(.app(.footnote))
                 .opacity(0.85)
-                .lineLimit(size == .wide ? 3 : 2)
+                .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .privacySensitiveInFeedback()
                 .padding(.top, 2)
         }
         .accessibilityElement(children: .combine)
-    }
-
-    /// "The coast point is 67.", "Past the coast point, 67."; on a wide
-    /// tile the sentence in full (``PlanMilestoneText/coast(_:target:)``).
-    private var caption: String {
-        if size == .wide { return PlanMilestoneText.coast(age, target: target) }
-        guard age != nil else { return "If you stopped saving today." }
-        guard let target else { return "The age you could still retire at." }
-        return isPastCoastPoint ? "Past the coast point, \(target)." : "The coast point is \(target)."
     }
 }
 

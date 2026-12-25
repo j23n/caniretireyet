@@ -77,12 +77,10 @@ struct PlanRoute: Hashable, Sendable {
     /// A sheet Ahead opens.
     enum Sheet: Hashable, Sendable {
         case targetMix
-        /// What if, on iPhone; on the Mac and iPad it's on the page.
-        case whatIf
         /// A new event, with *With this change*.
         case newEvent
-        /// Something you'll pay for, once or every month.
-        case somethingAhead
+        /// One of the changes to try.
+        case change(TryDoor)
     }
 
     /// The plan that takes it; `nil` is the main plan.
@@ -92,24 +90,34 @@ struct PlanRoute: Hashable, Sendable {
     var exportsCalculations = false
 }
 
+/// A change to try on Ahead (UI.md, "Try a change"), in its order there.
+enum TryDoor: String, CaseIterable, Hashable, Sendable, Identifiable {
+    /// Stopping at an age you pick, and what it takes.
+    case pickDay
+    /// Pay until you stop and spending after.
+    case levers
+    /// Six ready-made ideas.
+    case ideas
+    /// Something you'll pay for or get, once or every month.
+    case somethingAhead
+    /// Stocks and cash until you stop and after.
+    case mix
+    /// The futures the day has to work in.
+    case howSure
+
+    var id: String { rawValue }
+}
+
 /// A page pushed over a plan on Ahead, for that plan.
 enum PlanPage: Hashable, Sendable {
-    /// What stopping at an age you pick would take.
-    case pickDay(PlanID)
-    /// The futures the day works in.
-    case howSure(PlanID)
-    /// A month at an age once you've stopped.
-    case laterMonth(PlanID)
-    /// Stocks and cash until you stop and after.
-    case mix(PlanID)
     /// Every plan with its day.
     case comparePlans
 }
 
-/// What Budget shows: a month or a year.
+/// What Budget shows: a month, a year, or a month in retirement.
 struct BudgetPlace: Hashable, Sendable {
     enum Part: Hashable, Sendable {
-        case month, year
+        case month, year, retirement
     }
 
     var part: Part = .month

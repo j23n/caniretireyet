@@ -61,7 +61,8 @@ struct PlanChapterSheet: View {
 
     var body: some View {
         @Bindable var session = session
-        let derived = session.derived(locale: locale)
+        // The saved plan, which its settings change, whatever is being tried.
+        let derived = session.baseDerived(locale: locale)
         let words = PlanWords(currency: session.currency, locale: locale)
         let model = derived.chapters
         let index: Int? = model.flatMap { (model: PlanChaptersModel) -> Int? in
@@ -73,13 +74,13 @@ struct PlanChapterSheet: View {
                 if let model, let index {
                     PlanChapterDetail(
                         model: model, index: index,
-                        story: PlanChapterStory(chapterAt: index, in: model, results: session.state.results,
+                        story: PlanChapterStory(chapterAt: index, in: model, results: session.baseResults,
                                                 words: words),
                         plan: $session.editablePlan, words: words, issues: session.inputIssues,
                         canEdit: session.canEdit, editing: $editing,
                         milestones: milestones(derived.timeline, index: index),
                         milestoneText: PlanMilestoneText(currency: session.currency, locale: locale),
-                        onOpen: open, onUsePlanAge: { session.selectFocus(nil) })
+                        onOpen: open)
                     .padding(.horizontal, Metrics.l)
                     .padding(.vertical, Metrics.s)
                 }
@@ -162,7 +163,6 @@ struct PlanChapterDetail: View {
     var columns = false
     /// Opens a setting's sheet.
     var onOpen: (PlanSettingSheet) -> Void = { _ in }
-    var onUsePlanAge: () -> Void = {}
 
     /// The milestones listed before "And N more ahead."
     private static let shownMilestones = 4
@@ -268,8 +268,7 @@ struct PlanChapterDetail: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardSurface()
             } else {
-                PlanSettingsList(rows: rows, plan: $plan, model: model, canEdit: canEdit, onSheet: onOpen,
-                                 onUsePlanAge: onUsePlanAge)
+                PlanSettingsList(rows: rows, plan: $plan, model: model, canEdit: canEdit, onSheet: onOpen)
             }
             if let continuing = model.continuing(in: chapter) {
                 Text(continuing)

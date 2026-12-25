@@ -4,7 +4,7 @@ import Observation
 import Planner
 
 /// What ideas to change a plan do to the day you could stop (UI.md, "Today"
-/// and "What if"): Today's *Try a change* and Ahead's ideas show the same
+/// and "Try an idea"): Today's *Try a change* and Ahead's ideas show the same
 /// ones. Each is worked out once for the plan and the library as they are,
 /// one after the other, and kept in memory.
 @Observable @MainActor

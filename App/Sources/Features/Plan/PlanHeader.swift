@@ -3,8 +3,8 @@ import Model
 import Planner
 import SwiftUI
 
-// What Ahead's header shares (UI.md, "Ahead"): the plan menu, the plan's
-// answer in words, and *Save as a New Plan…*.
+// What Ahead's header shares (UI.md, "Ahead"): the plan menu, and *Save as a
+// New Plan…*.
 
 /// What the plan menu and the header's buttons do, from the screen that
 /// shows the plan (``PlanContentView``).
@@ -131,63 +131,13 @@ struct PlanMenu: View {
     }
 }
 
-/// The plan's answer in words, as Ahead's answer card says it.
-struct PlanAnswerWords {
-    /// "27 March 2051", or "You could stop today" or "Not yet" without a
-    /// date; `nil` without an answer.
-    var date: String?
-    /// The earliest age, with a date.
-    var age: Int?
-    /// "9 of 10".
-    var futures = ""
-    /// Why there's no date: "No age works out in 9 of 10 futures yet. Try
-    /// What if."
-    var note: String?
-    /// Without an answer: "Working out your date…", or "Your date shows
-    /// here once the plan is calculated."
-    var placeholder: String
-    /// How far What if moved the date from the plan's own; `nil` before
-    /// anything is tried, or while its run is out of date.
-    var leverMove: PlanDateMove?
-    /// Whether the date is an older answer: the results are out of date,
-    /// or only the answer recorded at the last check-in is there.
-    var dims = false
-
-    @MainActor init(session: PlanSession, locale: Locale) {
-        let state = session.state
-        placeholder = state.isRunning ? "Working out your date…" : "Your date shows here once the plan is calculated."
-        guard let answer = state.results?.headline ?? state.recorded else { return }
-        futures = GlanceText.futures(answer.confidence)
-        dims = state.dimsResults || state.results == nil
-        if let lastMonday = LastMonday(answer) {
-            date = GlanceText.lastMonday(lastMonday.date, locale: locale)
-            age = lastMonday.age
-        } else {
-            date = answer.canRetireNow ? "You could stop today" : "Not yet"
-        }
-        if !answer.canRetireNow, answer.earliestAge == nil {
-            note = "No age works out in \(futures) futures yet. Try What if."
-        }
-        if session.hasWhatIf, !session.whatIfIsOutOfDate, session.baseIsUpToDate, let base = session.baseResults {
-            leverMove = PlanDateMove(from: base.headline, to: answer)
-        }
-    }
-
-    /// "27 March 2051, at 63".
-    var dateAndAge: String? {
-        guard let date else { return nil }
-        return age.map { "\(date), at \($0)" } ?? date
-    }
-}
-
 // MARK: - Save as Plan
 
 extension View {
-    /// *Save as a New Plan…*'s alert: a name for a new plan with the levers
-    /// where they are, or with `document`, the plan with a change ("Base
-    /// case, changed" when left empty). The new plan opens; with the levers,
-    /// this plan's levers reset. `onSaved` follows a save.
-    func planSaveAsPlan(session: PlanSession, isPresented: Binding<Bool>, document: PlanDocument? = nil,
+    /// *Save as a New Plan…*'s alert: a name for a new plan from `document`,
+    /// the plan with a change ("Base case, changed" when left empty). The new
+    /// plan opens. `onSaved` follows a save.
+    func planSaveAsPlan(session: PlanSession, isPresented: Binding<Bool>, document: PlanDocument?,
                         onSaved: @escaping () -> Void = {}) -> some View {
         modifier(PlanSaveAsPlan(session: session, isPresented: isPresented, document: document, onSaved: onSaved))
     }
@@ -198,7 +148,7 @@ extension View {
 struct PlanSaveAsPlan: ViewModifier {
     let session: PlanSession
     @Binding var isPresented: Bool
-    /// The plan with a change; `nil` saves the levers.
+    /// The plan with a change; `nil` before one, and saves nothing.
     let document: PlanDocument?
     let onSaved: () -> Void
 
@@ -213,8 +163,7 @@ struct PlanSaveAsPlan: ViewModifier {
                 Button("Save") { save() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(document == nil ? "A new plan with what you're trying. This plan stays as it was."
-                     : "A new plan with this change. This plan stays as it was.")
+                Text("A new plan with this change. This plan stays as it was.")
             }
             .alert("The plan wasn't saved", isPresented: Binding(get: { error != nil },
                                                                  set: { if !$0 { error = nil } })) {
@@ -228,13 +177,9 @@ struct PlanSaveAsPlan: ViewModifier {
     }
 
     private func save() {
+        guard let document else { return }
         do {
-            let id: PlanID
-            if let document {
-                id = try session.saveAsNewPlan(document, named: newName)
-            } else {
-                id = try session.saveAsPlan(named: newName)
-            }
+            let id = try session.saveAsNewPlan(document, named: newName)
             onSaved()
             navigation.showPlan(id)
         } catch {
