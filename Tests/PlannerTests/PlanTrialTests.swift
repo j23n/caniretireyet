@@ -51,6 +51,24 @@ struct PlanTrialTests {
         #expect(try #require(try await Planner.effect(of: trial, library: library, options: options).mondaysSooner) < 0)
     }
 
+    @Test func aPickSaysHowSureItIsAndLeavesTheDay() async throws {
+        let library = EarliestMondayTests.library, options = StopDayTests.options
+        var trial = PlanTrial(EarliestMondayTests.plan())
+        let day = try await Planner.stopDay(of: trial.saved, library: library, options: options)
+        let birthDate = try #require(library.settings.person?.birthDate)
+        let age = birthDate.wholeYears(to: try #require(day.date)) - 3
+        trial.draft.retirement.age = .age(age)
+        let effect = try await Planner.effect(of: trial, library: library, options: options)
+        #expect(effect.mondaysSooner == 0)
+        let pick = try #require(effect.pick)
+        #expect(pick.day == Planner.monday(atAge: age, birthDate: birthDate, start: effect.start))
+        #expect(pick.chance < trial.saved.simulation.effectiveConfidence.doubleValue)
+        // An age the saved plan has isn't picked by the trial.
+        trial = PlanTrial(trial.draft)
+        trial.draft.spending.add(-1_200)
+        #expect(try await Planner.effect(of: trial, library: library, options: options).pick == nil)
+    }
+
     @Test func mondaysCountFromTodayAndNotToNever() {
         func sooner(_ before: StopDay, _ after: StopDay) -> Int? {
             TrialEffect(before: before, after: after, start: "2025-12-31").mondaysSooner

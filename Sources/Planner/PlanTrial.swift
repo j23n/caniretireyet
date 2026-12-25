@@ -42,11 +42,15 @@ public struct TrialEffect: Hashable, Sendable {
     public var after: StopDay
     /// The day the plan being tried starts from.
     public var start: CalendarDate
+    /// How sure stopping at the age picked is, when the trial picks one:
+    /// that moves when work stops, not the day it could.
+    public var pick: StopChance?
 
-    public init(before: StopDay, after: StopDay, start: CalendarDate) {
+    public init(before: StopDay, after: StopDay, start: CalendarDate, pick: StopChance? = nil) {
         self.before = before
         self.after = after
         self.start = start
+        self.pick = pick
     }
 
     /// How many Mondays sooner you could stop, or later below zero. `nil`
@@ -69,7 +73,20 @@ extension Planner {
         guard !trial.isEmpty else { return TrialEffect(before: saved, after: saved, start: start) }
         let near = saved == .now ? start : saved.date
         let after = try await stopDay(of: trial.draft, library: library, near: near, options: options)
-        return TrialEffect(before: saved, after: after, start: start)
+        return TrialEffect(before: saved, after: after, start: start,
+                           pick: try await pick(in: trial, start: start, library: library, options: options))
+    }
+}
+
+extension Planner {
+    /// How sure the age `trial` picks is; `nil` when it leaves the saved
+    /// plan's age alone.
+    private static func pick(in trial: PlanTrial, start: CalendarDate, library: Library, options: PlannerOptions)
+        async throws -> StopChance? {
+        guard trial.draft.retirement.age != trial.saved.retirement.age, let age = trial.draft.retirement.age.age,
+              let birthDate = library.settings.person?.birthDate else { return nil }
+        let day = monday(atAge: age, birthDate: birthDate, start: start)
+        return try await chance(ofStopping: .monday(day), plan: trial.draft, library: library, options: options)
     }
 }
 

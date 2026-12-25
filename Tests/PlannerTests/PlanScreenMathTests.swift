@@ -255,19 +255,26 @@ struct PlanScreenMathTests {
 
     // MARK: What if
 
-    @Test func aLeverBackAtThePlansValueClearsIt() {
-        let model = PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf())
-        #expect(model.planRetirementAge == 55)
+    private func levers(_ saved: PlanDocument, _ draft: PlanDocument? = nil, start: CalendarDate = "2026-06-30")
+        -> PlanLevers {
+        PlanLevers(saved: saved, draft: draft ?? saved, start: start)
+    }
+
+    @Test func aLeverBackAtThePlansValueLeavesThePlanAsItIs() {
+        let model = levers(plan)
+        #expect(model.plannedRetirementAge == 55)
         #expect(model.value(.spending) == 3_000)
         let moved = model.setting(.spending, to: 3_520)
         // Snapped to 50 a month, kept a year.
-        #expect(moved.retiredSpending == 42_000)
-        let back = PlanWhatIfModel(plan: plan, results: nil, whatIf: moved).setting(.spending, to: 3_010)
-        #expect(back.retiredSpending == nil)
-        #expect(model.setting(.retirementAge, to: 55.3).retirementAge == nil)
-        #expect(model.setting(.retirementAge, to: 57).retirementAge == 57)
-        #expect(model.setting(.takeHome, to: 520).takeHomeChange == 500)
-        #expect(model.setting(.takeHome, to: 20).takeHomeChange == nil)
+        #expect(moved.spending.retired == 42_000)
+        #expect(levers(plan, moved).isChanged(.spending) && levers(plan, moved).value(.spending) == 3_500)
+        #expect(levers(plan, moved).setting(.spending, to: 3_010) == plan)
+        #expect(model.setting(.retirementAge, to: 55.3) == plan)
+        let later = model.setting(.retirementAge, to: 57)
+        #expect(later.retirement.age == .age(57) && levers(plan, later).value(.retirementAge) == 57)
+        let own = model.planned(.takeHome)
+        #expect(model.setting(.takeHome, to: own + 20) == plan)
+        #expect(levers(plan, model.setting(.takeHome, to: own + 520)).value(.takeHome) == own + 500)
     }
 
     @Test func takeHomePayMovesEveryWorkPhaseWithPay() {
@@ -276,34 +283,39 @@ struct PlanScreenMathTests {
             WorkPhase(name: "Employee", from: "2026-01-01", until: .date("2030-12-31"), netIncome: 50_400),
             WorkPhase(name: "Self-employed", from: "2031-01-01", until: .retirement, netIncome: 60_000),
             WorkPhase(name: "Sabbatical", from: "2032-01-01", until: .retirement, netIncome: nil),
+            WorkPhase(name: "A year off", from: "2033-01-01", until: .date("2033-12-31"), netIncome: 0),
         ]
-        let model = PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(takeHomeChange: 500))
-        #expect(model.planTakeHome == [4_200, 5_000])
+        let model = levers(plan)
+        #expect(model.plannedTakeHome == [4_200, 5_000, 0])
         #expect(model.isAvailable(.takeHome))
         // Half the highest pay either way, in hundreds.
-        #expect(model.range(.takeHome) == -2_500...2_500)
-        let kept = model.kept
-        #expect(kept.work.map(\.netIncome) == [56_400, 66_000, nil])
-        // Never below zero.
-        let less = PlanWhatIf(takeHomeChange: -6_000).applied(to: plan)
-        #expect(less.work.map(\.netIncome) == [0, 0, nil])
+        #expect(model.range(.takeHome) == 1_700...6_700)
+        let more = model.setting(.takeHome, to: 4_700)
+        #expect(more.work.map(\.netIncome) == [56_400, 66_000, nil, 0])
+        #expect(levers(plan, more).setting(.takeHome, to: 4_200) == plan)
+        // Never below zero, and back again.
+        let less = plan.changingTakeHome(by: -4_500, start: "2026-06-30")
+        #expect(less.work.map(\.netIncome) == [0, 6_000, nil, 0])
         // A phase that ended before the plan starts keeps its pay.
-        let later = PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(takeHomeChange: 500),
-                                    start: "2031-06-30")
-        #expect(later.planTakeHome == [5_000])
-        #expect(later.kept.work.map(\.netIncome) == [50_400, 66_000, nil])
+        let later = levers(plan, start: "2031-06-30")
+        #expect(later.plannedTakeHome == [5_000, 0])
+        #expect(later.setting(.takeHome, to: 5_500).work.map(\.netIncome) == [50_400, 66_000, nil, 0])
         // A pay from an earlier year is raised first.
         plan.work = [WorkPhase(from: "2025-01-01", until: .retirement, netIncome: 40_000, netIncomeYear: 2025,
                                realGrowth: d("0.02"))]
-        let raised = PlanWhatIf(takeHomeChange: 100).applied(to: plan, start: "2026-06-30").work[0]
+        let raised = plan.changingTakeHome(by: 100, start: "2026-06-30").work[0]
         #expect(raised.netIncome == 42_000 && raised.netIncomeYear == 2026)
-        #expect(PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(), start: "2026-06-30").planTakeHome
-            == [3_400])
+        #expect(levers(plan).plannedTakeHome == [3_400])
         plan.work = [WorkPhase(from: "2020-01-01", until: .date("2024-12-31"), netIncome: 50_400)]
-        #expect(!PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(), start: "2026-06-30")
-            .isAvailable(.takeHome))
+        #expect(!levers(plan).isAvailable(.takeHome))
         plan.work = []
-        #expect(!PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf()).isAvailable(.takeHome))
+        #expect(!levers(plan).isAvailable(.takeHome))
+    }
+
+    @Test func aSmallPayIsNeverBelowZeroOnItsLever() {
+        var plan = plan
+        plan.work = [WorkPhase(from: "2026-01-01", until: .retirement, netIncome: 5_100)]
+        #expect(levers(plan).range(.takeHome) == 25...1_425)
     }
 
     // MARK: Target mix
