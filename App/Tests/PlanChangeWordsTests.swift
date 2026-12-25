@@ -66,10 +66,12 @@ struct PlanChangeWordsTests {
                                        birthDate: "1988-04-12")
         #expect(told?.date == "2049-05-24")
         #expect(told?.age == 61)
-        // Without a day on the page, it's the one in the results.
-        for day in [nil, StopDay.never] {
-            let own = DecadesChart.marked(plan: plan, results: results, lastMonday: day, birthDate: "1988-04-12")
-            #expect(own == LastMonday(results.headline))
+        // Without an answer on the page, it's the one in the results.
+        let own = DecadesChart.marked(plan: plan, results: results, lastMonday: nil, birthDate: "1988-04-12")
+        #expect(own == LastMonday(results.headline))
+        // "No date works yet" and "You could stop today" have no day to mark.
+        for day in [StopDay.never, .now] {
+            #expect(DecadesChart.marked(plan: plan, results: results, lastMonday: day, birthDate: "1988-04-12") == nil)
         }
     }
 

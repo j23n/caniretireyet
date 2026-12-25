@@ -112,14 +112,18 @@ struct DecadesChart: View {
                                title: history.scope == .planAssets ? "Money in the plan" : "Net worth")
     }
 
-    /// The day marked in the accent: `lastMonday` when it has a date, else
-    /// where `results` stop, or with an age picked the earliest they found.
-    /// Futures drawn to an age chosen for the charts keep that age's day.
+    /// The day marked in the accent: `lastMonday`'s, and none when it says
+    /// that no day works or that you could stop today, whatever `results`
+    /// found. Without it, where `results` stop, or with an age picked the
+    /// earliest they found. Futures drawn to an age chosen for the charts
+    /// keep that age's day.
     static func marked(plan: PlanDocument, results: PlanResults, lastMonday: StopDay?,
                        birthDate: CalendarDate?) -> LastMonday? {
         let isPicked = !plan.planRetiresEarliest
-        if isPicked || results.stopsAtTheEarliest(in: plan), let date = lastMonday?.date, let birthDate {
-            return LastMonday(date: date, age: birthDate.wholeYears(to: date), confidence: results.headline.confidence)
+        if isPicked || results.stopsAtTheEarliest(in: plan), let lastMonday, let birthDate {
+            return lastMonday.date.map {
+                LastMonday(date: $0, age: birthDate.wholeYears(to: $0), confidence: results.headline.confidence)
+            }
         }
         return isPicked ? LastMonday(results.headline) : results.stop(in: plan)
     }
