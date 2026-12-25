@@ -27,8 +27,8 @@ struct SoFarTests {
         Headline(date: date, earliestAge: age, earliestMonday: monday, engine: "test", planHash: "")
     }
 
-    private func words(_ year: PlanProgressYear) -> SoFarYearWords {
-        SoFarYearWords(year: year, currency: .eur, birthDate: "1989-01-20", locale: english)
+    private func words(_ year: PlanProgressYear, current: RetirementAnswer? = nil) -> SoFarYearWords {
+        SoFarYearWords(year: year, currency: .eur, birthDate: "1989-01-20", current: current, locale: english)
     }
 
     // MARK: Tiles
@@ -56,6 +56,25 @@ struct SoFarTests {
         #expect(words(year).lastMonday == SoFarYearWords.Move(title: "Your last Monday, since January",
                                                               figure: "February 13, 2040",
                                                               detail: "no date worked out then"))
+    }
+
+    /// "Now" is the date Today shows, not the last check-in's; a past year
+    /// ends with what its last check-in recorded.
+    @Test func theLatestYearEndsWithTodaysAnswer() throws {
+        var year = try latestYear()
+        year.from = "2025-12-31"
+        year.year = 2026
+        year.answerFrom = headline("2025-12-31", age: 52, monday: "2040-07-16")
+        year.answerTo = headline("2026-09-30", age: 51, monday: "2040-02-13")
+        let current = RetirementAnswer(recorded: headline("2026-10-12", age: 52, monday: "2040-10-15"),
+                                       birthDate: "1989-01-20")
+        year.isLatest = true
+        let now = try #require(words(year, current: current).lastMonday)
+        #expect(now.figure == "3 months later")
+        #expect(now.detail == "July 16, 2040 then, October 15, 2040 now")
+        year.isLatest = false
+        let past = try #require(words(year, current: current).lastMonday)
+        #expect(past.detail == "July 16, 2040 then, February 13, 2040 at the year's end")
     }
 
     @Test func aFirstAnswerHasNothingToCompareWith() throws {

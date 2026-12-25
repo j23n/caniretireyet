@@ -150,6 +150,20 @@ private struct MilestoneStopView: View {
             }
             .frame(height: 46)
             .accessibilityHidden(true)
+            words
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .frame(maxWidth: .infinity)
+        .privacySensitiveInFeedback()
+        .accessibilityElement(children: .combine)
+    }
+
+    /// When, and what it is: a detail too long for its column takes more
+    /// lines, and none runs into the next stop's.
+    private var words: some View {
+        VStack(spacing: 2) {
             Text(verbatim: stop.when)
                 .font(.app(.caption).weight(stop.kind == .now ? .semibold : .regular))
                 .foregroundStyle(stop.kind == .now ? Palette.accent : Palette.secondaryInk)
@@ -159,13 +173,12 @@ private struct MilestoneStopView: View {
             Text(verbatim: stop.detail ?? " ")
                 .font(.app(.caption2))
                 .foregroundStyle(Palette.secondaryInk)
+                .multilineTextAlignment(.center)
+                .lineLimit(3)
+                .minimumScaleFactor(1)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .lineLimit(1)
-        .minimumScaleFactor(0.7)
-        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-        .frame(maxWidth: .infinity)
-        .privacySensitiveInFeedback()
-        .accessibilityElement(children: .combine)
+        .padding(.horizontal, 3)
     }
 
     /// The line on either side: solid behind you, dashed ahead.

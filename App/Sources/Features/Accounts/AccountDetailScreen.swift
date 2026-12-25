@@ -106,7 +106,7 @@ struct AccountDetailScreen: View {
         let selected: AccountDetailSection? = if let part, parts.contains(part) { part } else { parts.first }
         return List {
             Section {
-                AccountDetailHeader(data: data)
+                AccountDetailHeader(data: data, savedHasTile: AccountMonthTiles.shows(data))
                     .listRowSeparator(.hidden)
                 AccountHistoryChart(points: data.history, savedTicks: data.savedTicks, currency: data.currency)
                     .padding(.vertical, Metrics.xs)
@@ -736,9 +736,9 @@ private enum AccountDeletion: Hashable {
 // MARK: - Header
 
 /// What the latest value saved, as tiles under the chart on iPhone and iPad
-/// (UI.md, "Account"): "💰 Saved", with the money in and out when the value
-/// records them, and for a savings account "🌱 Interest", each with the
-/// value's month. Without interest to show, *Saved* is wide.
+/// (UI.md, "Account"): "💰 Saved", with the money in, out and moved when the
+/// value records them, and for a savings account "🌱 Interest", each with
+/// the value's month. Without interest to show, *Saved* takes the row.
 private struct AccountMonthTiles: View {
     let data: AccountDetailData
 
@@ -753,46 +753,51 @@ private struct AccountMonthTiles: View {
         if let latest = data.valuations.first, let saved = latest.saved {
             let interest = data.valuationsShowInterest ? latest.valuation.interest : nil
             let month = AmountFormat.monthName(latest.valuation.date, locale: locale)
-            TileGrid {
-                ColorTile(tint: .mint) {
-                    TileLabel("Saved", emoji: "💰")
-                    Spacer(minLength: Metrics.s)
+            EqualColumns(spacing: Metrics.m, equalHeights: true) {
+                HalfTile(tint: .mint, title: "Saved", emoji: "💰", figureAtTop: true) {
                     AmountText(saved, currency: data.currency, signed: true, tabular: false)
-                        .font(.figure)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                    TileCaption {
-                        if latest.recordsMoneyInOut, let moneyIn = latest.valuation.moneyIn,
-                           let moneyOut = latest.valuation.moneyOut {
-                            AmountSentenceText("in \(month): \(amount: amount(moneyIn)) in, \(amount: amount(moneyOut)) out")
-                        } else {
-                            Text(verbatim: "in \(month)")
-                                .privacySensitiveInFeedback()
-                        }
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .tileSize(interest == nil ? .wide : .small)
-                if let interest {
-                    ColorTile(tint: .butter) {
-                        TileLabel("Interest", emoji: "🌱")
-                        Spacer(minLength: Metrics.s)
-                        AmountText(interest, currency: data.currency, signed: true, tabular: false)
-                            .font(.figure)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                        TileCaption(verbatim: "in \(month)")
+                } caption: {
+                    if let words = AccountSavedWords.inOutAndMoved(latest, in: month, currency: data.currency,
+                                                                   locale: locale) {
+                        AmountSentenceText(words)
+                            .lineLimit(nil)
+                    } else {
+                        Text(verbatim: "in \(month)")
                             .privacySensitiveInFeedback()
                     }
-                    .accessibilityElement(children: .combine)
-                    .tileSize(.small)
+                }
+                if let interest {
+                    HalfTile(tint: .butter, title: "Interest", emoji: "🌱", figureAtTop: true) {
+                        AmountText(interest, currency: data.currency, signed: true, tabular: false)
+                    } caption: {
+                        Text(verbatim: "in \(month)")
+                            .privacySensitiveInFeedback()
+                    }
                 }
             }
         }
     }
+}
 
-    private func amount(_ value: Decimal) -> String {
-        AmountFormat.amount(value, currency: data.currency, locale: locale)
+/// The words under what a value saved.
+enum AccountSavedWords {
+    /// "in September: 3.400 € in, 2.555 € out, 1.150 € moved out", and
+    /// "2.000 € one-off" when there was one, which add up to what was saved,
+    /// interest aside; `nil` when the value records no money in and out.
+    static func inOutAndMoved(_ row: AccountValuationRow, in month: String, currency: CurrencyCode,
+                              locale: Locale) -> AmountSentence? {
+        guard row.recordsMoneyInOut, let moneyIn = row.valuation.moneyIn,
+              let moneyOut = row.valuation.moneyOut else { return nil }
+        let amounts = [moneyIn, moneyOut].map { AmountFormat.amount($0, currency: currency, locale: locale) }
+        var words: AmountSentence = "in \(month): \(amount: amounts[0]) in, \(amount: amounts[1]) out"
+        if let oneOff = row.valuation.oneOff, DeltaFormat.direction(of: oneOff, precision: .whole) != 0 {
+            words += ", \(amount: AmountFormat.amount(oneOff, currency: currency, locale: locale)) one-off"
+        }
+        if let moved = row.moved, DeltaFormat.direction(of: moved, precision: .whole) != 0 {
+            let amount = AmountFormat.amount(abs(moved), currency: currency, locale: locale)
+            words += ", \(amount: amount) moved \(moved > 0 ? "in" : "out")"
+        }
+        return words
     }
 }
 
@@ -801,6 +806,8 @@ private struct AccountMonthTiles: View {
 /// it's stale. The group and institution are in the line above it.
 private struct AccountDetailHeader: View {
     let data: AccountDetailData
+    /// Whether a tile under the chart says what was saved.
+    var savedHasTile = false
     @Environment(\.locale) private var locale
 
     private struct Part: Identifiable {
@@ -834,8 +841,10 @@ private struct AccountDetailHeader: View {
                 }
                 .font(.app(.subheadline))
                 let parts = self.parts(of: change)
-                // One part alone repeats the change, unless it says it was saved (or other).
-                if parts.count > 1 || parts.first.map({ $0.name != "Markets" }) == true {
+                // One part alone repeats the change, unless it says it was saved (or other)
+                // and no tile does.
+                if parts.count > 1
+                    || parts.first.map({ $0.name != "Markets" && !($0.name == "Saved" && savedHasTile) }) == true {
                     ViewThatFits(in: .horizontal) {
                         HStack(spacing: Metrics.m) { partViews(parts) }
                         VStack(alignment: .leading, spacing: 2) { partViews(parts) }

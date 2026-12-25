@@ -72,7 +72,7 @@ struct SidebarRoot: View {
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { SidebarFooter() }
             .navigationTitle("Last Monday")
-            .navigationSplitViewColumnWidth(min: 220, ideal: 270)
+            .navigationSplitViewColumnWidth(min: 220, ideal: Self.width)
         } detail: {
             // Text without a style of its own takes the app's body size
             // (UI.md, "Type"); the sidebar keeps the system's.
@@ -84,6 +84,16 @@ struct SidebarRoot: View {
         .onChange(of: library.revision, initial: true) {
             navigation.libraryChanged(library.library, today: .today())
         }
+    }
+
+    /// Wide enough for a group's name beside its amount on one line: iPad's
+    /// rows are larger than the Mac's.
+    private static var width: CGFloat {
+        #if os(macOS)
+        270
+        #else
+        295
+        #endif
     }
 
     /// The list's selection, `navigation.sidebarSelection`, which the list
@@ -118,15 +128,22 @@ struct SidebarRoot: View {
     }
 }
 
-/// A row under *Ahead* or *Accounts*, which lines up with their words.
+/// A row under *Ahead* or *Accounts*, which lines up with their words. A
+/// group's color dot stands under their icons.
 private struct SidebarChild<Content: View>: View {
+    var dot: Color?
     @ViewBuilder var content: Content
 
     var body: some View {
         Label {
             content
         } icon: {
-            Color.clear.frame(width: 1, height: 1)
+            Circle()
+                .fill(dot ?? .clear)
+                .frame(width: 8, height: 8)
+                // Beside a long name's first line.
+                .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                .accessibilityHidden(true)
         }
     }
 }
@@ -209,13 +226,8 @@ private struct SidebarGroupRow: View {
     let section: AccountListSection
 
     var body: some View {
-        SidebarChild {
+        SidebarChild(dot: section.group.color) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Circle()
-                    .fill(section.group.color)
-                    .frame(width: 8, height: 8)
-                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
-                    .accessibilityHidden(true)
                 Text(section.group.description)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Metrics.xs)
