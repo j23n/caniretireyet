@@ -46,14 +46,10 @@ struct PlanChangeWordsTests {
         let model = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-change-words-tests")
         var plan = try #require(model.library.library.plans["base"])
         let results = try #require(await model.plans.run("base"))
-        #expect(PlanResultsText.dayTitle(in: plan) == "Earliest day you could stop")
-        #expect(PlanResultsText.dayTitle(in: plan, withWhatIf: true) == "Earliest day, with this")
         let set = try #require(PlanResultsText.setAge(in: plan, results: results, locale: english))
-        #expect(set.hasPrefix("Stopping on April 6, 2043, at 55: "))
-        #expect(DecadesChart.stopLabel("2043-04-06", age: 55, isSet: true, locale: english)
-                == "Stop at 55, Apr 6, 2043")
+        #expect(set.hasPrefix("Stopping on April 13, 2043, at 55: "))
+        #expect(DecadesChart.stopLabel("2051-03-27", age: 63, locale: english) == "Mar 27, 2051, at 63")
         plan.retirement.age = .earliest
-        #expect(PlanResultsText.dayTitle(in: plan) == "Your last Monday")
         #expect(PlanResultsText.setAge(in: plan, results: results, locale: english) == nil)
     }
 

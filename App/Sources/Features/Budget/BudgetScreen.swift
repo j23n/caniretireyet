@@ -4,7 +4,7 @@ import SwiftUI
 import Tracker
 
 /// Budget (UI.md, "Budget"): a month's or a year's spending against the main
-/// plan's budgets, by category. Its budgets have the change being tried,
+/// plan's budgets, by category, and a month in retirement. Its budgets have the change being tried,
 /// which the bar at the bottom undoes or keeps (``TrialBar``). Where there's
 /// room, changing them is a column beside it.
 struct BudgetScreen: View {
@@ -24,6 +24,9 @@ struct BudgetScreen: View {
                     spending: saved?.spending)
     }
 
+    /// Whether no spending is recorded yet.
+    private var isEmpty: Bool { budgets.years.allSatisfy(\.isEmpty) }
+
     /// Whether changing the budget has a column of its own.
     private var changesBeside: Bool {
         guard layout.isWide, width - 2 * layout.gutter >= 820, let saved else { return false }
@@ -34,7 +37,7 @@ struct BudgetScreen: View {
         @Bindable var navigation = navigation
         ScrollView {
             Group {
-                if budgets.years.allSatisfy(\.isEmpty) {
+                if isEmpty, saved == nil {
                     nothing
                 } else if changesBeside, let saved {
                     HStack(alignment: .top, spacing: Metrics.m) {
@@ -60,7 +63,7 @@ struct BudgetScreen: View {
         }
         .safeAreaInset(edge: .bottom) {
             if !changesBeside {
-                TrialBar()
+                TrialBar(inMondays: true)
                     .padding(.horizontal, layout.gutter)
                     .padding(.bottom, Metrics.s)
             }
@@ -95,14 +98,23 @@ struct BudgetScreen: View {
             Picker("Show", selection: $navigation.budgetPlace.part) {
                 Text("Month").tag(BudgetPlace.Part.month)
                 Text("Year").tag(BudgetPlace.Part.year)
+                if plan != nil { Text("Retirement").tag(BudgetPlace.Part.retirement) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: layout.isWide ? 220 : .infinity)
+            .frame(maxWidth: layout.isWide ? 330 : .infinity)
             .frame(maxWidth: .infinity)
             switch navigation.budgetPlace.part {
-            case .month: month(plan)
-            case .year: year(plan)
+            case .retirement:
+                if let plan { RetirementMonth(plan: plan) }
+            case .month, .year:
+                if isEmpty {
+                    nothing
+                } else if navigation.budgetPlace.part == .month {
+                    month(plan)
+                } else {
+                    year(plan)
+                }
             }
         }
     }

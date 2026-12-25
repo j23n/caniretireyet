@@ -176,7 +176,7 @@ struct PlanAddMenu<MenuLabel: View>: View {
         let working = chapters.last { !$0.isRetired }
         let retired = chapters.first { $0.isRetired }
         Menu {
-            Button("Something Ahead…", action: onSomethingAhead)
+            Button("Cost or Income…", action: onSomethingAhead)
             Divider()
             if let working {
                 Button("Work Phase") {

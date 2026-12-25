@@ -5,8 +5,8 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What the life strip, *A month once you stop* and *Compare Plans* say
-/// (UI.md, "The pages behind Ahead").
+/// What the life strip, Budget's *Retirement* and *Compare Plans* say
+/// (UI.md, "A month in retirement" and "Compare Plans").
 @MainActor
 struct PlanPagesWordsTests {
     private let english = Locale(identifier: "en_US")
@@ -35,23 +35,23 @@ struct PlanPagesWordsTests {
     }
 
     @Test func aMonthsAgesAndWhatsLeft() {
-        let ages = LaterMonthWords.ages(stop: Self.stop, birthDate: Self.birthDate, endAge: 95)
+        let ages = RetirementMonthWords.ages(stop: Self.stop, birthDate: Self.birthDate, endAge: 95)
         #expect(ages == 55...94)
-        #expect(LaterMonthWords.ages(stop: "2083-01-04", birthDate: Self.birthDate, endAge: 95) == 94...94)
+        #expect(RetirementMonthWords.ages(stop: "2083-01-04", birthDate: Self.birthDate, endAge: 95) == 94...94)
         // It opens once the pension is paid, or ten years in without one.
         var plan = Self.plan()
-        #expect(LaterMonthWords.first(plan, ages: ages) == 68)
+        #expect(RetirementMonthWords.first(plan, ages: ages) == 68)
         plan.pensions = []
-        #expect(LaterMonthWords.first(plan, ages: ages) == 65)
+        #expect(RetirementMonthWords.first(plan, ages: ages) == 65)
         let month = Self.plan().lifeMonth(on: "2048-04-12", stop: Self.stop, start: Self.start,
                                           birthDate: Self.birthDate)
-        #expect(LaterMonthWords.goesOut(month, currency: "USD", locale: english).text == "In 2048, $3,000 goes out.")
+        #expect(RetirementMonthWords.goesOut(month, currency: "USD", locale: english).text == "In 2048, $3,000 goes out.")
         func point(_ date: CalendarDate) -> FanPoint {
             FanPoint(date: date.dateValue, p10: 1, p25: 2, p50: 3, p75: 4, p90: 5)
         }
         let points = [point("2046-12-31"), point("2047-12-31"), point("2048-12-31")]
-        #expect(LaterMonthWords.point(on: "2048-04-12", in: points) == points[1])
-        #expect(LaterMonthWords.point(on: "2048-04-12", in: []) == nil)
+        #expect(RetirementMonthWords.point(on: "2048-04-12", in: points) == points[1])
+        #expect(RetirementMonthWords.point(on: "2048-04-12", in: []) == nil)
     }
 
     @Test func aPlanInOneLine() {

@@ -75,7 +75,7 @@ struct WaysToStopTests {
             #expect(monday <= day)
         }
         for (amount, enough) in [(more, true), (more - 10, false)] {
-            let changed = PlanWhatIf(takeHomeChange: amount).applied(to: plan, start: "2025-12-31")
+            let changed = plan.changingTakeHome(by: amount, start: "2025-12-31")
             #expect(try await works(changed) == enough)
         }
         let later: CalendarDate = "2036-01-07"

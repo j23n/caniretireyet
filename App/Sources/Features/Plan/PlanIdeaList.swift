@@ -2,57 +2,50 @@ import Model
 import Planner
 import SwiftUI
 
-/// *Or try one of these* (UI.md, "What if"): six things many people wonder
-/// about, each with the month you could stop with it. Tapping one tries it
-/// beside the levers, and tapping it again stops trying it.
-/// *Something else…* opens ``SomethingAheadSheet``. They come with Plus,
-/// as the levers do.
+/// The ideas of *Try a change* (UI.md, "Try an idea"): six things many
+/// people wonder about, each with the month you could stop with it alone.
+/// Tapping one tries it with whatever else is tried, and tapping it again
+/// stops trying it. They come with Plus, as the levers do.
 struct PlanIdeaList: View {
-    let session: PlanSession
+    let planID: PlanID
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
     @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
     @Environment(PlusStore.self) private var plus
-    @Environment(\.locale) private var locale
-    @State private var showsSomethingAhead = false
 
     var body: some View {
-        if let model = session.whatIfModel, let plan = session.plan {
-            let options = model.ideas
-            let shown = StopDayShown.saved(plan.id, trials: trials, plans: plans)
-            let basis = IdeaStore.Basis(plan: plan, revision: library.revision,
+        if let levers = trials.levers(planID) {
+            // What each does on its own, whatever else is tried.
+            let options = PlanLevers(saved: levers.saved, draft: levers.saved, start: levers.start,
+                                     birthDate: levers.birthDate).ideas
+            let tried = Set(levers.triedIdeas.map(\.idea))
+            let shown = StopDayShown.saved(planID, trials: trials, plans: plans)
+            let basis = IdeaStore.Basis(plan: levers.saved, revision: library.revision,
                                         day: shown.isWorking ? nil : shown.day)
             VStack(alignment: .leading, spacing: Metrics.s) {
                 ForEach(options) { option in
-                    row(option, isTried: session.whatIf.idea == option.idea, basis: basis)
+                    row(option, isTried: tried.contains(option.idea), basis: basis)
                 }
-                Button("Something Else…") { showsSomethingAhead = true }
-                    .buttonStyle(.borderless)
-                    .font(.app(.subheadline).weight(.semibold))
-                    .padding(.vertical, Metrics.xs)
-                    .disabled(!session.canEdit)
+                if options.isEmpty { BirthDateNote() }
             }
             .task(id: basis) { await ideas.find(options.map { IdeaStore.Trial($0) }, basis: basis) }
-            .sheet(isPresented: $showsSomethingAhead) {
-                SomethingAheadSheet(session: session)
-            }
         }
     }
 
     private func row(_ option: PlanIdea.Option, isTried: Bool, basis: IdeaStore.Basis) -> some View {
-        let found = ideas.found(.idea(option.idea), in: session.planID)
+        let found = ideas.found(.idea(option.idea), in: planID)
         return Button {
-            plus.unlock(.whatIf) { session.toggle(option.idea) }
+            plus.unlock(.tryChanges) { trials.move(planID) { $0.toggling(option.idea) } }
         } label: {
             PlanIdeaRow(option: option, isTried: isTried, effect: found?.effect,
                         isOld: found.map { $0.basis != basis } ?? false,
                         isFailed: found.map { $0.effect == nil && $0.basis == basis } ?? false,
-                        currency: session.currency)
+                        currency: library.baseCurrency)
         }
         .buttonStyle(.plain)
-        .disabled(!session.canEdit)
+        .disabled(!library.canEdit)
         .accessibilityAddTraits(isTried ? .isSelected : [])
         .accessibilityHint(isTried ? Text("Stops trying it") : Text("Tries it in your plan"))
     }
@@ -164,15 +157,6 @@ enum IdeaWords {
         }
     }
 
-    /// Under the date while an idea is tried: "A year off: 2031, no pay for
-    /// a year."
-    static func tried(_ option: PlanIdea.Option, currency: CurrencyCode, locale: Locale = .current)
-        -> AmountSentence {
-        guard !option.isIn else { return AmountSentence("Without this idea of your plan: \(option.idea.name).") }
-        return AmountSentence("\(option.idea.name): ")
-            + detail(option.change, currency: currency, locale: locale) + "."
-    }
-
     /// "Dec 2045", "Today" or "No date".
     static func day(_ day: StopDay, locale: Locale = .current) -> String {
         switch day {
@@ -192,11 +176,10 @@ enum IdeaWords {
     }
 }
 
-#Preview("Or try one of these") {
-    PlanPreviewHost(model: AppModel.preview()) { session in
-        ScrollView {
-            PlanIdeaList(session: session).onCard().padding()
-        }
-        .background(Palette.page)
+#Preview("Ideas") {
+    ScrollView {
+        PlanIdeaList(planID: "base").onCard().padding()
     }
+    .background(Palette.page)
+    .previewEnvironment()
 }

@@ -6,8 +6,9 @@ import Tracker
 
 /// The home screen (UI.md, "Today"): when you can stop, and what changed.
 ///
-/// One order at every width: your last Monday (``TodayHero``), what's to do
-/// while something is (``ToDoCard``), *The latest* (``TodayLatest``) and *At
+/// One order at every width: your last Monday (``TodayHero``), the day you
+/// picked instead if any (``YourPickLabel``), what's to do while something is
+/// (``ToDoCard``), *The latest* (``TodayLatest``) and *At
 /// a glance*, a card for each of the app's other places (``TodayGlance``).
 /// A wide page has two columns and shows the way to your last Monday.
 ///
@@ -21,6 +22,7 @@ struct TodayScreen: View {
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     /// The page's width inside its margins, which sets its columns.
@@ -62,6 +64,19 @@ struct TodayScreen: View {
         return VStack(alignment: .leading, spacing: Metrics.l) {
             TodayHero(answer: latest?.answer, plan: mainPlan, results: latest?.results, today: today,
                       pageWidth: pageWidth)
+            if let mainPlan, let pick = AheadWords.pick(of: mainPlan, results: latest?.results) {
+                Button {
+                    navigation.showPlan(mainPlan.id)
+                } label: {
+                    YourPickLabel(pick: pick, birthDate: library.settings.person?.birthDate)
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, Metrics.l)
+                        .padding(.vertical, Metrics.m)
+                        .cardSurface()
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens the plan")
+            }
             if !toDo.isEmpty { ToDoCard(toDo: toDo) }
             SyncOffer()
             if library.latestCheckIn != nil {

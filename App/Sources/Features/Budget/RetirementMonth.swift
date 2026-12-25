@@ -5,10 +5,12 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// A month once you've stopped (UI.md, "A month once you stop"): at an age
-/// you pick, who pays, what goes out, and what's left by then.
-struct LaterMonthScreen: View {
-    let planID: PlanID
+/// Budget's *Retirement* (UI.md, "A month in retirement"): a month at an
+/// age you pick once you've stopped: who pays, what goes out, and what's
+/// left by then. With the budget being tried, as Budget's other views.
+struct RetirementMonth: View {
+    /// The plan, with the change being tried.
+    let plan: PlanDocument
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
@@ -18,28 +20,24 @@ struct LaterMonthScreen: View {
     @State private var age: Int?
 
     var body: some View {
-        PlanPageView("A Month Once You Stop", planID: planID) {
-            if let plan = library.library.plans[planID] {
-                let shown = StopDayShown.saved(planID, trials: trials, plans: plans)
-                if let birthDate = library.settings.person?.birthDate {
-                    let start = plan.startDate(in: library.library, today: library.asOfDate)
-                    if let stop = plan.stop(earliest: shown.day, start: start, birthDate: birthDate) {
-                        content(plan, stop: stop, start: start, birthDate: birthDate)
-                    } else {
-                        NoDayNote(shown: shown)
-                    }
-                } else {
-                    BirthDateNote()
-                }
+        let shown = StopDayShown.of(plan.id, trials: trials, plans: plans)
+        if let birthDate = library.settings.person?.birthDate {
+            let start = plan.startDate(in: library.library, today: library.asOfDate)
+            if let stop = plan.stop(earliest: shown.day, start: start, birthDate: birthDate) {
+                content(plan, stop: stop, start: start, birthDate: birthDate)
+            } else {
+                NoDayNote(shown: shown)
             }
+        } else {
+            BirthDateNote()
         }
     }
 
     @ViewBuilder
     private func content(_ plan: PlanDocument, stop: CalendarDate, start: CalendarDate, birthDate: CalendarDate)
         -> some View {
-        let ages = LaterMonthWords.ages(stop: stop, birthDate: birthDate, endAge: plan.effectiveEndAge)
-        let picked = min(max(age ?? LaterMonthWords.first(plan, ages: ages), ages.lowerBound), ages.upperBound)
+        let ages = RetirementMonthWords.ages(stop: stop, birthDate: birthDate, endAge: plan.effectiveEndAge)
+        let picked = min(max(age ?? RetirementMonthWords.first(plan, ages: ages), ages.lowerBound), ages.upperBound)
         let date = max(stop, birthDate.adding(years: picked))
         let month = plan.lifeMonth(on: date, stop: stop, start: start, birthDate: birthDate)
         Card {
@@ -48,7 +46,7 @@ struct LaterMonthScreen: View {
                     .font(.app(.title).bold())
                     .foregroundStyle(Palette.ink)
                     .contentTransition(.numericText())
-                AmountSentenceText(LaterMonthWords.goesOut(month, currency: library.settings.baseCurrency,
+                AmountSentenceText(RetirementMonthWords.goesOut(month, currency: library.settings.baseCurrency,
                                                            locale: locale))
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
@@ -64,9 +62,11 @@ struct LaterMonthScreen: View {
         if !month.groups.isEmpty {
             WhatGoesOutCard(month: month, plan: plan)
         }
-        if let results = plans.latestResults(of: planID),
-           let point = LaterMonthWords.point(on: date, in: results.portfolio) {
+        if let results = plans.latestResults(of: plan.id),
+           let point = RetirementMonthWords.point(on: date, in: results.portfolio) {
+            // The plan's own futures, which a budget being tried isn't in yet.
             whatsLeft(point, currency: results.currency)
+                .opacity(trials.trial == nil ? 1 : Metrics.dimmedOpacity)
         }
     }
 
@@ -230,15 +230,15 @@ extension LifeMonth.Source {
     }
 }
 
-/// The words of ``LaterMonthScreen``, and what it picks.
-enum LaterMonthWords {
+/// The words of ``RetirementMonth``, and what it picks.
+enum RetirementMonthWords {
     /// The ages to pick from: when you stop to the plan's last whole year.
     static func ages(stop: CalendarDate, birthDate: CalendarDate, endAge: Int) -> ClosedRange<Int> {
         let first = birthDate.wholeYears(to: stop)
         return first...max(first, endAge - 1)
     }
 
-    /// The age the page opens with: once every pension is paid, or some
+    /// The age it opens with: once every pension is paid, or some
     /// years after you stop.
     static func first(_ plan: PlanDocument, ages: ClosedRange<Int>) -> Int {
         let pension = plan.pensions.filter { ($0.perYear ?? 0) > 0 }.compactMap(\.fromAge).max()
@@ -258,6 +258,7 @@ enum LaterMonthWords {
     }
 }
 
-#Preview("A month once you stop") {
-    NavigationStack { LaterMonthScreen(planID: "base") }.previewEnvironment()
+#Preview("Budget, retirement") {
+    NavigationStack { BudgetScreen() }
+        .previewEnvironment()
 }

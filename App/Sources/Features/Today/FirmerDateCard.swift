@@ -181,24 +181,18 @@ struct FirmerDateCard: View {
 // MARK: - Its sheets
 
 /// *Spending once you stop*: a slider that shows what it does to your last
-/// Monday before the plan has it (``PlanTrialPage``).
+/// Monday before the plan has it, in the sheet Ahead's changes to try open
+/// in (``TrySheet``).
 private struct RetiredSpendingSheet: View {
     let planID: PlanID
 
-    @Environment(\.dismiss) private var dismiss
+    @Environment(TrialStore.self) private var trials
 
     var body: some View {
-        NavigationStack {
-            PlanTrialPage("Spending Once You Stop", planID: planID) { RetiredSpendingCards(plan: $0) }
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { dismiss() }
-                    }
-                }
+        TrySheet("Spending once you stop") {
+            if let plan = trials.plan(planID) { RetiredSpendingCards(plan: plan) }
         }
-        #if os(macOS)
-        .frame(minWidth: 480, minHeight: 520)
-        #endif
+        .keepsPlanUpToDate(planID)
     }
 }
 

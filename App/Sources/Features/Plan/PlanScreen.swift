@@ -4,7 +4,7 @@ import SwiftUI
 /// Ahead, one plan (UI.md, "Ahead"): its name, which is the plan menu
 /// (New, Duplicate, Rename, Set as main plan, what every chapter shares,
 /// Export Calculations, Delete), your last Monday with the plan's chart and
-/// What if, the key numbers, and your life ahead (``AheadView``). How
+/// *Try a change*, your life ahead and what the plan says (``AheadView``). How
 /// you've been doing is on So far.
 ///
 /// *New Plan* and *Duplicate*, moving the levers and *Save as a New Plan…*, and
@@ -282,7 +282,7 @@ struct PlanContentView: View {
     }
 
     /// Export Calculations…: every calculation behind this plan's answer,
-    /// with its what-if, as a Markdown file, with Plus. Pending edits are
+    /// with what's tried in it, as a Markdown file, with Plus. Pending edits are
     /// saved first.
     private func exportCalculations() {
         plus.unlock(.exportCalculations) {

@@ -255,21 +255,4 @@ extension PlanResults {
             currency: result.currency,
             latestCheckIn: result.latestCheckIn)
     }
-
-    /// These results with the charts and details of `focused`, a run of the
-    /// same plan for another retirement age: the headline and the success
-    /// curve stay, everything that depends on the retirement age changes.
-    public func withFocus(of focused: PlanResults) -> PlanResults {
-        var merged = self
-        merged.portfolio = focused.portfolio
-        merged.markers = focused.markers
-        merged.income = focused.income
-        merged.taxes = focused.taxes
-        merged.spending = focused.spending
-        let focus = focused.details.focus
-        merged.details.focus = focus
-        merged.details.focus.success = successByAge.first { $0.age == focus.age }?.success ?? focus.success
-        merged.details.issues = details.issues + focused.details.issues.filter { !details.issues.contains($0) }
-        return merged
-    }
 }

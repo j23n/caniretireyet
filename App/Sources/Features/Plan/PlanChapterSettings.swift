@@ -209,13 +209,11 @@ struct PlanSettingsList: View {
     /// Opens a setting's sheet.
     var onSheet: (PlanSettingSheet) -> Void = { _ in }
     /// Goes back to the plan's own retirement age, when the charts are for another.
-    var onUsePlanAge: (() -> Void)?
 
     var body: some View {
         CardRows {
             ForEach(rows) { row in
-                PlanSettingRowView(row: row, plan: $plan, model: model, canEdit: canEdit, onSheet: onSheet,
-                                   onUsePlanAge: onUsePlanAge)
+                PlanSettingRowView(row: row, plan: $plan, model: model, canEdit: canEdit, onSheet: onSheet)
             }
         }
     }
@@ -232,7 +230,6 @@ struct PlanSettingRowView: View {
     let model: PlanChaptersModel
     var canEdit = true
     var onSheet: (PlanSettingSheet) -> Void = { _ in }
-    var onUsePlanAge: (() -> Void)?
 
     @State private var showsEditor = false
 
@@ -265,7 +262,7 @@ struct PlanSettingRowView: View {
         .accessibilityIdentifier("plan.setting.\(row.id)")
         .popover(isPresented: $showsEditor) {
             if case .editor(let value) = row.opens {
-                PlanValueEditor(value: value, plan: $plan, model: model, onUsePlanAge: onUsePlanAge)
+                PlanValueEditor(value: value, plan: $plan, model: model)
             }
         }
     }

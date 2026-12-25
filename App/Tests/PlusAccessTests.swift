@@ -93,7 +93,7 @@ struct PlusAccessTests {
         #expect(ran == 0)
 
         let plus = PlusStore(access: .trial(endsAt: now))
-        plus.unlock(.whatIf) { ran += 1 }
+        plus.unlock(.tryChanges) { ran += 1 }
         #expect(plus.offer == nil)
         #expect(ran == 1)
     }

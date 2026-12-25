@@ -31,25 +31,77 @@ struct PlanIdeaTests {
         ])
     }
 
-    @Test func whatIfTriesOneIdeaUnderTheLevers() throws {
+    @Test func ideasAndPayAreTriedTogether() throws {
         let plan = Self.plan()
-        let model = PlanWhatIfModel(plan: plan, results: nil, whatIf: PlanWhatIf(takeHomeChange: 100),
-                                    start: Self.start, birthDate: Self.birthDate)
-        var tried = PlanWhatIfModel(plan: plan, results: nil, whatIf: model.toggling(.yearOff), start: Self.start,
-                                    birthDate: Self.birthDate)
-        let yearOff = try Self.option(.yearOff, in: plan).with
-        #expect(tried.kept == PlanWhatIf(takeHomeChange: 100).applied(to: yearOff, start: Self.start))
-        // Another idea takes its place, and the same one goes.
-        #expect(tried.toggling(.child).idea == .child)
-        #expect(tried.toggling(.yearOff) == model.whatIf)
+        func levers(_ draft: PlanDocument, saved: PlanDocument? = nil) -> PlanLevers {
+            PlanLevers(saved: saved ?? plan, draft: draft, start: Self.start, birthDate: Self.birthDate)
+        }
+        let more = levers(plan).setting(.takeHome, to: levers(plan).planned(.takeHome) + 100)
+        #expect(more.work[0].netIncome == 41_200)
+        // Whichever comes first, the idea changes the pay the lever says.
+        for ideas in [[PlanIdea.yearOff], [.shorterWeek], [.child, .yearOff, .betterPay]] {
+            let first = ideas.reduce(more) { levers($0).toggling($1) }
+            let then = ideas.reduce(plan) { levers($0).toggling($1) }
+            #expect(levers(then).setting(.takeHome, to: levers(then).planned(.takeHome) + 100) == first)
+            #expect(levers(first).value(.takeHome) == levers(plan).planned(.takeHome) + 100)
+            #expect(Set(levers(first).triedIdeas.map(\.idea)) == Set(ideas))
+            #expect(levers(first).setting(.takeHome, to: levers(plan).planned(.takeHome)) == then)
+            #expect(ideas.reversed().reduce(first) { levers($0).toggling($1) } == more)
+        }
+        // A year off stays without pay.
+        #expect(levers(more).toggling(.yearOff).work[1].netIncome == 0)
         // One the plan has is taken out.
-        tried.plan = yearOff
-        tried.whatIf = PlanWhatIf(idea: .yearOff)
-        #expect(!tried.whatIf.isEmpty)
-        #expect(tried.kept == plan)
+        let has = try Self.option(.yearOff, in: plan).with
+        let without = levers(has, saved: has).toggling(.yearOff)
+        #expect(without == plan)
+        #expect(levers(without, saved: has).triedIdeas.map(\.isIn) == [false])
+        #expect(levers(has, saved: has).triedIdeas.isEmpty)
         // Without a birth date there's none to try.
-        tried.birthDate = nil
-        #expect(tried.ideas.isEmpty && tried.kept == yearOff)
+        #expect(PlanLevers(saved: plan, draft: plan, start: Self.start).ideas.isEmpty)
+    }
+
+    @Test func theListSaysWhatIsTried() throws {
+        let saved = Self.plan()
+        func levers(_ draft: PlanDocument) -> PlanLevers {
+            PlanLevers(saved: saved, draft: draft, start: Self.start, birthDate: Self.birthDate)
+        }
+        #expect(levers(saved).changes.isEmpty)
+        var draft = levers(saved).toggling(.child)
+        draft = levers(draft).toggling(.yearOff)
+        draft = levers(draft).setting(.takeHome, to: levers(saved).planned(.takeHome) + 500)
+        draft = levers(draft).setting(.spending, to: 2_000)
+        draft = levers(draft).setting(.retirementAge, to: 50)
+        let settings = LibrarySettings(baseCurrency: .eur, person: Person(birthDate: Self.birthDate))
+        for rhythm in SomethingAhead.Rhythm.allCases {
+            SomethingAhead(name: "A boat", rhythm: rhythm, amount: 300, year: 2030)
+                .add(to: &draft, start: Self.start, settings: settings)
+        }
+        SomethingAhead(name: "Letting it", rhythm: .monthly, isIncome: true, amount: 100, year: 2032, lastYear: 2040)
+            .add(to: &draft, start: Self.start, settings: settings)
+        draft.simulation.confidence = d("0.8")
+        let changes = levers(draft).changes
+        #expect(changes.map(\.id) == ["stop", "idea child", "idea yearOff", "event A boat year(2030) -300",
+                                      "line a-boat", "income Letting it age(44) 1200", "pay", "retired", "confidence"])
+        #expect(changes.contains(.stop(age: 50)))
+        #expect(changes.contains(.takeHome(from: 3_333, to: 3_833)))
+        #expect(changes.contains(.retiredSpending(from: 2_500, to: 2_000)))
+        #expect(draft.income.last == PlanIncome(name: "Letting it", from: .age(44), untilAge: 53, perYear: 1_200))
+        // Each can go on its own, in any order.
+        for order in [changes, changes.reversed()] {
+            var left = draft
+            for (index, change) in order.enumerated() {
+                #expect(levers(left).changes.count == order.count - index)
+                left = levers(left).undoing(change)
+            }
+            #expect(left == saved)
+        }
+        // The budget says what it is, with what's spent in retirement.
+        draft = saved
+        draft.spending.add(-600)
+        #expect(levers(draft).changes == [.budget(from: 2_750, to: 2_700)])
+        #expect(levers(draft).undoing(.budget(from: 2_750, to: 2_700)) == saved)
+        draft.endAge = 90
+        #expect(levers(draft).changes.last == .other)
     }
 
     @Test func aShorterWeekPaysLessFromItsFirstDay() throws {
@@ -227,6 +279,41 @@ struct SomethingAheadTests {
                              from: "2028-04-01"),
         ])
         #expect(plan.spending.working == 33_000)
+    }
+
+    @Test func moneyInIsAnEventOrOtherIncome() {
+        let settings = LibrarySettings(baseCurrency: "EUR", person: Person(birthDate: "1988-05-14"))
+        var plan = PlanIdeaTests.plan()
+        SomethingAhead(name: "An inheritance", rhythm: .once, isIncome: true, amount: 20_000, year: 2034)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: settings)
+        SomethingAhead(name: "A side job", rhythm: .monthly, isIncome: true, amount: 300, year: 2030, lastYear: 2034)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: settings)
+        #expect(plan.events == [PlanEvent(name: "An inheritance", timing: .year(2034), amount: 20_000)])
+        #expect(plan.income == [PlanIncome(name: "A side job", from: .age(42), untilAge: 47, perYear: 3_600)])
+    }
+
+    @Test func somethingMonthlyCanEnd() {
+        var plan = PlanIdeaTests.plan()
+        SomethingAhead(name: "Piano lessons", rhythm: .monthly, amount: 90, year: 2028, lastYear: 2033)
+            .add(to: &plan, start: PlanIdeaTests.start, settings: Self.settings)
+        #expect(plan.spending.lines.map(\.until) == ["2033-12-31"])
+    }
+
+    /// Each part comes out on its own, and one that's gone changes nothing.
+    @Test func eachPartComesOutAgain() {
+        let settings = LibrarySettings(baseCurrency: "EUR", person: Person(birthDate: "1988-05-14"))
+        let before = PlanIdeaTests.plan()
+        var plan = before
+        let parts = SomethingAhead.Rhythm.allCases.flatMap { rhythm in
+            [false, true].map { isIncome in
+                SomethingAhead(name: "Something", rhythm: rhythm, isIncome: isIncome, amount: 100, year: 2030)
+                    .add(to: &plan, start: PlanIdeaTests.start, settings: settings)
+            }
+        }
+        #expect(Set(PlanLevers(saved: before, draft: plan, start: PlanIdeaTests.start,
+                               birthDate: "1988-05-14").changes.map(\.id)).count == 4)
+        for part in parts + parts { part.remove(from: &plan) }
+        #expect(plan == before)
     }
 
     /// A line named like a group of the library isn't one of the group's.

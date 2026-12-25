@@ -50,7 +50,7 @@ final class AppModel {
         self.prices = prices
         plans = PlanStore(library: library, engine: planEngine, archive: planResults)
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
-        trials = TrialStore(library: library, plans: plans)
+        trials = TrialStore(library: library, plans: plans, runsPlan: true)
         ideas = IdeaStore(library: library)
         budgets = BudgetStore(library: library)
         widgets = WidgetStore(library: library, plans: plans, budgets: budgets,

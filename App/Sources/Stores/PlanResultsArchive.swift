@@ -14,7 +14,7 @@ import os
 /// each device keeps its own. Each library has a folder of its own, so a
 /// plan of the same ID in another library never shows them.
 ///
-/// A file holds a plan's own results (not a what-if's or another age's)
+/// A file holds a plan's own results (not those of a change being tried)
 /// and what they were calculated from: the plan, a fingerprint of the
 /// library data the run read (``PlanRunInputs/fingerprint``), the start
 /// date, the mode and the engine. `PlanStore` writes one after every run of
