@@ -116,7 +116,7 @@ screenshots-us: project
 	    '$(DERIVED_DATA)/Build/Products/$(CONFIG)-iphonesimulator/Last Monday.app' "$$out" || status=1; \
 	done; \
 	(cd "$$out" && zip -q "../us-screenshots-$$run.zip" *.png) || status=1; \
-	echo "$$(ls "$$out" | wc -l | tr -d ' ') of 15 pictures: $(US_SCREENSHOTS)/us-screenshots-$$run.zip"; \
+	echo "$$(ls "$$out" | wc -l | tr -d ' ') of 18 pictures: $(US_SCREENSHOTS)/us-screenshots-$$run.zip"; \
 	exit $$status
 
 # Sync between the Mac app, an iPhone and an iPad simulator, through a folder instead of iCloud and with

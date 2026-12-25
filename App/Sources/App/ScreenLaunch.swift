@@ -20,7 +20,7 @@ import SwiftUI
 /// `holding`, one thing an account holds; `transactions`, an account's
 /// transactions; `paidInCash` and `countCash`, what a wallet is for;
 /// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
-/// `CheckInPreviewData`). The main plan is calculated at once, with fewer runs than it
+/// `CheckInPreviewData`, or with `us` December's, every number estimated). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
 /// names (``OnboardingStep``: `welcome`, `numbers` or `answer`), with
