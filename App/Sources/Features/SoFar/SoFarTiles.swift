@@ -105,7 +105,8 @@ struct SoFarYearWords {
         var title: String
         /// "5 months sooner", "The same", or the date without one before.
         var figure: String
-        /// "16 July 2040 then, 13 February 2040 now".
+        /// "16 July 2040 then, 13 February 2040 now"; "no date worked out
+        /// then" when the answer before had none.
         var detail: String?
     }
 
@@ -117,7 +118,10 @@ struct SoFarYearWords {
         if answer.canRetireNow { return Move(title: title, figure: "You could stop") }
         guard to.earliestAge != nil else { return Move(title: title, figure: "No date works out") }
         let now = day(answer)
-        guard let from = year.answerFrom, from.date < to.date, from.earliestAge != nil,
+        if let from = year.answerFrom, from.date < to.date, from.earliestAge == nil {
+            return Move(title: title, figure: now, detail: "no date worked out then")
+        }
+        guard let from = year.answerFrom, from.date < to.date,
               let move = LastMondayMove(answer: answer, history: [AnswerPoint(from)], latestCheckIn: to.date) else {
             return Move(title: "Your last Monday", figure: now, detail: "your first answer")
         }

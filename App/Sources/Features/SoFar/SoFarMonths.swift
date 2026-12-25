@@ -37,8 +37,8 @@ struct SoFarMonth: Identifiable, Equatable {
     }
 
     /// How `headline` moved the date recorded `before`, and the date.
-    private static func words(_ headline: Headline?, before: Headline?, birthDate: CalendarDate?, notes: [String],
-                              locale: Locale) -> (title: String, detail: String?) {
+    static func words(_ headline: Headline?, before: Headline?, birthDate: CalendarDate?, notes: [String],
+                      locale: Locale) -> (title: String, detail: String?) {
         func joined(_ parts: [String]) -> String? {
             parts.isEmpty ? nil : parts.joined(separator: " · ").capitalizedFirst
         }
