@@ -146,4 +146,15 @@ struct SpendingHabitsTests {
         #expect(spending.rest(.working) == 3_000 && spending.rest(.retired) == 1_500)
         #expect(spending.working == 9_000 && spending.retired == 7_500)
     }
+
+    /// Until a line with dates starts, what's spent on its group comes out
+    /// of everything else, so that isn't as spare as it looks.
+    @Test func aLineThatStartsLaterIsNothingToSpare() {
+        let spending = PlanSpending(working: 30_000, retired: 30_000, lines: [
+            PlanSpendingLine(id: "home", working: 18_000, retired: 18_000),
+            PlanSpendingLine(id: "car", working: 3_600, retired: 3_600, from: "2030-01-01"),
+        ])
+        let habits = SpendingHabits(months: [], groups: ["home": 1_500, "car": 300, "gifts": 500])
+        #expect(spending.spareBudget(habits) == nil)
+    }
 }

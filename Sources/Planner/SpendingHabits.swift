@@ -179,7 +179,12 @@ extension PlanSpending {
         }
         // One total for everything isn't what's left of the groups' budgets.
         let usual = habits.rest(outside: groups)
-        let rest = !hasBudgets || usual <= 0 ? nil : found(nil, self.rest(.working), usual: usual)
+        // What was spent on a group that only has lines with dates came out of
+        // everything else, or on top of it: that says nothing, either.
+        let isUnclear = dated.contains { group in
+            amount(of: group, .working) == 0 && (habits.groups[group] ?? 0) > 0
+        }
+        let rest = !hasBudgets || isUnclear || usual <= 0 ? nil : found(nil, self.rest(.working), usual: usual)
         return (inGroups + [rest].compactMap(\.self)).max {
             ($0.spare, $1.group?.rawValue ?? "") < ($1.spare, $0.group?.rawValue ?? "")
         }

@@ -33,16 +33,19 @@ public struct BudgetGlance: Hashable, Sendable, Codable {
         self.putAside = putAside
     }
 
-    /// One written before the snapshot had ``rest`` and ``putAside`` reads
-    /// without them.
+    /// One written before the snapshot had ``rest``, ``leftOver`` and
+    /// ``putAside`` reads too: what's left over is the budget less what was
+    /// spent.
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
+        let spent = try values.decode(Decimal.self, forKey: .spent)
+        let budget = try values.decodeIfPresent(Decimal.self, forKey: .budget)
         self.init(month: try values.decode(YearMonth.self, forKey: .month),
                   groups: try values.decode([GroupGlance].self, forKey: .groups),
                   rest: try values.decodeIfPresent(Decimal.self, forKey: .rest) ?? 0,
-                  spent: try values.decode(Decimal.self, forKey: .spent),
-                  budget: try values.decodeIfPresent(Decimal.self, forKey: .budget),
-                  leftOver: try values.decodeIfPresent(Decimal.self, forKey: .leftOver),
+                  spent: spent,
+                  budget: budget,
+                  leftOver: try values.decodeIfPresent(Decimal.self, forKey: .leftOver) ?? budget.map { $0 - spent },
                   putAside: try values.decodeIfPresent(Decimal.self, forKey: .putAside) ?? 0)
     }
 
