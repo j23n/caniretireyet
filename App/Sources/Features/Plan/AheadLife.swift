@@ -29,6 +29,7 @@ struct AheadLifeSection: View {
     var onChapter: (Int) -> Void = { _ in }
     var onSheet: (PlanSettingSheet) -> Void = { _ in }
     var onTargetMix: () -> Void = {}
+    var onSomethingAhead: () -> Void = {}
 
     /// One stop down the line.
     enum Stop: Identifiable {
@@ -131,14 +132,15 @@ struct AheadLifeSection: View {
         }
     }
 
-    /// *Add*: a work phase, a pension, other income, a contribution, an
+    /// *Add*: something ahead, a work phase, a pension, other income, a contribution, an
     /// event, later spending or a change of mix, each in the chapter it
     /// starts in.
     private var addMenu: some View {
-        PlanAddMenu(model: model, plan: session.editablePlan, editing: $editing, onTargetMix: onTargetMix) {
+        PlanAddMenu(model: model, plan: session.editablePlan, editing: $editing, onTargetMix: onTargetMix,
+                    onSomethingAhead: onSomethingAhead) {
             Text("Add")
                 .font(.app(.body))
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
                 .padding(.vertical, Metrics.s)
                 .contentShape(Rectangle())
         }
@@ -202,7 +204,7 @@ struct AheadLifeSection: View {
                         .padding(2)
                 case .stopWorking:
                     Circle()
-                        .fill(Calm.link)
+                        .fill(Palette.accent)
                         .frame(width: 12, height: 12)
                 case .end:
                     Circle()
@@ -379,7 +381,7 @@ struct AheadStopCard: View {
                     HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                         Text("You stop working")
                             .font(.app(.headline))
-                            .foregroundStyle(Calm.link)
+                            .foregroundStyle(Palette.accent)
                         Spacer(minLength: Metrics.s)
                         Image(systemName: "chevron.right")
                             .font(.app(.footnote).weight(.semibold))
@@ -419,11 +421,11 @@ struct AheadStopCard: View {
         }
         .padding(Metrics.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Calm.link.opacity(0.08),
+        .background(Palette.accent.opacity(0.08),
                     in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous)
-                .strokeBorder(Calm.link.opacity(0.35), lineWidth: 1)
+                .strokeBorder(Palette.accent.opacity(0.35), lineWidth: 1)
         }
     }
 

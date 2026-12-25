@@ -358,9 +358,9 @@ private struct ImportStepLabel: View {
         HStack(spacing: 6) {
             ZStack {
                 Circle()
-                    .fill(progress == .upcoming ? Color.clear : Calm.link)
+                    .fill(progress == .upcoming ? Color.clear : Palette.accent)
                 Circle()
-                    .strokeBorder(progress == .upcoming ? Palette.mutedInk : Calm.link, lineWidth: 1)
+                    .strokeBorder(progress == .upcoming ? Palette.mutedInk : Palette.accent, lineWidth: 1)
                 if progress == .done {
                     Image(systemName: "checkmark")
                         .font(.system(size: 8, weight: .bold))
@@ -447,7 +447,7 @@ struct ImportBottomBar: View {
                     Button("Continue") {
                         model.flow.goForward()
                     }
-                    .mainAction()
+                    .buttonStyle(.borderedProminent)
                     .disabled(flow.nextStep == nil)
                 }
             }
@@ -481,7 +481,7 @@ struct ImportBottomBar: View {
                 .fontWeight(.semibold)
                 .frame(maxWidth: isCompact ? .infinity : nil)
         }
-        .mainAction()
+        .buttonStyle(.borderedProminent)
         .disabled(!flow.blockers.isEmpty || model.isWorking || !library.canEdit)
     }
 }

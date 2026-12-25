@@ -47,12 +47,12 @@ final class WidgetStore {
 
     /// The snapshot of the library as it is; `nil` until it's loaded. The
     /// answer is the main plan's latest (``PlanStore/mainAnswer``), as on
-    /// Plan, with its amounts in the base currency, as the snapshot's.
+    /// Today, with its amounts in the base currency, as the snapshot's.
     func snapshot(today: CalendarDate = .today()) -> GlanceSnapshot? {
         guard library.phase == .ready else { return nil }
         let checkIn = CheckInGlance(last: library.latestCheckIn, today: today)
         let answer = plans.mainHeadline
-        // Net worth today, as Accounts has it.
+        // Net worth today, as Today has it.
         var snapshot = GlanceSnapshot(library: library.library, valuator: library.valuator, asOf: today,
                                       answer: answer, checkIn: checkIn)
         snapshot.milestone = nextMilestone()
@@ -61,11 +61,11 @@ final class WidgetStore {
         return snapshot
     }
 
-    /// The day you could stop with the main plan, as the widgets say it,
-    /// for the Mac's menu bar. `nil` before there's an answer.
-    func stop(on today: CalendarDate = .today(), locale: Locale) -> StopGlance? {
-        guard library.phase == .ready, let answer = plans.mainHeadline else { return nil }
-        return StopGlance(answer, birthDate: library.settings.person?.birthDate, today: today, locale: locale)
+    /// Your last Monday with the main plan, for the Mac's menu bar; `nil`
+    /// before there's an answer, or without a date.
+    var lastMonday: LastMonday? {
+        guard library.phase == .ready else { return nil }
+        return plans.mainHeadline.flatMap(LastMonday.init)
     }
 
     /// The month Budget opens on, against the main plan's budget or the
@@ -73,8 +73,8 @@ final class WidgetStore {
     private func budget() -> BudgetGlance? {
         let month = budgets.month(budgets.latestMonth)
         let plan = library.mainPlan ?? library.sortedPlans.first
-        return BudgetGlance(month, budget: budgets.budget(for: month.month, plan: plan), settings: library.settings,
-                            plan: plan)
+        return BudgetGlance(month, result: budgets.result(month.month, plan: plan), settings: library.settings,
+                            spending: plan?.spending)
     }
 
     /// The way there so far (UI.md, "Notifications"): the main plan's

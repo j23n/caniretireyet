@@ -20,7 +20,7 @@ struct PlanActions {
     var delete: () -> Void = {}
 }
 
-/// "Base case ▾": the plans, and what you can do with this one: New Plan,
+/// "Base case ▾": the plans, *Compare Plans*, and what you can do with this one: New Plan,
 /// Duplicate, Rename…, Set as Main Plan; what every chapter shares,
 /// *Assumptions…* (taxes among them), *Target Mix…* and *Flexible
 /// Spending…*; *Export Calculations…* under how the results shown were
@@ -52,6 +52,11 @@ struct PlanMenu: View {
                             Text(plan.name)
                         }
                     }
+                }
+                Button {
+                    navigation.showPlanPage(.comparePlans, of: session.planID)
+                } label: {
+                    Label("Compare Plans", systemImage: "rectangle.split.2x1")
                 }
             }
             Section {
@@ -109,7 +114,7 @@ struct PlanMenu: View {
             if isMain {
                 Image(systemName: "star.fill")
                     .font(.app(.caption2))
-                    .foregroundStyle(Calm.link)
+                    .foregroundStyle(Palette.accent)
                     .accessibilityLabel("Main plan")
             }
             Text(name)
@@ -141,8 +146,8 @@ struct PlanAnswerWords {
     /// Without an answer: "Working out your date…", or "Your date shows
     /// here once the plan is calculated."
     var placeholder: String
-    /// How far the levers moved the date from the plan's own; `nil` before
-    /// they moved, or while their run is out of date.
+    /// How far What if moved the date from the plan's own; `nil` before
+    /// anything is tried, or while its run is out of date.
     var leverMove: PlanDateMove?
     /// Whether the date is an older answer: the results are out of date,
     /// or only the answer recorded at the last check-in is there.
@@ -208,7 +213,7 @@ struct PlanSaveAsPlan: ViewModifier {
                 Button("Save") { save() }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text(document == nil ? "A new plan with the levers where they are. This plan stays as it was."
+                Text(document == nil ? "A new plan with what you're trying. This plan stays as it was."
                      : "A new plan with this change. This plan stays as it was.")
             }
             .alert("The plan wasn't saved", isPresented: Binding(get: { error != nil },

@@ -11,11 +11,15 @@ public struct SpendingHabits: Hashable, Sendable {
     public var groups: [CategoryID: Decimal]
     /// The same for each category that isn't a group.
     public var categories: [CategoryID: Decimal]
+    /// A month's average of the spending that has no category.
+    public var notSorted: Decimal
 
-    public init(months: [YearMonth], groups: [CategoryID: Decimal], categories: [CategoryID: Decimal] = [:]) {
+    public init(months: [YearMonth], groups: [CategoryID: Decimal], categories: [CategoryID: Decimal] = [:],
+                notSorted: Decimal = 0) {
         self.months = months
         self.groups = groups
         self.categories = categories
+        self.notSorted = notSorted
     }
 
     /// The fewest months that say anything about a habit.
@@ -42,10 +46,12 @@ extension SpendingHabits {
                 }
             }
         }
+        func average(_ total: Decimal) -> Decimal { (total / Decimal(sorted.count)).rounded(scale: 2) }
         func averages(_ totals: [CategoryID: Decimal]) -> [CategoryID: Decimal] {
-            totals.mapValues { ($0 / Decimal(sorted.count)).rounded(scale: 2) }.filter { $0.value > 0 }
+            totals.mapValues(average).filter { $0.value > 0 }
         }
-        self.init(months: sorted.map(\.month).sorted(), groups: averages(groups), categories: averages(categories))
+        self.init(months: sorted.map(\.month).sorted(), groups: averages(groups), categories: averages(categories),
+                  notSorted: max(0, average(sorted.reduce(0) { $0 + $1.notSorted })))
     }
 
     /// The months to average in `library`, the latest first: a year of them,
@@ -63,10 +69,19 @@ extension Valuator {
     }
 }
 
+extension SpendingHabits {
+    /// What's usually spent a month outside `groups`: on the others, and on
+    /// nothing sorted.
+    public func rest(outside groups: [CategoryID]) -> Decimal {
+        self.groups.filter { !groups.contains($0.key) }.values.reduce(notSorted, +)
+    }
+}
+
 /// A group you usually spend less on than the plan says, so the plan could
 /// count on it.
 public struct SpareBudget: Hashable, Sendable {
-    public var group: CategoryID
+    /// `nil` for what the plan has for no group in particular.
+    public var group: CategoryID?
     /// What the plan spends on it a month.
     public var budget: Decimal
     /// What you've been spending on it a month.
@@ -75,7 +90,7 @@ public struct SpareBudget: Hashable, Sendable {
     /// What's left of it in a usual month.
     public var spare: Decimal { budget - usual }
 
-    public init(group: CategoryID, budget: Decimal, usual: Decimal) {
+    public init(group: CategoryID?, budget: Decimal, usual: Decimal) {
         self.group = group
         self.budget = budget
         self.usual = usual
@@ -149,56 +164,45 @@ extension PlanSpending {
         return SpendingLineID(rawValue: id)
     }
 
-    /// Says what the totals are for, from what you usually spend: a line for
-    /// each group, the largest first, without changing the totals or any
-    /// result. When you usually spend more than the total they're scaled down
-    /// to it; what they leave of it is everything else. In retirement each
-    /// keeps its share of the total. Does nothing to a plan that has lines.
-    public mutating func addLines(from habits: SpendingHabits, groupOf: (CategoryID) -> CategoryID) {
-        guard lines.isEmpty, working > 0 else { return }
-        let usual = habits.groups.values.reduce(0, +) * 12
-        guard usual > 0 else { return }
-        let scale = min(1, working / usual)
-        for (group, average) in habits.groups.sorted(by: { ($1.value, $0.key) < ($0.value, $1.key) }) {
-            func yearly(_ monthly: Decimal) -> Decimal { (monthly * 12 * scale).roundedDown() }
-            let amount = yearly(average)
-            let parts = habits.categories.filter { groupOf($0.key) == group }.mapValues(yearly)
-            lines.append(PlanSpendingLine(
-                id: SpendingLineID(rawValue: group.rawValue), working: amount,
-                retired: (amount * retired / working).roundedDown(), categories: parts))
-        }
-    }
-
-    /// The group with the most to spare against `habits`: at least a
-    /// twentieth of its budget, and a hundredth of all spending. A group
-    /// nothing was spent on, or with lines that start or end, says nothing.
+    /// The group with the most to spare against `habits`, or everything else
+    /// (`nil`) when that has more: at least a twentieth of its budget, and a
+    /// hundredth of all spending. A group nothing was spent on, or with
+    /// lines that start or end, says nothing.
     public func spareBudget(_ habits: SpendingHabits) -> SpareBudget? {
         let dated = Set(lines.filter(\.isDated).map(\.effectiveGroup))
-        return groups.filter { !dated.contains($0) }.compactMap { group -> SpareBudget? in
-            let budget = (amount(of: group, .working) / 12).rounded(scale: 2)
-            guard let usual = habits.groups[group] else { return nil }
-            let found = SpareBudget(group: group, budget: budget, usual: usual)
-            return found.spare * 20 >= budget && found.spare * 1200 >= working && found.spare > 0 ? found : nil
+        func found(_ group: CategoryID?, _ yearly: Decimal, usual: Decimal) -> SpareBudget? {
+            let found = SpareBudget(group: group, budget: (yearly / 12).rounded(scale: 2), usual: usual)
+            return found.spare * 20 >= found.budget && found.spare * 1200 >= working && found.spare > 0 ? found : nil
         }
-        .max { ($0.spare, $1.group) < ($1.spare, $0.group) }
+        let inGroups = groups.filter { !dated.contains($0) }.compactMap { group in
+            habits.groups[group].flatMap { found(group, amount(of: group, .working), usual: $0) }
+        }
+        // One total for everything isn't what's left of the groups' budgets.
+        let usual = habits.rest(outside: groups)
+        // What was spent on a group that only has lines with dates came out of
+        // everything else, or on top of it: that says nothing, either.
+        let isUnclear = dated.contains { group in
+            amount(of: group, .working) == 0 && (habits.groups[group] ?? 0) > 0
+        }
+        let rest = !hasBudgets || isUnclear || usual <= 0 ? nil : found(nil, self.rest(.working), usual: usual)
+        return (inGroups + [rest].compactMap(\.self)).max {
+            ($0.spare, $1.group?.rawValue ?? "") < ($1.spare, $0.group?.rawValue ?? "")
+        }
     }
 
-    /// Counts on it: the group's lines say what you usually spend, and in
-    /// retirement change in proportion.
+    /// Counts on it: the plan says what you usually spend, and in retirement
+    /// changes in proportion.
     public mutating func countOn(_ spare: SpareBudget) {
         guard spare.budget > 0 else { return }
-        let retired = (amount(of: spare.group, .retired) * spare.usual / spare.budget).rounded(scale: 2)
-        setAmount(spare.usual * 12, of: spare.group, .working)
-        setAmount(retired, of: spare.group, .retired)
-    }
-}
-
-private extension Decimal {
-    /// Down to the cent, so parts never add up to more than the whole.
-    func roundedDown() -> Decimal {
-        var input = self
-        var result = Decimal()
-        NSDecimalRound(&result, &input, 2, .down)
-        return result
+        func later(_ yearly: Decimal) -> Decimal { (yearly * spare.usual / spare.budget).rounded(scale: 2) }
+        guard let group = spare.group else {
+            let after = later(rest(.retired))
+            working += spare.usual * 12 - rest(.working)
+            retired += after - rest(.retired)
+            return
+        }
+        let after = later(amount(of: group, .retired))
+        setAmount(spare.usual * 12, of: group, .working)
+        setAmount(after, of: group, .retired)
     }
 }

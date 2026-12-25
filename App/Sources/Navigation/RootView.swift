@@ -4,13 +4,12 @@ import SwiftUI
 import SyncKitUI
 
 /// The app's root: launch, onboarding or the main navigation, which is a
-/// floating bar in compact width (iPhone) and a sidebar in regular width (iPad)
+/// tab bar in compact width (iPhone) and a sidebar in regular width (iPad)
 /// and on the Mac (UI.md, "Navigation"). Screens don't know which one
 /// they're in; they navigate through `AppNavigation`.
 struct RootView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(AppPreferences.self) private var preferences
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
     @Environment(EncryptedSyncStore.self) private var encryptedSync
@@ -51,15 +50,17 @@ struct RootView: View {
             .modifier(LayoutFromSizeClass())
     }
 
-    /// A widget or a note was tapped: what you have and the day open Plan,
-    /// as the answer does, the check-in the check-in, *Your year* last year
-    /// on Budget, a month's budget Budget, and *Paid in cash* its page.
+    /// A widget or a note was tapped: net worth and the date open Today,
+    /// the answer the main plan, the check-in the check-in, *Your year* last
+    /// year on So far, a month's budget Budget, and *Paid in cash*
+    /// its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
         switch link {
-        case .today, .plan: navigation.showPlan()
+        case .today: navigation.showToday()
+        case .plan: navigation.showPlan()
         case .checkIn: navigation.startCheckIn()
-        case .yourYear: navigation.showYear(CalendarDate.today().year - 1)
+        case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
         case .budget: navigation.showBudget()
         case .cash: navigation.payInCash()
         }
@@ -91,13 +92,11 @@ struct RootView: View {
             // This device joined: what it had makes way once all of it is here.
             SyncArrivalView(model: encryptedSync.model)
                 .background(Palette.page)
-                .tint(Calm.link)
         } else if library.phase == .needsSetup && encryptedSync.isLookingForLibrary {
             // A new device may have a library to join.
             LibraryOpeningView()
         } else if showsOnboarding {
             OnboardingScreen()
-                .tint(Calm.link)
         } else {
             switch library.phase {
             case .starting, .needsSetup:
@@ -105,7 +104,7 @@ struct RootView: View {
             case .failed(let message):
                 LibraryUnavailableView(message: message)
             case .ready:
-                CalmRoot()
+                mainNavigation
                     .modifier(AppPresentation())
             }
         }
@@ -123,6 +122,19 @@ struct RootView: View {
         case .ready: navigation.finishesOnboarding
         case .starting, .failed: false
         }
+    }
+
+    @ViewBuilder
+    private var mainNavigation: some View {
+        #if os(iOS)
+        if horizontalSizeClass == .compact {
+            TabRoot()
+        } else {
+            SidebarRoot()
+        }
+        #else
+        SidebarRoot()
+        #endif
     }
 }
 
@@ -157,6 +169,7 @@ private struct AppPresentation: ViewModifier {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
     @Environment(PlusStore.self) private var plus
+    @Environment(TrialStore.self) private var trials
 
     /// Whether the library has an error to show (a failed save, which is
     /// undone, shows wherever the user is); dismissing clears it, also from
@@ -169,6 +182,7 @@ private struct AppPresentation: ViewModifier {
         @Bindable var navigation = navigation
         @Bindable var plus = plus
         content
+            .onChange(of: library.revision) { trials.libraryChanged() }
             .alert("Something went wrong with the library", isPresented: showsLibraryError) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -183,7 +197,7 @@ private struct AppPresentation: ViewModifier {
             #if os(iOS)
             .fullScreenCover(isPresented: $navigation.isCheckInPresented) {
                 NavigationStack {
-                    MonthEndScreen()
+                    CheckInScreen()
                 }
             }
             #endif
@@ -202,10 +216,6 @@ private struct AppSheetView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        content.tint(Calm.link)
-    }
-
-    @ViewBuilder private var content: some View {
         @Bindable var navigation = navigation
         switch sheet {
         case .settings:
@@ -221,17 +231,13 @@ private struct AppSheetView: View {
             }
         case .newAccount:
             NavigationStack {
-                AddAccountScreen()
+                NewAccountScreen()
             }
-        case .add:
-            NavigationStack { AddScreen() }
         case .cash:
-            NavigationStack { AddCashScreen() }
+            NavigationStack { PaidInCashScreen() }
         case .importFile(let file):
             NavigationStack {
-                Group {
-                    FilesScreen(file: file)
-                }
+                ImportScreen(file: file)
                     // Sync or Files & backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.
                     .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
@@ -270,7 +276,7 @@ private struct LibraryUnavailableView: View {
             Button("Try again") {
                 Task { await library.start() }
             }
-            .mainAction()
+            .buttonStyle(.borderedProminent)
             if library.openingFailedWithoutICloud {
                 Button("Start a New Library on This Device") {
                     Task { await library.useLibraryOnThisDevice() }

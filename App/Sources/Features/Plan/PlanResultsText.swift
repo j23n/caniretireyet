@@ -51,9 +51,10 @@ enum PlanResultsText {
 
     /// What the answer's day is called. With an age set, by hand or with a
     /// lever, work stops then, and the answer is the earliest it could.
-    static func dayTitle(in plan: PlanDocument?, withLevers: Bool = false) -> String {
+    /// `withWhatIf` is with the levers or the idea being tried.
+    static func dayTitle(in plan: PlanDocument?, withWhatIf: Bool = false) -> String {
         let isSet = plan.map { !$0.planRetiresEarliest } ?? false
-        if withLevers { return isSet ? "Earliest day, with the levers" : "Your last Monday, with the levers" }
+        if withWhatIf { return isSet ? "Earliest day, with this" : "Your last Monday, with this" }
         return isSet ? "Earliest day you could stop" : "Your last Monday"
     }
 
@@ -99,6 +100,7 @@ enum PlanResultsText {
 
     /// The most times today's plan assets the planner looks for, as words: "20".
     static var searchedScale: String { String(Int(AssetsNeeded.maximumScale)) }
+
 
     /// "58% of what you'd need to retire today": today's plan assets
     /// against what retiring today with the plan's confidence needs

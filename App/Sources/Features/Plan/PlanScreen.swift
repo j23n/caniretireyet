@@ -49,14 +49,14 @@ struct PlanEmptyView: View {
         ContentUnavailableView {
             Label("No plans yet", systemImage: AppSymbol.plan)
         } description: {
-            Text(error ?? "A plan starts from what you have, and says when you can stop.")
+            Text(error ?? "A plan starts from your latest check-in and answers: can I retire yet?")
                 .privacySensitiveInFeedback(error != nil)
         } actions: {
             Button("Create your first plan") { create() }
-                .buttonStyle(.calm(.main))
+                .buttonStyle(.borderedProminent)
                 .disabled(!library.canEdit)
         }
-        .navigationTitle("Plan")
+        .navigationTitle("Ahead")
     }
 
     private func create() {
@@ -65,7 +65,7 @@ struct PlanEmptyView: View {
         do {
             try library.save(plan)
             if library.needsMainPlan { try library.setMainPlan(plan.id) }
-            navigation.showPlan()
+            navigation.showPlan(plan.id)
         } catch {
             self.error = LibraryStore.describe(error)
         }
@@ -104,7 +104,7 @@ struct PlanContentView: View {
             .navigationTitle("Ahead")
             #if os(iOS)
             // On the Mac and iPad the page's header row shows "Ahead" large;
-            // on iPhone the bar does.
+            // on iPhone the bar does, as Today's.
             .navigationBarTitleDisplayMode(isWide ? .inline : .automatic)
             #endif
             .toolbar { planToolbar }
@@ -273,7 +273,8 @@ struct PlanContentView: View {
             if let next = library.sortedPlans.first {
                 navigation.showPlan(next.id)
             } else {
-                navigation.showPlan()
+                navigation.selectedPlan = nil
+                if isWide { navigation.showToday() }
             }
         } catch {
             message = LibraryStore.describe(error)

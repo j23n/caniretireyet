@@ -7,31 +7,38 @@ import Tracker
 /// amount and date, and what it is, chosen from buttons. Money moved asks
 /// to which of your accounts: it's saved at once, not spent. The same can
 /// go to the month's other lines with the same words and be remembered for
-/// the next statement (on iPhone, only for money moved). Spending can be
-/// sorted into a category, chosen from badges, or a new one. A note, *Remove
+/// the next statement. Spending can be sorted into a category
+/// (``CategoryChoice``) or split over two. A note, *Remove
 /// Line* for a line listed twice (or *Restore Line*), and *Confirm*, which
 /// checks it.
 struct MonthLineEditor: View {
     let line: BankLine
-    let month: AccountMonth
     let account: Account
+    /// The days whose lines like it can change with it.
+    let after: CalendarDate?
+    let through: CalendarDate
     /// Closes the editor, after a change is saved.
     let done: () -> Void
 
     @Environment(LibraryStore.self) private var library
-    @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var edit: MonthLineEdit
     @State private var errorMessage: String?
     @State private var newCategory: NewCategoryDraft?
+    @State private var isSplitting = false
     @FocusState private var isEditingNote: Bool
 
-    init(line: BankLine, month: AccountMonth, account: Account, done: @escaping () -> Void) {
+    init(line: BankLine, account: Account, after: CalendarDate?, through: CalendarDate, done: @escaping () -> Void) {
         self.line = line
-        self.month = month
         self.account = account
+        self.after = after
+        self.through = through
         self.done = done
         _edit = State(initialValue: MonthLineEdit(line))
+    }
+
+    init(line: BankLine, month: AccountMonth, account: Account, done: @escaping () -> Void) {
+        self.init(line: line, account: account, after: month.from, through: month.through, done: done)
     }
 
     var body: some View {
@@ -43,8 +50,9 @@ struct MonthLineEditor: View {
             }
             if edit.statementClass == .spending {
                 categoryPicker
+                split
             }
-            if edit.offersSimilar(isWide: layout.isWide) {
+            if edit.offersSimilar {
                 similarToggles
             }
             TextField("Note (optional)", text: $edit.note, axis: .vertical)
@@ -64,24 +72,23 @@ struct MonthLineEditor: View {
                 Button(line.isConfirmed ? "Save" : "Confirm") {
                     save()
                 }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .disabled(line.isRemoved)
             }
             .disabled(!library.canEdit)
         }
-        .alert("New Category", isPresented: newCategoryShown, presenting: newCategory) { _ in
-            TextField("Name", text: newCategoryName)
-            TextField("Emoji (optional)", text: newCategoryEmoji)
-            Button("Cancel", role: .cancel) { newCategory = nil }
-            Button("Add") { addCategory() }
-        } message: { _ in
-            Text("Sorts this line, and any line you choose it for later.")
+        .newCategoryAlert($newCategory) { edit.category = $0 }
+        .sheet(isPresented: $isSplitting) {
+            NavigationStack { SplitScreen(key: line.key) }
+                .fullHeightSheet()
         }
-        .onChange(of: edit.statementClass) { _, _ in
-            edit.dropSimilarNotOffered(isWide: layout.isWide)
-        }
-        .onChange(of: layout.isWide) { _, isWide in
-            edit.dropSimilarNotOffered(isWide: isWide)
+        .onChange(of: line) { old, line in
+            guard line.countedParts != old.countedParts else { return }
+            // It was split on its page. What's typed here and not saved yet stays.
+            let note = edit.note
+            let isTyped = edit.note != MonthLineEdit(old).note
+            edit = MonthLineEdit(line)
+            if isTyped { edit.note = note }
         }
     }
 
@@ -131,12 +138,12 @@ struct MonthLineEditor: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 36)
-                .foregroundStyle(isChosen ? Calm.link : Palette.ink)
-                .background(isChosen ? Calm.link.opacity(0.15) : Palette.card,
+                .foregroundStyle(isChosen ? Palette.accentDeep : Palette.ink)
+                .background(isChosen ? Palette.accent.opacity(0.15) : Palette.card,
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(isChosen ? Calm.link : Palette.border, lineWidth: 1)
+                        .strokeBorder(isChosen ? Palette.accent : Palette.border, lineWidth: 1)
                 }
         }
         .buttonStyle(.plain)
@@ -159,62 +166,48 @@ struct MonthLineEditor: View {
         }
     }
 
-    /// The categories to choose from as badges, the line's own among them
-    /// even when it's hidden; *None* and *New…* after them.
+    /// The categories to choose from, the line's own among them even when
+    /// it's hidden.
     private var categoryPicker: some View {
         VStack(alignment: .leading, spacing: Metrics.s) {
             Text("Category")
                 .font(.app(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.secondaryInk)
-            FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
-                ForEach(MonthLineEdit.categories(library.settings, keeping: edit.category)) { category in
-                    Button {
-                        edit.category = edit.category == category.id ? nil : category.id
-                    } label: {
-                        CategoryBadge(category: category, isChosen: edit.category == category.id)
-                            .opacity(edit.category == nil || edit.category == category.id ? 1 : 0.6)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(edit.category == category.id ? .isSelected : [])
-                }
-                Button("New…") { newCategory = NewCategoryDraft() }
-                    .font(.app(.caption).weight(.semibold))
-                    .buttonStyle(.borderless)
-                    .disabled(!library.canEdit)
+            CategoryChoice(selection: $edit.category, keeping: line.category, add: { newCategory = NewCategoryDraft() })
+                .disabled(!library.canEdit)
+            if edit.category == nil {
+                Text("Not sorted: it still counts as spent.")
+                    .font(.app(.caption))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            Text(edit.category == nil ? "Not sorted: it still counts as spent."
-                 : "It counts there, under where your money went.")
-                .font(.app(.caption))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    private var newCategoryShown: Binding<Bool> {
-        Binding { newCategory != nil } set: { if !$0 { newCategory = nil } }
-    }
-
-    private var newCategoryName: Binding<String> {
-        Binding { newCategory?.name ?? "" } set: { newCategory?.name = $0 }
-    }
-
-    private var newCategoryEmoji: Binding<String> {
-        Binding { newCategory?.emoji ?? "" } set: { newCategory?.emoji = $0 }
-    }
-
-    /// Adds the new category to the library and chooses it for the line.
-    private func addCategory() {
-        guard let draft = newCategory, let name = draft.trimmedName else {
-            newCategory = nil
-            return
+    /// What it's split into, and the page that splits it.
+    @ViewBuilder
+    private var split: some View {
+        if edit.isSplit {
+            VStack(alignment: .leading, spacing: Metrics.s) {
+                ForEach(edit.parts, id: \.self) { part in
+                    let category = library.settings.category(part.category)
+                    HStack(spacing: Metrics.s) {
+                        CategoryBadge(category: category)
+                        Spacer(minLength: Metrics.s)
+                        AmountText(abs(part.amount), currency: account.currency, precision: .cents)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                Text("Choosing one category above puts all of it there.")
+                    .font(.app(.caption))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        newCategory = nil
-        var id: CategoryID?
-        do {
-            try library.update { id = $0.settings.addCategory(name: name, emoji: draft.trimmedEmoji, color: nil) }
-            edit.category = id
-        } catch {
-            errorMessage = LibraryStore.describe(error)
+        if line.amount != 0, !line.isRemoved {
+            Button(edit.isSplit ? "Change the Split…" : "Split…") { isSplitting = true }
+                .buttonStyle(.bordered)
+                .disabled(!library.canEdit)
         }
     }
 
@@ -261,7 +254,7 @@ struct MonthLineEditor: View {
 
     /// The month's other lines with the line's words that aren't checked yet.
     private var similarCount: Int {
-        library.library.lines(of: account.id, matching: edit.phrase, after: month.from, through: month.through)
+        library.library.lines(of: account.id, matching: edit.phrase, after: after, through: through)
             .filter { $0.key != line.key && !$0.isConfirmed }
             .count
     }
@@ -270,10 +263,10 @@ struct MonthLineEditor: View {
 
     private func save() {
         let edit = self.edit
-        let month = self.month
+        let (after, through) = (self.after, self.through)
         let line = self.line
         do {
-            try library.update { edit.apply(to: line, in: month, library: &$0) }
+            try library.update { edit.apply(to: line, after: after, through: through, library: &$0) }
             done()
         } catch {
             errorMessage = LibraryStore.describe(error)
@@ -296,6 +289,8 @@ struct MonthLineEditor: View {
 struct NewCategoryDraft: Hashable, Sendable {
     var name = ""
     var emoji = ""
+    /// The category it goes inside; `nil` for one with its own budget.
+    var group: CategoryID?
 
     /// The name without spaces around it; `nil` when it's empty.
     var trimmedName: String? {
@@ -306,5 +301,49 @@ struct NewCategoryDraft: Hashable, Sendable {
     /// The emoji's first character, if it's typed.
     var trimmedEmoji: String? {
         emoji.trimmingCharacters(in: .whitespacesAndNewlines).first.map(String.init)
+    }
+}
+
+extension View {
+    /// Asks for a new category's name and emoji while `draft` has one, adds
+    /// it to the library and passes on its ID.
+    func newCategoryAlert(_ draft: Binding<NewCategoryDraft?>, added: @escaping (CategoryID) -> Void) -> some View {
+        modifier(NewCategoryAlert(draft: draft, added: added))
+    }
+}
+
+private struct NewCategoryAlert: ViewModifier {
+    @Binding var draft: NewCategoryDraft?
+    let added: (CategoryID) -> Void
+
+    @Environment(LibraryStore.self) private var library
+
+    func body(content: Content) -> some View {
+        content.alert(title, isPresented: isShown) {
+            TextField("Name", text: Binding { draft?.name ?? "" } set: { draft?.name = $0 })
+            TextField("Emoji (optional)", text: Binding { draft?.emoji ?? "" } set: { draft?.emoji = $0 })
+            Button("Cancel", role: .cancel) { draft = nil }
+            Button("Add") { add() }
+        } message: {
+            if let group = draft?.group { Text(verbatim: "It goes inside \(library.settings.category(group).name).") }
+        }
+    }
+
+    private var title: LocalizedStringKey { draft?.group == nil ? "New Category" : "New Category Inside" }
+
+    private var isShown: Binding<Bool> {
+        Binding { draft != nil } set: { if !$0 { draft = nil } }
+    }
+
+    private func add() {
+        let typed = draft
+        draft = nil
+        guard let typed, let name = typed.trimmedName, library.canEdit else { return }
+        var id: CategoryID?
+        // It fails only when the library can't be changed.
+        try? library.update {
+            id = $0.settings.addCategory(name: name, emoji: typed.trimmedEmoji, color: nil, parent: typed.group)
+        }
+        if let id { added(id) }
     }
 }

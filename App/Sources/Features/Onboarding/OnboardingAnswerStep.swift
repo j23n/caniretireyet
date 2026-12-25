@@ -64,7 +64,7 @@ struct OnboardingAnswerStep: View {
                 .foregroundStyle(Palette.ink)
             if let progress = plans.progress(of: plan, .checkIn) {
                 ProgressView(value: min(1, max(0, progress.fraction)), total: 1)
-                    .tint(Calm.link)
+                    .tint(Palette.accent)
                 Text(PlanRunText.overall(progress, locale: locale))
                     .font(.app(.footnote))
                     .monospacedDigit()
@@ -102,7 +102,7 @@ struct OnboardingAnswerStep: View {
                 OnboardingAgePicker(age: $age)
                     .onboardingCard()
                 Button("See My Answer") { Task { await saveAge() } }
-                    .mainAction()
+                    .buttonStyle(.borderedProminent)
                     .disabled(age == nil || savingAge || !library.canEdit)
             }
         } else {
@@ -201,7 +201,7 @@ struct OnboardingAnswerStep: View {
     private func leverRow(_ lever: OnboardingModel.Lever, lastMonday: CalendarDate?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
             Image(systemName: AppSymbol.plan)
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
                 .accessibilityHidden(true)
             AmountSentenceText(OnboardingText.leverSentence(perMonth: lever.perMonth, years: lever.yearsSooner,
                                                             lastMonday: lastMonday,
@@ -227,7 +227,7 @@ struct OnboardingSketchInfo: View {
         } label: {
             Label("What the answer stands on", systemImage: "info.circle")
                 .font(.app(.footnote))
-                .foregroundStyle(Calm.link)
+                .foregroundStyle(Palette.accent)
         }
         .buttonStyle(.plain)
         .popover(isPresented: $explains) {

@@ -51,7 +51,7 @@ def pick_simulator(family: str) -> None:
 
 
 # ScreenLaunch's names for the screens, and the pictures'.
-US_SCREENS = {"plan": "plan", "budget": "budget", "accounts": "accounts", "ideas": "what-if", "lifeAhead": "life"}
+US_SCREENS = {"today": "today", "ahead": "ahead", "budget": "budget", "accounts": "accounts", "whatIf": "what-if"}
 
 
 def simulator_screens(device: str, name: str, app: pathlib.Path, out: pathlib.Path) -> None:

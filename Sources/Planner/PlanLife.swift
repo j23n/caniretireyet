@@ -278,3 +278,16 @@ private struct LifeEvents {
         }
     }
 }
+
+extension PlanEvent {
+    /// About when it happens. A year without a month is its middle, or in
+    /// the plan's first year its end, since the plan still counts it.
+    func day(start: CalendarDate, birthDate: CalendarDate) -> CalendarDate {
+        switch timing {
+        case .age(let age): return birthDate.adding(years: age)
+        case .year(let year):
+            let month = month ?? (year == start.year ? 12 : 6)
+            return (YearMonth(year: year, month: month) ?? start.yearMonth).lastDay
+        }
+    }
+}

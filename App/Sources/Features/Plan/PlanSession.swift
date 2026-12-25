@@ -495,7 +495,8 @@ final class PlanSession {
     var whatIfModel: PlanWhatIfModel? {
         plan.map {
             PlanWhatIfModel(plan: $0, results: baseResults, whatIf: whatIf,
-                            start: $0.startDate(in: library.library, today: library.asOfDate))
+                            start: $0.startDate(in: library.library, today: library.asOfDate),
+                            birthDate: library.settings.person?.birthDate)
         }
     }
 
@@ -505,7 +506,22 @@ final class PlanSession {
     /// resets it.
     func set(_ slider: PlanWhatIfSlider, to value: Double) {
         guard let model = whatIfModel else { return }
-        let changed = model.setting(slider, to: value)
+        change(to: model.setting(slider, to: value))
+    }
+
+    /// The idea being tried, as it changes the plan.
+    var triedIdea: PlanIdea.Option? {
+        guard let idea = whatIf.idea else { return nil }
+        return whatIfModel?.ideas.first { $0.idea == idea }
+    }
+
+    /// Tries `idea` instead of another one, or stops trying it.
+    func toggle(_ idea: PlanIdea) {
+        guard let model = whatIfModel else { return }
+        change(to: model.toggling(idea))
+    }
+
+    private func change(to changed: PlanWhatIf) {
         guard changed != whatIf else { return }
         if changed.isEmpty {
             reset()

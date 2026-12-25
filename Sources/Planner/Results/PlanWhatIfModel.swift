@@ -32,12 +32,16 @@ public struct PlanWhatIfModel: Hashable, Sendable {
     /// The day the plan starts from (`PlanDocument.startDate(in:today:)`):
     /// pay that ended before it is left alone.
     public var start: CalendarDate?
+    /// What an idea needs to be put into the plan.
+    public var birthDate: CalendarDate?
 
-    public init(plan: PlanDocument, results: PlanResults?, whatIf: PlanWhatIf, start: CalendarDate? = nil) {
+    public init(plan: PlanDocument, results: PlanResults?, whatIf: PlanWhatIf, start: CalendarDate? = nil,
+                birthDate: CalendarDate? = nil) {
         self.plan = plan
         self.results = results
         self.whatIf = whatIf
         self.start = start
+        self.birthDate = birthDate
     }
 
     // MARK: The plan's own values
@@ -68,6 +72,23 @@ public struct PlanWhatIfModel: Hashable, Sendable {
         case .takeHome: !planTakeHome.isEmpty
         case .spending: true
         }
+    }
+
+    // MARK: Ideas
+
+    /// The ideas to try, each with the plan with it and without it. None
+    /// before the plan has a day to start from and a birth date.
+    public var ideas: [PlanIdea.Option] {
+        guard let start, let birthDate else { return [] }
+        return plan.ideas(start: start, birthDate: birthDate)
+    }
+
+    /// The what-if after tapping `idea`: it's tried instead of another one,
+    /// or no longer when it was the one tried.
+    public func toggling(_ idea: PlanIdea) -> PlanWhatIf {
+        var whatIf = whatIf
+        whatIf.idea = whatIf.idea == idea ? nil : idea
+        return whatIf
     }
 
     // MARK: Levers
@@ -132,8 +153,9 @@ public struct PlanWhatIfModel: Hashable, Sendable {
 
     /// The plan with the what-if written in (*Apply*): the age into when
     /// work stops, the pay into each work phase, the spending into spending
-    /// in retirement, which every retired chapter spends.
+    /// in retirement, which every retired chapter spends, and the idea into
+    /// what it changes.
     public var kept: PlanDocument {
-        whatIf.applied(to: plan, start: start)
+        whatIf.applied(to: plan, start: start, birthDate: birthDate)
     }
 }

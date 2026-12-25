@@ -6,7 +6,7 @@ import Tracker
 
 // Milestones as tiles (UI.md, "Milestones" and "Tiles"): the coast age,
 // and each kind of milestone in *All Milestones*. The next milestone's
-// is ``MilestoneTile``.
+// tile is Today's (``MilestoneTile``).
 
 extension MilestoneTileContent {
     /// The milestones as their tile shows them, at the library's latest

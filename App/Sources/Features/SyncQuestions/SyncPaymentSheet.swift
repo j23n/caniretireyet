@@ -42,7 +42,7 @@ struct SyncPaymentSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
         } buttons: {
             Button(action: countOnce) { SyncSheetButtonLabel("Same Payment, Count It Once") }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!library.canEdit)

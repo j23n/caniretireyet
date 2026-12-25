@@ -52,25 +52,4 @@ struct AccountLinesTests {
         let lines = Valuator(library: library).lines(of: "deposito", in: library)
         #expect(lines.map(\.kind) == [.cameIn, .moved("conto")] && lines.allSatisfy { $0.spent == 0 })
     }
-
-    @Test func itsMonths() {
-        let valuator = Valuator(library: Self.library())
-        #expect(valuator.monthValues(of: "conto", through: "2026-11-25", count: 12) == [
-            MonthValue(month: "2026-08", value: 1_000), MonthValue(month: "2026-09", value: 1_000),
-            MonthValue(month: "2026-10", value: 1_500), MonthValue(month: "2026-11", value: 1_700),
-        ])
-        #expect(valuator.monthValues(of: "conto", through: "2026-11-25", count: 2).map(\.month)
-            == ["2026-10", "2026-11"])
-        #expect(valuator.monthValues(of: "conto", through: "2026-07-31", count: 12).isEmpty)
-        #expect(valuator.monthValues(of: "mutuo", through: "2026-11-25", count: 12).isEmpty)
-    }
-
-    @Test func howMuchItChanged() {
-        let valuator = Valuator(library: Self.library())
-        #expect(valuator.change(of: "conto", since: "2026-10", on: "2026-11-25") == 200)
-        #expect(valuator.change(of: "conto", since: "2026-07", on: "2026-11-25") == nil)
-        #expect(valuator.change(of: "conto", since: "2026-11", on: "2026-11-25") == nil)
-        #expect(valuator.change(of: "vecchio", since: "2026-10", on: "2026-11-25") == nil)
-        #expect(valuator.change(of: "mutuo", since: "2026-10", on: "2026-11-25") == nil)
-    }
 }

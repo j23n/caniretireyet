@@ -3,7 +3,7 @@ import Importer
 import Model
 import Testing
 
-/// What the categories page lists.
+/// What Settings' categories and rules list.
 struct CategoryCardsTests {
     @Test func aCardForEachGroup() throws {
         var settings = LibrarySettings()

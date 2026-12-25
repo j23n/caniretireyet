@@ -3,10 +3,10 @@ import Model
 import SwiftUI
 import WidgetKit
 
-// A month's money (UI.md, "Widgets"): where it went, in
-// blocks, and what's left of the budget. They open Budget. While the device
-// is locked the blocks are the same size, amounts draw as placeholders and
-// what's left shows in per cent; lock screen widgets never show amounts.
+// The latest month against its budget (UI.md, "Widgets"): what's left over
+// in all, and the categories with the least left. They open Budget. While
+// the device is locked the bars keep their shape, amounts draw as placeholders
+// and what's left shows in per cent; lock screen widgets never show amounts.
 
 /// A budget widget on the card: its content from the month and its
 /// currency, or before there's one, a message.
@@ -22,7 +22,7 @@ private struct BudgetCard<Content: View>: View {
             if let snapshot = entry.snapshot, let budget = snapshot.budget {
                 content(budget, WidgetMoney(currency: snapshot.currency, locale: locale))
             } else {
-                WidgetMessage(title: title, systemImage: "square.grid.2x2",
+                WidgetMessage(title: title, systemImage: "chart.pie",
                               message: entry.snapshot == nil ? WidgetEmpty.noSnapshot : WidgetEmpty.noMonth)
             }
         }
@@ -44,153 +44,112 @@ extension BudgetGlance {
     }
 }
 
-// MARK: - A month in blocks
+// MARK: - The month
 
 struct MonthWidget: Widget {
     static let kind = "Month"
 
     var body: some WidgetConfiguration {
-        glance(kind: Self.kind, name: "Your month", description: "Where the month's money went, in blocks.",
-               families: [.medium, .large], link: .budget) { entry, _ in
-            MonthBlocks(entry: entry)
+        glance(kind: Self.kind, name: "Your month", description: "What you spent this month, against your budget.",
+               families: [.medium, .large], link: .budget) { entry, family in
+            MonthSpending(entry: entry, showsGroups: family == .large)
         }
     }
 }
 
-struct MonthBlocks: View {
+/// "Budget in November · 271 € left over", the bar, and in the large size a
+/// row for each category.
+struct MonthSpending: View {
     var entry: GlanceEntry
+    var showsGroups: Bool
     @Environment(\.locale) private var locale
 
     var body: some View {
         BudgetCard(entry: entry, title: "Your month") { month, money in
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text(verbatim: month.monthName(locale: locale))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Palette.ink)
+                    WidgetLabel(title: "Budget in \(month.monthName(locale: locale))", systemImage: "chart.pie")
                     Spacer(minLength: 0)
                     if let toGo = month.toGo(on: entry.today) {
-                        Text(verbatim: toGo).foregroundStyle(Palette.secondaryInk)
+                        Text(verbatim: toGo)
+                            .font(.caption)
+                            .foregroundStyle(Palette.secondaryInk)
+                            .lineLimit(1)
                     }
                 }
-                .font(.caption)
-                .lineLimit(1)
-                WidgetBlockMap(blocks: WidgetBlock.blocks(of: month), money: money)
-            }
-        }
-    }
-}
-
-/// A block of a month: a group of spending, what's kept, tax, or what no
-/// category explains.
-struct WidgetBlock: Hashable {
-    var name: String
-    var emoji: String
-    var tint: BlockTint
-    var amount: Decimal
-
-    /// Named as Budget's blocks are.
-    static func blocks(of month: BudgetGlance) -> [WidgetBlock] {
-        let groups = month.groups.map {
-            WidgetBlock(name: $0.name, emoji: $0.emoji, tint: BlockTint($0.color), amount: $0.spent)
-        }
-        let others = [
-            WidgetBlock(name: "Not sorted", emoji: "❔", tint: .neutral, amount: month.notSorted),
-            WidgetBlock(name: "Tax", emoji: "🏛️", tint: .neutral, amount: month.tax),
-            WidgetBlock(name: "You kept", emoji: "🌴", tint: .kept, amount: month.kept),
-        ]
-        return (groups + others).filter { $0.amount > 0 }
-    }
-}
-
-/// The blocks, each as large as its amount, or all the same size while
-/// amounts are hidden. Blocks too small to read share one.
-struct WidgetBlockMap: View {
-    var blocks: [WidgetBlock]
-    var money: WidgetMoney
-
-    @Environment(\.redactionReasons) private var redactionReasons
-
-    var body: some View {
-        GeometryReader { proxy in
-            let areas = blocks.map { redactionReasons.hidesAmounts ? 1 : $0.amount.doubleValue }
-            let tiles = Treemap.tiles(areas, in: proxy.size, spacing: 4, smallest: 22)
-            ZStack(alignment: .topLeading) {
-                ForEach(tiles, id: \.indices) { tile in
-                    WidgetBlockTile(blocks: tile.indices.map { blocks[$0] }, money: money)
-                        .frame(width: tile.frame.width, height: tile.frame.height)
-                        .offset(x: tile.frame.minX, y: tile.frame.minY)
+                AmountSentenceText(title(month, money))
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(Palette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.top, 6)
+                AmountSentenceText(detail(month, money))
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryInk)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .padding(.top, 2)
+                BudgetStrip(pieces: pieces(month), whole: month.budget ?? month.spent, height: 10)
+                    .padding(.top, 10)
+                if showsGroups {
+                    ForEach(month.groups.prefix(6)) { group in
+                        Spacer(minLength: 4)
+                        MonthGroupRow(group: group, money: money)
+                    }
                 }
+                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+    }
+
+    private func title(_ month: BudgetGlance, _ money: WidgetMoney) -> AmountSentence {
+        guard let left = month.leftOver else { return "\(amount: money.amount(month.spent)) spent" }
+        guard left.rounded(scale: 0) != 0 else { return "Right on budget" }
+        return left > 0 ? "\(amount: money.amount(left)) left over" : "\(amount: money.amount(-left)) over"
+    }
+
+    private func detail(_ month: BudgetGlance, _ money: WidgetMoney) -> AmountSentence {
+        guard let budget = month.budget else { return "Give it a budget to see what’s left over." }
+        let spent: AmountSentence = "You spent \(amount: money.amount(month.spent)) of \(amount: money.amount(budget))"
+        guard month.putAside > 0 else { return spent + "." }
+        return spent + " and put \(amount: money.amount(month.putAside)) aside."
+    }
+
+    private func pieces(_ month: BudgetGlance) -> [BudgetStrip.Piece] {
+        month.groups.map {
+            BudgetStrip.Piece(id: $0.id.rawValue, amount: $0.spent, color: CategoryTint($0.color).accent)
+        } + [
+            BudgetStrip.Piece(id: "rest", amount: month.rest, color: CategoryTint.neutral.accent),
+            BudgetStrip.Piece(id: "aside", amount: month.putAside, color: BudgetStrip.asideColor),
+        ]
     }
 }
 
-private struct WidgetBlockTile: View {
-    var blocks: [WidgetBlock]
+private struct MonthGroupRow: View {
+    var group: GroupGlance
     var money: WidgetMoney
 
-    @Environment(\.widgetRenderingMode) private var renderingMode
-
     var body: some View {
-        let block = blocks.count == 1 ? blocks.first : nil
-        let tint = block?.tint ?? .neutral
-        // Tinted, everything takes one color: the surface has to let the words show.
-        let isFullColor = renderingMode == .fullColor
-        Group {
-            if let block { face(block) } else { shared }
+        HStack(spacing: 8) {
+            Text(verbatim: group.emoji)
+                .accessibilityHidden(true)
+            Text(verbatim: group.name)
+                .foregroundStyle(Palette.ink)
+            Spacer(minLength: 4)
+            AmountSentenceText(amounts)
+                .foregroundStyle(Palette.secondaryInk)
+                .monospacedDigit()
         }
+        .font(.footnote)
         .lineLimit(1)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .foregroundStyle(isFullColor ? tint.ink : .primary)
-        .background(tint.surface.opacity(isFullColor ? 1 : 0.25), in: .rect(cornerRadius: 10))
+        .minimumScaleFactor(0.8)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(verbatim: block?.name ?? "\(blocks.count) smaller ones"))
     }
 
-    /// As much of the block as fits.
-    private func face(_ block: WidgetBlock) -> some View {
-        let emoji = Text(verbatim: block.emoji)
-        let amount = Text(verbatim: money.amount(block.amount)).privacySensitiveAmount()
-        return ViewThatFits(in: [.horizontal, .vertical]) {
-            tall(block, emoji: .title, amount: .title2)
-            tall(block, emoji: .title3, amount: .headline)
-            VStack(alignment: .leading, spacing: 0) {
-                emoji.font(.callout)
-                Spacer(minLength: 0)
-                amount.font(.footnote.bold())
-            }
-            .padding(6)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-            HStack(spacing: 4) {
-                emoji
-                amount.bold()
-            }
-            .font(.caption)
-            .padding(.horizontal, 6)
-            emoji.font(.callout)
-            emoji.font(.caption2)
-        }
-    }
-
-    private func tall(_ block: WidgetBlock, emoji: Font, amount: Font) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: block.emoji).font(emoji)
-            Spacer(minLength: 0)
-            Text(verbatim: block.name).font(.caption.weight(.semibold))
-            Text(verbatim: money.amount(block.amount)).font(amount.bold()).privacySensitiveAmount()
-        }
-        .padding(8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-
-    private var shared: some View {
-        ViewThatFits {
-            Text(verbatim: blocks.prefix(3).map(\.emoji).joined())
-            Text(verbatim: blocks.prefix(2).map(\.emoji).joined())
-            Text(verbatim: "…")
-        }
-        .font(.caption)
+    private var amounts: AmountSentence {
+        let spent: AmountSentence = "\(amount: money.amount(group.spent))"
+        return group.budget.map { spent + " of \(amount: money.amount($0))" } ?? spent
     }
 }
 
@@ -201,7 +160,7 @@ struct BudgetLeftWidget: Widget {
 
     var body: some WidgetConfiguration {
         glance(kind: Self.kind, name: "Left in the budget",
-               description: "The groups with the least left of the month's budget.",
+               description: "The categories with the least left of the month's budget.",
                families: [.medium, .rectangular, .circular], link: .budget) { entry, family in
             switch family {
             case .rectangular: BudgetLeftRectangular(entry: entry)
@@ -247,7 +206,7 @@ struct BudgetLeftMedium: View {
         BudgetCard(entry: entry, title: "Left in the budget") { month, money in
             let groups = month.closest(3)
             if groups.isEmpty {
-                WidgetMessage(title: "Left in the budget", systemImage: "square.grid.2x2",
+                WidgetMessage(title: "Left in the budget", systemImage: "chart.pie",
                               message: WidgetEmpty.noBudget)
             } else {
                 VStack(alignment: .leading, spacing: 0) {
@@ -283,15 +242,15 @@ private struct BudgetLeftRow: View {
     var body: some View {
         if let standing = group.standing {
             let words = StandingWords(standing: standing, money: money)
-            let tint = BlockTint(group.color)
+            let tint = CategoryTint(group.color)
             HStack(spacing: 10) {
                 Text(verbatim: group.emoji)
                     .font(.callout)
                     .accessibilityLabel(Text(verbatim: group.name))
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
-                        Capsule().fill(tint.solid.opacity(0.25))
-                        Capsule().fill(words.isOver ? Calm.over : tint.solid)
+                        Capsule().fill(tint.accent.opacity(0.25))
+                        Capsule().fill(words.isOver ? Palette.negative : tint.accent)
                             .frame(width: proxy.size.width * (1 - (group.shareLeft ?? 0)))
                     }
                 }
@@ -305,7 +264,7 @@ private struct BudgetLeftRow: View {
                     }
                 }
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(words.isOver ? Calm.over : Palette.ink)
+                .foregroundStyle(words.isOver ? Palette.negative : Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(width: 88, alignment: .trailing)
@@ -368,7 +327,7 @@ struct BudgetLeftCircular: View {
             } else {
                 ZStack {
                     AccessoryWidgetBackground()
-                    Image(systemName: "square.grid.2x2")
+                    Image(systemName: "chart.pie")
                 }
                 .accessibilityLabel("No budget yet")
             }

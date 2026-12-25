@@ -24,12 +24,12 @@ struct GlanceProvider: TimelineProvider {
     static let days = 7
 
     func placeholder(in context: Context) -> GlanceEntry {
-        GlanceEntry(date: .now, snapshot: .placeholder())
+        GlanceEntry(date: .now, snapshot: Self.madeUp())
     }
 
     /// The widget gallery shows made-up numbers, never yours.
     func getSnapshot(in context: Context, completion: @escaping (GlanceEntry) -> Void) {
-        completion(GlanceEntry(date: .now, snapshot: context.isPreview ? .placeholder() : Self.stored()))
+        completion(GlanceEntry(date: .now, snapshot: context.isPreview ? Self.madeUp() : Self.stored()))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<GlanceEntry>) -> Void) {
@@ -42,6 +42,11 @@ struct GlanceProvider: TimelineProvider {
             + midnights.map { GlanceEntry(date: $0, snapshot: snapshot) }
         let next = midnights.last ?? now.addingTimeInterval(86_400)
         completion(Timeline(entries: entries, policy: .after(next)))
+    }
+
+    /// Made-up numbers.
+    static func madeUp() -> GlanceSnapshot {
+        GlanceSnapshot.placeholder()
     }
 
     /// The snapshot in the App Group's container, if the app has written one.
@@ -104,8 +109,9 @@ extension BudgetGlance {
             return GroupGlance(id: id, name: group.name, emoji: group.effectiveEmoji, color: group.effectiveColor,
                                spent: spent, budget: budget)
         }
-        return BudgetGlance(month: today.yearMonth, groups: groups, kept: 1402,
-                            spent: spent.reduce(0) { $0 + $1.1 }, budget: spent.reduce(0) { $0 + $1.2 })
+        return BudgetGlance(month: today.yearMonth, groups: groups, spent: spent.reduce(0) { $0 + $1.1 },
+                            budget: spent.reduce(0) { $0 + $1.2 },
+                            leftOver: spent.reduce(-300) { $0 + $1.2 - $1.1 }, putAside: 300)
     }
 }
 

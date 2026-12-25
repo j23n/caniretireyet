@@ -97,14 +97,14 @@ struct SyncOption<Content: View>: View {
         Button(action: choose) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
                 Image(systemName: isOn ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(isOn ? Calm.link : Palette.mutedInk)
+                    .foregroundStyle(isOn ? Palette.accent : Palette.mutedInk)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Metrics.xs) { content() }
                 Spacer(minLength: 0)
             }
             .padding(Metrics.l)
-            .background(isOn ? Calm.link.opacity(0.08) : Palette.card, in: shape)
-            .overlay { shape.strokeBorder(isOn ? Calm.link : Palette.border, lineWidth: 2) }
+            .background(isOn ? Palette.accent.opacity(0.08) : Palette.card, in: shape)
+            .overlay { shape.strokeBorder(isOn ? Palette.accent : Palette.border, lineWidth: 2) }
             .contentShape(shape)
         }
         .buttonStyle(.plain)
@@ -192,7 +192,7 @@ struct SyncValueSheet: View {
             }
         } buttons: {
             Button(action: save) { SyncSheetButtonLabel(useTitle(text), isPersonal: question.measure == .age) }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .keyboardShortcut(.defaultAction)
                 .disabled(chosen == nil || isSaving || !library.canEdit)

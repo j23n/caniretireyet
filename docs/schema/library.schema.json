@@ -52,7 +52,9 @@
             "enum": ["blue", "green", "orange", "violet", "teal", "pink", "yellow", "red", "magenta", "grey"]
           },
           "hidden": { "description": "Hidden from the lists to choose from; lines that have it keep it. Written only when true.", "const": true },
-          "parent": { "description": "The group it belongs to. Left out for a group. One that names no group, or a category that has a parent itself, doesn't count (warning): the category is then a group.", "$ref": "common.schema.json#/$defs/slug" }
+          "parent": { "description": "The group it belongs to. Left out for a group. One that names no group, or a category that has a parent itself, doesn't count (warning): the category is then a group.", "$ref": "common.schema.json#/$defs/slug" },
+          "fillsUpSince": { "description": "For a group: the first month whose unspent budget is kept for later, such as Travel's for a big trip (PROGRESS.md, Filling up). Left out for a group that starts over every month. It doesn't change what a plan spends.", "$ref": "common.schema.json#/$defs/yearMonth" },
+          "fullAt": { "description": "With fillsUpSince: what it saves up at most, in the base currency. What its budget leaves beyond that is left over. Left out for no limit.", "$ref": "common.schema.json#/$defs/decimal" }
         }
       }
     }
@@ -70,7 +72,8 @@
       "categories": [
         { "color": "pink", "emoji": "🐶", "id": "dog", "name": "Dog" },
         { "emoji": "🩺", "id": "vet", "name": "Vet", "parent": "dog" },
-        { "hidden": true, "id": "travel", "name": "Travel" }
+        { "hidden": true, "id": "travel", "name": "Travel" },
+        { "color": "red", "emoji": "🩺", "fillsUpSince": "2026-01", "fullAt": "2000", "id": "health", "name": "Health" }
       ],
       "schemaVersion": 5
     }

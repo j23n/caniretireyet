@@ -4,7 +4,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// The words of what's paid every month (UI.md, "Paid every month").
+/// The words of what's paid every month (UI.md, "Regular payments").
 struct RegularPaymentWordsTests {
     private func payments(_ lines: [BankLine]) -> RegularPayments {
         var library = Library(accounts: [
@@ -38,9 +38,7 @@ struct RegularPaymentWordsTests {
         let found = payments(monthly("Telefonica", "phone", [55, 55, 59, 59])
             + monthly("Stadtwerke", "energy", [90, 150, 120])
             + monthly("Rent", "rent", [780, 780, 780]) + monthly("Someone", nil, [20, 20, 20]))
-        #expect(RegularPaymentWords.title(found) == "Paid every month")
-        #expect(words.summary(found).text == "€979 before you’ve bought anything.")
-        #expect(words.row(found).text == "€979 for 4 things")
+        #expect(words.row(found).text == "4 a month, €979")
         #expect(found.monthly.map { words.detail($0).text } == [
             "Rent or mortgage", "Power and heating · on average",
             "Phone and internet · €4 more since October", "Not sorted",
@@ -52,9 +50,8 @@ struct RegularPaymentWordsTests {
     @Test func onceAYear() {
         let found = payments([line("2025-03-10", 330, "Insurer", "car-insurance"),
                               line("2026-03-12", 312, "Insurer", "car-insurance")])
-        #expect(RegularPaymentWords.title(found) == "Paid once a year")
-        #expect(words.summary(found).text == "€312 a year.")
-        #expect(words.row(found).text == "€312 for 1 thing")
+        #expect(words.perYear(found).text == "€312 a year")
+        #expect(words.row(found).text == "1 a year, €312")
         #expect(found.yearly.first.map { words.detail($0).text }
             == "Car insurance · in March · €18 less than the year before")
     }

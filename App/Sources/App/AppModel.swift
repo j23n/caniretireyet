@@ -18,7 +18,7 @@ final class AppModel {
     let prices: PriceStore
     let plans: PlanStore
     let checkIn: CheckInStore
-    /// The change being tried.
+    /// The change to the plan's budgets being tried.
     let trials: TrialStore
     /// The budget, month by month.
     let budgets: BudgetStore
@@ -50,7 +50,8 @@ final class AppModel {
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
         trials = TrialStore(library: library, plans: plans)
         budgets = BudgetStore(library: library)
-        widgets = WidgetStore(library: library, plans: plans, budgets: budgets, snapshotURL: widgetSnapshotURL)
+        widgets = WidgetStore(library: library, plans: plans, budgets: budgets,
+                              snapshotURL: widgetSnapshotURL)
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()
         self.plus = plus

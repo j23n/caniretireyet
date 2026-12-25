@@ -39,10 +39,10 @@ struct BrokerageMonthScreen: View {
         .personalNavigationTitle(title, hidden: "Month")
         .toolbar { toolbar }
         .sheet(isPresented: $addsTrade) {
-            AddTradeSheet(route: route)
+            AddTradeSheet(account: route.account, days: days)
         }
         .navigationDestination(isPresented: $showsAccount) {
-            AccountDetailScreen(accountID: route.account).clearsBars()
+            AccountDetailScreen(accountID: route.account)
         }
         .confirmationDialog("Delete this trade?", isPresented: confirmsDeletion, titleVisibility: .visible,
                             presenting: deleting) { key in
@@ -53,6 +53,13 @@ struct BrokerageMonthScreen: View {
     }
 
     private var account: Account? { library.library.accounts[route.account] }
+
+    /// The month's days so far: after the check-in before it, through its
+    /// own or today.
+    private var days: ClosedRange<CalendarDate> {
+        let last = min(route.through, .today())
+        return min(route.from?.adding(days: 1) ?? route.through.adding(days: -30), last)...last
+    }
 
     /// The month, from the check-in before this one.
     private var month: BrokerageMonth? {
@@ -144,7 +151,7 @@ struct BrokerageMonthScreen: View {
                 Text("Add Trade")
                     .frame(maxWidth: .infinity)
             }
-            .mainAction()
+            .buttonStyle(.borderedProminent)
             .controlSize(.large)
             .disabled(!library.canEdit)
             .padding(.horizontal, layout.gutter)
@@ -314,12 +321,12 @@ private struct BrokerageDepositCard: View {
                     .foregroundStyle(Palette.critical)
             }
             Button(line.amount < 0 ? "Add as Deposit" : "Add as Withdrawal") { add() }
-                .mainAction()
+                .buttonStyle(.borderedProminent)
                 .disabled(!library.canEdit)
         }
         .padding(Metrics.l)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Calm.link.opacity(0.08), in: RoundedRectangle(cornerRadius: Metrics.cardRadius))
+        .background(Palette.accent.opacity(0.08), in: RoundedRectangle(cornerRadius: Metrics.cardRadius))
     }
 
     private var sentence: AmountSentence {

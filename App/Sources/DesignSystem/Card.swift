@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// A titled group of content on a plain surface ("Allocation"). Content sits on plain surfaces; glass is for
+/// A titled group of content on a plain surface (Today's "Since last
+/// check-in", "Allocation", …). Content sits on plain surfaces; glass is for
 /// floating controls only.
 ///
 ///     Card("Allocation") { BreakdownBars(rows: rows) }
+///     Card { HeroView() }
 ///     Card { content } header: { SectionHeader("Allocation") { dimensionPicker } }
 struct Card<Header: View, Content: View>: View {
     private let header: Header

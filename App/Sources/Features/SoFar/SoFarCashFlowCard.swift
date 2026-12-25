@@ -4,8 +4,8 @@ import SwiftUI
 import Tracker
 
 /// Where the chosen year's money went on So far (UI.md, "Where your money
-/// went"): the cash flow, and what was spent in each category, over the
-/// period chosen: the year, its latest month or the last 12 months.
+/// went"): the cash flow over the period chosen: the year, its latest month
+/// or the last 12 months. What each category took is on Budget.
 struct SoFarSpending: View {
     let year: PlanProgressYear
     /// The year's pay.
@@ -22,12 +22,6 @@ struct SoFarSpending: View {
         if let option = options.first(where: { $0.period == period }) ?? options.first {
             SoFarCashFlowCard(options: options, option: option, period: $period, isSoFar: year.isLatest,
                               currency: currency)
-            if !option.flow.categories.isEmpty || !option.flow.categories.unsortedLines.isEmpty {
-                SoFarCategoriesCard(option: option,
-                                    before: CashFlowOption.yearBefore(year.year, library: library.library,
-                                                                      valuator: valuator),
-                                    currency: currency)
-            }
         }
     }
 }
@@ -346,11 +340,11 @@ private struct CashFlowChart: View {
 
     private func color(of role: CashFlowLayout.Role) -> Color {
         switch role {
-        case .moneyIn, .income, .otherIncome, .cameIn: PayLine.Kind.cameIn.color
-        case .pension: PayLine.Kind.pension.color
-        case .saved: PayLine.Kind.saved.color
-        case .spent: PayLine.Kind.spent.color
-        case .tax: PayLine.Kind.tax.color
+        case .moneyIn, .income, .otherIncome, .cameIn: TodayMovedLine.Kind.cameIn.color
+        case .pension: TodayMovedLine.Kind.pension.color
+        case .saved: TodayMovedLine.Kind.saved.color
+        case .spent: TodayMovedLine.Kind.spent.color
+        case .tax: TodayMovedLine.Kind.tax.color
         case .group(let group): group.color
         case .category(let id): CategoryTint(settings.category(id)).accent
         case .otherCategories: CategoryTint(.grey).accent

@@ -9,8 +9,8 @@ struct CheckInWidget: Widget {
     static let kind = "CheckIn"
 
     var body: some WidgetConfiguration {
-        glance(kind: Self.kind, name: "Finish the month",
-               description: "The days until your month is due, and a way to finish it.",
+        glance(kind: Self.kind, name: "Check-in",
+               description: "The days until your monthly check-in, and a way into it when it's due.",
                families: [.small, .circular], link: .checkIn) { entry, family in
             if family == .circular {
                 CheckInCircular(entry: entry)
@@ -27,16 +27,13 @@ struct CheckInWords {
     var today: CalendarDate
     var locale: Locale
 
-    static let label = "Finish the month"
-
-    /// "Finish October", or "Start" before the first month.
-    var start: String { checkIn.last == nil ? "Start" : "Finish \(month)" }
+    static let label = "Check-in"
 
     var isDue: Bool { checkIn.isDue(on: today) }
     var days: Int { checkIn.daysUntilDue(on: today) }
 
-    /// "October", or "Your first month" before there's been one.
-    var title: String { checkIn.last == nil ? "Your first month" : month }
+    /// "October", or "First check-in" before there's been one.
+    var title: String { checkIn.last == nil ? "First check-in" : month }
 
     /// The month the next check-in is for (`CheckInGlance.day(on:)`).
     var month: String { AmountFormat.monthName(checkIn.day(on: today), locale: locale) }
@@ -78,7 +75,7 @@ struct CheckInSmall: View {
         .cardBackground()
     }
 
-    /// "Finish the month · October · Due today", with a start button.
+    /// "Check-in · October · Due today", with a start button.
     private func due(_ words: CheckInWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             WidgetLabel(title: CheckInWords.label, systemImage: "calendar")
@@ -96,19 +93,19 @@ struct CheckInSmall: View {
                 .padding(.top, 2)
             Spacer(minLength: 6)
             // The whole widget opens the check-in; this says so.
-            Text(verbatim: words.start)
+            Text("Start check-in")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity, minHeight: 40)
-                .background(Capsule().fill(Calm.accent))
+                .background(Capsule().fill(Palette.accent))
                 .widgetAccentable()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// "Finish the month · 8 days to go · October, due 31 Oct", with how much of the month has passed.
+    /// "Check-in · 8 days to go · October, due 31 Oct", with how much of the month has passed.
     private func countdown(_ words: CheckInWords) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             WidgetLabel(title: CheckInWords.label, systemImage: "calendar")
@@ -130,7 +127,7 @@ struct CheckInSmall: View {
                 .minimumScaleFactor(0.8)
                 .padding(.top, 6)
             Spacer(minLength: 6)
-            WidgetProgressBar(fraction: words.checkIn.elapsed(on: words.today), color: Calm.link, height: 6)
+            WidgetProgressBar(fraction: words.checkIn.elapsed(on: words.today), color: Palette.accent, height: 6)
             if let last = words.checkIn.last {
                 Text(verbatim: "Last one \(AmountFormat.shortDate(last, relativeTo: words.today, locale: locale))")
                     .font(.caption2)

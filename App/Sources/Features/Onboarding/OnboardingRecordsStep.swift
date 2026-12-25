@@ -93,7 +93,7 @@ struct OnboardingRecordsStep: View {
         }
     }
 
-    private func lineRow(_ line: PayLine) -> some View {
+    private func lineRow(_ line: TodayMovedLine) -> some View {
         HStack(spacing: Metrics.s) {
             Circle()
                 .fill(line.kind.color)
@@ -132,14 +132,14 @@ struct OnboardingRecordsExample {
     var spentShare: Double { share(Self.spent, of: Self.cameIn) }
     var taxShare: Double { share(Self.tax, of: Self.cameIn) }
 
-    var payLines: [PayLine] {
-        [PayLine(kind: .cameIn, amount: Self.cameIn), PayLine(kind: .tax, amount: -Self.tax),
-         PayLine(kind: .spent, amount: -Self.spent), PayLine(kind: .saved, amount: saved, isSum: true)]
+    var payLines: [TodayMovedLine] {
+        [TodayMovedLine(kind: .cameIn, amount: Self.cameIn), TodayMovedLine(kind: .tax, amount: -Self.tax),
+         TodayMovedLine(kind: .spent, amount: -Self.spent), TodayMovedLine(kind: .saved, amount: saved, isSum: true)]
     }
 
-    var netWorthLines: [PayLine] {
-        [PayLine(kind: .saved, amount: saved), PayLine(kind: .markets, amount: Self.markets),
-         PayLine(kind: .total, amount: netWorthChange, isSum: true)]
+    var netWorthLines: [TodayMovedLine] {
+        [TodayMovedLine(kind: .saved, amount: saved), TodayMovedLine(kind: .markets, amount: Self.markets),
+         TodayMovedLine(kind: .total, amount: netWorthChange, isSum: true)]
     }
 
     /// The savings rate, January to September; September's month isn't
@@ -207,9 +207,9 @@ private struct ExampleRing: View {
 
     var body: some View {
         ZStack {
-            ring(from: 0, to: saved, color: PayLine.Kind.saved.color)
-            ring(from: saved, to: saved + spent, color: PayLine.Kind.spent.color)
-            ring(from: saved + spent, to: saved + spent + tax, color: PayLine.Kind.tax.color)
+            ring(from: 0, to: saved, color: TodayMovedLine.Kind.saved.color)
+            ring(from: saved, to: saved + spent, color: TodayMovedLine.Kind.spent.color)
+            ring(from: saved + spent, to: saved + spent + tax, color: TodayMovedLine.Kind.tax.color)
             VStack(spacing: 0) {
                 Text(AmountFormat.percent(saved, digits: 0, locale: locale))
                     .font(.app(.headline))
@@ -263,7 +263,7 @@ private struct ExampleBars: View {
                 ForEach(rates.indices, id: \.self) { index in
                     let barHeight = height * CGFloat(rates[index] / top)
                     RoundedRectangle(cornerRadius: 3)
-                        .fill(PayLine.Kind.saved.color.opacity(index == rates.count - 1 ? 0.5 : 1))
+                        .fill(TodayMovedLine.Kind.saved.color.opacity(index == rates.count - 1 ? 0.5 : 1))
                         .frame(width: step * 0.66, height: barHeight)
                         .offset(x: step * CGFloat(index) + step * 0.17, y: height - barHeight)
                     Text(Self.monthLetter(index, locale: locale))

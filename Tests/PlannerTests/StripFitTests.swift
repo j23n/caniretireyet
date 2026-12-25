@@ -2,7 +2,7 @@ import Foundation
 import Planner
 import Testing
 
-/// The money a strip's scale is fitted to (UI.md, "A year's card"): a long
+/// The money a strip's scale is fitted to (UI.md, "The strips"): a long
 /// chapter of 30 years from 0 to 1,000 points along the strip, its money
 /// rising 30,000 a year from 100,000, and a short one of two years beside
 /// it, from 1,010 to 1,410 points, at 1,000,000, 1,040,000 and 1,200,000.

@@ -15,9 +15,6 @@ Signing.xcconfig
 # Where they were before
 App/Config/Local.xcconfig
 
-# Python
-__pycache__/
-
 # Claude Code agent worktrees
 .claude/worktrees/
 

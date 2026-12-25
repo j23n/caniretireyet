@@ -29,6 +29,11 @@ public struct CheckInGroups: Hashable, Sendable {
         self.others = others
     }
 
+    /// How many accounts of the first three groups need nothing more.
+    public var doneCount: Int {
+        money.count { $0.status.isDone } + investments.count { $0.status.isDone } + typed.count { $0.isDone }
+    }
+
     /// How many accounts the first three groups list.
     public var count: Int { money.count + investments.count + typed.count }
 }

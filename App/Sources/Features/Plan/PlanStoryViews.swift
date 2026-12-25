@@ -111,8 +111,8 @@ struct PlanChapterMoneyBar: View {
 
     static func color(_ role: PlanChapterStory.Bar.Role) -> Color {
         switch role {
-        case .spent, .pay: Palette.blue.opacity(0.45)
-        case .saved: Palette.blue
+        case .spent, .pay: Palette.accent.opacity(0.45)
+        case .saved: Palette.accent
         case .fromSavings: Palette.orange.opacity(0.6)
         case .tax: Palette.orangeStroke
         case .pensions: Palette.violet.opacity(0.55)
@@ -168,6 +168,26 @@ struct PlanMonthBarView: View {
     }
 }
 
+/// Ten dots, `filled` of them in the hue: how many futures in 10 last.
+struct PlanTenthsView: View {
+    let filled: Int
+
+    var body: some View {
+        HStack(spacing: 3) {
+            ForEach(0..<10, id: \.self) { index in
+                Circle()
+                    .fill(index < filled ? Palette.accent : Color.clear)
+                    .overlay {
+                        Circle().strokeBorder(index < filled ? Palette.accent : Palette.border, lineWidth: 1.5)
+                    }
+                    .frame(width: 8, height: 8)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(filled) in 10 futures"))
+    }
+}
+
 /// The colours of a chapter's kind of life, on its card and badge.
 enum PlanChapterColors {
     static func color(_ style: PlanChaptersModel.Style) -> Color {
@@ -194,7 +214,7 @@ struct PlanChapterBadge: View {
             .monospacedDigit()
             .foregroundStyle(Color.white)
             .frame(width: 24, height: 24)
-            .background(isSelected ? Calm.accent : PlanChapterColors.color(style), in: Circle())
+            .background(isSelected ? Palette.accent : PlanChapterColors.color(style), in: Circle())
             .accessibilityHidden(true)
     }
 }

@@ -4,8 +4,8 @@ import Planner
 import Testing
 @testable import CanIRetireYet
 
-/// What What if, Something ahead and Pick your own date
-/// say (UI.md, "What if" and the two after it).
+/// What What if, Something ahead and Pick your own date say (UI.md, "What if"
+/// and "The pages behind Ahead").
 @MainActor
 struct PlanChangesTests {
     private let english = Locale(identifier: "en_US")
@@ -20,6 +20,8 @@ struct PlanChangesTests {
         #expect(detail(.cost(400, until: 2046)) == "$400 a month until 2046")
         #expect(detail(.income(400, until: nil)) == "$400 a month")
         #expect(detail(.once(60_000, in: 2036)) == "$60,000 in 2036")
+        #expect(IdeaWords.detail(.noPay(in: 2031), isIn: true, currency: "USD").text
+            == "In your plan. See it without.")
     }
 
     @Test func whatAnIdeaDoesInWords() {
@@ -68,19 +70,15 @@ struct PlanChangesTests {
         #expect(AheadAmounts.limit(plan(0)) == 10_000 && AheadAmounts.first(.once, plan: plan(0)) == 50)
     }
 
-    @Test func theDaySaidOnce() {
-        let start: CalendarDate = "2026-09-30"
-        let moved = TrialEffect(before: .monday("2044-03-21"), after: .monday("2044-06-06"), start: start)
-        #expect(AheadWords.stop(moved, locale: english) == "You’d stop on June 6, 2044.")
-        // Its headline has the day already.
-        #expect(AheadWords.stop(TrialEffect(before: .never, after: .monday("2044-06-06"), start: start)) == nil)
-    }
-
     @Test func aPickedDayAgainstThePlans() {
-        #expect(PickDayWords.when("2038-05-17", plan: .monday("2044-03-21")) == "in 2038, sooner than 2044")
-        #expect(PickDayWords.when("2050-05-16", plan: .monday("2044-03-21")) == "in 2050, later than 2044")
-        #expect(PickDayWords.when("2044-05-16", plan: .monday("2044-03-21")) == "in 2044, as in your plan")
-        #expect(PickDayWords.when("2044-05-16", plan: .never) == "in 2044")
+        func words(_ day: CalendarDate, _ plan: StopDay) -> String {
+            PickDayWords.when(day, plan: plan, locale: english)
+        }
+        #expect(words("2038-05-17", .monday("2044-03-21")) == "May 17, 2038, 5.8 years sooner than planned")
+        #expect(words("2044-06-13", .monday("2044-03-21")) == "June 13, 2044, 3 months later than planned")
+        #expect(words("2044-03-21", .monday("2044-03-21")) == "March 21, 2044, as planned")
+        #expect(words("2044-05-16", .now) == "May 16, 2044, though you could stop today")
+        #expect(words("2044-05-16", .never) == "May 16, 2044")
         #expect(PickDayWords.ages(currentAge: 38, endAge: 95) == 39...75)
         #expect(PickDayWords.ages(currentAge: 72, endAge: 95) == 73...82)
         #expect(PickDayWords.ages(currentAge: 94, endAge: 95) == 95...96)

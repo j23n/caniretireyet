@@ -85,7 +85,7 @@ struct InstrumentsScreen: View {
                         Text("Instruments are what accounts hold as quantities: ETFs, shares, crypto or gold.")
                     } actions: {
                         Button("New Instrument") { editing = InstrumentEditTarget(instrument: nil) }
-                            .mainAction()
+                            .buttonStyle(.borderedProminent)
                             .disabled(!library.canEdit)
                     }
                 }
@@ -214,7 +214,7 @@ struct InstrumentsScreen: View {
             } label: {
                 Label(swipe ? "Update" : "Update Price", systemImage: "arrow.clockwise")
             }
-            .tint(swipe ? Calm.accent : nil)
+            .tint(swipe ? Palette.accent : nil)
             .disabled(!updater.canUpdate(library: library, prices: prices))
         }
         Button {

@@ -140,14 +140,14 @@ private struct AccountKindGrid: View {
                 .lineLimit(2)
                 .minimumScaleFactor(0.8)
         }
-        .foregroundStyle(isSelected ? Calm.link : Palette.ink)
+        .foregroundStyle(isSelected ? Palette.accent : Palette.ink)
         .frame(maxWidth: .infinity, minHeight: 64)
         .padding(Metrics.xs)
-        .background(isSelected ? Calm.link.opacity(0.12) : Palette.page,
+        .background(isSelected ? Palette.accent.opacity(0.12) : Palette.page,
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(isSelected ? Calm.link : Palette.border, lineWidth: isSelected ? 1.5 : 1)
+                .strokeBorder(isSelected ? Palette.accent : Palette.border, lineWidth: isSelected ? 1.5 : 1)
         }
         .contentShape(Rectangle())
     }
@@ -222,7 +222,7 @@ struct AccountValuesField: View {
     }
 }
 
-/// Whether it counts in net worth and plans, from what age plans can draw
+/// Whether it counts in net worth, plans and the budget, from what age plans can draw
 /// on it, and (for balance accounts) the asset mix.
 struct AccountPlanFields: View {
     @Binding var form: AccountForm
@@ -243,6 +243,15 @@ struct AccountPlanFields: View {
             Text("Plans")
         } footer: {
             Text(plansFooter)
+        }
+        if form.takesBudget {
+            Section {
+                Toggle("Include in the budget", isOn: $form.chosenIsOnBudget)
+            } footer: {
+                Text("Money in and out of this account counts in your budget. Current accounts, credit cards and "
+                    + "wallets start with this on. Savings and investments start with it off, so money you move there "
+                    + "counts as saved, not spent.")
+            }
         }
         if form.takesWithdrawalTaxRate {
             Section {

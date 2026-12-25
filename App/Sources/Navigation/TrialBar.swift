@@ -2,10 +2,10 @@ import Model
 import Planner
 import SwiftUI
 
-/// What the change being tried does to the day you could stop, with *Undo*
-/// and *Keep* (UI.md, "The design"): "30 Mondays sooner". It's on every
-/// screen while there's a trial (``TrialStore``), and says why when one
-/// ended on its own.
+/// What the budget being tried does to your last Monday, with *Undo* and
+/// *Keep* (UI.md, "Trying a budget"): "12 Mondays sooner". It's over Budget
+/// while there's a trial (``TrialStore``), and says why when one ended on
+/// its own.
 struct TrialBar: View {
     @Environment(TrialStore.self) private var trials
     @Environment(\.locale) private var locale
@@ -22,25 +22,21 @@ struct TrialBar: View {
                         .privacySensitiveInFeedback()
                     Spacer(minLength: Metrics.xs)
                     Button("OK") { trials.notice = nil }
-                        .buttonStyle(.calm(.quiet))
+                        .buttonStyle(.bordered)
                 }
             } else if trials.trial != nil {
                 bar {
                     words
                     Spacer(minLength: Metrics.xs)
                     Button("Undo") { trials.undo() }
-                        .buttonStyle(.calm(.quiet))
+                        .buttonStyle(.bordered)
                     Button("Keep") { trials.keep() }
-                        .buttonStyle(.calm(.main))
-                        .disabled(isBroken)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(trials.outcome.hasFailed)
                 }
             }
         }
         .animation(reduceMotion ? nil : .snappy, value: trials.trial == nil && trials.notice == nil)
-    }
-
-    private var isBroken: Bool {
-        if case .failed = trials.outcome { true } else { false }
     }
 
     @ViewBuilder
@@ -49,7 +45,7 @@ struct TrialBar: View {
         case .failed(let reason):
             Text(verbatim: reason)
                 .font(.app(.footnote))
-                .foregroundStyle(Calm.over)
+                .foregroundStyle(Palette.negative)
                 .privacySensitiveInFeedback()
         case .working(let effect):
             HStack(spacing: Metrics.s) {
@@ -62,12 +58,25 @@ struct TrialBar: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Working out what this changes")
         case .found(let effect):
-            Text(verbatim: TrialWords.text(effect, locale: locale))
-                .font(.app(.callout).weight(.semibold))
-                .foregroundStyle(Palette.ink)
-                .contentTransition(.numericText())
-                .privacySensitiveInFeedback()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: TrialWords.text(effect, locale: locale))
+                    .font(.app(.subheadline).weight(.semibold))
+                    .foregroundStyle(color(effect))
+                    .contentTransition(.numericText())
+                if let date = effect.after.date {
+                    Text(verbatim: AmountFormat.longDate(date, locale: locale))
+                        .font(.app(.caption))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+            }
+            .privacySensitiveInFeedback()
+            .accessibilityElement(children: .combine)
         }
+    }
+
+    private func color(_ effect: TrialEffect) -> Color {
+        guard let sooner = effect.mondaysSooner, sooner != 0 else { return Palette.ink }
+        return sooner > 0 ? Palette.positive : Palette.warning
     }
 
     private func bar(@ViewBuilder content: () -> some View) -> some View {
@@ -78,7 +87,7 @@ struct TrialBar: View {
         .padding(.trailing, Metrics.s)
         .padding(.vertical, Metrics.s)
         .frame(maxWidth: 560)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
         .accessibilityElement(children: .contain)
     }
 }

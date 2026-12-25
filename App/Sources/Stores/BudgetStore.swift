@@ -4,9 +4,8 @@ import Observation
 import Planner
 import Tracker
 
-/// The budget's months for the screens (UI.md, "The
-/// design"): what came in and what went out (`BudgetMonth`), worked out
-/// once for each state of the library.
+/// The budget's months (UI.md, "Budget"): what came in and what went out
+/// (`BudgetMonth`), worked out once for each state of the library.
 @Observable @MainActor
 final class BudgetStore {
     @ObservationIgnored private let library: LibraryStore
@@ -108,21 +107,44 @@ final class BudgetStore {
         return plan?.monthBudget(for: month, accounts: [], birthDate: library.settings.person?.birthDate)
     }
 
-    /// Whether `month` was closed with a budget, which stays as it was.
-    func keepsBudget(_ month: YearMonth) -> Bool {
-        follow()
-        return library.library.closedBudget(for: month) != nil
+    /// What `group` saved up, month by month through `month`; `nil` when it
+    /// starts over every month, or saves up only from later on.
+    func filling(of group: CategoryID, through month: YearMonth, plan: PlanDocument?) -> FillingUp? {
+        let category = library.settings.category(group)
+        guard let since = category.fillsUpSince else { return nil }
+        let first = max(since, monthRange.lowerBound)
+        guard first <= month else { return nil }
+        let count = (month.year - first.year) * 12 + month.month - first.month + 1
+        return FillingUp(months: months(count, through: month).map { counted in
+            (counted.month, budget(for: counted.month, plan: plan)?.amounts[group] ?? 0,
+             counted.spending.amount(of: group))
+        }, fullAt: category.fullAt)
     }
 
-    /// What `group`'s spending in `month` splits into, each category against
-    /// its part of the budget, as `plan` divides it. A month closed with
-    /// another budget for the group shows none for its categories, since
-    /// only the group's was kept.
-    func parts(of group: CategoryID, in month: BudgetMonth, plan: PlanDocument?) -> [BudgetMonth.GroupUse] {
-        let birthDate = library.settings.person?.birthDate
-        let now = plan?.monthBudget(for: month.month, accounts: [], birthDate: birthDate)?.amounts[group]
-        let isSame = budget(for: month.month, plan: plan)?.amounts[group] == now
-        let parts = isSame ? plan?.monthBudget(ofCategoriesIn: group, for: month.month, birthDate: birthDate) : nil
-        return month.uses(in: group, of: parts ?? [:])
+    /// Each of `months`, in order, against its budget, with what the groups
+    /// that save up put aside. A month without a budget is left out.
+    func results(_ months: [YearMonth], plan: PlanDocument?) -> [BudgetResult] {
+        guard let last = months.max() else { return [] }
+        var fillings: [YearMonth: [CategoryID: FillingUp.Month]] = [:]
+        for group in library.settings.allGroups where group.fillsUp {
+            for month in filling(of: group.id, through: last, plan: plan)?.months ?? [] {
+                fillings[month.month, default: [:]][group.id] = month
+            }
+        }
+        return self.months(months).compactMap { month in
+            budget(for: month.month, plan: plan).map {
+                BudgetResult(month, budget: $0, filling: fillings[month.month] ?? [:])
+            }
+        }
+    }
+
+    func result(_ month: YearMonth, plan: PlanDocument?) -> BudgetResult? {
+        results([month], plan: plan).first
+    }
+
+    /// The month a group starts to save up in when it's switched on in a
+    /// month of `year`: January, or the first month with a record.
+    func fillingStart(in year: Int) -> YearMonth {
+        max(YearMonth(year: year, month: 1) ?? latestMonth, monthRange.lowerBound)
     }
 }

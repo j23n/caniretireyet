@@ -5,7 +5,8 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What Plan shows (UI.md, "The Plan screen").
+/// The words and the numbers behind Ahead and its pages (UI.md, "The pages
+/// behind Ahead").
 @MainActor
 struct PlanHomeTests {
     private let english = Locale(identifier: "en_US")
@@ -58,19 +59,10 @@ struct PlanHomeTests {
         #expect(model.plans.staleReasons(of: "base").isEmpty)
     }
 
-    @Test func aBudgetInWords() {
-        func words(_ spent: Decimal, _ budget: Decimal) -> String {
-            BudgetWords.standing(BudgetUse(spent: spent, budget: budget), currency: "EUR", locale: english).text
-        }
-        #expect(words(510, 520) == "on budget")
-        #expect(words(565, 520) == "€45 over")
-        #expect(words(400, 520) == "€120 left")
-    }
-
     @Test func theSlidersEndStaysAhead() {
-        #expect(CalmMonthlySlider.limit(for: 0) == 1_000)
-        #expect(CalmMonthlySlider.limit(for: 500) == 1_000)
-        #expect(CalmMonthlySlider.limit(for: 900) == 2_000)
+        #expect(MonthlySlider.limit(for: 0) == 1_000)
+        #expect(MonthlySlider.limit(for: 500) == 1_000)
+        #expect(MonthlySlider.limit(for: 900) == 2_000)
     }
 
     @Test func howSureInWords() {
@@ -84,7 +76,7 @@ struct PlanHomeTests {
         #expect(words(0.4, 78, .never).hasPrefix(
             "No day is sure enough, so this is the last one tried, April 1, 2058. In the orange ones"))
         #expect(HowSureWords.other(.monday("2043-09-28"), isOn: false, locale: english)
-                == "With it you could stop on September 28, 2043.")
+                == "With it your last Monday is September 28, 2043.")
         #expect(HowSureWords.other(nil, isOn: true, locale: english) == nil)
     }
 
@@ -92,28 +84,11 @@ struct PlanHomeTests {
         func words(_ held: Double, _ wanted: Double, _ move: Double) -> String {
             MixWords.today(held: held, wanted: wanted, move: move, currency: "EUR", locale: english).text
         }
-        #expect(words(0.83, 0.8, 1_523) == "You hold 83% shares today. Move €1,500 out of shares to match.")
-        #expect(words(0.7, 0.8, -12_345) == "You hold 70% shares today. Move €12,000 into shares to match.")
-        #expect(words(0.804, 0.8, 1_523) == "You hold 80% shares today, which matches.")
+        #expect(words(0.83, 0.8, 1_523) == "You hold 83% in stocks today. Move €1,500 out of stocks to match.")
+        #expect(words(0.7, 0.8, -12_345) == "You hold 70% in stocks today. Move €12,000 into stocks to match.")
+        #expect(words(0.804, 0.8, 1_523) == "You hold 80% in stocks today, which matches.")
         #expect(MixWords.badYear(-0.19, locale: english) == "a bad year: 19% down")
         #expect(MixWords.badYear(0.01, locale: english) == "a bad year: 1% up")
-    }
-
-    @Test func howItsGoingInWords() {
-        let entry = StopDayHistory.Entry(month: "2026-01", date: "2026-01-31", day: .monday("2044-08-15"))
-        var last = StopDayHistory.Entry(month: "2026-11", date: "2026-11-30", day: .monday("2044-03-21"), weeks: -8,
-                                        causes: [.plan, .saved(1_402)])
-        #expect(GoingWords.before(StopDayHistory(entries: [entry, last]), locale: english)
-                == "In January it was August 15, 2044")
-        #expect(GoingWords.before(StopDayHistory(entries: [last]), locale: english) == nil)
-        #expect(GoingWords.causes(last.causes, currency: "EUR", locale: english)?.text
-                == "The plan changed, you added €1,402")
-        #expect(GoingWords.move(last.weeks) == "8 weeks sooner" && GoingWords.move(0) == "The same day")
-        #expect(GoingWords.symbol(-8) == "arrow.down" && GoingWords.symbol(3) == "arrow.up")
-        last.day = .never
-        #expect(GoingWords.day(last, locale: english) == "No date")
-        #expect(GoingWords.month("2025-11", today: "2026-01-05", locale: english) == "November 2025")
-        #expect(GoingWords.month("2026-01", today: "2026-01-05", locale: english) == "January")
     }
 
     @Test func theMonthsFollowTheLibrary() throws {
@@ -130,23 +105,5 @@ struct PlanHomeTests {
         #expect(budgets.month("2026-09") == before)
         try model.library.update { $0.months["2026-09"]?.lines.removeAll() }
         #expect(budgets.month("2026-09") != before)
-    }
-}
-
-/// The blocks of the Plan screen.
-struct GroupBlocksTests {
-    /// Rent until a day is a line on top of the group's budget: its block
-    /// is as large as what it costs now.
-    @Test func aDatedLineCountsWhileItIsInForce() throws {
-        var plan = try #require(PreviewLibrary.library.plans.values.first)
-        plan.spending.lines = [
-            PlanSpendingLine(id: "groceries", working: 6000, retired: 6000),
-            PlanSpendingLine(id: "home", working: 12000, retired: 0, until: "2090-01-01"),
-            PlanSpendingLine(id: "travel", working: 90000, retired: 0, until: "2020-01-01"),
-        ]
-        let blocks = GroupBlocks(plan: plan, results: nil, settings: LibrarySettings(), locale: .current)
-        #expect(!blocks.areTimes)
-        #expect(blocks.groups.map(\.id).sorted() == ["groceries", "home"])
-        #expect(SideChoice.group(nil, in: blocks.groups, hidesAmounts: false) == "home")
     }
 }

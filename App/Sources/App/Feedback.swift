@@ -35,7 +35,9 @@ extension AppNavigation {
         switch layout {
         case .tabs:
             parts = ["tab \(tab.rawValue)"]
-            if tab == .accounts, !accountsPath.isEmpty { parts.append("account detail") }
+            if tab == .today, !todayPath.isEmpty {
+                parts.append(todayPath.count > 1 ? "account detail" : "accounts")
+            }
         case .sidebar:
             parts = ["sidebar \(sidebarSelection.map(Self.feedbackName) ?? "nothing selected")"]
             if !accountsPath.isEmpty { parts.append("account detail") }
@@ -52,7 +54,8 @@ extension AppNavigation {
 
     private static func feedbackName(_ item: SidebarItem) -> String {
         switch item {
-        case .account: "account detail"
+        case .accountGroup: "account group"
+        case .plan: "plan"
         default: String(describing: item)
         }
     }

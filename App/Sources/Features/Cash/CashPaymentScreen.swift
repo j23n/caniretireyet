@@ -2,15 +2,85 @@ import Model
 import SwiftUI
 import Tracker
 
+/// Paying in cash from anywhere in the app (UI.md, "Paid in cash"), in a
+/// sheet: from the wallet, the one chosen of several, or one made here.
+struct PaidInCashScreen: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(\.dismiss) private var dismiss
+    @State private var chosen: AccountID?
+    @State private var error: String?
+
+    /// The open wallets.
+    private var wallets: [Account] {
+        library.library.accounts.values.filter { $0.kind == .wallet && !$0.isClosed }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+    }
+
+    var body: some View {
+        let wallets = wallets
+        if let id = chosen ?? wallets.first?.id {
+            CashPaymentScreen(id: id, wallets: wallets.count > 1 ? wallets : [], choose: { chosen = $0 },
+                              close: { dismiss() })
+                .id(id)
+        } else {
+            noWallet
+        }
+    }
+
+    private var noWallet: some View {
+        ContentUnavailableView {
+            Label("No wallet yet", systemImage: AccountKind.wallet.systemImage)
+        } description: {
+            Text("A wallet holds your cash. Say what you paid with it as you go, or count what’s left now and then.")
+            if let error {
+                Text(verbatim: error).foregroundStyle(Palette.critical)
+            }
+        } actions: {
+            Button("Add a Wallet") { addWallet() }
+                .buttonStyle(.borderedProminent)
+                .disabled(!library.canEdit)
+        }
+        .background(Palette.page)
+        .navigationTitle("Paid in Cash")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 360)
+        #endif
+    }
+
+    /// Adds a wallet in the base currency, opened today.
+    private func addWallet() {
+        var form = AccountForm(residence: library.settings.taxResidence, currency: library.baseCurrency,
+                               today: .today())
+        form.setKind(.wallet)
+        form.name = "Wallet"
+        let account = form.account(id: library.newAccountID(for: form.name))
+        do {
+            try library.update { $0.accounts[account.id] = account }
+        } catch {
+            self.error = LibraryStore.describe(error)
+        }
+    }
+}
+
 /// Something paid in cash (UI.md, "Paid in cash"): the amount, then what it
 /// was for, which saves it.
 struct CashPaymentScreen: View {
     let id: AccountID
+    /// The wallets to choose from; empty with only one.
+    var wallets: [Account] = []
+    var choose: (AccountID) -> Void = { _ in }
     /// Closes the sheet it's in; `nil` for a page of its own.
     var close: (() -> Void)?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var pad = CashPad()
@@ -24,7 +94,7 @@ struct CashPaymentScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: Metrics.l) {
+            VStack(alignment: .leading, spacing: Metrics.m) {
                 if let account = library.account(id), account.kind == .wallet, !account.isClosed {
                     content(account)
                 } else {
@@ -42,46 +112,72 @@ struct CashPaymentScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
+            if let close {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done", action: close)
+                }
+            } else {
+                ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
+            }
         }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 480)
+        #endif
         .sensoryFeedback(.success, trigger: saved) { $1 != nil }
     }
 
     @ViewBuilder
     private func content(_ account: Account) -> some View {
         let words = CashWords(currency: account.currency, locale: locale)
-        VStack(spacing: Metrics.xs) {
-            typed(account)
-            if let left = library.library.expectedBalance(ofWallet: id, on: .today()) {
-                AmountSentenceText(words.inWallet(left))
-                    .font(.app(.callout))
+        Card {
+            VStack(spacing: Metrics.xs) {
+                typed(account)
+                if let left = library.library.expectedBalance(ofWallet: id, on: .today()) {
+                    AmountSentenceText(words.inWallet(left))
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            #if os(iOS)
+            CashKeys { pad.press($0) }
+            #endif
+        }
+        Card {
+            FlowRows(spacing: Metrics.s, lineSpacing: Metrics.s) {
+                ForEach(library.settings.visibleGroups) { group in
+                    CategoryChip(category: group, tint: CategoryTint(group), isChosen: false) { save(for: group.id) }
+                }
+            }
+            .disabled(!library.canEdit || amount == nil)
+            .opacity(amount == nil ? 0.5 : 1)
+        } header: {
+            VStack(alignment: .leading, spacing: 2) {
+                SectionHeader("What was it for?")
+                Text("Tap one and it’s saved.")
+                    .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
             }
         }
-        .frame(maxWidth: .infinity)
         if let saved, let category = saved.line.category {
             row(saved, library.settings.category(category), words)
         }
-        GroupTiles(groups: library.settings.visibleGroups) { save(for: $0) }
-            .disabled(!library.canEdit || amount == nil)
-        #if os(iOS)
-        CashKeys { pad.press($0) }
-        #endif
-        Text("Tap what it was for and it’s saved.")
-            .font(.app(.callout))
-            .foregroundStyle(Palette.secondaryInk)
-            .frame(maxWidth: .infinity)
-        day
         if let error {
             Text(verbatim: error)
-                .font(.app(.callout))
+                .font(.app(.footnote))
                 .foregroundStyle(Palette.critical)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        Button {
-            if let close { close() } else { dismiss() }
-        } label: { Text("Done").frame(maxWidth: .infinity) }
-            .buttonStyle(.calm(.quiet))
+        CardRows {
+            day
+            if !wallets.isEmpty {
+                PillPicker("From", selection: Binding { id } set: { choose($0) }, value: account.name,
+                           isPersonal: true) {
+                    ForEach(wallets) { Text(verbatim: $0.name).tag($0.id) }
+                }
+                .padding(.vertical, Metrics.s)
+            }
+        }
     }
 
     // MARK: The amount
@@ -122,8 +218,8 @@ struct CashPaymentScreen: View {
                           displayedComponents: .date)
             .personalControl()
             .font(.app(.body))
-            .frame(minHeight: Calm.touchTarget)
-            .calmCard()
+            .foregroundStyle(Palette.ink)
+            .padding(.vertical, Metrics.s)
     }
 
     // MARK: Saving
@@ -139,7 +235,7 @@ struct CashPaymentScreen: View {
     private func row(_ payment: CashPayment, _ category: SpendingCategory, _ words: CashWords) -> some View {
         HStack(spacing: Metrics.s) {
             AmountSentenceText(words.paid(payment, for: category))
-                .font(.app(.body).weight(.semibold))
+                .font(.app(.body))
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .privacySensitiveInFeedback(!category.isBuiltIn)
@@ -149,11 +245,11 @@ struct CashPaymentScreen: View {
                     change { payment.undo(in: &$0) }
                     if error == nil { saved = nil }
                 }
-                .buttonStyle(.calm(.quiet))
+                .buttonStyle(.bordered)
                 .disabled(!library.canEdit)
             }
         }
-        .calmCard()
+        .onCard()
     }
 
     private func change(_ edit: (inout Library) -> Void) {
@@ -184,7 +280,7 @@ private struct CashKeys: View {
                         .font(.app(.title2).weight(.semibold))
                         .foregroundStyle(Palette.ink)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(Calm.quiet, in: RoundedRectangle(cornerRadius: Calm.blockRadius,
+                        .background(Palette.page, in: RoundedRectangle(cornerRadius: Metrics.tileRadius,
                                                                      style: .continuous))
                         .contentShape(Rectangle())
                 }

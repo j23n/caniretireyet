@@ -30,7 +30,7 @@ struct PlanMoneyInOutChart: View {
 
     /// Came in and the pension: green, the pension lighter; spent and the
     /// tax: orange, spent lighter. As the pay tile has them
-    /// (``PayLine/Kind/color``).
+    /// (``TodayMovedLine/Kind/color``).
     static let cameInColor = ChartColor.series(5)
     static let spentColor = ChartColor.series(1)
     /// How much of its colour the lighter part of a bar keeps.
@@ -39,10 +39,10 @@ struct PlanMoneyInOutChart: View {
     /// A part's colour, the pay tile's.
     static func color(_ part: MoneyInOutBars.Part) -> Color {
         switch part {
-        case .moneyIn: PayLine.Kind.cameIn.color
-        case .pension: PayLine.Kind.pension.color
-        case .spent: PayLine.Kind.spent.color
-        case .tax: PayLine.Kind.tax.color
+        case .moneyIn: TodayMovedLine.Kind.cameIn.color
+        case .pension: TodayMovedLine.Kind.pension.color
+        case .spent: TodayMovedLine.Kind.spent.color
+        case .tax: TodayMovedLine.Kind.tax.color
         }
     }
 

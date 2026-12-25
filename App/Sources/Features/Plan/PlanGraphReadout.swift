@@ -96,6 +96,28 @@ struct PlanTouchAndHold: UIGestureRecognizerRepresentable {
 }
 #endif
 
+extension DynamicTypeSize {
+    /// The largest text size a strip's cards show (``stripCardScale``):
+    /// their words sit in fixed places on the graph, so past it they stop
+    /// growing; the chosen chapter's or year's details below, and VoiceOver,
+    /// carry them at any size.
+    static let stripCardLimit = DynamicTypeSize.xxxLarge
+
+    /// How much a strip card's words, and the room above and below its
+    /// graph, grow at this text size, up to ``stripCardLimit``.
+    var stripCardScale: CGFloat {
+        switch min(self, Self.stripCardLimit) {
+        case .xSmall: 0.85
+        case .small: 0.9
+        case .medium: 0.95
+        case .large: 1
+        case .xLarge: 1.1
+        case .xxLarge: 1.2
+        default: 1.3
+        }
+    }
+}
+
 /// Where the label over a card's graph at the pointer goes: a chart's
 /// callout (``ChartCallout``), as the net-worth chart has it, as wide as
 /// that one or the card less its margins, centred on the pointer and kept
