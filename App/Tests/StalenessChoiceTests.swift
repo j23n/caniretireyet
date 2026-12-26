@@ -1,7 +1,7 @@
 import Testing
 @testable import CanIRetireYet
 
-/// Settings › Check-in: when a value is old (UI.md, "Settings").
+/// Settings › Check-ins & prices: when a value is old (UI.md, "Settings").
 struct StalenessChoiceTests {
     @Test func theChoicesAreNamedAndKeepAnotherNumber() {
         #expect(StalenessChoice.days.map(StalenessChoice.name) == ["45 days", "3 months", "6 months", "A year"])

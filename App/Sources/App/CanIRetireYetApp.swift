@@ -67,13 +67,12 @@ struct CanIRetireYetApp: App {
 
         #if os(macOS)
         Settings {
-            NavigationStack {
-                SettingsRoot()
-            }
-            .appEnvironment(model)
-            .environment(session)
-            .frame(minWidth: 480, idealWidth: 560, minHeight: 420, idealHeight: 620)
+            SettingsRoot()
+                .appEnvironment(model)
+                .environment(session)
+                .frame(minWidth: 700, idealWidth: 760, minHeight: 480, idealHeight: 620)
         }
+        .defaultSize(width: 760, height: 620)
 
         MenuBarItem(model: model)
         #endif

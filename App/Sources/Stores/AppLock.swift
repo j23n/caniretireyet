@@ -2,7 +2,7 @@ import LocalAuthentication
 import Observation
 import SwiftUI
 
-/// *Ask for Face ID when the app opens* (UI.md, "The app's lock"): whether the app waits for
+/// *Ask for Face ID* (UI.md, "The app's lock"): whether the app waits for
 /// Face ID, Touch ID or the device's passcode before it shows anything.
 /// It's a setting of this device, off by default.
 ///
@@ -153,12 +153,12 @@ enum LockMethod: CaseIterable {
     /// The setting's name.
     var title: String {
         switch self {
-        case .face: "Ask for Face ID when the app opens"
-        case .finger: "Ask for Touch ID when the app opens"
+        case .face: "Ask for Face ID"
+        case .finger: "Ask for Touch ID"
         #if os(macOS)
-        case .code: "Ask for your password when the app opens"
+        case .code: "Ask for your password"
         #else
-        case .code: "Ask for your passcode when the app opens"
+        case .code: "Ask for your passcode"
         #endif
         }
     }

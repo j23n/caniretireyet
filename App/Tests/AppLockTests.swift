@@ -131,8 +131,8 @@ struct AppLockTests {
     }
 
     @Test func theSettingIsNamedAfterWhatTheDeviceAsksFor() {
-        #expect(LockMethod.face.title == "Ask for Face ID when the app opens")
-        #expect(LockMethod.finger.title == "Ask for Touch ID when the app opens")
+        #expect(LockMethod.face.title == "Ask for Face ID")
+        #expect(LockMethod.finger.title == "Ask for Touch ID")
         #expect(Set(LockMethod.allCases.map(\.title)).count == LockMethod.allCases.count)
     }
 }
