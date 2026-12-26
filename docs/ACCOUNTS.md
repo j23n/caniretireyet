@@ -103,4 +103,4 @@ What was saved is the change (cash) or the change minus the interest (savings), 
 - Brokerage, crypto and metals accounts record trades (`"valuation": "trades"`).
 - **Trades come from the broker's exports.** Holdings, cash and what was saved follow from them ([TRADES.md](TRADES.md#check-ins)).
 - **A broker statement's cash and positions**, imported, stay as a check ([TRADES.md](TRADES.md#reconciliation)).
-- **The account details** list the trades in place of the account's values.
+- **The account's page** shows its trades in place of its values.
