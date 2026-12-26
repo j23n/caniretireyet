@@ -182,9 +182,9 @@ struct BudgetCategoryScreen: View {
         return layout {
             if let filling = shown.filling {
                 HalfTile(title: "Saved up") {
-                    AmountText(filling.saved, tabular: false)
+                    AmountText(job(shown)?.left ?? filling.saved, tabular: false)
                 } caption: {
-                    Text(verbatim: full(filling))
+                    if job(shown) == nil { Text(verbatim: full(filling)) } else { Text("from what pay gave it") }
                 }
                 HalfTile(title: "A month in \(shown.month.month.year)") {
                     AmountText(average, tabular: false)
@@ -205,6 +205,14 @@ struct BudgetCategoryScreen: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// What it has while pay gets a job, which is what there is now, so
+    /// only the latest month shows it.
+    private func job(_ shown: Shown) -> PayPlan.Job? {
+        guard !shown.isYear, let pay = budgets.payPlan, pay.month == shown.month.month else { return nil }
+        let target = category.map(JobTarget.group) ?? .everythingElse
+        return pay.jobs.first { $0.target == target }
     }
 
     private func full(_ filling: FillingUp) -> String {
@@ -259,6 +267,18 @@ struct BudgetCategoryScreen: View {
                 Button("Change") { navigation.budgetSheet = .change }
                     .buttonStyle(.bordered)
                     .disabled(saved == nil || !library.canEdit)
+            }
+            if shown.filling == nil, let job = job(shown) {
+                Divider()
+                HStack {
+                    Text(job.over > 0 ? "Over what pay gave it" : "Left of what pay gave it")
+                        .foregroundStyle(Palette.ink)
+                    Spacer(minLength: Metrics.s)
+                    AmountText(abs(job.left))
+                        .font(.app(.headline))
+                        .foregroundStyle(job.over.rounded(scale: 0) > 0 ? Palette.negative : Palette.ink)
+                }
+                .accessibilityElement(children: .combine)
             }
             if let category = listed?.id {
                 Divider()
