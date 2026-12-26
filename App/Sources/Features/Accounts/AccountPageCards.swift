@@ -482,7 +482,9 @@ struct AccountHoldingsCard: View {
                 HStack(spacing: Metrics.s) {
                     Text("Cash")
                     Spacer(minLength: Metrics.s)
-                    AmountText(cash, currency: data.currency, precision: .automatic)
+                    AmountText(cash, currency: data.currency)
+                    // Ends where the positions' amounts do.
+                    if !holdings.rows.isEmpty { RowChevron().hidden() }
                 }
                 .font(.app(.body))
                 .foregroundStyle(Palette.ink)
@@ -515,6 +517,7 @@ struct AccountHoldingsCard: View {
             VStack(alignment: .trailing, spacing: 2) {
                 if let amount = row.amount {
                     AmountText(amount, currency: data.currency)
+                        .font(.app(.body))
                         .foregroundStyle(Palette.ink)
                 } else {
                     Text("No price")

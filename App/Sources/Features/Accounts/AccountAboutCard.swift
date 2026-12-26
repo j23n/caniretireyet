@@ -110,7 +110,8 @@ private struct AccountMoneyInOutRows: View {
 
     var body: some View {
         let summary = library.valuator.moneyInOut(overYearEndingOn: .today(), accounts: [account.id])
-        if !summary.isEmpty {
+        // Savings that only money of your own moved in and out of have nothing to say here.
+        if summary.moneyIn != 0 || summary.moneyOut != 0 {
             AccountInfoRow(title: "In, last 12 months") {
                 AmountText(summary.moneyIn)
             }
@@ -168,12 +169,15 @@ private struct AccountInfoRows: View {
             }
         }
         Group {
-            AccountInfoRow(title: "In net worth", text: account.includedInNetWorth ? "Yes" : "No")
-            AccountInfoRow(title: "In your plan") {
-                Text(verbatim: AccountPageWords.inPlan(account))
-                    .privacySensitiveInFeedback()
+            // A closed account counts in nothing any more.
+            if !account.isClosed {
+                AccountInfoRow(title: "In net worth", text: account.includedInNetWorth ? "Yes" : "No")
+                AccountInfoRow(title: "In your plan") {
+                    Text(verbatim: AccountPageWords.inPlan(account))
+                        .privacySensitiveInFeedback()
+                }
             }
-            if account.isOnBudget || (AccountForm.takesBudget(account.kind) && !account.recordsTrades) {
+            if !account.isClosed, account.isOnBudget || (AccountForm.takesBudget(account.kind) && !account.recordsTrades) {
                 AccountInfoRow(title: "In your budget", text: account.isOnBudget ? "Yes" : "No")
             }
             if account.kind.recordsMoneyInOut {
