@@ -65,27 +65,23 @@ extension Array where Element == ChartPoint {
 /// The value axis of an amount chart (UI.md, "Charts"), worked out from the
 /// values it shows, so it reads well whatever they are:
 ///
-/// - The domain always includes zero and spans at least 1 in the chart's
+/// - The domain includes zero, unless two lines are compared
+///   (`includesZero: false`), and spans at least 1 in the chart's
 ///   currency: flat or near-zero data gets 0…1, not a sliver around zero
 ///   labelled "0, 0, −0, −0". There's a little room above the highest
 ///   value, and below the lowest when it's negative.
 /// - Ticks fall on round steps (1, 2 or 5 × a power of ten, at least 1),
 ///   and their compact labels read apart (``label(_:locale:)``).
-/// - With a lane, a strip below the lowest value is kept for new-money
-///   ticks (``laneTick(up:)``), outside the ticks and gridlines, so they
-///   never stretch the scale.
 ///
 /// Charts use it as `.chartYScale(domain: scale.domain)` and
 /// `.chartYAxis { amountAxis(hidesAmounts:scale:relativeTo:) }`.
 public struct AmountScale: Hashable, Sendable {
-    /// The y domain, the lane included.
+    /// The y domain.
     public var domain: ClosedRange<Double>
     /// Where the axis has ticks and gridlines, lowest first.
     public var ticks: [Double]
     /// The distance between ticks.
     public var step: Double
-    /// The strip at the bottom for new-money ticks; `nil` without one.
-    public var lane: ClosedRange<Double>?
     /// The room above the data for marker labels
     /// (``reservingTop(points:plotHeight:)``); `nil` without it.
     public var headroom: ClosedRange<Double>?
@@ -93,8 +89,19 @@ public struct AmountScale: Hashable, Sendable {
     /// About how many steps the axis is divided into.
     public static let desiredTicks = 4.0
 
-    public init(values: [Double], reservesLane: Bool = false) {
+    /// `includesZero: false` starts at the tick under the lowest value,
+    /// for a chart that compares two lines and not their distance from zero.
+    public init(values: [Double], includesZero: Bool = true) {
         let finite = values.filter(\.isFinite)
+        if !includesZero, let least = finite.min(), let most = finite.max(), most - least >= 1 {
+            let step = Self.niceStep((most - least) / Self.desiredTicks)
+            let first = (least / step).rounded(.down)
+            let last = Swift.max((most / step).rounded(.up), first + 1)
+            self.step = step
+            ticks = stride(from: first, through: last, by: 1).map { $0 == 0 ? 0 : $0 * step }
+            domain = (first * step)...(last * step)
+            return
+        }
         var low = Swift.min(finite.min() ?? 0, 0)
         var high = Swift.max(finite.max() ?? 0, 0)
         if high - low < 1 {
@@ -112,24 +119,7 @@ public struct AmountScale: Hashable, Sendable {
             index += 1
         }
         self.ticks = ticks
-        if reservesLane {
-            let height = (top - bottom) * 0.1
-            lane = (bottom - height)...bottom
-            domain = (bottom - height)...top
-        } else {
-            lane = nil
-            domain = bottom...top
-        }
-    }
-
-    /// Where a new-money tick is drawn in the lane: from its middle up for
-    /// money added, down for money taken out, so the direction shows
-    /// without colour too. `nil` without a lane.
-    public func laneTick(up: Bool) -> ClosedRange<Double>? {
-        guard let lane else { return nil }
-        let height = lane.upperBound - lane.lowerBound
-        let middle = lane.lowerBound + height * 0.5
-        return up ? middle...(lane.upperBound - height * 0.1) : (lane.lowerBound + height * 0.1)...middle
+        domain = bottom...top
     }
 
     /// 1, 2 or 5 × a power of ten, at least `rough`, and at least 1.
