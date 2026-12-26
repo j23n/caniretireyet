@@ -133,8 +133,8 @@ private struct MoneyMonthSection: View {
                 MonthTotalsStrip(cameIn: totals.income, spent: totals.spent, saved: totals.saved)
             }
             CardRows {
-                ForEach(month.accounts) { accountMonth in
-                    MonthAccountRow(month: accountMonth,
+                ForEach(month.parts) { accountMonth in
+                    MonthAccountRow(month: accountMonth, isPart: accountMonth.through != month.through,
                                     importCSV: { importCSV(route(accountMonth)) },
                                     typeTotals: { typeTotals(route(accountMonth)) })
                 }
@@ -189,7 +189,7 @@ private struct EarlierMonthRow: View {
         let brokerage = library.valuator.brokerageMonths(after: month.from, through: month.through,
                                                          in: library.library)
         let toDo = month.toDo.count + brokerage.filter { !$0.status.isDone }.count
-        let hasOff = month.accounts.contains { if case .off = $0.status { true } else { false } }
+        let hasOff = month.parts.contains { if case .off = $0.status { true } else { false } }
             || brokerage.contains { if case .off = $0.status { true } else { false } }
         NavigationLink(value: MoneyMonthRoute(through: month.through)) {
             HStack(spacing: Metrics.s) {
@@ -314,6 +314,8 @@ struct MonthTotalsStrip: View {
 /// *Check* or *Open*.
 struct MonthAccountRow: View {
     let month: AccountMonth
+    /// Whether it ends at a value between two check-ins, so it says its day.
+    var isPart = false
     let importCSV: () -> Void
     let typeTotals: () -> Void
 
@@ -381,6 +383,11 @@ struct MonthAccountRow: View {
             .disabled(!library.canEdit)
     }
 
+    /// "Through 18 Dec · ", for a part of the month.
+    private var day: AmountSentence {
+        isPart ? AmountSentence("Through \(AmountFormat.shortDate(month.through, locale: locale)) · ") : AmountSentence()
+    }
+
     private var label: some View {
         let account = library.library.accounts[month.account]
         return VStack(alignment: .leading, spacing: 2) {
@@ -388,7 +395,7 @@ struct MonthAccountRow: View {
                 .font(.app(.body).weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .privacySensitiveInFeedback()
-            AmountSentenceText(MonthText.status(month, currency: account?.currency ?? .eur, locale: locale))
+            AmountSentenceText(day + MonthText.status(month, currency: account?.currency ?? .eur, locale: locale))
                 .font(.app(.subheadline))
                 .foregroundStyle(isOff ? Palette.warning : month.status.isDone ? Palette.good : Palette.secondaryInk)
         }

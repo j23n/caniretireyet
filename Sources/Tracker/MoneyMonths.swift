@@ -104,16 +104,27 @@ public struct MoneyMonth: Hashable, Sendable, Identifiable {
     public var isCheckedIn: Bool
     /// Each account's month, by name.
     public var accounts: [AccountMonth]
+    /// The lines up to an account's values between two check-ins
+    /// (``Model/Valuation/betweenCheckIns``), which its month in
+    /// ``accounts`` opens after. Only those with lines.
+    public var earlierParts: [AccountMonth]
 
-    public init(from: CalendarDate?, through: CalendarDate, isCheckedIn: Bool, accounts: [AccountMonth]) {
+    public init(from: CalendarDate?, through: CalendarDate, isCheckedIn: Bool, accounts: [AccountMonth],
+                earlierParts: [AccountMonth] = []) {
         self.from = from
         self.through = through
         self.isCheckedIn = isCheckedIn
         self.accounts = accounts
+        self.earlierParts = earlierParts
     }
 
-    /// The accounts whose month isn't done.
-    public var toDo: [AccountMonth] { accounts.filter { !$0.status.isDone } }
+    /// Every part of its accounts' months, each account's in order.
+    public var parts: [AccountMonth] {
+        accounts.flatMap { month in earlierParts.filter { $0.account == month.account } + [month] }
+    }
+
+    /// The parts that aren't done.
+    public var toDo: [AccountMonth] { parts.filter { !$0.status.isDone } }
 }
 
 extension Library {
@@ -153,8 +164,21 @@ extension Library {
             let accountMonths = moneyMonthAccounts(after: previous, through: end.date).compactMap {
                 accountMonth(of: $0.id, through: end.date)
             }
-            return MoneyMonth(from: previous, through: end.date, isCheckedIn: end.isCheckedIn, accounts: accountMonths)
+            return MoneyMonth(from: previous, through: end.date, isCheckedIn: end.isCheckedIn, accounts: accountMonths,
+                              earlierParts: accountMonths.flatMap {
+                                  partsBetweenCheckIns(of: $0.account, after: previous, before: end.date)
+                              })
         }
+    }
+
+    /// The lines of `account` up to each of its values between two check-ins
+    /// after `from` and before `date`, where there are any.
+    public func partsBetweenCheckIns(of account: AccountID, after from: CalendarDate?,
+                                     before date: CalendarDate) -> [AccountMonth] {
+        valuations(for: account)
+            .filter { value in value.betweenCheckIns && value.date < date && from.map { value.date > $0 } ?? true }
+            .compactMap { accountMonth(of: account, through: $0.date) }
+            .filter { !$0.lines.isEmpty }
     }
 
     /// How many check-ins ``moneyMonths(next:limit:)`` lists without a limit.

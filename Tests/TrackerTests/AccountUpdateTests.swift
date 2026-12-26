@@ -234,6 +234,24 @@ struct AccountUpdateTests {
         #expect(try usual(parts) == usual(whole))
     }
 
+    @Test func theLinesBeforeAnUpdateStayInTheirMonth() throws {
+        var library = Self.library()
+        library.recordTotals(balance: 500, cameIn: 1000, spent: 1500, of: "bank", on: "2026-12-18")
+        for (date, id) in [("2026-12-10", "early"), ("2026-12-20", "late")] as [(CalendarDate, BankLineID)] {
+            library.upsert(BankLine(account: "bank", date: date, id: id, amount: -10, text: "Made up",
+                                    statementClass: .spending))
+        }
+        let month = try #require(library.moneyMonths(next: "2026-12-31").first)
+        let bank = month.parts.filter { $0.account == "bank" }
+        #expect(bank.map(\.through) == ["2026-12-18", "2026-12-31"])
+        #expect(bank.map { $0.lines.map(\.id) } == [["early"], ["late"]])
+        #expect(month.accounts.count { $0.account == "bank" } == 1)
+        #expect(month.toDo.contains { $0.through == "2026-12-18" })
+        // Without lines before it, an update adds no part.
+        library.removeLineRecord(BankLineKey(account: "bank", date: "2026-12-10", id: "early"))
+        #expect(library.moneyMonths(next: "2026-12-31").first?.earlierParts.isEmpty == true)
+    }
+
     // MARK: Month by month
 
     @Test func eachAccountStandsSomewhereInTheMonth() {

@@ -9,8 +9,8 @@ struct MonthSoFar {
     /// The check-in it leads to, which names it.
     let nextCheckIn: CalendarDate
     let standings: [AccountStanding]
-    /// The month of each account whose bank lines are in the app, up to
-    /// ``nextCheckIn``.
+    /// The lines of each account that has some: the part of its month that
+    /// has something to check, else its latest.
     let months: [AccountID: AccountMonth]
     /// The accounts that hold what the app can price, without anything new:
     /// one tap says there were no transactions in any of them.
@@ -24,9 +24,10 @@ struct MonthSoFar {
         self.standings = standings
         months = Dictionary(uniqueKeysWithValues: standings.compactMap { standing in
             guard library.account(standing.account)?.hasMoneyMonths == true,
-                  let month = library.library.accountMonth(of: standing.account, through: nextCheckIn),
-                  !month.lines.isEmpty else { return nil }
-            return (standing.account, month)
+                  let last = library.library.accountMonth(of: standing.account, through: nextCheckIn) else { return nil }
+            let parts = (library.library.partsBetweenCheckIns(of: standing.account, after: from, before: nextCheckIn)
+                + [last]).filter { !$0.lines.isEmpty }
+            return (parts.first { !$0.status.isDone } ?? parts.last).map { (standing.account, $0) }
         })
         withoutTransactions = standings.filter { standing in
             standing.state == .old && standing.last != nil && library.account(standing.account).map {
@@ -104,7 +105,7 @@ struct MonthSoFarSection: View {
 
     private func recordNoTransactions(in accounts: [AccountID]) {
         do {
-            for account in accounts { try updates.recordNoTransactions(of: account) }
+            try updates.recordNoTransactions(in: accounts)
         } catch {
             library.reportError(LibraryStore.describe(error))
         }
