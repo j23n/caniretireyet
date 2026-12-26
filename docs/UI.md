@@ -63,7 +63,8 @@ Accounts                  97.330     ← the total of the open accounts
   ● Crypto & gold         13.040
   ● Pension · Property · Debts
 ───────────────────────────────
-✓ Synced on 3 devices          🗂    ← opens Sync; the folder, Files & backups
+✓ Up to date                   🗂    ← opens Sync; the folder, Files & backups
+  Synced just now
 ```
 
 - **Ahead** opens the main plan, or "create your first plan" when there are none. Under it is every plan, with the year of its latest last Monday once there is one.
@@ -74,7 +75,7 @@ Accounts                  97.330     ← the total of the open accounts
   - Selecting a group shows its accounts alone, open and closed. Selecting an account shows its detail over it. Opening an account from elsewhere in the app shows its detail over *Accounts*.
   - The sidebar follows the library, also when it changes on the other device: a group appears once it has an open account, and a selected group left without open accounts gives way to *Accounts*. An account's detail open over it stays.
 - **Add files, Month by month and Prices** are pages over *Accounts*, from its page. ⌘⇧I and files dropped on the window open the import there too, with all of them.
-- **The line at the bottom** says how sync is doing: "Synced on 3 devices", "Sync is off", or what it's doing, and "Sync needs you" when it has a question. It opens Sync, and the folder beside it *Files & backups*.
+- **At the bottom** is how sync is doing, SyncKit's `SyncStatusRow`, the same in every j23n app: "Up to date" and "Synced just now", "Sync is off" and "Only on this Mac", or what it's doing, and "Sync needs you" when it has a question. It opens Sync, and the folder beside it *Files & backups*.
 - **Settings** is the standard Settings window (⌘,).
 - **Menu commands:**
 
@@ -1108,16 +1109,16 @@ The iPhone takes the same steps as the Mac, for every kind of file: a file a sav
 
 ## Settings
 
-Each page of Settings has a row: its emoji, its name, and what's set there now ("Synced on 3 devices", "34 categories in 9 groups", "Monthly and yearly"), so most visits end there (`SettingsPage`, `SettingsWords`).
+Each page of Settings has a row: its emoji, its name, and what's set there now ("34 categories in 9 groups", "Monthly and yearly"), so most visits end there (`SettingsPage`, `SettingsWords`). Sync's row is SyncKit's `SyncStatusRow`, as at the bottom of the sidebar.
 
-- **iPhone** (the layout with tabs): one short page. First a card with the switches of *General*, then a card with *You*, *Sync*, *Categories*, *Check-ins & prices* and *Notifications*, and one with *Plus*, *Files & backups* and *About*. A dot on *Sync* says that something there needs you.
+- **iPhone** (the layout with tabs): one short page. First a card with the switches of *General*, then a card with *You*, *Sync*, *Categories*, *Check-ins & prices* and *Notifications*, and one with *Plus*, *Files & backups* and *About*. Sync's row says "Sync needs you" when something there does.
 - **Mac and iPad** (the layout with a sidebar, which a large iPhone on its side has too): the same rows in a sidebar, *General* first, and the chosen page beside it: the Settings window on the Mac, a sheet on iPad.
 
 | Page | Contents |
 | --- | --- |
 | General | This device's switches, each with a line under it: *Start with amounts hidden* (the eye on every page hides and shows them at any time), *Ask for Face ID* ([the app's lock](#the-apps-lock)), on iPhone and iPad *Cover the app in the app switcher* (the whole screen is covered while the app isn't active; left out while the lock is on, which covers it too), and on the Mac *Show your last Monday in the menu bar* ([The menu bar item](#the-menu-bar-item)). |
 | You | Name and birth date (*Add Your Birth Date* until there's one; without it the row says "Your birth date is missing"), then country (it picks the default inflation index), base currency, and **Inflation**: *Automatic: Italy* (the tax residence's index, else the base currency's; `inflationIndex` left out) or a choice of the euro area and every country with an index: an HICP, or the United States' and the United Kingdom's CPI. Saved in `library.json`. |
-| Sync | [The Sync page](#the-sync-page). While sync is off, its row says that the library is only on this device. |
+| Sync | [The Sync page](#the-sync-page). While sync is off, its row says so, and that the library is only on this device. |
 | Categories | [Categories](#categories): the app's and your own, each with what's inside it, and what sorting remembers. A category isn't deleted, since lines keep it: hiding it is enough. Saved in `library.json` ([IMPORT.md](IMPORT.md#categories)). |
 | Check-ins & prices | This device only. **A value is old after**: *45 days* (the default), *3 months*, *6 months* or *A year*; an account whose latest value is older is listed under what's to do and marked stale in the accounts. *Fetch prices when a check-in opens*, and what leaves the device for it. Then where prices come from: *Yahoo Finance (unofficial)* (so named wherever a price source is chosen or shown with an instrument; the footer says it has no official interface for apps and may stop working), also for crypto, gold-api.com, ECB via Frankfurter, and for inflation *Eurostat HICP, BLS (US), ONS (UK)*. |
 | Notifications | See [Notifications](#notifications). Its row says "Monthly and yearly", "Monthly", "Yearly" or "Off". |
@@ -1162,7 +1163,7 @@ After an answer a banner says what counts, with *Undo*, until it's dismissed or 
 
 ### The Sync page
 
-*Settings*, *Sync*: SyncKit's shared page, the same in every j23n app. While sync is off it says what sync does, with *Turn On Sync*, *Join Another Device* and *Use Recovery Code*. Once it's on: whether everything is where it should be, the devices with *Add a Device…*, the recovery code, and *Turn Off Sync…*, which leaves the library on the device. **Storage** says how much room the library takes on this device, whether sync is on or not: *Library*, *Backups* and *Sync’s copy*. Whatever needs you is a card at the top, counted on the gear and on the way here. The app adds its own sections ([SYNC.md](SYNC.md#setting-up)): **For you to choose** (the questions above) and **Settled for you**. A settled row says what happened and offers a way out: *See Lines* for a month imported on two devices, *Use Other* for the value that didn't count, *See Both* for a note, *Remove* for what was deleted on one device and changed on another ("Deleted on your MacBook, but changed on your iPhone. It stays."; an account stays "without what was deleted with it"). For an account, a plan or an instrument, *Remove* asks first, by its name, and deletes it as its own screen does. They're listed for 30 days. The footer says "None of these change your net worth or your plan" when that's so.
+*Settings*, *Sync*: SyncKit's shared page, the same in every j23n app. While sync is off it says what sync does, with *Turn On Sync*, *Join Another Device* and *Use Recovery Code*, and below them a way to sync through another place than iCloud: a folder that you pick, or your Nextcloud account. Once it's on: whether everything is where it should be, the devices with *Add a Device…*, the recovery code, and *Turn Off Sync…*, which leaves the library on the device. **Storage** says how much room the library takes on this device, whether sync is on or not: *Library*, *Backups* and *Sync’s copy*. Whatever needs you is a card at the top, counted on the gear and on the way here. The app adds its own sections ([SYNC.md](SYNC.md#setting-up)): **For you to choose** (the questions above) and **Settled for you**. A settled row says what happened and offers a way out: *See Lines* for a month imported on two devices, *Use Other* for the value that didn't count, *See Both* for a note, *Remove* for what was deleted on one device and changed on another ("Deleted on your MacBook, but changed on your iPhone. It stays."; an account stays "without what was deleted with it"). For an account, a plan or an instrument, *Remove* asks first, by its name, and deletes it as its own screen does. They're listed for 30 days. The footer says "None of these change your net worth or your plan" when that's so.
 
 ## Plus
 
@@ -1280,11 +1281,11 @@ At most one note a day: the monthly note keeps its day, and a yearly note that f
 - Reduce Motion turns off the number animations.
 - Contrast checked in light and dark.
 
-**Opening the library.** While the library opens, the screen says "Opening your library…", mostly for a blink. A new device can take up to five seconds, while it looks whether iCloud has a library to join. When the library can't be opened, the screen says why, with *Try again*.
+**Opening the library.** While the library opens, the screen says "Opening your library…", mostly for a blink. A new device can take up to five seconds, while it looks whether there's a library to join. When the library can't be opened, the screen says why, with *Try again*.
 
 **Empty states and first launch.** Every empty screen has one clear next step. First launch is one page, and ends on an answer: rough numbers, the date they make while you type them, then the date worked out in full. What makes it firmer comes after, on Today.
 
-1. **Welcome**: SyncKit's shared page, the same in every j23n app: the icon, the app's name and "When could your last Monday at work be?". *Get Started* goes on, and *Join Another Device* gets the library from a device that has one. When iCloud has a library, joining it comes first.
+1. **Welcome**: SyncKit's shared page, the same in every j23n app: the icon, the app's name and "When could your last Monday at work be?". *Get Started* goes on, and *Join Another Device* gets the library from a device that has one. When there is one to join already, that comes first.
 2. **Your numbers** (`OnboardingNumbersPage`): "Rough numbers are fine", as sentences with blanks: "I'm 38, I live in Italy and I still work. I take home 3.400 € a month and spend about 2.600 €. I have 18.000 € in cash and savings, and 42.000 € invested. My pension holds 31.000 €, and 200 € goes in each month. State pension should pay 1.450 € a month from 67." The country, from the device's region, sets the currency and the ages; the state pension has its country's name. *I've stopped working* leaves out pay and what's paid into a pension. Under them, what you save ("You save about 800 € a month, a quarter of your pay.").
    - **The date** stays over the sentences on iPhone, and beside them on the Mac and iPad, on the dusk. It needs four numbers: your age, pay, spending, and something you have (0 counts). Until then: "4 more numbers and your date appears." Then it moves as you type: a few hundred futures of the library and plan *Continue* would create, in memory, dimmed while the next is worked out.
    - **Without a date**: "No date works out yet. Spending 430 € less a month would give you one, in 2047.", the first of a few lower spendings, down to half, that gives one, with *Try 3.870 € a month*, which types it.

@@ -25,7 +25,7 @@ public protocol LibrarySyncHost: AnyObject, Sendable {
     /// The person turned sync off. Files may have changed with the last of what
     /// came in.
     func didTurnOff() async
-    /// Syncing by itself, or looking for a library in iCloud, didn't work. It's
+    /// Syncing by itself, or looking for a library to join, didn't work. It's
     /// tried again every minute.
     func didFail(_ error: any Error) async
 }
@@ -36,13 +36,17 @@ public protocol LibrarySyncHost: AnyObject, Sendable {
 /// It's there before sync's state is opened, and in a build that can't sync,
 /// which never opens it. Until ``open(_:)`` there's no store.
 public actor LibrarySyncService: SyncService {
-    /// Sync's state, and the iCloud store it syncs with; `nil` for another one.
+    /// Sync's state and what it syncs through.
     public struct Opened: Sendable {
         public var library: EncryptedLibrary
+        /// The library's store, when the person may choose where it syncs.
+        public var places: SyncPlaceStore?
+        /// The one of ``places`` that's in iCloud; `nil` in a trial.
         public var cloud: CloudKitObjectStore?
 
-        public init(_ library: EncryptedLibrary, cloud: CloudKitObjectStore? = nil) {
+        public init(_ library: EncryptedLibrary, places: SyncPlaceStore? = nil, cloud: CloudKitObjectStore? = nil) {
             self.library = library
+            self.places = places
             self.cloud = cloud
         }
     }
@@ -82,11 +86,17 @@ public actor LibrarySyncService: SyncService {
 
     public var appID: String { EncryptedLibrary.appID }
     public var cloud: CloudKitObjectStore? { opened?.cloud }
-    public var hasStore: Bool { opened != nil }
+    public var places: SyncPlaceStore? { opened?.places }
+    public var hasStore: Bool { opened.map { $0.places?.hasStore ?? true } ?? false }
 
     // MARK: The library
 
-    public func contents() async -> SyncContents? { await host?.libraryContents() }
+    /// With how much of it syncs: its files, without their backups.
+    public func contents() async -> SyncContents? {
+        guard var contents = await host?.libraryContents() else { return nil }
+        if let folder = await host?.libraryFolder() { contents.bytes = Self.files(of: folder).bytes }
+        return contents
+    }
 
     public func title(of id: EntityID) async -> String? {
         guard id.kind == LibraryDocument.kind, let file = LibraryFile(path: id.name) else { return nil }
@@ -127,10 +137,14 @@ public actor LibrarySyncService: SyncService {
     /// The library's files, which are what the app works on, and their backups.
     public func ownStorage() async -> [SyncStoragePart] {
         guard let folder = await host?.libraryFolder() else { return [] }
-        let backups = SyncStoragePart("Backups", files: [folder.appendingPathComponent(LibraryFolder.backupsFolder, isDirectory: true)])
-        var files = SyncStoragePart("Library", files: [folder])
-        files.bytes -= backups.bytes
-        return [files, backups]
+        let backups = folder.appendingPathComponent(LibraryFolder.backupsFolder, isDirectory: true)
+        return [Self.files(of: folder), SyncStoragePart("Backups", files: [backups])]
+    }
+
+    /// The library in `folder` without its backups.
+    private static func files(of folder: URL) -> SyncStoragePart {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        return SyncStoragePart("Library", files: names.filter { $0 != LibraryFolder.backupsFolder }.map(folder.appendingPathComponent))
     }
 
     /// Everything sync keeps on this device: SyncKit's folder, and the copies

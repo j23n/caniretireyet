@@ -113,7 +113,7 @@ public actor EncryptedLibrary {
     public func devices() async -> [SyncDevice] { await engine.devices() }
     /// The name of a device, also of one that was removed.
     public func deviceName(_ id: String) async -> String? { await engine.writer(id)?.name }
-    /// Whether another device set sync up: iCloud has its vault.
+    /// Whether another device set sync up: the store has its vault.
     public func vaultExists() async throws -> Bool { try await engine.vaultExists() }
     /// Values two devices wrote at once, by file, with the devices' names.
     public func conflicts() async -> [SyncConflict] {
@@ -187,13 +187,13 @@ public actor EncryptedLibrary {
     // MARK: Setting up
 
     /// Sets up sync with the library on this device. Call only once the
-    /// person has confirmed that they saved the code: this is where uploading
-    /// begins.
+    /// person has confirmed that they saved the code.
     ///
-    /// When there's no connection, sync is set up all the same, and the next
-    /// ``sync()`` goes on.
+    /// It sends nothing yet, so that nobody waits for a large library. Call
+    /// ``sync()`` right afterwards: until then the store has no vault that
+    /// another device could join.
     ///
-    /// - Parameter besidesOthers: set up even if this iCloud account already
+    /// - Parameter besidesOthers: set up even if the store already
     ///   has a vault, such as when nobody can get into it any more. Without it,
     ///   that throws `SyncError.alreadySetUp` and changes nothing.
     public func start(savedCode code: RecoveryCode, besidesOthers: Bool = false) async throws {
@@ -227,9 +227,7 @@ public actor EncryptedLibrary {
         guard !report.unreadableFiles.contains(LibraryFile.settings.path) else {
             throw EncryptedLibraryError.unreadableFiles(report.unreadableFiles)
         }
-        do { try await engine.start(savedCode: code, besidesOthers: besidesOthers) } catch {
-            guard await engine.phase == .on else { throw error }
-        }
+        try await engine.start(savedCode: code, besidesOthers: besidesOthers, syncs: false)
     }
 
     // MARK: Joining and recovering
@@ -277,10 +275,10 @@ public actor EncryptedLibrary {
     ///
     /// - Parameters:
     ///   - keeping: the devices that stay, by ID.
-    ///   - acceptingLosses: go on even if iCloud doesn't show everything the
+    ///   - acceptingLosses: go on even if the store doesn't show everything the
     ///     other devices wrote (``SyncError/incomplete``).
     ///   - side: which devices to go on with, by ``KeyringSide/id``, when they
-    ///     removed each other (``SyncError/keyringStalemate``) or iCloud lacks
+    ///     removed each other (``SyncError/keyringStalemate``) or the store lacks
     ///     a change to them (``SyncError/keyringIncomplete``).
     public func recover(with code: RecoveryCode, keeping: Set<String> = [], side: String? = nil,
                         acceptingLosses: Bool = false) async throws -> LibrarySyncReport {

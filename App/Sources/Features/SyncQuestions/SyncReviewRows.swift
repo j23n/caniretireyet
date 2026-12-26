@@ -69,7 +69,7 @@ struct SyncChoiceBanner: View {
             do {
                 errorMessage = nil
                 try await sync.undo(choice)
-            } catch { errorMessage = EncryptedSyncStore.describe(error) }
+            } catch { errorMessage = sync.describe(error) }
         }
     }
 }
@@ -192,7 +192,7 @@ struct SyncSettledRow: View {
             do {
                 errorMessage = nil
                 try await sync.settle([SyncAnswer(conflict, choice)])
-            } catch { errorMessage = EncryptedSyncStore.describe(error) }
+            } catch { errorMessage = sync.describe(error) }
         }
     }
 }
@@ -243,7 +243,7 @@ struct SyncNotesSheet: View {
             do {
                 try await sync.settle([SyncAnswer(conflict, .value(conflict.versions[pick].value))])
                 dismiss()
-            } catch { errorMessage = EncryptedSyncStore.describe(error) }
+            } catch { errorMessage = sync.describe(error) }
         }
     }
 }

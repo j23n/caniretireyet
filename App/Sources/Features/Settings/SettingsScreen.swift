@@ -1,5 +1,6 @@
 import Model
 import SwiftUI
+import SyncKitUI
 
 /// Settings, or the lock while the app waits for Face ID: the Mac's window
 /// of its own waits for it too.
@@ -84,9 +85,22 @@ private struct SettingsStackRow: View {
     @Environment(EncryptedSyncStore.self) private var sync
 
     var body: some View {
-        SettingsDetail(page: page) { detail in
-            EmojiRow(page.title, emoji: page.emoji, tint: page.tint, detail: detail,
-                     needsYou: page == .sync && sync.badge > 0)
+        if page == .sync {
+            HStack(spacing: Metrics.s) {
+                SyncStatusRow(model: sync.model)
+                    .font(.app(.body))
+                    .foregroundStyle(Palette.ink)
+                    // In line with the emoji.
+                    .padding(.leading, (EmojiDisc.size - 24) / 2)
+                RowChevron()
+            }
+            .padding(.vertical, Metrics.s)
+            .frame(minHeight: Metrics.touchTarget)
+            .contentShape(Rectangle())
+        } else {
+            SettingsDetail(page: page) { detail in
+                EmojiRow(page.title, emoji: page.emoji, tint: page.tint, detail: detail)
+            }
         }
     }
 }
@@ -176,23 +190,29 @@ private struct SettingsSidebarRow: View {
     @Environment(EncryptedSyncStore.self) private var sync
 
     var body: some View {
-        SettingsDetail(page: page) { detail in
-            HStack(spacing: Metrics.s) {
-                EmojiDisc(emoji: page.emoji, tint: page.tint)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: page.title)
-                    AmountSentenceText(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+        if page == .sync {
+            SyncStatusRow(model: sync.model)
+                // In line with the emoji.
+                .padding(.leading, (EmojiDisc.size - 24) / 2)
+                .padding(.vertical, 2)
+        } else {
+            SettingsDetail(page: page) { detail in
+                HStack(spacing: Metrics.s) {
+                    EmojiDisc(emoji: page.emoji, tint: page.tint)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: page.title)
+                        AmountSentenceText(detail)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
                 }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if page == .sync && sync.badge > 0 { NeedsYouDot() }
+                .padding(.vertical, 2)
             }
-            .padding(.vertical, 2)
+            .accessibilityElement(children: .combine)
         }
-        .accessibilityElement(children: .combine)
     }
 }
 

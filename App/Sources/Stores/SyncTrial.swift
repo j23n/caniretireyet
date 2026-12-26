@@ -13,6 +13,7 @@ struct SyncTrial: Sendable {
     let profileFolder: URL
 
     var stateFolder: URL { profileFolder.appendingPathComponent("Sync", isDirectory: true) }
+    var servicesFolder: URL { profileFolder.appendingPathComponent("SyncService", isDirectory: true) }
     var secrets: FileSecrets { FileSecrets(folder: profileFolder.appendingPathComponent("Keys", isDirectory: true)) }
 
     /// The folder in place of CloudKit, `Sync` in ``container``. It can't be
@@ -82,4 +83,5 @@ private struct PausableStore: ObjectStore {
     func create(_ name: String, _ data: Data) async throws { try check(); try await base.create(name, data) }
     func delete(_ name: String) async throws { try check(); try await base.delete(name) }
     func isStored(_ name: String) async throws -> Bool { try check(); return try await base.isStored(name) }
+    func isConfirmed(_ name: String) async throws -> Bool { try check(); return try await base.isConfirmed(name) }
 }

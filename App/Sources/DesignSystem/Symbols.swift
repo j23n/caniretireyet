@@ -78,7 +78,6 @@ enum AppSymbol {
     static let settings = "gearshape"
     static let importData = "square.and.arrow.down"
     static let instruments = "tag"
-    static let sync = "arrow.triangle.2.circlepath.icloud"
     static let hideAmounts = "eye.slash"
     static let showAmounts = "eye"
     static let closed = "archivebox"

@@ -17,6 +17,12 @@ public typealias ObjectStore = SyncKit.ObjectStore
 public typealias ObjectStoreError = SyncKit.ObjectStoreError
 public typealias FolderObjectStore = SyncKit.FolderObjectStore
 public typealias CloudKitObjectStore = SyncKit.CloudKitObjectStore
+public typealias ServiceObjectStore = SyncKit.ServiceObjectStore
+public typealias SyncPlaceStore = SyncKit.SyncPlaceStore
+public typealias SyncServices = SyncKit.SyncServices
 #if canImport(Security)
 public typealias KeychainSecretStore = SyncKit.KeychainSecretStore
+#endif
+#if canImport(Darwin)
+public typealias PickedFolderReach = SyncKit.PickedFolderReach
 #endif

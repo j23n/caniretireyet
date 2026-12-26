@@ -4,9 +4,9 @@ A personal net-worth tracker and retirement planner for iPhone, iPad and Mac.
 
 - **Track.** Once a month, record what each account and holding is worth: cash, ETFs, crypto, gold, pension funds, property and debts. You can open and close accounts without losing their history.
 - **Plan.** Start from your real numbers and project forward: savings, spending, pensions and windfalls, with thousands of simulated markets. The model is deliberately simple, so every year can be checked by hand: you enter income from work and pensions after tax, a tax rate on investment gains and income, and optionally a wealth tax; accounts such as a pension fund can be locked until an age. It answers one question: *can I retire yet, and if not, when?* Results are estimates from a simplified model, not financial or tax advice. *Export Calculations…* writes every calculation behind an answer, anonymized if you like, to check it or give it to someone else.
-- **Your data is files.** Everything is stored as plain JSON files in a folder on each device (iPhone, iPad, Mac). Turn on sync, and your devices keep their folders in step through your iCloud, end-to-end encrypted, so nobody else can read them, not even Apple ([docs/SYNC.md](docs/SYNC.md)). There is no server, no account to create, and no lock-in.
+- **Your data is files.** Everything is stored as plain JSON files in a folder on each device (iPhone, iPad, Mac). Turn on sync, and your devices keep their folders in step through your iCloud, a folder you choose or your Nextcloud, end-to-end encrypted, so nobody else can read them, not even Apple ([docs/SYNC.md](docs/SYNC.md)). There is no server, no account to create, and no lock-in.
 
-**Status: MVP.** Tracking (accounts, check-ins, history, trades), import from spreadsheets, prices, the planner, and the iPhone, iPad and Mac app with iCloud sync. The `retire` command-line tool does the same from a terminal. Start with [docs/PLAN.md](docs/PLAN.md); to build and contribute, see [CLAUDE.md](CLAUDE.md).
+**Status: MVP.** Tracking (accounts, check-ins, history, trades), import from spreadsheets, prices, the planner, and the iPhone, iPad and Mac app with sync. The `retire` command-line tool does the same from a terminal. Start with [docs/PLAN.md](docs/PLAN.md); to build and contribute, see [CLAUDE.md](CLAUDE.md).
 
 ## Getting started
 
