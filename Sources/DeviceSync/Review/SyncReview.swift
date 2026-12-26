@@ -216,6 +216,7 @@ public struct SettledChange: Sendable, Hashable, Identifiable {
     public var field: String? {
         guard case .changed(let conflict, _) = kind, let key = conflict.location.last(where: { Int($0) == nil }) else { return nil }
         switch key {
+        case _ where conflict.location.first == "payJobs": return "what your pay is for"
         case "class": return "kind"
         case "otherAccount": return "other account"
         case "institution": return "bank"
@@ -234,7 +235,7 @@ public struct SettledChange: Sendable, Hashable, Identifiable {
     public var affectsNumbers: Bool {
         switch kind {
         case .imported: false
-        case .changed(let conflict, _): !(conflict.location.last { Int($0) == nil }.map(Self.harmless.contains) ?? false)
+        case .changed(let conflict, _): conflict.location.first != "payJobs" && !(conflict.location.last { Int($0) == nil }.map(Self.harmless.contains) ?? false)
         case .kept(_, let subject):
             switch subject {
             case .category, .line: false
