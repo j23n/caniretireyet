@@ -33,6 +33,17 @@ enum MonthText {
 
     /// Where an account's month stands, as its row says it: "Not done",
     /// "Off by 35,05 €", "3 lines to check", "Adds up".
+    ///
+    /// A part of the month up to `checkIn` that ends sooner says through
+    /// which day: "Through 18 Dec · Off by 35,05 €".
+    static func status(_ month: AccountMonth, currency: CurrencyCode, checkIn: CalendarDate,
+                       locale: Locale = .current) -> AmountSentence {
+        let words = status(month, currency: currency, locale: locale)
+        guard month.through < checkIn else { return words }
+        return AmountSentence("Through \(AmountFormat.shortDate(month.through, locale: locale)) · ") + words
+    }
+
+    /// Where an account's month stands, without its day.
     static func status(_ month: AccountMonth, currency: CurrencyCode, locale: Locale = .current) -> AmountSentence {
         switch month.status {
         case .notDone:

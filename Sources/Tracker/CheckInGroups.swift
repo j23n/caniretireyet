@@ -15,23 +15,34 @@ public struct CheckInGroups: Hashable, Sendable {
     /// The check-in before, where the months start; `nil` before the first.
     public var from: CalendarDate?
     public var money: [AccountMonth]
+    /// The lines of the first group's accounts from before an update since
+    /// the check-in before (``MoneyMonth/earlierParts``).
+    public var earlierParts: [AccountMonth]
     public var investments: [BrokerageMonth]
     public var typed: [TypedCheckInAccount]
     public var others: [AccountID]
 
     public init(date: CalendarDate, from: CalendarDate?, money: [AccountMonth], investments: [BrokerageMonth],
-                typed: [TypedCheckInAccount], others: [AccountID]) {
+                typed: [TypedCheckInAccount], others: [AccountID], earlierParts: [AccountMonth] = []) {
         self.date = date
         self.from = from
         self.money = money
         self.investments = investments
         self.typed = typed
         self.others = others
+        self.earlierParts = earlierParts
+    }
+
+    /// The part of `account`'s month that needs something first, or its
+    /// last when none does; `nil` for one that isn't in the first group.
+    public func month(of account: AccountID) -> AccountMonth? {
+        guard let last = money.first(where: { $0.account == account }) else { return nil }
+        return earlierParts.first { $0.account == account && !$0.status.isDone } ?? last
     }
 
     /// How many accounts of the first three groups need nothing more.
     public var doneCount: Int {
-        money.count { $0.status.isDone } + investments.count { $0.status.isDone } + typed.count { $0.isDone }
+        money.count { month(of: $0.account)?.status.isDone == true } + investments.count { $0.status.isDone } + typed.count { $0.isDone }
     }
 
     /// How many accounts the first three groups list.
@@ -87,7 +98,10 @@ extension Library {
         let months = moneyMonthAccounts(after: previous, through: date).compactMap {
             accountMonth(of: $0.id, through: date)
         }
-        return MoneyMonth(from: previous, through: date, isCheckedIn: dates.contains(date), accounts: months)
+        return MoneyMonth(from: previous, through: date, isCheckedIn: dates.contains(date), accounts: months,
+                          earlierParts: months.flatMap {
+                              partsBetweenCheckIns(of: $0.account, after: previous, before: date)
+                          })
     }
 }
 
@@ -110,7 +124,7 @@ extension Valuator {
         }
         let others = open.filter { !listed.contains($0.id) && emptySince(of: $0.id, on: date) == nil }.map(\.id)
         return CheckInGroups(date: date, from: from, money: moneyMonth.accounts, investments: investments,
-                             typed: typed, others: others)
+                             typed: typed, others: others, earlierParts: moneyMonth.earlierParts)
     }
 
     private func typedAccount(_ account: Account, on date: CalendarDate,

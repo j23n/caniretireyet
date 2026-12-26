@@ -81,7 +81,7 @@ enum CheckInDateMenu {
     /// its difference, in its account's currency.
     private static func firstOff(through date: CalendarDate,
                                  in library: Library) -> (difference: Decimal, currency: CurrencyCode?)? {
-        for month in library.moneyMonth(through: date).accounts {
+        for month in library.moneyMonth(through: date).parts {
             if case .off(let difference) = month.status {
                 return (difference, library.accounts[month.account]?.currency)
             }

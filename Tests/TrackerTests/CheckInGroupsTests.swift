@@ -49,6 +49,23 @@ struct CheckInGroupsTests {
         #expect(groups.count == 5)
     }
 
+    @Test func theLinesBeforeAnUpdateCountToo() throws {
+        var library = Self.library()
+        library.recordTotals(balance: 4000, cameIn: 0, spent: 1000, of: "conto", on: "2026-10-18")
+        library.upsert(Valuation(account: "conto", date: "2026-10-31", balance: 4000, moneyIn: 0, moneyOut: 0))
+        let done = Self.october(library)
+        #expect(done.month(of: "conto")?.through == "2026-10-31")
+        // They don't add up to the balance typed on the 18th.
+        library.upsert(BankLine(account: "conto", date: "2026-10-05", id: "rent", amount: -900, text: "Made up",
+                                statementClass: .spending, confirmed: true))
+        let groups = Self.october(library)
+        let part = try #require(groups.month(of: "conto"))
+        #expect(part.through == "2026-10-18")
+        #expect(part.status == .off(-100))
+        #expect(groups.doneCount == done.doneCount - 1)
+        #expect(groups.count == done.count)
+    }
+
     @Test func aMonthNotDoneCountsAsToDo() {
         var library = Self.library()
         let groups = Self.october(library)
