@@ -45,7 +45,7 @@ struct PayJobWords {
         case .group(let id): budget.emoji(id)
         case .everythingElse: budget.emoji(nil)
         case .account(let id):
-            switch accounts[id]?.kind.group {
+            switch accounts[id]?.group {
             case .investments?: "📈"
             case .cryptoAndGold?: "🪙"
             case .pension?: "🏖️"
@@ -63,7 +63,7 @@ struct PayJobWords {
         switch target {
         case .group(let id): budget.tint(id)
         case .everythingElse: .neutral
-        case .account(let id): CategoryTint(accounts[id]?.kind.group == .investments ? .green : .blue)
+        case .account(let id): CategoryTint(accounts[id]?.group == .investments ? .green : .blue)
         case .event: CategoryTint(.violet)
         case .tax: CategoryTint(.red)
         case .cushion: CategoryTint(.yellow)
