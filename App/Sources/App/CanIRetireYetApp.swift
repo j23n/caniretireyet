@@ -72,6 +72,7 @@ struct CanIRetireYetApp: App {
                 .environment(session)
                 .frame(minWidth: 700, idealWidth: 760, minHeight: 480, idealHeight: 620)
         }
+        .defaultSize(width: 760, height: 620)
 
         MenuBarItem(model: model)
         #endif

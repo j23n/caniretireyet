@@ -105,41 +105,53 @@ private struct SettingsSplit: View {
     }
 
     var body: some View {
+        #if os(macOS)
+        // Not a split view: its sidebar can be dragged shut, and Settings has
+        // no button that opens it again.
+        HStack(spacing: 0) {
+            sidebar
+                .listStyle(.sidebar)
+                .frame(width: Self.sidebarWidth)
+            Divider()
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        #else
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            List(selection: selection) {
-                SettingsSidebarRow(page: .general).tag(SettingsPage.general)
-                ForEach(SettingsPage.groups, id: \.self) { pages in
-                    Section {
-                        ForEach(pages) { SettingsSidebarRow(page: $0).tag($0) }
+            sidebar
+                .navigationTitle("Settings")
+                .navigationBarTitleDisplayMode(.inline)
+                .navigationSplitViewColumnWidth(Self.sidebarWidth)
+                .toolbar(removing: .sidebarToggle)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { dismiss() }
                     }
                 }
-            }
-            .navigationTitle("Settings")
-            // The Mac's list keeps the width too: a window that restores its
-            // columns, or is laid out before the list, gives it less.
-            #if os(macOS)
-            .frame(minWidth: Self.sidebarWidth)
-            .navigationSplitViewColumnWidth(min: Self.sidebarWidth, ideal: Self.sidebarWidth)
-            #else
-            .navigationSplitViewColumnWidth(Self.sidebarWidth)
-            #endif
-            .toolbar(removing: .sidebarToggle)
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-            #endif
         } detail: {
-            NavigationStack {
-                SettingsPageView(page: page ?? .general)
-            }
-            // A stack of its own for each page.
-            .id(page)
+            detail
         }
         .navigationSplitViewStyle(.balanced)
+        #endif
+    }
+
+    private var sidebar: some View {
+        List(selection: selection) {
+            SettingsSidebarRow(page: .general).tag(SettingsPage.general)
+            ForEach(SettingsPage.groups, id: \.self) { pages in
+                Section {
+                    ForEach(pages) { SettingsSidebarRow(page: $0).tag($0) }
+                }
+            }
+        }
+    }
+
+    private var detail: some View {
+        NavigationStack {
+            SettingsPageView(page: page ?? .general)
+        }
+        // A stack of its own for each page.
+        .id(page)
     }
 
     /// The list never clears it.
