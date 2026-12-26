@@ -65,6 +65,16 @@ final class AccountUpdateStore {
             : Done(account: account, result: .noTransactions, record: record), on: date)
     }
 
+    /// Nothing was bought, sold, paid in or taken out of any of `accounts`:
+    /// all of them are recorded, or none.
+    func recordNoTransactions(in accounts: [AccountID], on date: CalendarDate = .today()) throws {
+        var records: [AccountUpdateRecord] = []
+        try library.update { library in
+            records = accounts.compactMap { library.recordNoTransactions(of: $0, on: date) }
+        }
+        for record in records { add(Done(account: record.account, result: .noTransactions, record: record), on: date) }
+    }
+
     /// `account` holds, or is worth, `balance`, which is `change` more than
     /// before; `nil` for its first value.
     func recordBalance(_ balance: Decimal, change: Decimal?, paidIn: Decimal = 0, interest: Decimal = 0,

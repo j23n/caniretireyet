@@ -305,7 +305,9 @@ enum TodayAttention {
             let detail = stale.lastValuation.map { last in
                 let month = GlanceText.month(last, relativeTo: today, locale: locale)
                 guard account?.recordsTrades == true else { return "Last value in \(month)" }
-                return account?.noTradesThrough == last ? "Checked in \(month)" : "Last transaction in \(month)"
+                if account?.noTradesThrough == last { return "Checked in \(month)" }
+                return library.trades(for: stale.account).last?.date == last ? "Last transaction in \(month)"
+                    : "Last value in \(month)"
             }
             items.append(TodayAttentionItem(
                 id: "stale.\(stale.account)", systemImage: "clock", title: accountName(stale.account),

@@ -82,6 +82,8 @@ private struct AccountUpdatePage: View {
     @State private var updater = InstrumentPriceUpdater()
     @State private var typesTotals = false
     @State private var addsTrade = false
+    /// The wallet's last value before it's counted, once that's opened.
+    @State private var countBefore: Valuation??
     /// How many trades the account had when the page opened.
     @State private var tradesBefore: Int?
     @State private var error: String?
@@ -344,9 +346,12 @@ private struct AccountUpdatePage: View {
     private var count: some View {
         answers {
             NavigationLink {
+                let before = library.library.valuations(for: account.id).last
                 CashCountScreen(id: account.id)
+                    .onAppear { if countBefore == nil { countBefore = .some(before) } }
                     .onDisappear {
-                        guard library.valuator.upToDateThrough(of: account.id, on: update.date) == update.date
+                        // Going back without saving counts nothing.
+                        guard let countBefore, library.library.valuations(for: account.id).last != countBefore
                         else { return }
                         updates.counted(account.id)
                         next()

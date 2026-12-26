@@ -618,6 +618,7 @@ Accounts added in the app open on the day they're added, unless you set an earli
 - From what's to do and *Month by month* it goes through the accounts that need something, "1 of 3", with *Skip*.
 - **No transactions isn't no change:** prices still move what an account holds, so its value follows them.
 - An update isn't a check-in. The value it writes says so (`betweenCheckIns`), so it doesn't close a month, record an answer or add a bar to So far; net worth and the plan use it at once. A check-in on that day makes it a check-in's.
+- A balance or worth typed here sets the account's values to *Typed by you* ([ACCOUNTS.md](ACCOUNTS.md#typed-values)), so its page offers *Type a Past Value…* from then on.
 - *Undo* takes an update back, from what's to do, the account's page or *Month by month*, until the day ends or the app quits. What was changed since stays.
 
 ## Month by month
@@ -648,6 +649,7 @@ A check-in's months check the money that went through your cash and savings acco
 
 - A month opens at the closing balance of the month before. It's **done** when its lines add up to the bank's balance and every line is checked, when its totals were typed, or when it has a balance alone.
 - A month not done offers **Import CSV…** and **Type Totals…**. Any other opens **its lines**, also a past month: fixing one changes what it saved, and the months after it follow, since each opens at the balance before it.
+- An account brought up to date between two check-ins has its month in parts, since each part opens at the balance before it: the lines through that day are a row of their own, "Through 18 Dec · 4 lines to check".
 - It shows what came in, was spent and was saved, as the savings rate counts them.
 - **On iPhone** each row ends in one word: *Start*, *Fix*, *Check* or *Open*. *Start* opens the month, which asks how to fill it in: "Opens at 412,30 €. How do you want to fill in October?", with a card for *Import CSV* ("Your bank's export for the month. Every line is kept, to check one by one.") and one for *Type Totals* ("Four numbers from your bank's app, when there's no CSV.").
 
