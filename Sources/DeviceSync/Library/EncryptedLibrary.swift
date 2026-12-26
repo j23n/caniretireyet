@@ -62,6 +62,8 @@ public actor EncryptedLibrary {
         let saved = Self.stateFile(stateFolder)
         state = FileManager.default.fileExists(atPath: saved.path)
             ? try PropertyListDecoder().decode(LibraryState.self, from: Data(contentsOf: saved)) : LibraryState()
+        // Copies of the library that earlier versions moved out of iCloud Drive, which nothing reads.
+        try? FileManager.default.removeItem(at: stateFolder.appendingPathComponent("plain", isDirectory: true))
     }
 
     /// Lets go of the state folder. Don't use this one afterwards.

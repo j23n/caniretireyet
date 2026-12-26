@@ -412,7 +412,7 @@ private let account = "accounts/directa.json"
     }
 
     /// An earlier version noted there that it had moved the library out of
-    /// iCloud Drive.
+    /// iCloud Drive, and kept copies of that library's files.
     @Test func stateFromAnEarlierVersionOpens() async throws {
         let vault = try TestVault(), mac = try await vault.first()
         try await mac.sync.sync()
@@ -420,7 +420,11 @@ private let account = "accounts/directa.json"
         var state = try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
         state["plain"] = "watching"
         try PropertyListSerialization.data(fromPropertyList: state, format: .binary, options: 0).write(to: url)
+        let copies = mac.stateFolder.url.appendingPathComponent("Sync/plain", isDirectory: true)
+        try FileManager.default.createDirectory(at: copies, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: copies.appendingPathComponent("library.json"))
         try await mac.restart()
+        #expect(!FileManager.default.fileExists(atPath: copies.path))
         #expect(await mac.sync.phase == .on)
         try mac.edit(account) { $0["name"] = "Edited after the update" }
         #expect(try await mac.sync.sync().unreadableFiles.isEmpty)
