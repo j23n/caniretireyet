@@ -3,7 +3,7 @@ import FeedbackKit
 import Foundation
 
 /// In-app feedback, in Debug builds only (the `FEEDBACK` condition, project.yml): a shake, a
-/// screenshot, Help › Send Feedback… or Settings › Feedback opens FeedbackKit's form, and the
+/// screenshot, Help › Send Feedback… or Settings › About opens FeedbackKit's form, and the
 /// report goes to the owner's private inbox, j23n/feedback (App/README.md, "Feedback").
 ///
 /// The screenshot hides the person's data and keeps the app's own text: for the capture,

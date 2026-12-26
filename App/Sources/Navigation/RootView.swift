@@ -214,22 +214,16 @@ private struct AppPresentation: ViewModifier {
 private struct AppSheetView: View {
     let sheet: AppSheet
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         @Bindable var navigation = navigation
         switch sheet {
         case .settings:
-            NavigationStack {
-                SettingsRoot()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("Done") { dismiss() }
-                        }
-                    }
-                    // Sync or Files & backups, pushed when a banner shows it (AppNavigation.show(_:)).
-                    .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
-            }
+            SettingsRoot()
+                #if os(iOS)
+                // Room for the pages' sidebar on iPad.
+                .presentationSizing(.page)
+                #endif
         case .newAccount:
             NavigationStack {
                 NewAccountScreen()

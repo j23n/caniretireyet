@@ -260,6 +260,8 @@ struct BudgetScreen: View {
 private struct BudgetSheetView: View {
     let sheet: BudgetSheet
 
+    @Environment(\.dismiss) private var dismiss
+
     var body: some View {
         NavigationStack {
             switch sheet {
@@ -267,6 +269,13 @@ private struct BudgetSheetView: View {
             case .change: ChangeBudgetScreen()
             case .sort(let months): SortScreen(months: months)
             case .regular: RegularPaymentsScreen()
+            case .categories:
+                CategoriesScreen()
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Done") { dismiss() }
+                        }
+                    }
             }
         }
         #if os(macOS)

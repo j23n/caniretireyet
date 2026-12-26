@@ -10,12 +10,16 @@ struct EmojiRow: View {
     let emoji: String
     var tint: CategoryTint = .neutral
     var detail: AmountSentence?
+    /// Whether something behind it waits for the person: a dot says so.
+    var needsYou = false
 
-    init(_ title: String, emoji: String, tint: CategoryTint = .neutral, detail: AmountSentence? = nil) {
+    init(_ title: String, emoji: String, tint: CategoryTint = .neutral, detail: AmountSentence? = nil,
+         needsYou: Bool = false) {
         self.title = title
         self.emoji = emoji
         self.tint = tint
         self.detail = detail
+        self.needsYou = needsYou
     }
 
     var body: some View {
@@ -34,12 +38,24 @@ struct EmojiRow: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Metrics.s)
+            if needsYou { NeedsYouDot() }
             RowChevron()
         }
         .padding(.vertical, Metrics.s)
         .frame(minHeight: Metrics.touchTarget)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The dot on a row that has something waiting for the person. The row's
+/// words say what.
+struct NeedsYouDot: View {
+    var body: some View {
+        Circle()
+            .fill(Palette.accent)
+            .frame(width: 8, height: 8)
+            .accessibilityHidden(true)
     }
 }
 

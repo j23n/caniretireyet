@@ -278,15 +278,35 @@ struct ScreenshotTests {
         try await keep("today-day-one", .dayOne, .today)
     }
 
-    // Settings is in a sheet or a window of its own, so it's drawn by itself.
+    // Settings is in a sheet or a window of its own, so on the Mac it's drawn by itself.
 
+    /// Settings as it opens, and on the Mac beside each of its pages. On
+    /// iPhone and iPad its sheet, then the pages by themselves.
     @Test func settings() async throws {
-        try await page("settings", .example) { SettingsScreen() }
+        let pages = SettingsPage.allCases.filter { $0 != .categories && $0 != .general }
+        #if os(macOS)
+        let launch = ScreenLaunch(.example, screen: .today, calculates: false)
+        let size = CGSize(width: 760, height: 620)
+        try await page("settings", launch: launch, size: size, stack: false) { SettingsScreen() }
+        for opened in pages {
+            try await page("settings-\(opened.rawValue)", launch: launch, size: size, stack: false) {
+                SettingsScreen(opening: opened)
+            }
+        }
+        #else
+        try await keep("settings", .example, .settings, calculates: false)
+        for opened in pages {
+            try await page("settings-\(opened.rawValue)", .example) { SettingsPageView(page: opened) }
+        }
+        #endif
     }
 
     @Test func categories() async throws {
         try await page("categories") { CategoriesScreen() }
         try await page("category") { CategoryEditor(category: PreviewLibrary.us.settings.category("travel")) }
+        try await page("category-inside") {
+            CategoryEditor(category: PreviewLibrary.us.settings.category("groceries"), listsInside: true)
+        }
         try await page("rules") { RulesScreen() }
     }
 

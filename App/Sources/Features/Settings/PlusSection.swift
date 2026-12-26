@@ -1,5 +1,19 @@
 import SwiftUI
 
+/// Settings › Plus (UI.md, "Plus"): the section, and what Plus adds.
+struct PlusPage: View {
+    var body: some View {
+        Form {
+            PlusSection()
+            Section("What Plus adds") {
+                ForEach(PlusFeatureLine.all) { PlusFeatureRow(line: $0) }
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Plus")
+    }
+}
+
 /// Settings' Plus section (UI.md, "Plus"): whether this person has Plus and
 /// until when, *Get Plus…* (the paywall) without it, and *Restore Purchases*.
 struct PlusSection: View {
@@ -10,7 +24,7 @@ struct PlusSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Plus") {
+            LabeledContent("Status") {
                 // The person's own subscription dates.
                 Text(Self.status(plus.access))
                     .privacySensitiveInFeedback()
@@ -26,11 +40,8 @@ struct PlusSection: View {
             }
             Button("Restore Purchases") { restore() }
                 .disabled(isRestoring)
-        } header: {
-            Text("Plus")
         } footer: {
-            Text(message ?? "Plus adds more plans, the levers and Export Calculations. "
-                + "Your library's files never depend on it.")
+            Text(message ?? "Your library's files never depend on it.")
         }
     }
 

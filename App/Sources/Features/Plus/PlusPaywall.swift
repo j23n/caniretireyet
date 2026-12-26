@@ -149,8 +149,8 @@ struct PlusPaywall: View {
     }
 }
 
-/// One thing Plus adds, as the paywall lists it.
-private struct PlusFeatureLine: Identifiable {
+/// One thing Plus adds, as the paywall and Settings › Plus list it.
+struct PlusFeatureLine: Identifiable {
     var symbol: String
     var title: String
     var detail: String
@@ -173,7 +173,7 @@ private struct PlusFeatureLine: Identifiable {
 }
 
 /// One thing Plus adds: a symbol, its name and a line.
-private struct PlusFeatureRow: View {
+struct PlusFeatureRow: View {
     let line: PlusFeatureLine
 
     var body: some View {

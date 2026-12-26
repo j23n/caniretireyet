@@ -158,8 +158,8 @@ extension BudgetWords {
     }
 }
 
-/// *Spending by category*: a row for each, which opens its page, and what
-/// still has to be sorted.
+/// *Spending by category*: a row for each, which opens its page, what still
+/// has to be sorted, and *Edit* for the categories themselves.
 struct BudgetRowsCard: View {
     let rows: [BudgetRow]
     let months: [BudgetMonth]
@@ -195,9 +195,14 @@ struct BudgetRowsCard: View {
             }
         } header: {
             SectionHeader("Spending by category") {
-                Text(period)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
+                    Text(period)
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                    Button("Edit") { navigation.budgetSheet = .categories }
+                        .textButtonStyle()
+                        .accessibilityLabel("Edit categories")
+                }
             }
         }
     }

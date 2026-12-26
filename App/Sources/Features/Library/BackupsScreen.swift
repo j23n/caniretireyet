@@ -7,10 +7,10 @@ import AppKit
 #endif
 
 /// Settings, then *Files & backups* (PLAN.md, "Resolving conflicts": merges are
-/// listed so you can check them). Where the library is, whether it's
-/// saving, the conflicts merged since launch, files that
-/// couldn't be read, and the backups in `backups/`, each of which can be
-/// restored.
+/// listed so you can check them). What went wrong comes first, when
+/// something did: files that couldn't be read, and the conflicts merged since
+/// launch. Then the backups in `backups/`, each of which can be restored,
+/// *Export as CSV…*, and where the library is.
 struct BackupsScreen: View {
     @Environment(LibraryStore.self) private var library
     @State private var backups: [Backup] = []
@@ -22,33 +22,31 @@ struct BackupsScreen: View {
     @State private var restoreFailed = false
     /// Whether every backup shows, not only the newest ``shownBackups``.
     @State private var showsAllBackups = false
+    @State private var csvExport: LibraryCSVExport?
 
-    /// How many backups show until *Show All N Backups*: a library can have
-    /// thousands, one for each import, and a row for each would take long
-    /// to lay out.
-    static let shownBackups = 20
+    /// How many backups show until *Show All N Backups*, so the page's other
+    /// sections stay in sight. A library can have thousands, one for each
+    /// import, and a row for each would take long to lay out.
+    static let shownBackups = 5
 
     init() {}
 
     var body: some View {
         Form {
-            Section("Library") {
-                LibraryLocationRows()
-                LabeledContent("Status", value: statusText)
-                if let saved = library.lastSavedAt {
-                    LabeledContent("Last saved") {
-                        Text(saved, format: .dateTime.day().month().hour().minute())
+            if !library.issues.isEmpty {
+                Section("Files with problems") {
+                    ForEach(Array(library.issues.enumerated()), id: \.offset) { _, issue in
+                        Label {
+                            VStack(alignment: .leading) {
+                                Text(issue.path).font(.app(.callout).monospaced())
+                                Text(issue.message).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
+                            }
+                            .privacySensitiveInFeedback()
+                        } icon: {
+                            Image(systemName: issue.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
+                                .foregroundStyle(issue.severity == .error ? Palette.critical : Palette.warning)
+                        }
                     }
-                }
-                if let synced = library.lastSyncedAt {
-                    LabeledContent("Last change from elsewhere") {
-                        Text(synced, format: .dateTime.day().month().hour().minute())
-                    }
-                }
-                if let reason = library.readOnlyReason {
-                    Text(LibraryStoreError.readOnly(reason).message)
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
                 }
             }
 
@@ -101,26 +99,6 @@ struct BackupsScreen: View {
                 }
             }
 
-            Section("Files with problems") {
-                let issues = library.issues
-                if issues.isEmpty {
-                    Text("Every file was read without problems.")
-                        .foregroundStyle(Palette.secondaryInk)
-                }
-                ForEach(Array(issues.enumerated()), id: \.offset) { _, issue in
-                    Label {
-                        VStack(alignment: .leading) {
-                            Text(issue.path).font(.app(.callout).monospaced())
-                            Text(issue.message).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                        }
-                        .privacySensitiveInFeedback()
-                    } icon: {
-                        Image(systemName: issue.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
-                            .foregroundStyle(issue.severity == .error ? Palette.critical : Palette.warning)
-                    }
-                }
-            }
-
             Section {
                 if backups.isEmpty {
                     Text("No backups yet. The app makes one before an import or an upgrade.")
@@ -157,9 +135,40 @@ struct BackupsScreen: View {
                 Text("Copies in the library's backups folder. Restoring one puts its files back as they were, after "
                     + "copying them as they are now to a new backup. Safe to delete.")
             }
+
+            Section {
+                Button("Export as CSV…") {
+                    csvExport = LibraryCSVExport(library: library.library, asOf: library.asOfDate)
+                }
+                .disabled(library.hasNoAccounts)
+            } footer: {
+                Text("Everything in your library, as files a spreadsheet opens.")
+            }
+
+            Section("Library") {
+                LibraryLocationRows()
+                LabeledContent("Status", value: statusText)
+                if let saved = library.lastSavedAt {
+                    LabeledContent("Last saved") {
+                        Text(saved, format: .dateTime.day().month().hour().minute())
+                    }
+                }
+                if let synced = library.lastSyncedAt {
+                    LabeledContent("Last change from elsewhere") {
+                        Text(synced, format: .dateTime.day().month().hour().minute())
+                    }
+                }
+                if let reason = library.readOnlyReason {
+                    Text(LibraryStoreError.readOnly(reason).message)
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                NavigationLink("About the library's files") { LibraryFilesHelp() }
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Files & backups")
+        .sheet(item: $csvExport) { LibraryCSVExportSheet(export: $0) }
         .task(id: library.revision) {
             backups = await library.backups()
         }
@@ -229,8 +238,7 @@ struct BackupsScreen: View {
     }
 }
 
-/// Where the library is kept, and showing it in Files or Finder. Used by
-/// Settings and *Files & backups*.
+/// Where the library is kept, and showing it in Files or Finder.
 struct LibraryLocationRows: View {
     @Environment(LibraryStore.self) private var library
     /// Why *Show in Files* didn't open the folder.
@@ -317,6 +325,21 @@ struct LibraryLocationRows: View {
             }
         }
         #endif
+    }
+}
+
+/// What the library folder is and how its files are organised: the README
+/// the app writes into it.
+struct LibraryFilesHelp: View {
+    var body: some View {
+        ScrollView {
+            Text(LibraryFolder.readme)
+                .font(.app(.callout).monospaced())
+                .textSelection(.enabled)
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .navigationTitle("The library's files")
     }
 }
 
