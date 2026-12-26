@@ -152,7 +152,7 @@ struct PayJobsScreen: View {
                 .font(.app(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .privacySensitiveInFeedback()
-            Text("The accounts in your budget. To change that, open an account and choose Edit.")
+            Text("The accounts in your budget. To change that, open an account and choose Edit Account.")
                 .font(.app(.footnote))
                 .foregroundStyle(Palette.secondaryInk)
         }
