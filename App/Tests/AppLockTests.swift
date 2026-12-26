@@ -2,7 +2,7 @@
 import Foundation
 import Testing
 
-/// *Ask for Face ID when the app opens* (UI.md, "The app's lock"), with the device's answer
+/// *Ask for Face ID* (UI.md, "The app's lock"), with the device's answer
 /// made up.
 @MainActor
 struct AppLockTests {

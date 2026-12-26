@@ -1071,8 +1071,8 @@ The iPhone takes the same steps as the Mac, for every kind of file: a file a sav
 
 Each page of Settings has a row: its emoji, its name, and what's set there now ("Synced on 3 devices", "34 categories in 9 groups", "Monthly and yearly"), so most visits end there (`SettingsPage`, `SettingsWords`).
 
-- **iPhone:** one short page. First a card with the switches of *General*, then a card with *You*, *Sync*, *Categories*, *Check-ins & prices* and *Notifications*, and one with *Plus*, *Files & backups* and *About*. A dot on *Sync* says that something there needs you.
-- **Mac and iPad:** the same rows in a sidebar, *General* first, and the chosen page beside it: the Settings window on the Mac, a sheet on iPad.
+- **iPhone** (the layout with tabs): one short page. First a card with the switches of *General*, then a card with *You*, *Sync*, *Categories*, *Check-ins & prices* and *Notifications*, and one with *Plus*, *Files & backups* and *About*. A dot on *Sync* says that something there needs you.
+- **Mac and iPad** (the layout with a sidebar, which a large iPhone on its side has too): the same rows in a sidebar, *General* first, and the chosen page beside it: the Settings window on the Mac, a sheet on iPad.
 
 | Page | Contents |
 | --- | --- |
