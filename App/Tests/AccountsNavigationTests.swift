@@ -86,7 +86,7 @@ struct AccountsNavigationTests {
         #expect(navigation.pendingImport == URL(filePath: "/tmp/two.csv"))
     }
 
-    /// *Add Past Statements…* leads back to *Statements*.
+    /// *Add Files…* leads back to *Month by month*.
     @Test func anImportOpensOverStatements() {
         let navigation = AppNavigation()
         navigation.layout = .sidebar

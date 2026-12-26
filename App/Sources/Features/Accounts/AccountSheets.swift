@@ -2,12 +2,12 @@ import Model
 import SwiftUI
 import Tracker
 
-// The sheets an account opens: *Update Value* and *Edit Value* (a balance
+// The sheets an account opens: *Type a Value* and *Edit Value* (a balance
 // typed by hand), *Close* and *Edit*. Each is shown inside a NavigationStack.
 
 // MARK: - Typed value
 
-/// A balance typed by hand (UI.md, "Account detail": *Update Value…*), for
+/// A balance typed by hand (UI.md, "Account detail": *Type a Past Value…*), for
 /// an account that takes typed values (`Account.acceptsTypedValues`): a
 /// date, today by default and never after it, the balance, a debt's as
 /// what's owed, and after the account's first value what moved since the

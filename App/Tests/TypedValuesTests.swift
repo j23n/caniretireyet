@@ -5,8 +5,8 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// Typing an account's balance by hand (UI.md, "Account detail": *Update
-/// Value…*; docs/ACCOUNTS.md, "Typed values"): only accounts that take
+/// Typing an account's balance by hand (UI.md, "Account detail": *Type a
+/// Past Value…*; docs/ACCOUNTS.md, "Typed values"): only accounts that take
 /// typed values, a balance only, a debt's typed as what's owed. The example
 /// library's home (`casa`) types its values; its current account doesn't.
 struct TypedValuesTests {

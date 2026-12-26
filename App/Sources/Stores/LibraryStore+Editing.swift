@@ -188,7 +188,7 @@ extension LibraryStore {
     /// The backup label of saving a value typed by hand.
     nonisolated static let typedValueBackupLabel = "typed-value"
 
-    /// Saves a balance typed by hand (*Update Value*, *Edit Value*), in
+    /// Saves a balance typed by hand (*Type a Value*, *Edit Value*), in
     /// place of the value at `old` when given (`Library.saveTypedValue(_:replacing:)`),
     /// with the files it changes backed up first (`typed-value`), and waits
     /// for the write. Throws ``LibraryEditError/valuesNotTyped(_:)`` for an

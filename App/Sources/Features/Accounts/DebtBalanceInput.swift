@@ -1,7 +1,7 @@
 import Foundation
 import Model
 
-// Typing the balance of a debt (a loan or mortgage) in *Update Value*.
+// Typing the balance of a debt (a loan or mortgage) in *Type a Value*.
 // Debts are stored as negative balances, but people type what they owe:
 // "1.200" for a 1.200 € debt is recorded as −1.200 (as the importer reads
 // positive debts). A value already recorded in credit, e.g. an overpaid

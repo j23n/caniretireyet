@@ -2,7 +2,7 @@ import Foundation
 import Model
 
 // Typing an account's balance, and what moved, by hand (UI.md, "Account
-// detail": *Update Value…*), for an account that takes typed values
+// detail": *Type a Past Value…*), for an account that takes typed values
 // (`Account.acceptsTypedValues`). Plain values, so they can be checked on
 // Linux.
 
@@ -32,7 +32,7 @@ enum TypedWhatMoved: Hashable, Sendable {
     }
 }
 
-/// The fields of *Update Value* and *Edit Value*: the date, the balance and,
+/// The fields of *Type a Value* and *Edit Value*: the date, the balance and,
 /// after the account's first value, what moved since the value before
 /// (``TypedWhatMoved``), every one required, 0 when nothing moved; recorded
 /// as typed by hand (`source: manual`) (docs/ACCOUNTS.md, "Typed values").
@@ -263,7 +263,7 @@ extension AccountValueNotes {
 
 /// The words that say what a typed value records.
 enum TypedValueText {
-    /// Under *Since the last value* in *Update Value*.
+    /// Under *Since the last value* in *Type a Value*.
     static func whatMovedFooter(_ whatMoved: TypedWhatMoved) -> String {
         switch whatMoved {
         case .nothing:
