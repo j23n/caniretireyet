@@ -48,6 +48,7 @@ private struct AppEnvironmentModifier: ViewModifier {
             .environment(model.prices)
             .environment(model.plans)
             .environment(model.checkIn)
+            .environment(model.updates)
             .environment(model.trials)
             .environment(model.ideas)
             .environment(model.budgets)

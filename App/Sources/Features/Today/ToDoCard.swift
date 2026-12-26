@@ -17,6 +17,11 @@ struct ToDo {
     /// Whether the library's banners and the last answer about two devices show.
     let showsBanners: Bool
 
+    /// The accounts whose value is old, in the order they're listed.
+    var accountsToUpdate: [AccountID] {
+        items.compactMap { if case .update(let id) = $0.target { id } else { nil } }
+    }
+
     var count: Int { items.count + (checkIn == nil ? 0 : 1) }
     var isEmpty: Bool { count == 0 && !showsBanners }
 
@@ -66,13 +71,16 @@ struct ToDo {
 
 /// ``ToDo`` as a card: a row each, with an icon, what and why, and its
 /// action at the end. With two or more it says how many. The first three
-/// show; *N More* shows the rest.
+/// show; *N More* shows the rest. Under them, the accounts brought up to
+/// date today, each with *Undo* (``AccountUpdateRow``): with nothing left,
+/// the card says so.
 struct ToDoCard: View {
     let toDo: ToDo
 
     @Environment(LibraryStore.self) private var library
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(AppNavigation.self) private var navigation
+    @Environment(AccountUpdateStore.self) private var updates
     @Environment(\.locale) private var locale
     @State private var question: SyncQuestion?
     @State private var fillsPastPrices = false
@@ -84,9 +92,14 @@ struct ToDoCard: View {
     var body: some View {
         let room = Self.shownAtFirst - (toDo.checkIn == nil ? 0 : 1)
         let shown = showsAll ? toDo.items : Array(toDo.items.prefix(room))
+        let done = updates.done(on: .today()).filter { !toDo.accountsToUpdate.contains($0.account) }
         CardRows {
             if toDo.count > 1 {
                 SectionHeader("\(toDo.count) things to do")
+                    .padding(.top, Metrics.l)
+                    .padding(.bottom, Metrics.s)
+            } else if toDo.isEmpty {
+                SectionHeader(done.contains(where: \.isWaiting) ? "Nothing left to do" : "Everything is up to date")
                     .padding(.top, Metrics.l)
                     .padding(.bottom, Metrics.s)
             }
@@ -108,6 +121,7 @@ struct ToDoCard: View {
                     .foregroundStyle(Palette.accent)
                     .padding(.vertical, Metrics.m)
             }
+            ForEach(done) { AccountUpdateRow(done: $0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Things to do")
@@ -138,6 +152,11 @@ struct ToDoCard: View {
                 navigation.showAccount(id)
             } label: { label }
             .buttonStyle(.plain)
+        case .update(let id):
+            Button {
+                navigation.update(queue(from: id))
+            } label: { label }
+            .buttonStyle(.plain)
         case .instrument(let id):
             NavigationLink {
                 InstrumentEditor(instrumentID: id)
@@ -164,6 +183,15 @@ struct ToDoCard: View {
             } label: { label }
             .buttonStyle(.plain)
         }
+    }
+}
+
+extension ToDoCard {
+    /// The accounts to bring up to date from `account` on, then those above it.
+    private func queue(from account: AccountID) -> [AccountID] {
+        let all = toDo.accountsToUpdate
+        guard let index = all.firstIndex(of: account) else { return [account] }
+        return Array(all[index...] + all[..<index])
     }
 }
 

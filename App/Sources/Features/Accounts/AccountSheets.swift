@@ -51,7 +51,7 @@ struct TypedValueSheet: View {
                 ProgressView()
             }
         }
-        .navigationTitle(editing == nil ? "Update Value" : "Edit Value")
+        .navigationTitle(editing == nil ? "Type a Value" : "Edit Value")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

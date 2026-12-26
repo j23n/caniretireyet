@@ -549,6 +549,20 @@ final class InstrumentPriceUpdater {
         await fetchAndSave(plan, library: library, prices: prices, replacingTyped: replacing)
     }
 
+    /// Updates what `account` holds that has no price of `date` yet, for
+    /// bringing the account up to date.
+    func updateHeld(by account: AccountID, library: LibraryStore, prices: PriceStore,
+                    on date: CalendarDate = .today()) async {
+        guard canUpdate(library: library, prices: prices) else { return }
+        let old = library.valuator.value(of: account, on: date, in: .account)?.components.compactMap { part in
+            if case .position(let id) = part.kind, part.price.map({ $0.date < date }) ?? true { id } else { nil }
+        } ?? []
+        let plan = InstrumentPriceUpdatePlan(instruments: old, library: library.library, on: date)
+        guard !plan.isEmpty else { return }
+        run = InstrumentPriceUpdate(plan: plan)
+        await fetchAndSave(plan, library: library, prices: prices, replacingTyped: [])
+    }
+
     /// Clears the results, unless an update is running.
     func dismiss() {
         guard !isRunning else { return }

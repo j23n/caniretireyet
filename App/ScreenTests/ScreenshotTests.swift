@@ -151,7 +151,7 @@ struct ScreenshotTests {
         try await keep("accounts", .example, .accounts)
     }
 
-    /// *Statements*, *Prices* and every account's transactions, which open
+    /// *Month by month*, *Prices* and every account's transactions, which open
     /// over the accounts.
     @Test(arguments: [("statements", ScreenLaunch.Screen.statements), ("prices", .prices),
                       ("transactions-all", .allTransactions)])
@@ -174,6 +174,14 @@ struct ScreenshotTests {
     /// One thing an account holds: its price against what was paid, and its trades.
     @Test func holding() async throws {
         try await keep("holding", .us, .holding)
+    }
+
+    /// Bringing accounts up to date: what each asks.
+    @Test(arguments: ["checking", "savings", "brokerage", "401k"])
+    func update(_ account: String) async throws {
+        try await page("update-\(account)", stack: false) {
+            UpdateAccountsSheet(accounts: [AccountID(rawValue: account), "roth-ira"])
+        }
     }
 
     @Test func addTrade() async throws {

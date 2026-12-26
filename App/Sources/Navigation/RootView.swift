@@ -202,8 +202,9 @@ private struct AppPresentation: ViewModifier {
             }
             #endif
             .dropDestination(for: URL.self) { urls, _ in
-                guard let file = urls.first(where: { $0.pathExtension.lowercased() == "csv" }) else { return false }
-                navigation.startImport(file)
+                let files = urls.filter { $0.pathExtension.lowercased() == "csv" }
+                guard let file = files.first else { return false }
+                navigation.startImport(file, with: Array(files.dropFirst()))
                 return true
             }
     }
@@ -235,6 +236,8 @@ private struct AppSheetView: View {
             }
         case .cash:
             NavigationStack { PaidInCashScreen() }
+        case .update(let accounts):
+            UpdateAccountsSheet(accounts: accounts)
         case .importFile(let file):
             NavigationStack {
                 ImportScreen(file: file)

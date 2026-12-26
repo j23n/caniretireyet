@@ -241,7 +241,7 @@ struct ImportScreen: View {
         guard file != takenFile else { return }
         takenFile = file
         guard let file else { return }
-        await model.open([file])
+        await model.open([file] + navigation.takeOtherImports())
         navigation.clearPendingImport(file)
     }
 }

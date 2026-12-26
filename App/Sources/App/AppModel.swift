@@ -18,6 +18,8 @@ final class AppModel {
     let prices: PriceStore
     let plans: PlanStore
     let checkIn: CheckInStore
+    /// The accounts brought up to date today.
+    let updates: AccountUpdateStore
     /// The change to the plan's budgets being tried.
     let trials: TrialStore
     /// What ideas do to the day you could stop.
@@ -50,6 +52,7 @@ final class AppModel {
         self.prices = prices
         plans = PlanStore(library: library, engine: planEngine, archive: planResults)
         checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
+        updates = AccountUpdateStore(library: library)
         trials = TrialStore(library: library, plans: plans, runsPlan: true)
         ideas = IdeaStore(library: library)
         budgets = BudgetStore(library: library)

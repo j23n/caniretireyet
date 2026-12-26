@@ -260,6 +260,8 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
     /// Where tapping the item goes.
     enum Target: Hashable, Sendable {
         case account(AccountID)
+        /// What the account needs to be up to date (``UpdateAccountsSheet``).
+        case update(AccountID)
         /// The account with its trades, and what's wrong with them.
         case trades(AccountID)
         case instrument(InstrumentID)
@@ -299,19 +301,15 @@ enum TodayAttention {
         // An account that holds nothing has nothing to check in (AccountStaleness).
         for stale in valuator.staleAccounts(on: today, threshold: stalenessThreshold, in: .netWorth)
         where valuator.emptySince(of: stale.account, on: today) == nil {
-            let name = accountName(stale.account)
-            if let last = stale.lastValuation {
-                items.append(TodayAttentionItem(
-                    id: "stale.\(stale.account)", systemImage: "clock",
-                    title: name,
-                    detail: "Last value in \(GlanceText.month(last, relativeTo: today, locale: locale))",
-                    target: .account(stale.account), action: "Update"))
-            } else {
-                items.append(TodayAttentionItem(
-                    id: "stale.\(stale.account)", systemImage: "clock",
-                    title: name, detail: "No value yet", target: .account(stale.account),
-                    action: library.accounts[stale.account]?.acceptsTypedValues == true ? "Update" : "Import"))
+            let account = library.accounts[stale.account]
+            let detail = stale.lastValuation.map { last in
+                let month = GlanceText.month(last, relativeTo: today, locale: locale)
+                guard account?.recordsTrades == true else { return "Last value in \(month)" }
+                return account?.noTradesThrough == last ? "Checked in \(month)" : "Last transaction in \(month)"
             }
+            items.append(TodayAttentionItem(
+                id: "stale.\(stale.account)", systemImage: "clock", title: accountName(stale.account),
+                detail: detail ?? "No value yet", target: .update(stale.account), action: "Update"))
         }
         items += tradeProblems(library: library, valuator: valuator, locale: locale)
 

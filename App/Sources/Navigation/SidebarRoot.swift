@@ -24,7 +24,7 @@ import Tracker
 /// - *Accounts* is the list with the net-worth chart and what's to do
 ///   (`SidebarItem.accounts`); a group's row is that group's accounts, open
 ///   and closed (`SidebarItem.accountGroup`). An account's detail, *Import*,
-///   *Statements* and *Prices* are pushed over either
+///   *Month by month* and *Prices* are pushed over either
 ///   (`navigation.accountsPath`).
 /// - *Ahead* opens the main plan (`SidebarItem.plans`), which then selects
 ///   that plan's row under it.
