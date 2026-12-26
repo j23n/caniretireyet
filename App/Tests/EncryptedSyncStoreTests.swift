@@ -119,7 +119,8 @@ struct EncryptedSyncStoreTests {
         try await phone.library.commit { $0.accounts["directa"]?.name = "Never in sync" }
         try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
         await mac.model.sync()
-        let contents = try #require(phone.libraryContents()), question = await phone.service.joinQuestion()
+        let contents = try #require(await phone.service.contents()), question = await phone.service.joinQuestion()
+        #expect(contents.bytes ?? 0 > 0)
         #expect(question == .replace(contents, note: "A copy goes to the app’s backups first."))
         try await trial.pair(phone, via: mac)
         for _ in 0..<3 {
@@ -128,6 +129,36 @@ struct EncryptedSyncStoreTests {
         }
         #expect(phone.library.library.accounts["directa"]?.name == "Directa")
         #expect(await phone.library.backups().contains { $0.label == "before-sync" })
+    }
+
+    /// Two devices sync through a folder that the person picked, and nothing
+    /// goes to iCloud.
+    @Test func syncsThroughAFolderThePersonPicked() async throws {
+        let trial = try Trial()
+        defer { trial.end() }
+        let picked = trial.root.appendingPathComponent("Picked", isDirectory: true)
+        try FileManager.default.createDirectory(at: picked, withIntermediateDirectories: true)
+        let mac = try await trial.device("Mac", library: Trial.example), phone = try await trial.device("iPhone")
+        let onMac = try #require(await mac.service.places), onPhone = try #require(await phone.service.places)
+        #expect(onMac.isCloud && onMac.services?.available == [.nextcloud])
+
+        try onMac.tryFolder(picked)
+        try onMac.makeFolder()
+        try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
+        onMac.keep()
+        await mac.model.sync()
+        #expect(mac.isOn)
+        try onPhone.tryFolder(picked)
+        try await trial.pair(phone, via: mac)
+        onPhone.keep()
+        for _ in 0..<3 {
+            await phone.model.sync()
+            await mac.model.sync()
+        }
+        #expect(phone.isOn && phone.library.library == mac.library.library)
+        #expect(FileManager.default.fileExists(atPath: picked.appendingPathComponent("Last Monday Sync").path))
+        let inCloud = try? FileManager.default.contentsOfDirectory(atPath: trial.container.appendingPathComponent("Sync").path)
+        #expect(inCloud?.isEmpty ?? true)
     }
 
     /// Turning sync off leaves the library open. What changes meanwhile goes
@@ -167,6 +198,10 @@ struct EncryptedSyncStoreTests {
     @Test func theLogHasNoFileNames() {
         let line = EncryptedSyncStore.logged(EncryptedLibraryError.unreadableFiles(["accounts/directa.json"]))
         #expect(line == "unreadableFiles")
+        // So can a folder's name.
+        let folder = ObjectStoreError.unavailable("“Money” couldn’t be opened.")
+        #expect(EncryptedSyncStore.logged(folder, isCloud: false) == "not reachable")
+        #expect(EncryptedSyncStore.logged(ObjectStoreError.unavailable(SyncPlaceStore.folderGone), isCloud: false).contains(SyncPlaceStore.folderGone))
         #expect(EncryptedSyncStore.logged(SyncError.notReady) == "notReady")
     }
 
@@ -178,9 +213,12 @@ struct EncryptedSyncStoreTests {
         #expect(!CloudAccess.isSigned(nil))
     }
 
-    @Test func syncErrorsAreWordedForPeople() {
-        #expect(EncryptedSyncStore.describe(EncryptedSyncError.unavailable).contains("Wait"))
-        #expect(EncryptedSyncStore.describe(EncryptedLibraryError.unreadableFiles(["library.json"])).contains("library.json"))
-        #expect(EncryptedSyncStore.describe(SyncError.inUse).contains("already open"))
+    @Test func syncErrorsAreWordedForPeople() throws {
+        let defaults = try #require(UserDefaults(suiteName: "EncryptedSyncStoreTests"))
+        let store = EncryptedSyncStore(library: .inMemory(PreviewLibrary.library), preferences: AppPreferences(defaults: defaults),
+                                       isEnabled: false)
+        #expect(store.describe(EncryptedSyncError.unavailable).contains("Wait"))
+        #expect(store.describe(EncryptedLibraryError.unreadableFiles(["library.json"])).contains("library.json"))
+        #expect(store.describe(SyncError.inUse).contains("already open"))
     }
 }

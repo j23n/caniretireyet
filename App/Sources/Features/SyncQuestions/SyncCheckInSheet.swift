@@ -218,7 +218,7 @@ struct SyncCheckInSheet: View {
                 try await sync.choose(.checkIn(checkIn), checkIn.values.map { SyncAnswer($0.conflict, .value(chosen($0))) })
                 dismiss()
             } catch {
-                errorMessage = EncryptedSyncStore.describe(error)
+                errorMessage = sync.describe(error)
             }
             isSaving = false
         }

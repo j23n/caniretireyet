@@ -22,10 +22,13 @@
 	</array>
 	<key>com.apple.security.app-sandbox</key>
 	<true/>
-	<!-- Open files the user chooses: CSV exports to import. -->
+	<!-- Open files the user chooses: CSV exports to import, and a folder to sync through. -->
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
-	<!-- Fetch prices and FX rates. -->
+	<!-- Open the folder the user chose for sync again the next time the app opens. -->
+	<key>com.apple.security.files.bookmarks.app-scope</key>
+	<true/>
+	<!-- Fetch prices and FX rates, and sync through a storage service such as Nextcloud. -->
 	<key>com.apple.security.network.client</key>
 	<true/>
 </dict>

@@ -66,7 +66,7 @@ packages:
   # Sync's shared screens (docs/SYNC.md). The revision is Package.swift's: change both together.
   SyncKit:
     url: https://github.com/j23n/synckit.git
-    revision: 73f6ce2c75ae2ab5157aa8e8a7dbed1ec4a72094
+    revision: 21d9d16e7e855efd6eb4b538dbc5b920f178eda7
 
 targets:
   CanIRetireYet:

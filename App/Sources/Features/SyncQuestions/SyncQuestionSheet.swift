@@ -298,7 +298,7 @@ struct SyncValueSheet: View {
                 try await sync.choose(.value(question), [SyncAnswer(question.conflict, .value(chosen))])
                 dismiss()
             } catch {
-                errorMessage = EncryptedSyncStore.describe(error)
+                errorMessage = sync.describe(error)
             }
             isSaving = false
         }

@@ -10,7 +10,8 @@ import UIKit
 #endif
 
 /// End-to-end encrypted sync between the person's devices, through their
-/// iCloud (docs/SYNC.md). It's off until they turn it on.
+/// iCloud or another place they choose (docs/SYNC.md). It's off until they turn
+/// it on.
 ///
 /// With sync on, the library lives on this device (the local library folder)
 /// and ``EncryptedLibrary`` keeps it in step with the other devices. The
@@ -23,7 +24,7 @@ final class EncryptedSyncStore {
     /// What SyncKit's screens show. It's there in every build: one that can't
     /// sync has no store, and says so.
     let model: SyncModel
-    /// Whether iCloud is still being asked for a library to join, so first
+    /// Whether sync is still looking for a library to join, so first
     /// launch waits. It doesn't wait long: the welcome shows one that turns up
     /// later too.
     private(set) var isLookingForLibrary = false
@@ -38,15 +39,14 @@ final class EncryptedSyncStore {
     /// The last question answered since the app opened, until it's undone or
     /// put away.
     var lastChoice: SyncChoice?
-    /// How many devices the library is on, this one included; 0 while sync
-    /// is off.
-    private(set) var deviceCount = 0
 
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let reviews = Memo<ReviewKey, SyncReview>()
     @ObservationIgnored private let locator: LibraryLocator
     @ObservationIgnored private let trial: SyncTrial?
     @ObservationIgnored private let isEnabled: Bool
+    /// Keeps which place the library syncs through.
+    @ObservationIgnored private let defaults: UserDefaults
     /// What the screens do goes through it (``model``).
     @ObservationIgnored let service = LibrarySyncService()
     @ObservationIgnored private var isOpening = false
@@ -58,6 +58,10 @@ final class EncryptedSyncStore {
     @ObservationIgnored private var isReplacing = false
     /// Whether iCloud tells this device about changes.
     @ObservationIgnored private var isSubscribed = false
+
+    /// The app's own folder in the one that the person picks, or in their
+    /// account. Every device looks for this name: never change it.
+    nonisolated static let placeName = "Last Monday Sync"
 
     /// How SyncKit's screens speak of the app and its library.
     static let app = SyncAppInfo(name: "Last Monday", tagline: "When could your last Monday at work be?", content: "library",
@@ -72,6 +76,7 @@ final class EncryptedSyncStore {
         self.locator = locator
         self.trial = trial
         self.isEnabled = isEnabled
+        defaults = preferences.defaults
         model = SyncModel(app: Self.app, service: service, defaults: preferences.defaults)
     }
 
@@ -83,8 +88,8 @@ final class EncryptedSyncStore {
     /// How much on the Sync page needs the person, for a dot on the way there.
     var badge: Int { model.badge }
 
-    /// Opens sync's state on this device and syncs, or looks whether iCloud
-    /// has a library to join. Call it once the library has opened, or there's
+    /// Opens sync's state on this device and syncs, or looks whether there's
+    /// a library to join. Call it once the library has opened, or there's
     /// none.
     func start() async {
         guard !isOpening, !model.hasStarted else { return }
@@ -106,21 +111,23 @@ final class EncryptedSyncStore {
     private func open() async {
         guard trial != nil || CloudAccess.isInThisBuild else { return }
         do {
-            let folder = try stateFolder(), libraryFolder = try locator.localLibraryURL()
-            let name = Self.deviceName, kind = Self.deviceKind
+            let folder = try stateFolder(), servicesFolder = try servicesFolder(), libraryFolder = try locator.localLibraryURL()
+            let name = Self.deviceName, kind = Self.deviceKind, signInName = "\(Self.app.name) (\(name))"
+            // UserDefaults is safe on any thread, but doesn't say so.
+            nonisolated(unsafe) let defaults = defaults
             encrypted = try await service.open { [trial] in
-                if let trial {
-                    let library = try EncryptedLibrary(
-                        library: libraryFolder, stateFolder: folder, store: trial.store, secrets: trial.secrets,
-                        deviceName: name, deviceKind: kind, usesEnclave: false)
-                    return .init(library)
-                }
-                let secrets = KeychainSecretStore(service: CloudAccess.keychainService)
-                let cloud = CloudKitObjectStore(container: CloudAccess.container, folder: folder, secrets: secrets)
+                let secrets: any SecretStore = trial?.secrets ?? KeychainSecretStore(service: CloudAccess.keychainService)
+                let cloud = trial == nil ? CloudKitObjectStore(container: CloudAccess.container, folder: folder, secrets: secrets) : nil
+                // Google Drive and OneDrive appear once the app has a client ID
+                // from each.
+                let services = SyncServices(googleClientID: nil, microsoftClientID: nil, microsoftRedirect: nil,
+                                            folder: servicesFolder, secrets: secrets, deviceName: signInName)
+                let places = SyncPlaceStore(cloud: trial?.store ?? cloud, folderName: Self.placeName, reach: PickedFolderReach(),
+                                            services: services, defaults: defaults)
                 let library = try EncryptedLibrary(
-                    library: libraryFolder, stateFolder: folder, store: cloud, secrets: secrets,
-                    deviceName: name, deviceKind: kind)
-                return .init(library, cloud: cloud)
+                    library: libraryFolder, stateFolder: folder, store: places, secrets: secrets,
+                    deviceName: name, deviceKind: kind, usesEnclave: trial == nil)
+                return .init(library, places: places, cloud: cloud)
             }
             openingError = nil
         } catch {
@@ -141,11 +148,15 @@ final class EncryptedSyncStore {
         if openingError == nil { await model.sync() }
     }
 
-    private func stateFolder() throws -> URL {
-        if let trial { return trial.stateFolder }
-        return try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    private func stateFolder() throws -> URL { try trial?.stateFolder ?? folder("Sync") }
+
+    /// Where SyncKit keeps the list of an account's files, apart from its state.
+    private func servicesFolder() throws -> URL { try trial?.servicesFolder ?? folder("SyncService") }
+
+    private func folder(_ name: String) throws -> URL {
+        try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
             .appendingPathComponent(Bundle.main.bundleIdentifier ?? "CanIRetireYet", isDirectory: true)
-            .appendingPathComponent("Sync", isDirectory: true)
+            .appendingPathComponent(name, isDirectory: true)
     }
 
     /// iCloud said that another device wrote something. The app may have been
@@ -218,14 +229,13 @@ final class EncryptedSyncStore {
     /// Reads what only this store shows.
     private func read() async {
         guard let encrypted else { return }
-        let isOff = await encrypted.phase == .off
         conflicts = await encrypted.conflicts()
-        deviceCount = isOff ? 0 : await service.devices().count
     }
 
-    /// Asks iCloud to tell this device about changes, once.
+    /// Asks iCloud to tell this device about changes, once. No other place
+    /// can.
     private func subscribe() async {
-        guard !isSubscribed, let cloud = await service.cloud else { return }
+        guard !isSubscribed, let cloud = await service.cloud, await service.places?.isCloud == true else { return }
         isSubscribed = true
         do { try await cloud.subscribe() } catch { isSubscribed = false }
         CloudAccess.registerForPushes()
@@ -275,16 +285,21 @@ final class EncryptedSyncStore {
     }
 
     /// An error for the log, without the person's data, such as an account's
-    /// name in a file's path.
-    static func logged(_ error: any Error) -> String {
+    /// name in a file's path. Outside iCloud, the reason can have the name of
+    /// their folder in it.
+    static func logged(_ error: any Error, isCloud: Bool = true) -> String {
         switch error {
-        case ObjectStoreError.unavailable(let reason): "not reachable: \(reason)"
+        case ObjectStoreError.unavailable(let reason): isCloud || placeReasons.contains(reason) ? "not reachable: \(reason)" : "not reachable"
         case is ObjectStoreError, is SyncError, is EncryptedLibraryError: String(String(describing: error).prefix { $0 != "(" })
         default: "\((error as NSError).domain) \((error as NSError).code)"
         }
     }
 
-    static func describe(_ error: any Error) -> String {
+    /// SyncKit's own reasons, which name nothing of the person's.
+    private static let placeReasons = [SyncPlaceStore.folderGone, SyncPlaceStore.noPlace, ServiceObjectStore.signedOut,
+                                       ServiceObjectStore.storageFull, ServiceObjectStore.unreachable]
+
+    func describe(_ error: any Error) -> String {
         switch error {
         case let error as EncryptedSyncError: error.message
         case let error as LibraryStoreError: error.message
@@ -293,7 +308,7 @@ final class EncryptedSyncStore {
         case EncryptedLibraryError.unreadableFiles(let paths):
             "Some library files can't be read, so nothing changed: \(paths.joined(separator: ", ")). Fix them, then try again."
         case EncryptedLibraryError.answeredAlready: SyncQuestionText.answeredAlready
-        default: SyncText(app: app).text(for: error)
+        default: model.text.text(for: error)
         }
     }
 }
@@ -334,7 +349,10 @@ extension EncryptedSyncStore: LibrarySyncHost {
         await read()
     }
 
-    func didFail(_ error: any Error) { LibraryLog.notice("Sync didn't work: \(Self.logged(error))") }
+    func didFail(_ error: any Error) async {
+        let isCloud = await service.places?.isCloud ?? true
+        LibraryLog.notice("Sync didn't work: \(Self.logged(error, isCloud: isCloud))")
+    }
 
     func didSync(_ report: LibrarySyncReport?) async {
         if let report { lastReport = report }

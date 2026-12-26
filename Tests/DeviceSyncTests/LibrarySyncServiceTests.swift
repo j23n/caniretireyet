@@ -108,6 +108,8 @@ private actor TestHost: LibrarySyncHost {
         try Data(count: 5000).write(to: backup.appendingPathComponent("settings.json"))
         let after = await service.ownStorage()
         #expect(after[0].bytes == before[0].bytes && after[1].bytes == before[1].bytes + 5000)
+        // The backups never sync, so they need no room in iCloud.
+        #expect(await service.contents() == SyncContents("9 accounts", bytes: before[0].bytes))
         #expect(await service.localSize().database > 0)
     }
 
@@ -119,6 +121,7 @@ private actor TestHost: LibrarySyncHost {
         try phone.edit(account) { $0["name"] = "Never in sync" }
         let onMac = try await service(mac, TestHost()), host = TestHost(), onPhone = try await service(phone, host)
         try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        _ = try await onMac.sync()
         #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "A copy goes to the app’s backups first."))
         try await pair(onPhone, via: onMac, vault, keepingEdits: true)
         #expect(await onPhone.phase == .catchingUp)
@@ -145,6 +148,7 @@ private actor TestHost: LibrarySyncHost {
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")
         let host = TestHost(), onMac = try await service(mac, TestHost()), onPhone = try await service(phone, host)
         try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        _ = try await onMac.sync()
         try await pair(onPhone, via: onMac, vault, keepingEdits: true)
         for _ in 0..<2 { for service in [onMac, onPhone] { _ = try await service.sync() } }
 
@@ -215,6 +219,7 @@ private actor TestHost: LibrarySyncHost {
         try phone.edit(account) { $0["name"] = "Never in sync" }
         let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, TestHost("9 accounts"))
         try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        _ = try await onMac.sync()
         try await pair(onPhone, via: onMac, vault, keepingEdits: true)
         await #expect(throws: SyncError.notReady) { try await onPhone.turnOff() }
         #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "A copy goes to the app’s backups first."))
@@ -226,6 +231,7 @@ private actor TestHost: LibrarySyncHost {
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone", library: TemporaryFolder.exampleLibrary())
         let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, TestHost())
         try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
+        _ = try await onMac.sync()
         let code = PairingCode(app: await onPhone.appID), offered = vault.clock.now, before = try phone.contents()
         try await onPhone.requestToJoin(with: code, keepingEdits: false)
         _ = try await onPhone.continueJoining(with: code)

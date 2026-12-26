@@ -24,15 +24,6 @@ struct SettingsPageTests {
         #expect(SettingsWords.you(settings, locale: locale) == "Alex Example · Italy · EUR")
     }
 
-    @Test func syncSaysWhereTheLibraryIsWhileItIsOff() {
-        let off = SyncLine(isOn: false, headline: nil, isGood: false, devices: 0, badge: 0)
-        #expect(SettingsWords.sync(off, isOn: false) == "Off. Only on this device")
-        let on = SyncLine(isOn: true, headline: nil, isGood: true, devices: 3, badge: 0)
-        #expect(SettingsWords.sync(on, isOn: true) == "Synced on 3 devices")
-        let waiting = SyncLine(isOn: false, headline: nil, isGood: false, devices: 0, badge: 1)
-        #expect(SettingsWords.sync(waiting, isOn: false) == "Sync needs you")
-    }
-
     @Test func checkInsSayPricesAndWhenAValueIsOld() {
         #expect(SettingsWords.checkIns(fetchesPrices: true, staleAfter: 45) == "Prices fetched, old after 45 days")
         #expect(SettingsWords.checkIns(fetchesPrices: false, staleAfter: 366) == "Prices typed in, old after a year")
