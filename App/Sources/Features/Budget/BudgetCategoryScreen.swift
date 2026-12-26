@@ -6,7 +6,7 @@ import Tracker
 /// A category's page over Budget (UI.md, "A category"): what it spent
 /// against its budget, the budget with a way to change it and to keep what's
 /// left for later, its months, what's inside it, and its transactions.
-/// `nil` is everything else.
+/// *Edit* opens the category itself. `nil` is everything else.
 struct BudgetCategoryScreen: View {
     let category: CategoryID?
 
@@ -19,6 +19,7 @@ struct BudgetCategoryScreen: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var error: String?
+    @State private var isEditing = false
 
     private var words: BudgetWords {
         BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale,
@@ -26,6 +27,12 @@ struct BudgetCategoryScreen: View {
     }
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
+
+    /// The library's category; `nil` for everything else, and for a line of
+    /// the plan alone.
+    private var listed: SpendingCategory? {
+        library.settings.allCategories.first { $0.id == category }
+    }
 
     var body: some View {
         let shown = Shown(category, place: navigation.budgetPlace, budgets: budgets,
@@ -54,6 +61,9 @@ struct BudgetCategoryScreen: View {
         .navigationDestination(for: BankLineKey.self) { key in
             BankLineScreen(key: key)
         }
+        .navigationDestination(isPresented: $isEditing) {
+            if let listed { CategoryEditor(category: listed, listsInside: true) }
+        }
         .personalNavigationTitle("\(words.emoji(category)) \(words.name(category))", hidden: "Category")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -61,6 +71,13 @@ struct BudgetCategoryScreen: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Done") { dismiss() }
+            }
+            if listed != nil {
+                ToolbarItem(placement: .primaryAction) {
+                    Button("Edit") { isEditing = true }
+                        .accessibilityLabel("Edit category")
+                        .disabled(!library.canEdit)
+                }
             }
         }
     }
@@ -236,8 +253,7 @@ struct BudgetCategoryScreen: View {
                     .buttonStyle(.bordered)
                     .disabled(saved == nil || !library.canEdit)
             }
-            // A line of the plan alone isn’t a category of the library.
-            if let category, library.settings.allCategories.contains(where: { $0.id == category }) {
+            if let category = listed?.id {
                 Divider()
                 Toggle("Keep what’s left for later", isOn: keeps(category))
                     .toggleStyle(.rowSwitch)

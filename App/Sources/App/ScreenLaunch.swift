@@ -14,7 +14,7 @@ import SwiftUI
 /// sheet with *With this change*; `somethingAhead`, a cost or income to try;
 /// `targetMix`, the Target mix sheet of the first plan with changes with
 /// age; `comparePlans`, the plans side by side; `budget`, `budgetYear`, `budgetRetirement`, `budgetCategory`,
-/// `budgetChange`, `budgetSort` and `budgetRegular`, Budget and its sheets;
+/// `budgetChange`, `budgetSort`, `budgetRegular` and `budgetCategories`, Budget and its sheets;
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
 /// transactions; `statements`, `prices` and `allTransactions`, the pages
@@ -74,8 +74,9 @@ struct ScreenLaunch {
         /// The plans side by side.
         case comparePlans
         /// Budget: the latest month, the year, groceries, changing the
-        /// budgets, sorting and what's paid regularly.
+        /// budgets, sorting, what's paid regularly and the categories.
         case budget, budgetYear, budgetRetirement, budgetCategory, budgetChange, budgetSort, budgetRegular
+        case budgetCategories
         /// The accounts, with what's to do and what you hold.
         case accounts
         /// *Statements*, *Prices* and every account's transactions, over
@@ -252,6 +253,7 @@ struct ScreenLaunch {
         case .budgetCategory: navigation.showBudget(sheet: .category("groceries"))
         case .budgetChange: navigation.showBudget(sheet: .change)
         case .budgetRegular: navigation.showBudget(sheet: .regular)
+        case .budgetCategories: navigation.showBudget(sheet: .categories)
         case .budgetSort:
             navigation.showBudget(sheet: .sort(library.months.values.filter { !$0.lines.isEmpty }.map(\.month)
                 .max().map { [$0] } ?? []))

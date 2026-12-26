@@ -139,6 +139,8 @@ enum BudgetSheet: Hashable, Sendable, Identifiable {
     case sort([YearMonth])
     /// What's paid every month and once a year.
     case regular
+    /// The categories, to add, change or hide.
+    case categories
 
     var id: Self { self }
 }
