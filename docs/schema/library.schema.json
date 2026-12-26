@@ -57,6 +57,35 @@
           "fullAt": { "description": "With fillsUpSince: what it saves up at most, in the base currency. What its budget leaves beyond that is left over. Left out for no limit.", "$ref": "common.schema.json#/$defs/decimal" }
         }
       }
+    },
+    "payJobs": {
+      "description": "What each month's pay is for (PROGRESS.md, Giving pay a job). Left out while it's off, which it is until it's turned on in Budget. Turning it off removes it. What's left for each job isn't stored: it follows from these amounts and the bank lines.",
+      "type": "object",
+      "required": ["since"],
+      "properties": {
+        "since": { "description": "The first month whose pay gets a job.", "$ref": "common.schema.json#/$defs/yearMonth" },
+        "start": { "description": "What each job had when that month began. The cushion isn't in it: it's what has no other job.", "$ref": "#/$defs/jobAmounts" },
+        "months": {
+          "description": "What was given in each month, by month (YYYY-MM), less what was taken back. Money moved from one job to another is in both, once below zero.",
+          "type": "object",
+          "propertyNames": { "$ref": "common.schema.json#/$defs/yearMonth" },
+          "additionalProperties": { "$ref": "#/$defs/jobAmounts" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "jobAmounts": {
+      "description": "An amount for each job, in the base currency. A job without one is left out.",
+      "type": "object",
+      "properties": {
+        "groups": { "description": "Spending, by group of categories.", "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" } },
+        "rest": { "description": "Spending on no group in particular.", "$ref": "common.schema.json#/$defs/decimal" },
+        "accounts": { "description": "Money on its way to an account off budget, by account.", "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" } },
+        "events": { "description": "Money for a one-off of the main plan, by the event's name.", "type": "object", "additionalProperties": { "$ref": "common.schema.json#/$defs/decimal" } },
+        "tax": { "description": "Tax to pay or to set aside.", "$ref": "common.schema.json#/$defs/decimal" },
+        "cushion": { "description": "Money for whatever comes. It says that pay was given to the cushion; what the cushion has is what no other job has.", "$ref": "common.schema.json#/$defs/decimal" }
+      }
     }
   },
   "examples": [
@@ -75,6 +104,19 @@
         { "hidden": true, "id": "travel", "name": "Travel" },
         { "color": "red", "emoji": "🩺", "fillsUpSince": "2026-01", "fullAt": "2000", "id": "health", "name": "Health" }
       ],
+      "schemaVersion": 5
+    },
+    {
+      "baseCurrency": "EUR",
+      "mainPlan": "base",
+      "payJobs": {
+        "months": {
+          "2026-11": { "accounts": { "directa": "800" }, "cushion": "150", "events": { "New car": "200" }, "groups": { "groceries": "410", "home": "900" }, "rest": "240" },
+          "2026-12": { "groups": { "eating-out": "29", "shopping": "-29" } }
+        },
+        "since": "2026-11",
+        "start": { "groups": { "groceries": "450", "travel": "1250" }, "rest": "200" }
+      },
       "schemaVersion": 5
     }
   ]

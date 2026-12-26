@@ -49,6 +49,26 @@ struct UnknownKeysTests {
             """)
     }
 
+    @Test func whatPayIsForIsWrittenAndKeepsWhatANewerAppAdded() throws {
+        let folder = try TemporaryFolder.exampleLibrary()
+        let previous = try folder.library.load().library
+        var library = previous
+        library.settings.payJobs = PayJobs(since: "2026-09", months: ["2026-09": JobAmounts([.group("groceries"): 100])])
+        try folder.library.save(library, previous: previous)
+        #expect(try folder.library.load().library.settings.payJobs == library.settings.payJobs)
+
+        let text = try folder.text("library.json")
+        let added = text.replacingOccurrences(of: #""groceries": "100""#, with: #""groceries": "100" }, "newer": { "a": "1""#)
+        #expect(added != text)
+        try folder.write("library.json", added)
+        let before = try folder.library.load().library
+        var after = before
+        after.settings.payJobs?["2026-09"][.group("groceries")] = 120
+        try folder.library.save(after, previous: before)
+        let written = try folder.text("library.json")
+        #expect(written.contains(#""groceries": "120""#) && written.contains(#""newer""#))
+    }
+
     @Test func removingAKnownFieldDoesNotBringItBack() throws {
         let folder = try TemporaryFolder.exampleLibrary()
         let previous = try folder.library.load().library

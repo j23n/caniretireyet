@@ -272,6 +272,8 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
         case fillPastPrices
         /// A question about what two devices changed.
         case sync(SyncQuestion)
+        /// *Give It a Job*, for the latest pay.
+        case giveJobs
     }
 
     var id: String

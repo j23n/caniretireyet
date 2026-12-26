@@ -14,6 +14,7 @@ final class BudgetStore {
     @ObservationIgnored private var months: [YearMonth: BudgetMonth] = [:]
     @ObservationIgnored private var habits: SpendingHabits??
     @ObservationIgnored private var regular: RegularPayments?
+    @ObservationIgnored private var pay: PayPlan??
 
     init(library: LibraryStore) {
         self.library = library
@@ -28,6 +29,7 @@ final class BudgetStore {
         months = [:]
         habits = nil
         regular = nil
+        pay = nil
     }
 
     func month(_ month: YearMonth) -> BudgetMonth {
@@ -161,5 +163,98 @@ final class BudgetStore {
     /// month of `year`: January, or the first month with a record.
     func fillingStart(in year: Int) -> YearMonth {
         max(YearMonth(year: year, month: 1) ?? latestMonth, monthRange.lowerBound)
+    }
+
+    // MARK: Giving pay a job
+
+    /// The plan whose budgets pay fills up, as it's saved.
+    private var payingPlan: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
+
+    /// What the money in the accounts on budget is for; `nil` while giving
+    /// pay a job is off (``Model/LibrarySettings/payJobs``).
+    var payPlan: PayPlan? {
+        follow()
+        if let pay { return pay }
+        let found = library.settings.payJobs.flatMap { workOut($0) }
+        pay = .some(found)
+        return found
+    }
+
+    private func workOut(_ jobs: PayJobs) -> PayPlan? {
+        let last = latestMonth, plan = payingPlan
+        guard jobs.since <= last else { return nil }
+        let count = (last.year - jobs.since.year) * 12 + last.month - jobs.since.month + 1
+        let months = months(count, through: last)
+        guard let latest = months.last else { return nil }
+        var budgets: [YearMonth: MonthBudget] = [:]
+        for month in months { budgets[month.month] = budget(for: month.month, plan: plan) }
+        // The latest month may not have its transfers yet.
+        var usual = PayPlan.usualMoves(self.months(3, through: last.previous))
+        for (target, amount) in PayPlan.usualMoves(self.months(3, through: last)).amounts { usual[target] = amount }
+        let current = plan?.monthBudget(for: last, accounts: [], birthDate: library.settings.person?.birthDate)
+        return PayPlan(jobs, months: months, budgets: budgets, budget: current, usual: usual,
+                       events: plan.map { oneOffsAhead(in: $0).map(\.name) } ?? [],
+                       balance: library.valuator.budgetBalance(of: latest, in: library.library, on: .today()),
+                       settings: library.settings)
+    }
+
+    /// The costs a plan still has ahead that money can be kept for, the
+    /// next first, two at most.
+    private func oneOffsAhead(in plan: PlanDocument) -> [PlanEvent] {
+        let year = library.asOfDate.year
+        let ahead = plan.events.compactMap { event -> (year: Int, event: PlanEvent)? in
+            guard event.amount < 0, let when = self.year(of: event), when >= year else { return nil }
+            return (when, event)
+        }
+        return Array(ahead.sorted { ($0.year, $0.event.name) < ($1.year, $1.event.name) }.map(\.event).prefix(2))
+    }
+
+    /// The plan's one-off with `name`, and the year it's in.
+    func oneOff(_ name: String) -> (event: PlanEvent, year: Int)? {
+        guard let event = payingPlan?.events.first(where: { $0.name == name }), let year = year(of: event) else { return nil }
+        return (event, year)
+    }
+
+    private func year(of event: PlanEvent) -> Int? {
+        switch event.timing {
+        case .year(let year): year
+        case .age(let age): library.settings.person?.birthDate.map { $0.year + age }
+        }
+    }
+
+    /// What giving pay a job would start with: the latest pay there is, and
+    /// what the budgets have left. `nil` without budgets, or without pay in
+    /// the latest month or the one before.
+    var payJobsStart: (jobs: PayJobs, plan: PayPlan)? {
+        follow()
+        let last = latestMonth
+        guard payingPlan?.spending.hasBudgets == true,
+              let first = [last, last.previous].first(where: { month($0).recordedIn > 0 }),
+              let budget = budget(for: first, plan: payingPlan) else { return nil }
+        var saved: [CategoryID: Decimal] = [:]
+        for group in library.settings.allGroups where group.fillsUp {
+            saved[group.id] = filling(of: group.id, through: first, plan: payingPlan)?.saved
+        }
+        let jobs = PayJobs(since: first, start: PayPlan.start(in: month(first), budget: budget, saved: saved))
+        return workOut(jobs).map { (jobs, $0) }
+    }
+
+    func startPayJobs() throws {
+        guard let start = payJobsStart else { return }
+        try library.updateSettings { $0.payJobs = start.jobs }
+    }
+
+    /// Turns it off, which forgets every job.
+    func stopPayJobs() throws { try library.updateSettings { $0.payJobs = nil } }
+
+    /// Gives the pay of `month` its jobs, in place of those it had.
+    func give(_ amounts: JobAmounts, in month: YearMonth) throws {
+        try library.updateSettings { $0.payJobs?[month] = amounts }
+    }
+
+    /// Moves what one job has to another.
+    func move(_ amount: Decimal, from source: JobTarget, to target: JobTarget) throws {
+        let month = latestMonth
+        try library.updateSettings { $0.payJobs?.move(amount, from: source, to: target, in: month) }
     }
 }

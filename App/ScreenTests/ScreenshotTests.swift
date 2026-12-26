@@ -114,6 +114,37 @@ struct ScreenshotTests {
         }
     }
 
+    /// Giving pay a job: turning it on, giving November's pay its jobs, and
+    /// moving money for what's over.
+    @Test func payJobs() async throws {
+        try await page("pay-jobs-off", calculates: true) { PayJobsScreen() }
+        var launch = ScreenLaunch(.us, screen: .today)
+        launch.library = PreviewLibrary.withPayJobs(given: false)
+        try await page("pay-jobs-give", launch: launch, size: CGSize(width: 560, height: 1500)) { GiveJobsScreen() }
+        try await page("pay-jobs-give-kept", launch: launch) { GiveJobsScreen().defaultScrollAnchor(.bottom) }
+        try await page("pay-jobs-on", launch: launch) { PayJobsScreen() }
+        try await page("pay-jobs-cover", launch: launch) { MoveMoneyScreen(move: .cover(.group("bills"))) }
+        try await page("pay-jobs-move", launch: launch) { MoveMoneyScreen(move: .take(.cushion)) }
+        launch.library = PreviewLibrary.withPayJobs(given: true)
+        try await page("pay-jobs-category", launch: launch) { BudgetCategoryScreen(category: "bills") }
+    }
+
+    /// Budget and Today while pay waits for a job, and Budget once it has one.
+    @Test(arguments: [("budget-pay-waiting", ScreenLaunch.Screen.budget, false), ("budget-pay-given", .budget, true),
+                      ("today-pay-waiting", .today, false)])
+    func budgetWithPayJobs(_ name: String, _ screen: ScreenLaunch.Screen, _ given: Bool) async throws {
+        var launch = ScreenLaunch(.us, screen: screen)
+        let runs = launch.library.plans.mapValues(\.simulation.runs)
+        launch.library = PreviewLibrary.withPayJobs(given: given)
+        for (id, runs) in runs { launch.library.plans[id]?.simulation.runs = runs }
+        let main = try #require(launch.library.settings.mainPlan)
+        let model = launch.model()
+        try await ScreenCapture.keep(root(model), named: name) {
+            model.plans.results(of: main) != nil || model.plans.errors[main] != nil
+        }
+        #expect(model.plans.errors[main] == nil, "The main plan didn't calculate.")
+    }
+
     @Test func regularPayments() async throws {
         try await page("budget-regular") { RegularPaymentsScreen() }
     }

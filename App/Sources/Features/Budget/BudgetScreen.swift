@@ -16,6 +16,8 @@ struct BudgetScreen: View {
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var width: CGFloat = 0
+    /// Whether the column gives pay its jobs, though little waits for one.
+    @State private var givesJobs = false
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
 
@@ -33,6 +35,30 @@ struct BudgetScreen: View {
         return saved.spending.hasBudgets
     }
 
+    /// The pay to give jobs beside the page: while new pay waits, or once
+    /// it's asked for.
+    private var givesBeside: PayPlan? {
+        guard let pay = payBeside, pay.isWaiting || givesJobs else { return nil }
+        return pay
+    }
+
+    /// The pay whose jobs have room beside the page: not while a budget is
+    /// being tried, which the column shows then.
+    private var payBeside: PayPlan? {
+        guard changesBeside, navigation.budgetPlace.part == .month, trials.trial == nil,
+              let pay = budgets.payPlan, pay.payMonth != nil else { return nil }
+        return pay
+    }
+
+    /// Whether the column beside the page shows what `sheet` would.
+    private func isBeside(_ sheet: BudgetSheet) -> Bool {
+        switch sheet {
+        case .giveJobs: payBeside != nil
+        case .change: changesBeside && payBeside?.isWaiting != true
+        default: false
+        }
+    }
+
     var body: some View {
         @Bindable var navigation = navigation
         ScrollView {
@@ -42,8 +68,14 @@ struct BudgetScreen: View {
                 } else if changesBeside, let saved {
                     HStack(alignment: .top, spacing: Metrics.m) {
                         page
-                        ChangeBudgetColumn(planID: saved.id)
-                            .frame(width: 330)
+                        Group {
+                            if let pay = givesBeside {
+                                GiveJobsColumn(plan: pay)
+                            } else {
+                                ChangeBudgetColumn(planID: saved.id)
+                            }
+                        }
+                        .frame(width: 330)
                     }
                 } else {
                     page
@@ -73,8 +105,11 @@ struct BudgetScreen: View {
         }
         .onChange(of: navigation.budgetSheet) { _, sheet in
             // It's on the page already.
-            if sheet == .change, changesBeside { navigation.budgetSheet = nil }
+            guard let sheet, isBeside(sheet) else { return }
+            givesJobs = sheet == .giveJobs
+            navigation.budgetSheet = nil
         }
+        .onChange(of: library.settings.payJobs) { givesJobs = false }
         .keepsPlanUpToDate()
     }
 
@@ -132,10 +167,21 @@ struct BudgetScreen: View {
         let shown = shownMonth, range = budgets.monthRange
         let month = budgets.month(shown)
         let result = budgets.result(shown, plan: plan)
-        BudgetMonthCard(month: month, result: result, words: words,
-                        back: shown > range.lowerBound ? { navigation.budgetPlace.month = shown.previous } : nil,
-                        on: shown < range.upperBound ? { navigation.budgetPlace.month = shown.next } : nil)
-        if month.isEmpty {
+        let back = shown > range.lowerBound ? { navigation.budgetPlace.month = shown.previous } : nil
+        let on = shown < range.upperBound ? { navigation.budgetPlace.month = shown.next } : nil
+        // What's left is what there is now, so only the latest month has it.
+        let pay = budgets.payPlan.flatMap { $0.month == shown ? $0 : nil }
+        if let pay {
+            PayPlanCards(plan: pay, month: month, result: result,
+                         words: PayJobWords(library: library, budgets: budgets, locale: locale),
+                         givesBeside: givesBeside != nil, back: back, on: on)
+            unsorted(month)
+        } else {
+            BudgetMonthCard(month: month, result: result, words: words, back: back, on: on)
+        }
+        if pay != nil {
+            EmptyView()
+        } else if month.isEmpty {
             Card {
                 Text("Nothing was recorded this month.")
                     .foregroundStyle(Palette.secondaryInk)
@@ -147,6 +193,23 @@ struct BudgetScreen: View {
         }
         MissingCard(notes: words.missing(month, accounts: library.library.accounts))
         cards(plan)
+    }
+
+    /// What still has to be sorted, which ``BudgetRowsCard`` says otherwise.
+    @ViewBuilder
+    private func unsorted(_ month: BudgetMonth) -> some View {
+        if let left = words.notSorted([month]) {
+            HStack(spacing: Metrics.m) {
+                AmountSentenceText(left)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Sort \(SortQueue.unsorted(month).count)") { navigation.budgetSheet = .sort([month.month]) }
+                    .buttonStyle(.bordered)
+            }
+            .onCard()
+        }
     }
 
     // MARK: A year
@@ -190,15 +253,25 @@ struct BudgetScreen: View {
 
     @ViewBuilder
     private func cards(_ plan: PlanDocument?) -> some View {
-        if !budgets.regularPayments.isEmpty {
+        let hasRegular = !budgets.regularPayments.isEmpty
+        let offersJobs = library.settings.payJobs != nil || plan?.spending.hasBudgets == true
+        if hasRegular || offersJobs {
             CardRows {
-                Button { navigation.budgetSheet = .regular } label: {
-                    EmojiRow("Regular payments", emoji: "🔁", tint: CategoryTint(.violet),
-                             detail: RegularPaymentWords(settings: library.settings,
-                                                         currency: library.settings.baseCurrency, locale: locale)
-                                 .row(budgets.regularPayments))
+                if hasRegular {
+                    Button { navigation.budgetSheet = .regular } label: {
+                        EmojiRow("Regular payments", emoji: "🔁", tint: CategoryTint(.violet),
+                                 detail: RegularPaymentWords(settings: library.settings,
+                                                             currency: library.settings.baseCurrency, locale: locale)
+                                     .row(budgets.regularPayments))
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
+                if offersJobs {
+                    Button { navigation.budgetSheet = .payJobs } label: {
+                        EmojiRow("Give pay a job", emoji: "💵", tint: CategoryTint(.green), detail: payJobsDetail)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         if trials.trial == nil {
@@ -217,6 +290,11 @@ struct BudgetScreen: View {
         }
     }
 
+    private var payJobsDetail: AmountSentence {
+        guard let since = library.settings.payJobs?.since else { return "Off. Say what your pay is for once it’s in" }
+        return AmountSentence("On since \(words.month(since))")
+    }
+
     private func planCard(_ plan: PlanDocument) -> some View {
         let hasStopped = plan.hasStoppedWork(by: library.asOfDate, birthDate: library.settings.person?.birthDate)
         let shown = StopDayShown.saved(plan.id, trials: trials, plans: plans)
@@ -225,6 +303,12 @@ struct BudgetScreen: View {
                                           hasStopped: hasStopped))
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
+            if library.settings.payJobs != nil {
+                Text("Giving pay a job doesn’t change the budget.")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Button("Change Budget") { navigation.budgetSheet = .change }
                 .buttonStyle(.borderedProminent)
                 .disabled(!library.canEdit)
@@ -269,6 +353,9 @@ private struct BudgetSheetView: View {
             case .change: ChangeBudgetScreen()
             case .sort(let months): SortScreen(months: months)
             case .regular: RegularPaymentsScreen()
+            case .payJobs: PayJobsScreen()
+            case .giveJobs: GiveJobsScreen()
+            case .move(let move): MoveMoneyScreen(move: move)
             case .categories:
                 CategoriesScreen()
                     .toolbar {

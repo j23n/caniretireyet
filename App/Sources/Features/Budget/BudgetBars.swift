@@ -9,9 +9,10 @@ struct BudgetRowBar: View {
 
     var body: some View {
         GeometryReader { proxy in
-            HStack(spacing: bar.over > 0 ? 2 : 0) {
+            let gap: CGFloat = bar.over > 0 && bar.within > 0 ? 2 : 0
+            HStack(spacing: gap) {
                 Capsule().fill(color)
-                    .frame(width: max(0, proxy.size.width * CGFloat(bar.within) - (bar.over > 0 ? 2 : 0)))
+                    .frame(width: max(0, proxy.size.width * CGFloat(bar.within) - gap))
                 if bar.over > 0 { Capsule().fill(Palette.negative) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

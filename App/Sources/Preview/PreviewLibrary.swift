@@ -39,6 +39,18 @@ enum PreviewLibrary {
         return loaded.library
     }()
 
+    /// ``us`` with giving pay a job turned on: November's pay is waiting, or
+    /// with `given`, each category is back to its budget.
+    @MainActor
+    static func withPayJobs(given: Bool) -> Library {
+        let model = AppModel.preview(us)
+        try? model.budgets.startPayJobs()
+        if given, let draft = model.budgets.payPlan.flatMap(JobsDraft.init) {
+            try? model.budgets.give(draft.amounts, in: draft.month)
+        }
+        return model.library.library
+    }
+
     /// A library with settings and nothing else, for empty states.
     static let empty = Library(settings: library.settings)
 

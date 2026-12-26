@@ -182,9 +182,9 @@ struct BudgetCategoryScreen: View {
         return layout {
             if let filling = shown.filling {
                 HalfTile(title: "Saved up") {
-                    AmountText(filling.saved, tabular: false)
+                    AmountText(job(shown)?.left ?? filling.saved, tabular: false)
                 } caption: {
-                    Text(verbatim: full(filling))
+                    if job(shown) == nil { Text(verbatim: full(filling)) } else { Text("from what pay gave it") }
                 }
                 HalfTile(title: "A month in \(shown.month.month.year)") {
                     AmountText(average, tabular: false)
@@ -205,6 +205,22 @@ struct BudgetCategoryScreen: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// What it has while pay gets a job, which is what there is now, so
+    /// only the latest month shows it.
+    private func job(_ shown: Shown) -> PayPlan.Job? {
+        guard !shown.isYear, let pay = budgets.payPlan, pay.month == shown.month.month else { return nil }
+        let target = category.map(JobTarget.group) ?? .everythingElse
+        return pay.jobs.first { $0.target == target }
+    }
+
+    /// What it has now isn't what its month left over: pay may have filled
+    /// it up since.
+    private func now(_ job: PayPlan.Job) -> String {
+        if job.over.rounded(scale: 0) > 0 { return "Over now" }
+        guard let pay = budgets.payPlan, let month = pay.payMonth, pay.given[job.target] > 0 else { return "Left now" }
+        return "Left now, with \(PayJobWords(library: library, budgets: budgets, locale: locale).pay(month))"
     }
 
     private func full(_ filling: FillingUp) -> String {
@@ -259,6 +275,19 @@ struct BudgetCategoryScreen: View {
                 Button("Change") { navigation.budgetSheet = .change }
                     .buttonStyle(.bordered)
                     .disabled(saved == nil || !library.canEdit)
+            }
+            if shown.filling == nil, let job = job(shown) {
+                Divider()
+                HStack {
+                    Text(verbatim: now(job))
+                        .foregroundStyle(Palette.ink)
+                        .privacySensitiveInFeedback()
+                    Spacer(minLength: Metrics.s)
+                    AmountText(abs(job.left))
+                        .font(.app(.headline))
+                        .foregroundStyle(job.over.rounded(scale: 0) > 0 ? Palette.negative : Palette.ink)
+                }
+                .accessibilityElement(children: .combine)
             }
             if let category = listed?.id {
                 Divider()

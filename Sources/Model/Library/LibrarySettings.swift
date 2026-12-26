@@ -39,6 +39,8 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
     /// recolored or hid them (``SpendingCategory``); see
     /// ``allCategories``. Left out when there are none.
     public var categories: [SpendingCategory]?
+    /// What each month's pay is for. `nil` while giving pay a job is off.
+    public var payJobs: PayJobs?
 
     public init(
         schemaVersion: Int = LibrarySettings.currentSchemaVersion,
@@ -47,7 +49,8 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
         taxResidence: CountryCode? = nil,
         mainPlan: PlanID? = nil,
         inflationIndex: IndexID? = nil,
-        categories: [SpendingCategory]? = nil
+        categories: [SpendingCategory]? = nil,
+        payJobs: PayJobs? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.baseCurrency = baseCurrency
@@ -56,10 +59,11 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
         self.mainPlan = mainPlan
         self.inflationIndex = inflationIndex
         self.categories = categories
+        self.payJobs = payJobs
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case schemaVersion, baseCurrency, person, taxResidence, mainPlan, inflationIndex, categories
+        case schemaVersion, baseCurrency, person, taxResidence, mainPlan, inflationIndex, categories, payJobs
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -73,6 +77,7 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
         mainPlan = try c.decodeIfPresent(PlanID.self, forKey: .mainPlan)
         inflationIndex = try c.decodeIfPresent(IndexID.self, forKey: .inflationIndex)
         categories = try c.decodeIfPresent([SpendingCategory].self, forKey: .categories)
+        payJobs = try c.decodeIfPresent(PayJobs.self, forKey: .payJobs)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -84,6 +89,7 @@ public struct LibrarySettings: Codable, Hashable, Sendable, KnownKeysProviding {
         try c.encodeIfPresent(mainPlan, forKey: .mainPlan)
         try c.encodeIfPresent(inflationIndex, forKey: .inflationIndex)
         if let categories, !categories.isEmpty { try c.encode(categories, forKey: .categories) }
+        try c.encodeIfPresent(payJobs, forKey: .payJobs)
     }
 }
 

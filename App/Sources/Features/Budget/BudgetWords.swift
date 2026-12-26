@@ -165,6 +165,11 @@ struct BudgetWords {
         return sentence
     }
 
+    /// While pay gets a job: "3.762 € of the budget's 4.333 € is spent.".
+    func summary(spentOf result: BudgetResult) -> AmountSentence {
+        "\(amount: amount(result.spent)) of the budget’s \(amount: amount(result.budget)) is spent."
+    }
+
     /// "Bills went 42 € over.", "3 categories went over."; `nil` when none did.
     func wentOver(_ result: BudgetResult) -> AmountSentence? {
         let over = BudgetRow.rows(result, fullAt: [:]).compactMap { row -> (category: CategoryID, over: Decimal)? in

@@ -241,6 +241,35 @@ private struct BudgetAmountRow: View {
     let saved: Decimal
     let set: (Decimal) -> Void
 
+    var body: some View {
+        AmountStepRow(emoji: emoji, tint: tint, name: name, isPersonal: isPersonal, detail: detail,
+                      amount: amount / 12, isChanged: amount != saved) { up in
+            set(PlanSpending.step(amount, up: up, saved: saved))
+        } type: { monthly in
+            // What it was, rounded, is what it was.
+            set(monthly == (saved / 12).rounded(scale: 0) ? saved : monthly * 12)
+        }
+    }
+}
+
+/// Something that gets an amount: its emoji, its name and what there is to
+/// say about it, then less, the amount to type, and more.
+struct AmountStepRow: View {
+    let emoji: String
+    let tint: CategoryTint
+    let name: String
+    /// Whether the name is the person's own, which a feedback screenshot hides.
+    var isPersonal = false
+    var detail: AmountSentence?
+    var detailColor = Palette.secondaryInk
+    let amount: Decimal
+    /// How far down a step goes.
+    var minimum: Decimal = 0
+    var isChanged = false
+    /// A step up, or down.
+    let step: (Bool) -> Void
+    let type: (Decimal) -> Void
+
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -258,7 +287,7 @@ private struct BudgetAmountRow: View {
                     if let detail {
                         AmountSentenceText(detail)
                             .font(.app(.caption))
-                            .foregroundStyle(Palette.secondaryInk)
+                            .foregroundStyle(detailColor)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -267,23 +296,19 @@ private struct BudgetAmountRow: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: Metrics.s) {
                 button("minus", up: false)
-                    .disabled(amount <= 0)
-                BudgetAmountField(title: name, amount: amount / 12, isChanged: amount != saved) { typed in
-                    let monthly = typed ?? 0
-                    // What it was, rounded, is what it was.
-                    set(monthly == (saved / 12).rounded(scale: 0) ? saved : monthly * 12)
-                }
+                    .disabled(amount <= minimum)
+                BudgetAmountField(title: name, amount: amount, isChanged: isChanged) { type($0 ?? 0) }
                 button("plus", up: true)
             }
         }
     }
 
     private func button(_ symbol: String, up: Bool) -> some View {
-        Button { set(PlanSpending.step(amount, up: up, saved: saved)) } label: {
+        Button { step(up) } label: {
             Image(systemName: symbol)
                 .font(.app(.callout).weight(.semibold))
                 .foregroundStyle(Palette.accent)
-                .frame(width: BudgetAmountRow.button, height: BudgetAmountRow.button)
+                .frame(width: Self.button, height: Self.button)
                 .background(Palette.page, in: Circle())
                 .contentShape(Circle())
         }

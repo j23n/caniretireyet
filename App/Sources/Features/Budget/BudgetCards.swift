@@ -4,11 +4,11 @@ import SwiftUI
 import Tracker
 
 /// The month or the year shown, with a round button to each side of it and
-/// what's left over under it.
-private struct PeriodTitle: View {
+/// a line under it, such as what's left over.
+struct PeriodTitle: View {
     let title: String
-    let leftOver: Decimal?
-    let words: BudgetWords
+    let line: AmountSentence?
+    let color: Color
     let previous: LocalizedStringKey
     let next: LocalizedStringKey
     /// `nil` at the ends.
@@ -23,10 +23,10 @@ private struct PeriodTitle: View {
                     .font(.app(.title3).weight(.semibold))
                     .foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
-                if let leftOver {
-                    AmountSentenceText(words.leftOver(leftOver))
+                if let line {
+                    AmountSentenceText(line)
                         .font(.app(.footnote).weight(.semibold))
-                        .foregroundStyle(leftOver.rounded(scale: 0) < 0 ? Palette.negative : Palette.positive)
+                        .foregroundStyle(color)
                 }
             }
             .lineLimit(1)
@@ -50,6 +50,16 @@ private struct PeriodTitle: View {
         .buttonStyle(.plain)
         .disabled(go == nil)
         .accessibilityLabel(label)
+    }
+}
+
+extension PeriodTitle {
+    /// With what's left over under it.
+    init(title: String, leftOver: Decimal?, words: BudgetWords, previous: LocalizedStringKey, next: LocalizedStringKey,
+         back: (() -> Void)?, on: (() -> Void)?) {
+        self.init(title: title, line: leftOver.map(words.leftOver),
+                  color: (leftOver ?? 0).rounded(scale: 0) < 0 ? Palette.negative : Palette.positive,
+                  previous: previous, next: next, back: back, on: on)
     }
 }
 
