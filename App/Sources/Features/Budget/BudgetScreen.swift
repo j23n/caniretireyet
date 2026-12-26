@@ -91,6 +91,7 @@ struct BudgetScreen: View {
         .background(Palette.page)
         .navigationTitle("Budget")
         .toolbar {
+            ToolbarItem(placement: .primaryAction) { paidInCashButton }
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
         .safeAreaInset(edge: .bottom) {
@@ -111,6 +112,20 @@ struct BudgetScreen: View {
         }
         .onChange(of: library.settings.payJobs) { givesJobs = false }
         .keepsPlanUpToDate()
+    }
+
+    /// *Paid in Cash*: the one kind of spending that's typed. Its name shows
+    /// where there's room.
+    @ViewBuilder
+    private var paidInCashButton: some View {
+        let button = Button("Paid in Cash", systemImage: "plus") { navigation.payInCash() }
+            .disabled(!library.canEdit)
+            .help("Type what you paid in cash")
+        if layout.isWide {
+            button.labelStyle(.titleAndIcon)
+        } else {
+            button.labelStyle(.iconOnly)
+        }
     }
 
     @ViewBuilder
