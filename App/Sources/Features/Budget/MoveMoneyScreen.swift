@@ -80,6 +80,13 @@ struct MoveMoneyScreen: View {
                         }
                     }
                 }
+            }
+            .padding(Metrics.l)
+        }
+        // In sight however long the list is.
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(alignment: .leading, spacing: Metrics.s) {
+                if let error { JobsProblem(text: error) }
                 Button { save(moved, chosen, waits: waits != nil) } label: {
                     AmountSentenceText(title(chosen, moved, waits: waits != nil, words: words))
                         .frame(maxWidth: .infinity)
@@ -87,9 +94,10 @@ struct MoveMoneyScreen: View {
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .disabled(!library.canEdit || chosen == nil || moved <= 0 || !isCover && moved > left.rounded(scale: 0) + 1)
-                if let error { JobsProblem(text: error) }
             }
-            .padding(Metrics.l)
+            .padding(.horizontal, Metrics.l)
+            .padding(.vertical, Metrics.s)
+            .background(Palette.page)
         }
         .background(Palette.page)
         #if os(iOS)
