@@ -75,6 +75,18 @@ struct PayJobsTests {
         #expect(draft.amounts[.group("groceries")] == 0)
     }
 
+    /// What was moved from a job before the pay is given stays moved.
+    @Test func stepsGoDownToWhatWasMoved() throws {
+        let model = try model()
+        try model.budgets.move(42, from: .cushion, to: .group("bills"))
+        var draft = try #require(model.budgets.payPlan.flatMap(JobsDraft.init))
+        #expect(draft.amounts[.cushion] == -42)
+        draft.step(.cushion, up: true, by: 50)
+        #expect(draft.amounts[.cushion] == 0)
+        draft.step(.cushion, up: false, by: 50)
+        #expect(draft.amounts[.cushion] == -42)
+    }
+
     @Test func coveringTakesItFromWhatHasEnough() throws {
         let model = try model()
         let before = try #require(model.budgets.payPlan)

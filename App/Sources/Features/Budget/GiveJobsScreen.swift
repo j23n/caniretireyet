@@ -238,7 +238,7 @@ private struct GiveJobsRows: View {
                                   name: words.name(job.target), isPersonal: words.isPersonal(job.target),
                                   detail: words.detail(job, giving: amount),
                                   detailColor: job.over.rounded(scale: 0) > 0 ? Palette.negative : Palette.secondaryInk,
-                                  amount: amount) { up in
+                                  amount: amount, minimum: draft.minimum(of: job.target)) { up in
                         draft.step(job.target, up: up, by: step)
                     } type: { typed in
                         // What it was, rounded, is what it was.

@@ -263,6 +263,8 @@ struct AmountStepRow: View {
     var detail: AmountSentence?
     var detailColor = Palette.secondaryInk
     let amount: Decimal
+    /// How far down a step goes.
+    var minimum: Decimal = 0
     var isChanged = false
     /// A step up, or down.
     let step: (Bool) -> Void
@@ -294,7 +296,7 @@ struct AmountStepRow: View {
             .accessibilityElement(children: .combine)
             HStack(spacing: Metrics.s) {
                 button("minus", up: false)
-                    .disabled(amount <= 0)
+                    .disabled(amount <= minimum)
                 BudgetAmountField(title: name, amount: amount, isChanged: isChanged) { type($0 ?? 0) }
                 button("plus", up: true)
             }

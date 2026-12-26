@@ -197,8 +197,11 @@ struct JobsDraft: Hashable {
     mutating func step(_ target: JobTarget, up: Bool, by size: Decimal) {
         let steps = amounts[target] / size
         let next = up ? steps.rounded(down: true) + 1 : steps.rounded(down: false) - 1
-        amounts[target] = max(0, next * size)
+        amounts[target] = max(minimum(of: target), next * size)
     }
+
+    /// Zero, or below it what was moved from the job to another this month.
+    func minimum(of target: JobTarget) -> Decimal { min(0, plan.given[target]) }
 
     /// Puts all that's left in one place.
     mutating func putRest(on target: JobTarget) {
