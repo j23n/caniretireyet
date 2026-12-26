@@ -32,7 +32,10 @@ struct AccountUpdateStoreTests {
 
         for done in model.updates.done(on: today) { try model.updates.undo(done) }
         #expect(model.updates.done(on: today).isEmpty)
-        #expect(model.library.library == before)
+        let after = model.library.library
+        #expect(after.accounts == before.accounts)
+        // A month left empty stays in memory, but has no file.
+        #expect(after.months.compactMapValues(\.written) == before.months.compactMapValues(\.written))
     }
 
     @Test func whatIsUpdatedLeavesWhatsToDo() async throws {
