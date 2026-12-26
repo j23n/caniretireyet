@@ -38,6 +38,19 @@ enum TradeTypeDisplay {
         }
     }
 
+    /// What happened, among an account's latest trades: "Bought", "Paid in".
+    static func happened(_ type: TradeType) -> String {
+        switch type {
+        case .buy: "Bought"
+        case .sell: "Sold"
+        case .deposit: "Paid in"
+        case .withdrawal: "Taken out"
+        case .transferIn: "Moved in"
+        case .transferOut: "Moved out"
+        default: name(type)
+        }
+    }
+
     /// The SF Symbol of the type.
     static func systemImage(_ type: TradeType) -> String {
         switch type {
@@ -58,6 +71,13 @@ enum TradeTypeDisplay {
     }
 }
 
+extension TradeTypeDisplay {
+    /// The type's symbol without its circle, to draw on a disc.
+    static func glyph(_ type: TradeType) -> String {
+        systemImage(type).replacingOccurrences(of: ".circle", with: "")
+    }
+}
+
 // MARK: - Words for trades
 
 /// The words a trade reads as: in lists and issues.
@@ -70,9 +90,11 @@ enum TradeWording {
     /// What a trade was, without its price: "Buy 0,10383916 BTC", "Sell 8,5
     /// VWCE", "Dividend VWCE", "Deposit", "Split VWCE × 2", "Opening 338
     /// VWCE". Quantities read as everywhere (``QuantityFormat``).
-    /// The quantity is an amount, which hides with the eye.
-    static func title(of trade: Trade, in library: Library, locale: Locale = .current) -> AmountSentence {
-        var parts = [AmountSentence(TradeTypeDisplay.name(trade.type))]
+    /// The quantity is an amount, which hides with the eye. `verb` takes the
+    /// place of the type's name: "Bought 2 VTI".
+    static func title(of trade: Trade, in library: Library, verb: String? = nil,
+                      locale: Locale = .current) -> AmountSentence {
+        var parts = [AmountSentence(verb ?? TradeTypeDisplay.name(trade.type))]
         let label = trade.instrument.map { instrumentLabel($0, in: library) }
         if trade.type == .split {
             if let label {
@@ -335,10 +357,10 @@ struct TradeIncomeYear: Hashable, Sendable, Identifiable {
 
     var id: Int { year }
 
-    /// Realised gains, dividends, interest, fees and taxes, leaving out
+    /// Realized gains, dividends, interest, fees and taxes, leaving out
     /// income lines that are zero (the realised gain always shows).
     var lines: [Line] {
-        var lines = [Line(name: "Realised gains", amount: summary.realizedGain, isCharge: false)]
+        var lines = [Line(name: "Realized gains", amount: summary.realizedGain, isCharge: false)]
         if summary.dividends != 0 { lines.append(Line(name: "Dividends", amount: summary.dividends, isCharge: false)) }
         if summary.interest != 0 { lines.append(Line(name: "Interest", amount: summary.interest, isCharge: false)) }
         if summary.fees != 0 { lines.append(Line(name: "Fees", amount: -summary.fees, isCharge: true)) }

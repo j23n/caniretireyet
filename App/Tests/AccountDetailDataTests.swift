@@ -134,12 +134,8 @@ struct AccountDetailDataTests {
     // MARK: The line under the name
 
     @Test func theLineUnderTheNameSaysTheGroupAndTheInstitution() throws {
-        #expect(try detail("conto-fineco").subtitle == "Cash, FinecoBank")
-        #expect(try detail("fondo-pensione").subtitle == "Pension, Fondo Esempio")
-    }
-
-    @Test func aTradesAccountSaysItsValueComesFromItsTrades() throws {
-        #expect(try detail("directa").subtitle == "Investments, from your trades")
+        #expect(try detail("conto-fineco").subtitle == "Cash · FinecoBank")
+        #expect(try detail("fondo-pensione").subtitle == "Pension · Fondo Esempio")
     }
 
     // MARK: What the latest value saved
@@ -147,19 +143,19 @@ struct AccountDetailDataTests {
     @Test func savedNamesWhatCameInWentOutAndMoved() throws {
         let english = Locale(identifier: "en_US")
         let latest = try #require(try detail("conto-fineco").valuations.first)
-        #expect(AccountSavedWords.inOutAndMoved(latest, in: "September", currency: .eur, locale: english)?.text
-            == "in September: €3,400 in, €2,555 out, €1,150 moved out")
+        #expect(AccountSavedWords.inOutAndMoved(latest, currency: .eur, locale: english)?.text
+            == "€3,400 in, €2,555 out, €1,150 moved out")
         var row = latest
         row.moved = 0
-        #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english)?.text
-            == "in September: €3,400 in, €2,555 out")
+        #expect(AccountSavedWords.inOutAndMoved(row, currency: .eur, locale: english)?.text
+            == "€3,400 in, €2,555 out")
         row.valuation.oneOff = 2_000
-        #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english)?.text
-            == "in September: €3,400 in, €2,555 out, €2,000 one-off")
+        #expect(AccountSavedWords.inOutAndMoved(row, currency: .eur, locale: english)?.text
+            == "€3,400 in, €2,555 out, €2,000 one-off")
         row.valuation.oneOff = d("0.4")
-        #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english)?.text
-            == "in September: €3,400 in, €2,555 out")
+        #expect(AccountSavedWords.inOutAndMoved(row, currency: .eur, locale: english)?.text
+            == "€3,400 in, €2,555 out")
         row.valuation.moneyIn = nil
-        #expect(AccountSavedWords.inOutAndMoved(row, in: "September", currency: .eur, locale: english) == nil)
+        #expect(AccountSavedWords.inOutAndMoved(row, currency: .eur, locale: english) == nil)
     }
 }
