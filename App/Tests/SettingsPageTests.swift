@@ -36,8 +36,8 @@ struct SettingsPageTests {
     }
 
     @Test func checkInsSayPricesAndWhenAValueIsOld() {
-        #expect(SettingsWords.checkIns(fetchesPrices: true, staleAfter: 45) == "Prices fetched, values old after 45 days")
-        #expect(SettingsWords.checkIns(fetchesPrices: false, staleAfter: 366) == "Prices typed in, values old after a year")
+        #expect(SettingsWords.checkIns(fetchesPrices: true, staleAfter: 45) == "Prices fetched, old after 45 days")
+        #expect(SettingsWords.checkIns(fetchesPrices: false, staleAfter: 366) == "Prices typed in, old after a year")
     }
 
     @Test func plusSaysWhatItAddsOrUntilWhen() {

@@ -115,7 +115,14 @@ private struct SettingsSplit: View {
                 }
             }
             .navigationTitle("Settings")
+            // The Mac's list keeps the width too: a window that restores its
+            // columns, or is laid out before the list, gives it less.
+            #if os(macOS)
+            .frame(minWidth: Self.sidebarWidth)
+            .navigationSplitViewColumnWidth(min: Self.sidebarWidth, ideal: Self.sidebarWidth)
+            #else
             .navigationSplitViewColumnWidth(Self.sidebarWidth)
+            #endif
             .toolbar(removing: .sidebarToggle)
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -165,6 +172,7 @@ private struct SettingsSidebarRow: View {
                     AmountSentenceText(detail)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)

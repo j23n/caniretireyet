@@ -87,11 +87,11 @@ enum SettingsWords {
         return isInICloudDrive ? "Off. Your files in iCloud Drive aren’t encrypted" : "Off. Only on this device"
     }
 
-    /// "Prices fetched, values old after 45 days".
+    /// "Prices fetched, old after 45 days".
     static func checkIns(fetchesPrices: Bool, staleAfter days: Int) -> String {
         let age = StalenessChoice.name(days)
         let after = age.prefix(1).lowercased() + age.dropFirst()
-        return (fetchesPrices ? "Prices fetched" : "Prices typed in") + ", values old after \(after)"
+        return (fetchesPrices ? "Prices fetched" : "Prices typed in") + ", old after \(after)"
     }
 
     /// What Plus adds, without it; else until when it's there.
