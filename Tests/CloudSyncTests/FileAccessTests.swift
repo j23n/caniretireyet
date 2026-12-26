@@ -4,36 +4,8 @@ import Storage
 import Testing
 import TestSupport
 
-/// Coordinated file access, and files iCloud hasn't downloaded yet.
+/// Coordinated file access.
 struct FileAccessTests {
-    @Test func placeholderNamesMapToRealNames() {
-        #expect(ICloudPlaceholder.placeholderName(for: "directa.json") == ".directa.json.icloud")
-        #expect(ICloudPlaceholder.realName(forPlaceholder: ".directa.json.icloud") == "directa.json")
-        #expect(ICloudPlaceholder.realName(forPlaceholder: "directa.json") == nil)
-        #expect(ICloudPlaceholder.realName(forPlaceholder: ".DS_Store") == nil)
-        #expect(ICloudPlaceholder.realName(forPlaceholder: "..icloud") == nil)
-        #expect(ICloudPlaceholder.realPath(forPlaceholderPath: "accounts/.directa.json.icloud") == "accounts/directa.json")
-        #expect(ICloudPlaceholder.realPath(forPlaceholderPath: ".hidden/.a.json.icloud") == nil)
-    }
-
-    @Test func listingIncludesFilesThatAreNotDownloaded() throws {
-        let folder = try TemporaryFolder()
-        try folder.write("accounts/casa.json", "{}")
-        try folder.write("accounts/.directa.json.icloud", "placeholder")
-        try folder.write("accounts/.DS_Store", "")
-        try folder.write(".Trash/old.json", "{}")
-        try folder.write("history/2026/.2026-09.json.icloud", "placeholder")
-
-        let access = CoordinatedFileAccess()
-        #expect(try access.listFiles(in: folder.url) == [
-            "accounts/casa.json", "accounts/directa.json", "history/2026/2026-09.json",
-        ])
-        #expect(access.fileExists(at: folder.url("accounts/directa.json")))
-        #expect(!access.fileExists(at: folder.url("accounts/tfr.json")))
-        #expect(try access.modificationDate(of: folder.url("accounts/directa.json")) <= Date())
-        #expect(try access.listFiles(in: folder.url("missing")) == [])
-    }
-
     @Test func readsWritesAndDeletes() throws {
         let folder = try TemporaryFolder()
         let access = CoordinatedFileAccess()
@@ -47,10 +19,6 @@ struct FileAccessTests {
         try access.removeItem(at: url)
         #expect(!folder.exists("plans/base.json"))
         try access.removeItem(at: url) // nothing to delete
-
-        try folder.write("plans/.old.json.icloud", "placeholder")
-        try access.removeItem(at: folder.url("plans/old.json"))
-        #expect(!folder.exists("plans/.old.json.icloud"))
 
         try access.createDirectory(at: folder.url("imports"))
         #expect(folder.exists("imports"))
@@ -71,10 +39,6 @@ struct FileAccessTests {
         #expect(try folder.text("accounts/casa.json") == "two")
         #expect(try access.replaceData(at: url, ifContentsAre: two, with: nil))
         #expect(!folder.exists("accounts/casa.json"))
-
-        // A file that is only a placeholder is read (downloaded) first.
-        try folder.write("accounts/.tfr.json.icloud", "placeholder")
-        #expect(try !access.replaceData(at: folder.url("accounts/tfr.json"), ifContentsAre: nil, with: one))
     }
 
     @Test func storageLoadsThroughCoordinatedAccess() throws {

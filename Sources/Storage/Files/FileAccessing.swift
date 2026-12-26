@@ -5,7 +5,8 @@ import Foundation
 ///
 /// ``LocalFileAccess`` uses `FileManager` directly. On Apple platforms,
 /// CloudSync supplies an implementation that goes through
-/// `NSFileCoordinator`, so reads and writes cooperate with iCloud Drive.
+/// `NSFileCoordinator`, so reads and writes cooperate with other apps, such
+/// as a text editor.
 public protocol FileAccessing: Sendable {
     /// The regular files under `directory`, recursively, as paths relative to
     /// it (`"2026/2026-09.json"`), sorted. Hidden files and folders (names

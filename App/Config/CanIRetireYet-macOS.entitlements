@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Mac: the same iCloud container as on iPhone, for CloudKit (sync) and CloudDocuments (a library that's still in
-	     iCloud Drive), plus the app sandbox. -->
+	<!-- Mac: the same iCloud container as on iPhone, for CloudKit (sync) and CloudDocuments (the files
+	     that earlier versions left in iCloud Drive), plus the app sandbox. -->
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string>

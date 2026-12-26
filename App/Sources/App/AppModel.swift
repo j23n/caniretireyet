@@ -68,9 +68,8 @@ final class AppModel {
         #endif
     }
 
-    /// The real app: the library in iCloud Drive or on this device, prices
-    /// from the network, each plan's latest results in the app's caches, the
-    /// widgets' snapshot in the App Group's container, and Plus from the App Store.
+    /// The real app: the library on this device, prices from the network,
+    /// each plan's latest results in the app's caches, the widgets' snapshot in the App Group's container, and Plus from the App Store.
     static func live() -> AppModel {
         let preferences = AppPreferences()
         return AppModel(
@@ -84,10 +83,9 @@ final class AppModel {
     }
 
     /// The app in a test profile (``TestProfile``): as ``live()``, but the
-    /// library is in the profile's folder on this device, never in iCloud
-    /// Drive, this device's settings are the profile's, and it neither
-    /// writes the widgets' snapshot nor schedules notes, which stay the
-    /// real library's. Plus is the Apple Account's, as in the real app. A
+    /// library is in the profile's folder, this device's settings are the
+    /// profile's, and it neither writes the widgets' snapshot nor schedules
+    /// notes, which stay the real library's. Plus is the Apple Account's, as in the real app. A
     /// Debug build may sync the profile through a folder (``SyncTrial``).
     static func live(in profile: TestProfile, root: URL) -> AppModel {
         let preferences = AppPreferences(defaults: profile.defaults)
@@ -96,7 +94,7 @@ final class AppModel {
         #else
         let trial: SyncTrial? = nil
         #endif
-        let locator = LibraryLocator(localFolder: profile.libraryFolder(in: root), usesICloud: false, container: trial?.container)
+        let locator = LibraryLocator(localFolder: profile.libraryFolder(in: root))
         return AppModel(
             preferences: preferences,
             library: LibraryStore(locator: locator, preferences: preferences),

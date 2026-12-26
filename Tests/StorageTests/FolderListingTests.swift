@@ -22,7 +22,6 @@ struct FolderListingTests {
         // A link to a folder isn't followed, so a loop does no harm.
         try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("a/loop"), withDestinationURL: folder)
         #expect(try LocalFileAccess().listFiles(in: folder) == ["a/b/one.json", "two.json"])
-        #expect(try FolderListing.files(in: folder) { $0 == ".hidden" ? "shown" : nil } == ["a/b/one.json", "shown", "two.json"])
     }
 
     @Test func aMissingFolderIsEmpty() throws {

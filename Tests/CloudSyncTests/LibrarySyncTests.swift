@@ -6,15 +6,19 @@ import Testing
 import TestSupport
 import Tracker
 
-/// The actor the app talks to: create, load, save, reload and resolve.
+/// The actor the app talks to: create, load, save and reload.
 struct LibrarySyncTests {
-    private func sync(_ url: URL, versions: any FileVersionProviding = NoFileVersions()) -> LibrarySync {
-        LibrarySync(location: LibraryLocation(kind: .local, url: url), versions: versions)
+    @Test func aFolderContainsALibraryOnlyIfItHasOne() async throws {
+        let folder = try TemporaryFolder()
+        let library = LibrarySync(root: folder.url)
+        #expect(await !library.containsLibrary)
+        try await library.createLibrary(settings: LibrarySettings())
+        #expect(await library.containsLibrary)
     }
 
     @Test func reloadsFilesChangedOnDisk() async throws {
         let folder = try TemporaryFolder.exampleLibrary()
-        let library = sync(folder.url)
+        let library = LibrarySync(root: folder.url)
         var inMemory = try await library.load().library
 
         let renamed = try folder.text("accounts/casa.json").replacingOccurrences(of: "\"Home\"", with: "\"Our home\"")
@@ -39,7 +43,7 @@ struct LibrarySyncTests {
 
     @Test func aReloadedLibraryJSONSaysWhetherTheLibraryIsReadOnly() async throws {
         let folder = try TemporaryFolder.exampleLibrary()
-        let library = sync(folder.url)
+        let library = LibrarySync(root: folder.url)
         let inMemory = try await library.load().library
         let original = try folder.text("library.json")
 
@@ -58,7 +62,7 @@ struct LibrarySyncTests {
 
     @Test func reloadingOneFileKeepsTheProblemsOfTheOthers() async throws {
         let folder = try TemporaryFolder()
-        let library = sync(folder.url)
+        let library = LibrarySync(root: folder.url)
         try await library.createLibrary(settings: LibrarySettings())
         try folder.write("accounts/bank.json", """
             { "currency": "EUR", "id": "bank", "kind": "cash", "name": "Bank", "opened": "2026-01-01" }

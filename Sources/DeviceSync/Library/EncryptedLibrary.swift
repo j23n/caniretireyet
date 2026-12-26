@@ -11,8 +11,7 @@ import SyncKit
 /// changed in the files into their documents and writes the files that other
 /// devices changed, so the app goes on reading and saving a folder of JSON
 /// files. Nothing goes up until the person sets sync up on this device with
-/// ``start(savedCode:besidesOthers:)`` or
-/// ``moveFromICloudDrive(savedCode:besidesOthers:)``, or joins with another one.
+/// ``start(savedCode:besidesOthers:)``, or joins with another one.
 public actor EncryptedLibrary {
     /// The bundle ID, which SyncKit's codes and keyring are tied to. Never
     /// change it.
@@ -23,10 +22,7 @@ public actor EncryptedLibrary {
     let files: any FileAccessing
     let store: any ObjectStore
     let stateFolder: URL
-    /// The library folder's base copies, and the plain library's.
     let copies: BaseCopies
-    let plainCopies: BaseCopies
-    let plain: PlainLibrary?
     let clock: @Sendable () -> Date
     var state: LibraryState
 
@@ -40,18 +36,15 @@ public actor EncryptedLibrary {
     ///   - stateFolder: where sync keeps its own state, outside the library
     ///     and outside backups.
     ///   - store: where the sealed objects go.
-    ///   - plain: the plain library in iCloud Drive that this device may move.
     public init(library: URL, stateFolder: URL, store: any ObjectStore, secrets: any SecretStore, deviceName: String, deviceKind: String,
-                files: any FileAccessing = LocalFileAccess(), plain: PlainLibrary? = nil, usesEnclave: Bool = true,
+                files: any FileAccessing = LocalFileAccess(), usesEnclave: Bool = true,
                 clock: @escaping @Sendable () -> Date = { Date() }) throws {
         self.library = library
         self.files = files
         self.store = store
         self.stateFolder = stateFolder
-        self.plain = plain
         self.clock = clock
         copies = BaseCopies(folder: stateFolder.appendingPathComponent("library", isDirectory: true))
-        plainCopies = BaseCopies(folder: stateFolder.appendingPathComponent("plain", isDirectory: true))
         func makeEngine() throws -> SyncEngine {
             try Self.prepare(stateFolder)
             return try SyncEngine(
@@ -118,12 +111,8 @@ public actor EncryptedLibrary {
     public func devices() async -> [SyncDevice] { await engine.devices() }
     /// The name of a device, also of one that was removed.
     public func deviceName(_ id: String) async -> String? { await engine.writer(id)?.name }
-    /// Whether another device set sync up: iCloud has its vault, or it left its
-    /// marker in the plain library.
-    public func vaultExists() async throws -> Bool {
-        if state.plain == nil, plain?.hasMoved == true { return true }
-        return try await engine.vaultExists()
-    }
+    /// Whether another device set sync up: iCloud has its vault.
+    public func vaultExists() async throws -> Bool { try await engine.vaultExists() }
     /// Values two devices wrote at once, by file, with the devices' names.
     public func conflicts() async -> [SyncConflict] {
         var names: [String: String] = [:]
@@ -219,7 +208,7 @@ public actor EncryptedLibrary {
     }
 
     func setUp(_ code: RecoveryCode, besidesOthers: Bool) async throws {
-        guard try libraryPaths(in: library, files).contains(LibraryFile.settings.path) else { throw EncryptedLibraryError.noLibrary }
+        guard try libraryPaths().contains(LibraryFile.settings.path) else { throw EncryptedLibraryError.noLibrary }
         state.entering = nil
         state.mustReplaceLibrary = false
         state.isTurnedOff = nil
@@ -227,7 +216,7 @@ public actor EncryptedLibrary {
         state.conflicts = [:]
         try save()
         // The library as it is counts, whatever was in sync here before.
-        let paths = try libraryPaths(in: library, files)
+        let paths = try libraryPaths()
         for id in try await engine.entities(kind: LibraryDocument.kind) where !paths.contains(id.name) { try await engine.delete(id) }
         try copies.clear()
         var report = LibrarySyncReport()
@@ -406,7 +395,6 @@ public actor EncryptedLibrary {
             var report = LibrarySyncReport()
             if await engine.phase == .on, !state.mustReplaceLibrary {
                 try await readEdits(&report)
-                try await readPlainEdits(&report)
             }
             var failure: (any Error)?
             do { report.sync = try await engine.sync() } catch {
@@ -416,39 +404,30 @@ public actor EncryptedLibrary {
             }
             try await writeArrived(&report)
             if let failure { throw failure }
-            if state.plain == .moving, await engine.lastSynced != nil { try tellOthers() }
             return report
         }
     }
 
-    /// The library files in a folder: `library.json` and the data files, not
-    /// the README, backups or files the app doesn't know.
-    func libraryPaths(in folder: URL, _ files: any FileAccessing) throws -> Set<String> {
-        Set(try files.listFiles(in: folder).filter { LibraryDocument.entity($0) != nil })
+    /// The library's files: `library.json` and the data files, not the README,
+    /// backups or files the app doesn't know.
+    func libraryPaths() throws -> Set<String> {
+        Set(try files.listFiles(in: library).filter { LibraryDocument.entity($0) != nil })
     }
 
-    func readEdits(_ report: inout LibrarySyncReport) async throws {
-        try await readEdits(in: library, files, copies, writesBack: false, &report)
-    }
-
-    /// Brings what changed in a folder's files since their base copies into
+    /// Brings what changed in the library's files since their base copies into
     /// their documents.
-    ///
-    /// - Parameter writesBack: whether the library's files must follow.
-    func readEdits(in folder: URL, _ files: any FileAccessing, _ copies: BaseCopies, writesBack: Bool,
-                   _ report: inout LibrarySyncReport) async throws {
-        let found = try libraryPaths(in: folder, files), known = try copies.paths()
-        // Without its settings file the library isn't there, such as while
-        // iCloud Drive hasn't listed it. That deletes nothing.
+    func readEdits(_ report: inout LibrarySyncReport) async throws {
+        let found = try libraryPaths(), known = try copies.paths()
+        // Without its settings file the library isn't there. That deletes nothing.
         guard found.contains(LibraryFile.settings.path) else {
-            if !known.isEmpty { report.isLibraryMissing = report.isLibraryMissing || !writesBack }
+            if !known.isEmpty { report.isLibraryMissing = true }
             return
         }
         for path in found.union(known).sorted() {
             guard let id = LibraryDocument.entity(path) else { continue }
             var data: Data?
             if found.contains(path) {
-                guard let read = try? files.readData(at: folder.appendingPathComponent(path)) else {
+                guard let read = try? files.readData(at: library.appendingPathComponent(path)) else {
                     report.unreadableFiles.append(path)
                     continue
                 }
@@ -467,10 +446,6 @@ public actor EncryptedLibrary {
                 theirs = try LibraryDocument.normalized(json, path: path)
             }
             let before = try LibraryDocument.normalized(base.flatMap { try? CanonicalJSON.parse($0) }, path: path)
-            if writesBack, theirs != before {
-                state.unwritten.insert(path)
-                try save()
-            }
             do { try await edit(id, from: before, to: theirs) } catch SyncError.tooLarge, SyncError.unsound {
                 // Only this file waits, not everything after it.
                 report.unreadableFiles.append(path)
@@ -564,7 +539,7 @@ public actor EncryptedLibrary {
         let ids = try await engine.entities(kind: LibraryDocument.kind)
         // Never empty a library for a vault that doesn't show one yet.
         guard ids.contains(where: { $0.name == LibraryFile.settings.path }) else { return }
-        let paths = try libraryPaths(in: library, files)
+        let paths = try libraryPaths()
         if !paths.isEmpty {
             _ = try LibraryFolder(root: library, files: files).backup(paths: paths.sorted(), label: "before-sync", date: clock())
         }

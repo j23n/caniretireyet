@@ -34,35 +34,25 @@ public struct ReloadResult: Sendable {
 /// The library folder as the app uses it: every read and write goes through
 /// here, one at a time and off the main thread.
 ///
-/// It wraps Storage's `LibraryFolder` with the file access and version store
-/// that suit the location (coordinated access; iCloud's versions for a
-/// library in iCloud Drive), and adds conflict resolution. It holds no
-/// library in memory; the caller does, and passes the previous and new
+/// It wraps Storage's `LibraryFolder` with coordinated file access. It holds
+/// no library in memory; the caller does, and passes the previous and new
 /// versions to ``save(_:previous:)``.
 public actor LibrarySync {
-    public nonisolated let location: LibraryLocation
     private let folder: LibraryFolder
-    private let versions: any FileVersionProviding
     /// The last upgrade ``load()`` ran, until it's taken
     /// (``takeMigration()``), so the app can show it once.
     private var migration: MigrationReport?
 
-    /// A library folder at `location`, read and written with
-    /// `CoordinatedFileAccess`, with the given version store.
-    public init(location: LibraryLocation, versions: any FileVersionProviding) {
-        self.location = location
-        self.folder = LibraryFolder(root: location.url, files: CoordinatedFileAccess())
-        self.versions = versions
-    }
-
-    /// A library folder at `location`, read and written with
-    /// `CoordinatedFileAccess`, with iCloud's version store when it's in
-    /// iCloud Drive.
-    public init(location: LibraryLocation) {
-        self.init(location: location, versions: location.makeFileVersions())
+    /// The library folder at `root`, read and written with
+    /// `CoordinatedFileAccess`.
+    public init(root: URL) {
+        folder = LibraryFolder(root: root, files: CoordinatedFileAccess())
     }
 
     // MARK: Library
+
+    /// Whether the folder holds a library.
+    public var containsLibrary: Bool { folder.containsLibrary }
 
     /// Creates a new library in the folder (see `LibraryFolder.createLibrary`).
     public func createLibrary(settings: LibrarySettings) throws {
@@ -87,7 +77,7 @@ public actor LibrarySync {
 
     /// Loads the whole library (see ``load()``), with the modification dates
     /// of its files taken just before. Pass the snapshot to the watcher
-    /// (`LibraryWatching.start(since:)`) so a file that changes while the
+    /// (`LibraryWatcher.start(since:)`) so a file that changes while the
     /// library loads is reloaded, and to ``changes(since:)`` later.
     public func loadWithSnapshot() throws -> (result: LoadResult, snapshot: FolderSnapshot) {
         let snapshot = self.snapshot()
@@ -169,14 +159,5 @@ public actor LibrarySync {
     /// The backups in `backups/`, oldest first.
     public func backups() throws -> [Backup] {
         try folder.backups()
-    }
-
-    // MARK: Conflicts
-
-    /// Resolves the sync conflicts in the files at `paths`: each version is
-    /// merged into the file (PLAN.md, "Merging, saving and undo"). Reload the
-    /// ``ConflictReport/changedPaths`` afterwards.
-    public func resolveConflicts(at paths: [String], date: Date = Date()) -> ConflictReport {
-        ConflictMerger(folder: folder, versions: versions).resolve(paths: paths, date: date)
     }
 }

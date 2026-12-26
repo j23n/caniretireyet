@@ -39,8 +39,7 @@ struct RecordMerge<Value: Sendable>: Sendable {
 /// Saving uses it with base = the library as loaded, ours = the library
 /// being saved and theirs = the file on disk. Undoing an import uses it with
 /// base = the files as the import wrote them, ours = the files now and
-/// theirs = the files before the import. A sync conflict uses it with no
-/// base, ours = the newest version and theirs = each other version in turn.
+/// theirs = the files before the import.
 enum RecordMerger {
     /// Merges the records of a history or headline file. `nil` is a file
     /// with no records; `empty` is the file without records, which the

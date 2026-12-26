@@ -72,33 +72,18 @@ Everything about setting up, adding and removing devices, and the recovery code 
 | The first launch, on a device without a library | `SyncWelcomeView`: *Get Started*, which goes on with first launch, or *Join Another Device*, which comes first when iCloud has a library. The app waits up to five seconds for that answer. |
 | The first page, once the library is more than first launch's rough amounts, and it's only on this device | `SyncOfferView`: *Turn On Sync* or *Not Now*. |
 | In place of everything, while a device that joined is getting the library | `SyncArrivalView`. |
-| Settings, *Sync* | `SyncView`, with the app's own sections: what two devices changed at once, and the library that was in iCloud Drive. *Turn Off Sync…* is at its end. |
+| Settings, *Sync* | `SyncView`, with the app's own sections: what two devices changed at once. *Turn Off Sync…* is at its end. |
 
 - **Banners.** *Sync needs you* shows above the first page while edits wait for an answer on the Sync page. The way there has a badge with how many things need one.
 - **Without iCloud** the app works on this device, and the Sync page says so.
-- **A library in iCloud Drive** from an earlier version goes on as it was until the person turns sync on. A banner says that Apple could read it there, until the person chooses *Not Now*. The Sync page says it for as long as the library is there, without a badge. Turning sync on moves it (below).
-- **When a library was started on this device** and iCloud Drive has another one, the Sync page offers to use that one instead.
+- **A library in iCloud Drive.** Earlier versions could keep the library there, as plain files. This version doesn't read them, and leaves them where they are. On a device whose library was still there, the app says so instead of opening, and *Go On Without It* starts without it. To bring that library along, turn sync on in the earlier version first.
 - **When sync's folder can't be opened**, the Sync page says so, and the library works as usual. When it was copied to another device without the Keychain, it can never be opened: *Set Up Sync Again* deletes it, and the device joins as a new one. The library's files aren't in there.
 - **A read-only library** (written by a newer app, or with a broken `library.json`) isn't set up until it can be edited. Any other file that can't be read, or is too large to send, stays on its device until it's fixed; the rest syncs, and a card on the Sync page says so.
 - **Size.** SyncKit takes about a million entries in the history of a file's document, where each record, each value and each change of a value counts. A month with 3,000 bank lines has about 30,000, and saving a file adds only what changed. When several devices together go past twice the limit, each may leave something out. The Sync page names the file, which can't sync in this vault any more.
 
-## Moving a library out of iCloud Drive
-
-A library in iCloud Drive moves once, on one device, after the person saved the recovery code. **Its files are never changed**; only the person removes them.
-
-1. The library is open, so every file is downloaded. Its files are read, then copied into the local library folder. Files already there go to `backups/` first.
-2. The vault is set up, and everything goes up.
-3. Once a sync finished, `MOVED.json` is written beside the plain files. From then on this device opens the local library.
-4. Until the plain files are removed, each sync on this device brings in what other devices still change there, the same way as edits to the library's own files.
-5. An updated app on another device sees `MOVED.json` and refuses edits to the plain library, because they'd go nowhere. A banner opens the Sync page, where it joins.
-6. *Restore This Library* puts the plain files back as the library on every device, after a copy of the library as it is goes to `backups/`. The plain files stay. An older version of the app opens the local library folder, and can switch to the plain library in iCloud Drive.
-7. *Remove the Unencrypted Copy* deletes the plain library's files, after a copy of them goes to `backups/`. `MOVED.json` and the README stay.
-
-A library kept only on the device is set up in place.
-
 ## Joining, recovering and the library that was there
 
-- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before, until it was removed or sync was turned off on it, isn't asked: its library goes along, with what changed there meanwhile (`hasBeenInSync`). The library in iCloud Drive, opened there since, wasn't in sync, so the screens do ask.
+- **Joining** replaces the library on the device with the one in sync, once all of that has arrived. The screens say so first (`joinQuestion()`), and its files go to `backups/`. A device that was in sync before, until it was removed or sync was turned off on it, isn't asked: its library goes along, with what changed there meanwhile (`hasBeenInSync`).
 - **Recovering** with the recovery code replaces the library the same way. The person says which devices they still have; the others are removed. It uploads the whole library again under this device's name first, and can be canceled until then.
 - **Conflicts that a deletion left** are listed under *Settled for you* with the rest, each with *Remove*, so the shared screens don't ask about them (`returned()`).
 - **Stopping** anywhere in between leaves the library as it was, or goes on at the next launch. So does a device that wasn't added on the other one.

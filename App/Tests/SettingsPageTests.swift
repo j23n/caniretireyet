@@ -26,13 +26,11 @@ struct SettingsPageTests {
 
     @Test func syncSaysWhereTheLibraryIsWhileItIsOff() {
         let off = SyncLine(isOn: false, headline: nil, isGood: false, devices: 0, badge: 0)
-        #expect(SettingsWords.sync(off, isOn: false, isInICloudDrive: false) == "Off. Only on this device")
-        #expect(SettingsWords.sync(off, isOn: false, isInICloudDrive: true)
-            == "Off. Your files in iCloud Drive aren’t encrypted")
+        #expect(SettingsWords.sync(off, isOn: false) == "Off. Only on this device")
         let on = SyncLine(isOn: true, headline: nil, isGood: true, devices: 3, badge: 0)
-        #expect(SettingsWords.sync(on, isOn: true, isInICloudDrive: false) == "Synced on 3 devices")
+        #expect(SettingsWords.sync(on, isOn: true) == "Synced on 3 devices")
         let waiting = SyncLine(isOn: false, headline: nil, isGood: false, devices: 0, badge: 1)
-        #expect(SettingsWords.sync(waiting, isOn: false, isInICloudDrive: false) == "Sync needs you")
+        #expect(SettingsWords.sync(waiting, isOn: false) == "Sync needs you")
     }
 
     @Test func checkInsSayPricesAndWhenAValueIsOld() {

@@ -1,8 +1,9 @@
 import Foundation
 import Storage
 
-/// Storage's file access through `NSFileCoordinator`, for a library in
-/// iCloud Drive (or anywhere another process may touch it).
+/// Storage's file access through `NSFileCoordinator`, for files another
+/// process may touch: the library, which a text editor can open, and a file
+/// to import, which may be in iCloud Drive.
 ///
 /// - Reads are coordinated. Reading a file that iCloud hasn't downloaded yet
 ///   downloads it first.
@@ -10,24 +11,19 @@ import Storage
 ///   missing parent folders.
 /// - Deletes are coordinated.
 /// - ``replaceData(at:ifContentsAre:with:)`` compares and writes inside one
-///   coordinated write, so a version iCloud Drive delivers meanwhile is
-///   never overwritten unseen.
-/// - Listing includes files that exist only as iCloud placeholders
-///   (`.name.json.icloud`), under their real names, and ``fileExists(at:)``
-///   counts them, so a library that isn't fully downloaded still loads whole.
+///   coordinated write, so a version written meanwhile is never overwritten
+///   unseen.
 ///
-/// On Linux there is no coordination: it behaves like `LocalFileAccess`,
-/// plus the placeholder handling.
+/// On Linux there is no coordination: it behaves like `LocalFileAccess`.
 public struct CoordinatedFileAccess: FileAccessing {
     public init() {}
 
     public func listFiles(in directory: URL) throws -> [String] {
-        try FolderListing.files(in: directory, nameOfHidden: ICloudPlaceholder.realName(forPlaceholder:))
+        try FolderListing.files(in: directory)
     }
 
     public func fileExists(at url: URL) -> Bool {
-        let fileManager = FileManager.default
-        return fileManager.fileExists(atPath: url.path) || fileManager.fileExists(atPath: Self.placeholderURL(for: url).path)
+        FileManager.default.fileExists(atPath: url.path)
     }
 
     public func readData(at url: URL) throws -> Data {
@@ -40,19 +36,12 @@ public struct CoordinatedFileAccess: FileAccessing {
     }
 
     public func removeItem(at url: URL) throws {
-        let fileManager = FileManager.default
-        let placeholder = Self.placeholderURL(for: url)
-        if fileManager.fileExists(atPath: url.path) {
-            try Coordination.write(url, deleting: true) { try FileManager.default.removeItem(at: $0) }
-        } else if fileManager.fileExists(atPath: placeholder.path) {
-            try Coordination.write(url, deleting: true) { _ in try FileManager.default.removeItem(at: placeholder) }
-        }
+        guard fileExists(at: url) else { return }
+        try Coordination.write(url, deleting: true) { try FileManager.default.removeItem(at: $0) }
     }
 
     public func modificationDate(of url: URL) throws -> Date {
-        let fileManager = FileManager.default
-        let path = fileManager.fileExists(atPath: url.path) ? url.path : Self.placeholderURL(for: url).path
-        let attributes = try fileManager.attributesOfItem(atPath: path)
+        let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
         guard let date = attributes[.modificationDate] as? Date else {
             throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: url.path])
         }
@@ -64,14 +53,8 @@ public struct CoordinatedFileAccess: FileAccessing {
     }
 
     public func replaceData(at url: URL, ifContentsAre expected: Data?, with data: Data?) throws -> Bool {
-        let fileManager = FileManager.default
-        // A file that is only a placeholder can't be compared. Reading it
-        // (`readData(at:)`) downloads it; the caller then tries again.
-        if !fileManager.fileExists(atPath: url.path), fileManager.fileExists(atPath: Self.placeholderURL(for: url).path) {
-            return false
-        }
         if data != nil {
-            try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
         return try Coordination.write(url, deleting: data == nil, merging: true) { accessURL in
             let fileManager = FileManager.default
@@ -84,11 +67,6 @@ public struct CoordinatedFileAccess: FileAccessing {
             }
             return true
         }
-    }
-
-    /// Where iCloud keeps the placeholder of a file that isn't downloaded.
-    static func placeholderURL(for url: URL) -> URL {
-        url.deletingLastPathComponent().appendingPathComponent(ICloudPlaceholder.placeholderName(for: url.lastPathComponent))
     }
 }
 

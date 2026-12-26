@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
-<!-- The app's privacy manifest: no tracking, no data collected (the library stays in the
-     user's iCloud Drive or on the device), and the required-reason APIs it uses. -->
+<!-- The app's privacy manifest: no tracking, no data collected (the library stays on
+     the device, and what sync sends is encrypted), and the required-reason APIs it uses. -->
 <dict>
 	<key>NSPrivacyTracking</key>
 	<false/>
@@ -21,9 +21,8 @@
 				<string>CA92.1</string>
 			</array>
 		</dict>
-		<!-- Modification dates of the library's files in the app's container and its iCloud
-		     container (Storage's FileAccessing, CloudSync's CoordinatedFileAccess and watcher),
-		     to reload files that changed elsewhere. -->
+		<!-- Modification dates of the library's files in the app's container (Storage's
+		     FileAccessing, CloudSync's CoordinatedFileAccess and watcher), to reload files that changed elsewhere. -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>

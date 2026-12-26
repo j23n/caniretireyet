@@ -82,9 +82,8 @@ enum SettingsWords {
     }
 
     /// How sync is doing (``SyncLine``), or where the library is without it.
-    static func sync(_ line: SyncLine, isOn: Bool, isInICloudDrive: Bool) -> String {
-        if isOn || line.needsYou { return line.words }
-        return isInICloudDrive ? "Off. Your files in iCloud Drive aren’t encrypted" : "Off. Only on this device"
+    static func sync(_ line: SyncLine, isOn: Bool) -> String {
+        isOn || line.needsYou ? line.words : "Off. Only on this device"
     }
 
     /// "Prices fetched, old after 45 days".
@@ -119,8 +118,7 @@ struct SettingsDetail<Row: View>: View {
         switch page {
         case .general: SettingsWords.general
         case .you: SettingsWords.you(library.settings, locale: locale)
-        case .sync: SettingsWords.sync(SyncLine(sync), isOn: sync.model.isOn,
-                                       isInICloudDrive: library.location?.kind == .iCloud)
+        case .sync: SettingsWords.sync(SyncLine(sync), isOn: sync.model.isOn)
         case .categories: CategoryCards(library.settings).summary
         case .checkIns: SettingsWords.checkIns(fetchesPrices: preferences.fetchPricesOnCheckIn,
                                                staleAfter: preferences.stalenessThreshold)

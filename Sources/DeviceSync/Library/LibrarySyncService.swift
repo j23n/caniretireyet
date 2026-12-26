@@ -8,12 +8,9 @@ import SyncKitUI
 public protocol LibrarySyncHost: AnyObject, Sendable {
     /// Waits until every edit made in the app is in the library's files.
     func savePendingEdits() async
-    /// Whether the library that's open is the plain one in iCloud Drive.
-    func opensPlainLibrary() async -> Bool
     /// What's in the library, or `nil` without one.
     func libraryContents() async -> SyncContents?
-    /// The folder of the library that's open, or `nil` when none is or it's in
-    /// iCloud Drive.
+    /// The folder of the library that's open, or `nil` when none is.
     func libraryFolder() async -> URL?
     /// What the person calls what a library file holds.
     func title(of file: LibraryFile) async -> String?
@@ -101,22 +98,16 @@ public actor LibrarySyncService: SyncService {
 
     public func reload() async { await host?.didJoin() }
 
-    /// Whether the library that's open goes along when this device joins: it was
-    /// in sync before. One in iCloud Drive that was opened since wasn't.
-    private var keepsLibraryWhenJoining: Bool {
-        get async {
-            guard await opened?.library.hasBeenInSync == true else { return false }
-            return await host?.opensPlainLibrary() != true
-        }
-    }
+    /// Whether the library goes along when this device joins: it was in sync
+    /// before.
+    private var keepsLibraryWhenJoining: Bool { get async { await opened?.library.hasBeenInSync == true } }
 
     /// The library in sync always takes the place of one that was never in it.
     /// A device that was in it before, until it was removed or the person turned
     /// sync off, keeps its edits.
     public func joinQuestion() async -> SyncJoinQuestion {
         guard await !keepsLibraryWhenJoining, let contents = await contents() else { return .none }
-        return .replace(contents, note: await host?.opensPlainLibrary() == true
-            ? "The files in iCloud Drive stay as they are." : "A copy goes to the app’s backups first.")
+        return .replace(contents, note: "A copy goes to the app’s backups first.")
     }
 
     /// What two devices deleted and changed is listed with the app's other
@@ -181,16 +172,10 @@ public actor LibrarySyncService: SyncService {
         return try await library.vaultExists()
     }
 
-    /// A plain library in iCloud Drive moves into sync. The app goes on with
-    /// the files on this device after the next ``sync()``.
     public func start(savedCode code: RecoveryCode, besidesOthers: Bool) async throws {
         let library = try library
         await host?.savePendingEdits()
-        if await host?.opensPlainLibrary() == true {
-            try await library.moveFromICloudDrive(savedCode: code, besidesOthers: besidesOthers)
-        } else {
-            try await library.start(savedCode: code, besidesOthers: besidesOthers)
-        }
+        try await library.start(savedCode: code, besidesOthers: besidesOthers)
     }
 
     /// A library that was never in sync doesn't go into the one there

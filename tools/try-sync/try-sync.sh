@@ -29,15 +29,19 @@ mac_runs() { pgrep -f "$mac_app/Contents/MacOS/" > /dev/null; }
 make_trial() {
   local library="${LIBRARY:-$example}"
   [ -f "$library/library.json" ] || fail "No library.json in $library."
-  mkdir -p "$container/Documents"
-  cp -R "$library/." "$container/Documents/"
+  mkdir -p "$container"
   /usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$mac_app/Contents/Info.plist" > "$trial/bundle-id"
   {
     python3 .github/scripts/screenshots.py pick-iphone
     python3 .github/scripts/screenshots.py pick-ipad
   } > "$trial/simulators"
   # A new name each time, so no trial finds an earlier one's settings.
-  echo "sync-$(date +%Y%m%d-%H%M%S)" > "$trial/name"
+  local name; name="sync-$(date +%Y%m%d-%H%M%S)"
+  # The Mac's profile has the library before it opens (TestProfile.folder).
+  local profile="$HOME/Library/Application Support/$(bundle_id)/Profiles/$name"
+  mkdir -p "$profile/Library"
+  cp -R "$library/." "$profile/Library/"
+  echo "$name" > "$trial/name"
 }
 
 start() {

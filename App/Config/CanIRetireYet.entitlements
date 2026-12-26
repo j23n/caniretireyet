@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- iPhone and iPad: the app's own container, iCloud.<bundle id>. CloudKit is for sync, and CloudDocuments for a
-	     library that's still in iCloud Drive. -->
+	<!-- iPhone and iPad: the app's own container, iCloud.<bundle id>. CloudKit is for sync. CloudDocuments
+	     keeps the files that earlier versions left in iCloud Drive visible in Files (Info.plist). -->
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.$(PRODUCT_BUNDLE_IDENTIFIER)</string>

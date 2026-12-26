@@ -7,17 +7,15 @@ public enum FolderListing {
     /// a folder in it, can't be read: whoever asks may take a file that isn't
     /// listed for one that was deleted.
     ///
-    /// Folders whose names start with `.` are skipped, and so are links to
-    /// folders. `nameOfHidden` says under which name a file counts whose name
-    /// starts with `.`, or `nil` to skip it.
-    public static func files(in directory: URL, nameOfHidden: (String) -> String? = { _ in nil }) throws -> [String] {
+    /// Files and folders whose names start with `.` are skipped, and so are
+    /// links to folders.
+    public static func files(in directory: URL) throws -> [String] {
         var files: Set<String> = []
-        try collect(directory.path, at: "", nameOfHidden, into: &files)
+        try collect(directory.path, at: "", into: &files)
         return files.sorted()
     }
 
-    private static func collect(_ folder: String, at prefix: String, _ nameOfHidden: (String) -> String?,
-                                into files: inout Set<String>) throws {
+    private static func collect(_ folder: String, at prefix: String, into files: inout Set<String>) throws {
         let fileManager = FileManager.default
         let names: [String]
         do { names = try fileManager.contentsOfDirectory(atPath: folder) } catch {
@@ -25,17 +23,15 @@ public enum FolderListing {
             guard isMissing(folder) else { throw error }
             return
         }
-        for name in names {
+        for name in names where !name.hasPrefix(".") {
             let path = (folder as NSString).appendingPathComponent(name)
             var isDirectory: ObjCBool = false
             guard fileManager.fileExists(atPath: path, isDirectory: &isDirectory) else { continue }
             if isDirectory.boolValue {
-                guard !name.hasPrefix("."), (try? fileManager.destinationOfSymbolicLink(atPath: path)) == nil else { continue }
-                try collect(path, at: prefix + name + "/", nameOfHidden, into: &files)
-            } else if !name.hasPrefix(".") {
+                guard (try? fileManager.destinationOfSymbolicLink(atPath: path)) == nil else { continue }
+                try collect(path, at: prefix + name + "/", into: &files)
+            } else {
                 files.insert(prefix + name)
-            } else if let real = nameOfHidden(name) {
-                files.insert(prefix + real)
             }
         }
     }

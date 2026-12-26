@@ -79,7 +79,7 @@ struct OnboardingAnswerPage: View {
                      words: model.openedExistingLibrary ? "Your library is already set up." : "Your library is ready.",
                      wordsAreLong: true,
                      line: model.openedExistingLibrary
-                         ? "It was already in iCloud Drive, so it opened with its own accounts and plans." : nil,
+                         ? "It was already on this device, so it opened with its own accounts and plans." : nil,
                      hasBackground: false)
         }
     }

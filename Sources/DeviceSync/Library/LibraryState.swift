@@ -11,16 +11,7 @@ struct LibraryState: Codable, Sendable {
         var keepingEdits: Bool
     }
 
-    /// The plain library in iCloud Drive that this device moved.
-    enum Plain: String, Codable, Sendable {
-        /// Its files are in sync, but the first sync hasn't finished.
-        case moving
-        /// The others are told, and what they still change there comes in.
-        case watching
-    }
-
     var entering: Entering?
-    var plain: Plain?
     /// Whether the library's files must be replaced by what's in sync.
     var mustReplaceLibrary = false
     /// Files whose document changed, still to be written to the library.

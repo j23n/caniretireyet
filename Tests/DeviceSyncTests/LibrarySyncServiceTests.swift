@@ -11,19 +11,16 @@ private let account = "accounts/directa.json"
 /// The app, as the service sees it.
 private actor TestHost: LibrarySyncHost {
     var contents: SyncContents?
-    var isPlain: Bool
     private(set) var reports: [LibrarySyncReport?] = []
     private(set) var joined = 0
     private(set) var turnedOff = 0
     private(set) var folder: URL?
 
-    init(_ contents: String? = "9 accounts", isPlain: Bool = false) {
+    init(_ contents: String? = "9 accounts") {
         self.contents = contents.map { SyncContents($0) }
-        self.isPlain = isPlain
     }
 
     func savePendingEdits() {}
-    func opensPlainLibrary() -> Bool { isPlain }
     func libraryContents() -> SyncContents? { contents }
     func libraryFolder() -> URL? { folder }
     func open(_ folder: URL) { self.folder = folder }
@@ -31,7 +28,6 @@ private actor TestHost: LibrarySyncHost {
     func didSync(_ report: LibrarySyncReport?) { reports.append(report) }
     func didLookForLibrary() {}
     func didJoin() { joined += 1 }
-    func openPlainLibrary() { isPlain = true }
     func didTurnOff() { turnedOff += 1 }
     func didFail(_ error: any Error) {}
 }
@@ -101,7 +97,7 @@ private actor TestHost: LibrarySyncHost {
 
     @Test func storageHasTheFilesTheirBackupsAndSyncsCopy() async throws {
         let mac = try TestVault().device("Mac", library: TemporaryFolder.exampleLibrary()), host = TestHost(), service = try await service(mac, host)
-        // In iCloud Drive, the files aren't this app's to count.
+        // Without a library open, there's nothing to count.
         #expect(await service.ownStorage().isEmpty)
         await host.open(mac.library.url)
         let before = await service.ownStorage()
@@ -194,27 +190,6 @@ private actor TestHost: LibrarySyncHost {
         #expect(try phone.contents() == mac.contents())
     }
 
-    /// The library in iCloud Drive that the person opened since then was never in
-    /// sync, so it doesn't make way without a question.
-    @Test func anotherLibraryOpenedSinceIsAskedAbout() async throws {
-        let vault = try TestVault(), host = TestHost("9 accounts")
-        let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")
-        let onMac = try await service(mac, TestHost()), onPhone = try await service(phone, host)
-        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
-        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
-        for _ in 0..<2 { for service in [onMac, onPhone] { _ = try await service.sync() } }
-        try await onPhone.turnOff()
-        #expect(await onPhone.joinQuestion() == .none)
-        await host.openPlainLibrary()
-        #expect(await onPhone.joinQuestion() == .replace(SyncContents("9 accounts"), note: "The files in iCloud Drive stay as they are."))
-        // Then what's in sync comes, whatever is asked for.
-        try phone.edit(account) { $0["name"] = "Edited while sync was off" }
-        try await pair(onPhone, via: onMac, vault, keepingEdits: true)
-        for _ in 0..<3 { for service in [onPhone, onMac] { _ = try await service.sync() } }
-        #expect(try mac.json(account)["name"] == "Directa")
-        #expect(try phone.contents() == mac.contents())
-    }
-
     /// With neither another device nor the code, the library starts another one
     /// in sync.
     @Test func aDeviceThatTurnedSyncOffStartsAnotherLibrary() async throws {
@@ -269,27 +244,8 @@ private actor TestHost: LibrarySyncHost {
         let vault = try TestVault()
         let empty = try await service(vault.device("iPhone"), TestHost(nil))
         #expect(await empty.joinQuestion() == .none)
-        let plain = try await service(vault.device("iPad"), TestHost(isPlain: true))
-        #expect(await plain.joinQuestion() == .replace(SyncContents("9 accounts"), note: "The files in iCloud Drive stay as they are."))
-    }
-
-    /// Turning sync on moves a plain library, and tells the other devices,
-    /// which then join instead of making a second vault.
-    @Test func turningSyncOnMovesAPlainLibrary() async throws {
-        let vault = try TestVault(), plain = try TemporaryFolder.exampleLibrary()
-        let mac = try vault.device("Mac", plain: plain.url), phone = try TestVault().device("iPhone", plain: plain.url)
-        let onMac = try await service(mac, TestHost(isPlain: true)), onPhone = try await service(phone, TestHost(isPlain: true))
-        #expect(try await !onPhone.vaultExists())
-        try await onMac.start(savedCode: RecoveryCode(), besidesOthers: false)
-        #expect(mac.has(account))
-        #expect(mac.plain?.hasMoved == true)
-        // Even where the vault doesn't show yet.
-        #expect(try await onPhone.vaultExists())
-        await #expect(throws: SyncError.alreadySetUp) { try await onPhone.start(savedCode: RecoveryCode(), besidesOthers: false) }
-        #expect(await onPhone.phase == .off)
-        #expect(!phone.has(account))
-        try await onPhone.start(savedCode: RecoveryCode(), besidesOthers: true)
-        #expect(await onPhone.phase == .on)
+        let local = try await service(vault.device("iPad"), TestHost())
+        #expect(await local.joinQuestion() == .replace(SyncContents("9 accounts"), note: "A copy goes to the app’s backups first."))
     }
 
     @Test func filesHaveTheAppsNames() async throws {

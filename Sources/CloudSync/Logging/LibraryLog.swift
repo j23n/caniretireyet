@@ -3,7 +3,7 @@ import Foundation
 import os
 #endif
 
-/// The log of finding, downloading and opening the library, for when it
+/// The log of finding and opening the library, for when it
 /// won't open: in Console, filter on the app's bundle identifier
 /// (subsystem) and the category `library`.
 ///
@@ -16,7 +16,7 @@ public enum LibraryLog {
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CanIRetireYet", category: "library")
     #endif
 
-    /// A detail, e.g. a download's progress.
+    /// A detail.
     public static func info(_ message: @autoclosure () -> String) {
         #if canImport(os)
         let text = message()
@@ -24,7 +24,7 @@ public enum LibraryLog {
         #endif
     }
 
-    /// A step, e.g. "found the library" or "downloads finished".
+    /// A step, e.g. "found the library".
     public static func notice(_ message: @autoclosure () -> String) {
         #if canImport(os)
         let text = message()

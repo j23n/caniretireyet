@@ -1,4 +1,3 @@
-import CloudSync
 import Foundation
 import Glance
 import Model
@@ -10,9 +9,16 @@ import Tracker
 /// in `UserDefaults`, except whether amounts are hidden right now.
 @Observable @MainActor
 final class AppPreferences {
-    /// Where this device keeps the library; `nil` until it's been chosen or found.
-    var libraryLocation: LibraryLocationKind? {
-        didSet { defaults.set(libraryLocation?.rawValue, forKey: Keys.libraryLocation) }
+    /// Whether an earlier version kept this device's library in iCloud Drive,
+    /// which this one doesn't open, until the person goes on without it
+    /// (``LibraryStore/goOnWithoutICloudLibrary()``) or joins sync.
+    private(set) var leftLibraryInICloudDrive: Bool
+
+    /// Goes on with the library on this device.
+    func forgetICloudLibrary() {
+        guard leftLibraryInICloudDrive else { return }
+        leftLibraryInICloudDrive = false
+        defaults.removeObject(forKey: Keys.libraryLocation)
     }
 
     /// Days after which an account's latest value counts as stale (default 45).
@@ -67,12 +73,6 @@ final class AppPreferences {
         didSet { defaults.set(guessedMonth, forKey: Keys.guessedMonth) }
     }
 
-    /// Whether the person said Not Now to moving the library out of iCloud
-    /// Drive. The Sync page still says it then, and no banner does.
-    var keepsLibraryInICloudDrive: Bool {
-        didSet { defaults.set(keepsLibraryInICloudDrive, forKey: Keys.keepsLibraryInICloudDrive) }
-    }
-
     /// How far ahead charts show a plan's projection: Today's net
     /// worth with *Future* on, and the plan's "Your money over time"
     /// (UI.md, "Charts"). Retirement and 10 years after it until changed,
@@ -117,7 +117,7 @@ final class AppPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        libraryLocation = defaults.string(forKey: Keys.libraryLocation).flatMap(LibraryLocationKind.init(rawValue:))
+        leftLibraryInICloudDrive = defaults.string(forKey: Keys.libraryLocation) == "iCloud"
         stalenessThreshold = defaults.object(forKey: Keys.stalenessThreshold) as? Int
             ?? Valuator.defaultStalenessThreshold
         fetchPricesOnCheckIn = defaults.object(forKey: Keys.fetchPricesOnCheckIn) as? Bool ?? true
@@ -139,7 +139,6 @@ final class AppPreferences {
         unfinishedCheckIn = defaults.string(forKey: Keys.unfinishedCheckIn).flatMap { CalendarDate($0) }
         showsFirmerDate = defaults.object(forKey: Keys.showsFirmerDate) as? Bool
         guessedMonth = defaults.string(forKey: Keys.guessedMonth)
-        keepsLibraryInICloudDrive = defaults.bool(forKey: Keys.keepsLibraryInICloudDrive)
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
         hideAmountsOnLaunch = defaults.bool(forKey: Keys.hideAmountsOnLaunch)
         hideInAppSwitcher = defaults.bool(forKey: Keys.hideInAppSwitcher)
@@ -152,6 +151,7 @@ final class AppPreferences {
     }
 
     private enum Keys {
+        /// Earlier versions wrote where the library was: `iCloud` or `local`.
         static let libraryLocation = "libraryLocation"
         static let stalenessThreshold = "stalenessThreshold"
         static let fetchPricesOnCheckIn = "fetchPricesOnCheckIn"
@@ -167,7 +167,6 @@ final class AppPreferences {
         static let unfinishedCheckIn = "checkIn.unfinished"
         static let showsFirmerDate = "today.showsFirmerDate"
         static let guessedMonth = "plan.guessedMonth"
-        static let keepsLibraryInICloudDrive = "sync.keepsLibraryInICloudDrive"
         static let futureHorizon = "charts.futureHorizon"
         static let showsMenuBarItem = "menuBar.shows"
         static let hideAmountsOnLaunch = "privacy.hideAmountsOnLaunch"

@@ -6,10 +6,10 @@ import StoreKit
 
 /// A test profile: a library and device settings of its own, for trying
 /// first launch and the rest of the app without touching the real library
-/// (App/README.md, "Test profiles"). Its library is on this device only, in
-/// `Application Support/<bundle id>/Profiles/<name>/Library`, and never
-/// looks at iCloud Drive; its settings are in a `UserDefaults` suite of its
-/// own. The widgets and the notes stay the real library's.
+/// (App/README.md, "Test profiles"). Its library is in
+/// `Application Support/<bundle id>/Profiles/<name>/Library`; its settings are
+/// in a `UserDefaults` suite of its own. The widgets and the notes stay the
+/// real library's.
 struct TestProfile: Hashable, Identifiable, Sendable {
     /// Lowercase letters, digits and hyphens: the folder's name.
     let name: String
