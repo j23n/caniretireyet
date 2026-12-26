@@ -604,7 +604,7 @@ Cash has an account of its own, a [wallet](ACCOUNTS.md#the-wallet). Its page has
 
 #### Paid in cash
 
-The amount, on large keys on iPhone and iPad and in a field on the Mac, then *What was it for?*: tapping a category saves it. It's today's, or another day's since the wallet was last counted. The page then says where it went, with *Undo*, and takes the next one. Three more places open it in a sheet: the *Paid in cash* widget, + on [Budget](#budget) (with its name, *Paid in Cash*, on a wide page), and ⌘⇧P. With one wallet it opens at once, with several with a menu for which, and without one it offers *Add a Wallet*.
+The amount, on large keys on iPhone and iPad and in a field on the Mac, then *What was it for?*: tapping a category saves it. It's today's, or another day's since the wallet was last counted. The page then says where it went, with *Undo*, and takes the next one. Three more places open it in a sheet: the *Paid in cash* widget, + on [Budget](#budget) (with its name, *Paid in Cash*, on the Mac), and ⌘⇧P. With one wallet it opens at once, with several with a menu for which, and without one it offers *Add a Wallet*.
 
 #### Counting your cash
 

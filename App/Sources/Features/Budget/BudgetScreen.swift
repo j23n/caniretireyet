@@ -114,18 +114,15 @@ struct BudgetScreen: View {
         .keepsPlanUpToDate()
     }
 
-    /// *Paid in Cash*: the one kind of spending that's typed. Its name shows
-    /// where there's room.
-    @ViewBuilder
+    /// *Paid in Cash*: the one kind of spending that's typed. The Mac's
+    /// toolbar has its name too.
     private var paidInCashButton: some View {
-        let button = Button("Paid in Cash", systemImage: "plus") { navigation.payInCash() }
+        Button("Paid in Cash", systemImage: "plus") { navigation.payInCash() }
+            #if os(macOS)
+            .labelStyle(.titleAndIcon)
+            #endif
             .disabled(!library.canEdit)
             .help("Type what you paid in cash")
-        if layout.isWide {
-            button.labelStyle(.titleAndIcon)
-        } else {
-            button.labelStyle(.iconOnly)
-        }
     }
 
     @ViewBuilder
