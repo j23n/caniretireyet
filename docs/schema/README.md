@@ -124,7 +124,7 @@ The app writes every file the same way, so the same data always gives the same b
 
 ## CSV export
 
-To open the library in a spreadsheet or take it to another app, Settings › Library › *Export as CSV…* writes a zip of CSV files, and `retire export <folder>` writes them into a folder. The library isn't changed. Every file is UTF-8 and comma-separated, with a header row and CRLF line ends (RFC 4180); dates are `YYYY-MM-DD` and numbers have a `.` and no grouping, as in the library's files. A field with a comma, a quote or a line break is quoted.
+To open the library in a spreadsheet or take it to another app, Settings › Files & backups › *Export as CSV…* writes a zip of CSV files, and `retire export <folder>` writes them into a folder. The library isn't changed. Every file is UTF-8 and comma-separated, with a header row and CRLF line ends (RFC 4180); dates are `YYYY-MM-DD` and numbers have a `.` and no grouping, as in the library's files. A field with a comma, a quote or a line break is quoted.
 
 | File | One row per | Columns |
 | --- | --- | --- |
