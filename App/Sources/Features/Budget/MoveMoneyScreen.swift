@@ -26,8 +26,11 @@ struct MoveMoneyScreen: View {
     var body: some View {
         let words = PayJobWords(library: library, budgets: budgets, locale: locale)
         if let plan = budgets.payPlan {
-            content(plan, words: words)
-                .navigationTitle(target == .cushion ? Text("Cushion") : Text(verbatim: words.name(target)))
+            if words.isPersonal(target) {
+                content(plan, words: words).personalNavigationTitle(words.name(target), hidden: "Move Money")
+            } else {
+                content(plan, words: words).navigationTitle(Text(verbatim: words.name(target)))
+            }
         } else {
             ContentUnavailableView("Giving pay a job is off", systemImage: AppSymbol.budget)
         }
