@@ -120,7 +120,7 @@ struct AccountDetailScreen: View {
         if data.showsInAndOut { AccountInAndOutCard(months: data.moneyMonths, currency: data.currency) }
     }
 
-    /// The tiles of the year, or a wallet's two ways to say what was spent.
+    /// The tiles of the year, or a wallet's other way to say what was spent.
     @ViewBuilder
     private func thisYear(_ data: AccountDetailData) -> some View {
         if AccountYearTiles.shows(data) { AccountYearTiles(data: data, isColumn: isBeside) }
@@ -129,11 +129,6 @@ struct AccountDetailScreen: View {
                 NavigationLink(value: AccountsPage.count(accountID)) {
                     EmojiRow("Count your cash", emoji: "👛", tint: CategoryTint(.yellow),
                              detail: "What’s gone since the last count was spent")
-                }
-                .buttonStyle(.plain)
-                NavigationLink(value: AccountsPage.pay(accountID)) {
-                    EmojiRow("Paid in cash", emoji: "💶", tint: CategoryTint(.green),
-                             detail: "Say what something was for")
                 }
                 .buttonStyle(.plain)
             }

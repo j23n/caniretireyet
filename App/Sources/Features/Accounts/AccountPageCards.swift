@@ -38,6 +38,7 @@ struct AccountValueCard: View {
                 if let done = updates.done(on: .today()).first(where: { $0.account == account.id }) {
                     AccountUpdateRow(done: done)
                 }
+                if account.kind == .wallet { paidInCash }
             }
             // A closed account won't get the second value a chart needs.
             if !account.isClosed || chart.points.count > 1 {
@@ -148,14 +149,26 @@ struct AccountValueCard: View {
         data.emptySince == nil && !updates.done(on: .today()).contains { $0.account == account.id }
     }
 
-    /// Filled when it's needed: its value is old, or there's none.
+    /// What a wallet's page is opened for most, so it's right under the value.
+    private var paidInCash: some View {
+        NavigationLink(value: AccountsPage.pay(account.id)) {
+            Label("Paid in Cash", systemImage: "plus")
+                .frame(maxWidth: layout.isWide ? nil : .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(!library.canEdit)
+        .accessibilityHint("Asks how much, and what it was for")
+    }
+
+    /// Filled when it's needed: its value is old, or there's none. A
+    /// wallet's filled button is *Paid in Cash*.
     @ViewBuilder
     private var updateButton: some View {
         let button = Button("Update") { navigation.update([account.id]) }
             .buttonBorderShape(.capsule)
             .disabled(!library.canEdit)
             .accessibilityHint("Asks what’s new in this account")
-        if data.stale != nil || data.latest == nil {
+        if account.kind != .wallet, data.stale != nil || data.latest == nil {
             button.buttonStyle(.borderedProminent)
         } else {
             button.buttonStyle(.bordered).tint(Palette.accent)
