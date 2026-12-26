@@ -90,6 +90,8 @@ import TestSupport
         ("LibrarySettings", LibrarySettings.knownKeys, "library.schema.json", ""),
         ("Person", Person.knownKeys, "library.schema.json", "/properties/person"),
         ("SpendingCategory", SpendingCategory.knownKeys, "library.schema.json", "/properties/categories/items"),
+        ("PayJobs", PayJobs.knownKeys, "library.schema.json", "/properties/payJobs"),
+        ("JobAmounts", JobAmounts.knownKeys, "library.schema.json", "/$defs/jobAmounts"),
         ("Account", Account.knownKeys, "account.schema.json", ""),
         ("IncludeIn", IncludeIn.knownKeys, "account.schema.json", "/properties/includeIn"),
         ("Instrument", Instrument.knownKeys, "instrument.schema.json", ""),

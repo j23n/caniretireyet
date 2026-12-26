@@ -60,12 +60,21 @@ struct KnownKeysTests {
                                      correlations: CorrelationTable([.equity: [.bonds: d("0.1")]])),
         simulation: PlanSimulation(runs: 2000, seed: 1, confidence: d("0.9")))
 
+    private static let payJobs: PayJobs = {
+        let amounts = JobAmounts([.group("home"): 900, .everythingElse: 200, .account("directa"): 500, .event("New car"): 100,
+                                  .tax: 300, .cushion: 50])
+        return PayJobs(since: "2026-11", start: amounts, months: ["2026-11": amounts])
+    }()
+
     /// A fully populated value of every type with known keys.
     private static var samples: [(any Encodable, Set<String>)] { [
         (LibrarySettings(person: Person(name: "Me", birthDate: "1988-04-12"), taxResidence: .it, mainPlan: "base",
                          inflationIndex: .hicpEA,
-                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home")]),
+                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home")],
+                         payJobs: payJobs),
          LibrarySettings.knownKeys),
+        (payJobs, PayJobs.knownKeys),
+        (payJobs.start, JobAmounts.knownKeys),
         (SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home",
                           fillsUpSince: "2026-01", fullAt: d("2000")), SpendingCategory.knownKeys),
         (Person(name: "Me", birthDate: "1988-04-12"), Person.knownKeys),
