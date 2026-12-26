@@ -554,9 +554,10 @@ final class InstrumentPriceUpdater {
     func updateHeld(by account: AccountID, library: LibraryStore, prices: PriceStore,
                     on date: CalendarDate = .today()) async {
         guard canUpdate(library: library, prices: prices) else { return }
-        let old = library.valuator.value(of: account, on: date, in: .account)?.components.compactMap { part in
+        let parts = library.valuator.value(of: account, on: date, in: .account)?.components ?? []
+        let old = parts.compactMap { part -> InstrumentID? in
             if case .position(let id) = part.kind, part.price.map({ $0.date < date }) ?? true { id } else { nil }
-        } ?? []
+        }
         let plan = InstrumentPriceUpdatePlan(instruments: old, library: library.library, on: date)
         guard !plan.isEmpty else { return }
         run = InstrumentPriceUpdate(plan: plan)
