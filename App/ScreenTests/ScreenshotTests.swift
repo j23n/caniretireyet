@@ -184,6 +184,17 @@ struct ScreenshotTests {
         }
     }
 
+    /// Accounts brought up to date today, each with *Undo*.
+    @Test(arguments: [("today-updated", ScreenLaunch.Screen.today), ("statements-updated", .statements)])
+    func updated(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
+        let model = ScreenLaunch(.us, screen: screen, calculates: false).model()
+        await model.start()
+        try model.updates.recordNoTransactions(of: "brokerage")
+        try model.updates.recordBalance(31000, change: 123.65, of: "savings")
+        try model.updates.askAgain(about: "401k")
+        try await ScreenCapture.keep(root(model), named: name) { true }
+    }
+
     @Test func addTrade() async throws {
         try await page("add-trade", stack: false) { AddTradeSheet(account: "brokerage", instrument: "vti") }
     }
