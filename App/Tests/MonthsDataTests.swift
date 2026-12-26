@@ -34,6 +34,17 @@ struct MonthsDataTests {
         try #require(library.accountMonth(of: "conto", through: "2026-09-30"))
     }
 
+    @Test func aCheckInFlagsTheLinesBeforeAnUpdate() throws {
+        var library = Self.library()
+        library.upsert(Valuation(account: "conto", date: "2026-09-15", balance: 1590, betweenCheckIns: true))
+        let valuator = Valuator(library: library)
+        let account = try #require(library.accounts["conto"])
+        let words = CheckInRowWords(account, groups: valuator.checkInGroups(on: "2026-09-30", in: library),
+                                    estimate: nil, valuator: valuator, locale: Locale(identifier: "en_US"))
+        #expect(words.standing == .toFix)
+        #expect(words.detail.text == "Through Sep 15 · Off by €10.00")
+    }
+
     @Test func theMonthAddsUpWithLinesToCheck() throws {
         let month = try Self.september(Self.library())
         #expect(month.status == .toCheck(3))

@@ -134,7 +134,7 @@ private struct MoneyMonthSection: View {
             }
             CardRows {
                 ForEach(month.parts) { accountMonth in
-                    MonthAccountRow(month: accountMonth, isPart: accountMonth.through != month.through,
+                    MonthAccountRow(month: accountMonth, checkIn: month.through,
                                     importCSV: { importCSV(route(accountMonth)) },
                                     typeTotals: { typeTotals(route(accountMonth)) })
                 }
@@ -314,8 +314,8 @@ struct MonthTotalsStrip: View {
 /// *Check* or *Open*.
 struct MonthAccountRow: View {
     let month: AccountMonth
-    /// Whether it ends at a value between two check-ins, so it says its day.
-    var isPart = false
+    /// The check-in its month leads to; a part that ends sooner says its day.
+    let checkIn: CalendarDate
     let importCSV: () -> Void
     let typeTotals: () -> Void
 
@@ -383,11 +383,6 @@ struct MonthAccountRow: View {
             .disabled(!library.canEdit)
     }
 
-    /// "Through 18 Dec · ", for a part of the month.
-    private var day: AmountSentence {
-        isPart ? AmountSentence("Through \(AmountFormat.shortDate(month.through, locale: locale)) · ") : AmountSentence()
-    }
-
     private var label: some View {
         let account = library.library.accounts[month.account]
         return VStack(alignment: .leading, spacing: 2) {
@@ -395,7 +390,8 @@ struct MonthAccountRow: View {
                 .font(.app(.body).weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .privacySensitiveInFeedback()
-            AmountSentenceText(day + MonthText.status(month, currency: account?.currency ?? .eur, locale: locale))
+            AmountSentenceText(MonthText.status(month, currency: account?.currency ?? .eur, checkIn: checkIn,
+                                                locale: locale))
                 .font(.app(.subheadline))
                 .foregroundStyle(isOff ? Palette.warning : month.status.isDone ? Palette.good : Palette.secondaryInk)
         }

@@ -281,7 +281,7 @@ struct CheckInPage: View {
             .buttonStyle(.plain)
             .disabled(!library.canEdit)
             .accessibilityHint("Confirms or changes the estimate")
-        } else if let month = groups.money.first(where: { $0.account == account.id }) {
+        } else if let month = groups.month(of: account.id) {
             NavigationLink(value: MonthRoute(account: month.account, through: month.through)) { label }
                 .buttonStyle(.plain)
         } else if let month = groups.investments.first(where: { $0.account == account.id }) {

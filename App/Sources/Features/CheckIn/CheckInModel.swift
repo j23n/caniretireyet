@@ -172,9 +172,9 @@ struct CheckInRowWords: Hashable, Sendable {
         if let estimate {
             standing = .estimated
             detail = CheckInWording.why(estimate, account: account, locale: locale)
-        } else if let month = groups.money.first(where: { $0.account == account.id }) {
+        } else if let month = groups.month(of: account.id) {
             standing = month.status.isDone ? .done : .toFix
-            detail = MonthText.status(month, currency: account.currency, locale: locale)
+            detail = MonthText.status(month, currency: account.currency, checkIn: groups.date, locale: locale)
         } else if let month = groups.investments.first(where: { $0.account == account.id }) {
             standing = month.status.isDone ? .done : .toFix
             detail = BrokerageText.status(month, currency: account.currency, locale: locale)
