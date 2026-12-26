@@ -5,11 +5,12 @@ import Model
 /// CLI show them as a run reads them.
 extension PlanDocument {
     /// The day the plan starts from (PLANNER.md, "The portfolio"): its own
-    /// start date, else the library's latest check-in, else `today`.
+    /// start date, else the date of the library's latest valuation (its
+    /// latest check-in, or an account brought up to date since), else `today`.
     public func startDate(in library: Library, today: CalendarDate? = nil) -> CalendarDate {
         switch portfolio.effectiveStart {
         case .date(let date): date
-        case .latestCheckIn: library.latestCheckInDate ?? today ?? .today()
+        case .latestCheckIn: library.latestValuationDate ?? today ?? .today()
         }
     }
 

@@ -121,7 +121,9 @@ extension Library {
     /// the dates with a value of an account with months, sorted. A value of
     /// another account alone, such as a pension fund's, isn't one.
     public var moneyCheckInDates: [CalendarDate] {
-        Set(accounts.values.filter(\.hasMoneyMonths).flatMap { valuations(for: $0.id).map(\.date) }).sorted()
+        Set(accounts.values.filter(\.hasMoneyMonths).flatMap {
+            valuations(for: $0.id).filter { !$0.betweenCheckIns }.map(\.date)
+        }).sorted()
     }
 
     /// The accounts with months (``AccountMonth``): those that record money

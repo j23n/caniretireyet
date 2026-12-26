@@ -50,19 +50,24 @@ public struct TypedCheckInAccount: Hashable, Sendable, Identifiable {
     public var estimate: Decimal?
     /// Whether it has a value after the check-in before.
     public var isUpdated: Bool
+    /// Whether you said that there's no new value yet, and it asks again
+    /// only later (``Model/Account/asksAgain``).
+    public var asksLater: Bool
 
-    public init(account: AccountID, last: Valuation?, estimate: Decimal?, isUpdated: Bool) {
+    public init(account: AccountID, last: Valuation?, estimate: Decimal?, isUpdated: Bool, asksLater: Bool = false) {
         self.account = account
         self.last = last
         self.estimate = estimate
         self.isUpdated = isUpdated
+        self.asksLater = asksLater
     }
 
     public var id: AccountID { account }
 
     /// Whether it needs nothing more: it has a value since the check-in
-    /// before, or an estimate the check-in keeps unless you type over it.
-    public var isDone: Bool { isUpdated || estimate != nil }
+    /// before, an estimate the check-in keeps unless you type over it, or
+    /// nothing new yet.
+    public var isDone: Bool { isUpdated || estimate != nil || asksLater }
 
     /// What the estimate lost since the last value: lost value, neither
     /// spent nor saved. `nil` without an estimate.
@@ -119,6 +124,7 @@ extension Valuator {
         if let last {
             isUpdated = from.map { last.date > $0 } ?? true
         }
-        return TypedCheckInAccount(account: account.id, last: last, estimate: estimate, isUpdated: isUpdated)
+        return TypedCheckInAccount(account: account.id, last: last, estimate: estimate, isUpdated: isUpdated,
+                                   asksLater: asksLater(account.id, on: date))
     }
 }

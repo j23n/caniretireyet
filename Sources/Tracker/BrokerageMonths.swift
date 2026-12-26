@@ -11,6 +11,8 @@ public struct BrokerageMonth: Hashable, Sendable, Identifiable {
     public enum Status: Hashable, Sendable {
         /// Nothing yet: no trades, and no cash from the broker.
         case notDone
+        /// No trades, and you said there were none.
+        case noTrades
         /// Money moved to it from another account that it has no deposit
         /// for: this many lines.
         case depositsToAdd(Int)
@@ -23,7 +25,7 @@ public struct BrokerageMonth: Hashable, Sendable, Identifiable {
         case checked
 
         /// Whether the month needs nothing more.
-        public var isDone: Bool { self == .checked }
+        public var isDone: Bool { self == .checked || self == .noTrades }
     }
 
     public var id: String { "\(account) \(through)" }
@@ -47,9 +49,13 @@ public struct BrokerageMonth: Hashable, Sendable, Identifiable {
     /// in the month with no deposit or withdrawal of that amount within
     /// four days of them.
     public var depositsToAdd: [BankLine]
+    /// Whether you said there was nothing to record through ``through``
+    /// (``Model/Account/noTradesThrough``).
+    public var saidNoTrades: Bool
 
     public init(account: AccountID, from: CalendarDate?, through: CalendarDate, trades: [TradeEntry],
-                openingCash: Decimal, tradesCash: Decimal, statedCash: Decimal?, depositsToAdd: [BankLine]) {
+                openingCash: Decimal, tradesCash: Decimal, statedCash: Decimal?, depositsToAdd: [BankLine],
+                saidNoTrades: Bool = false) {
         self.account = account
         self.from = from
         self.through = through
@@ -58,6 +64,7 @@ public struct BrokerageMonth: Hashable, Sendable, Identifiable {
         self.tradesCash = tradesCash
         self.statedCash = statedCash
         self.depositsToAdd = depositsToAdd
+        self.saidNoTrades = saidNoTrades
     }
 
     /// The cash the trades lead to: the opening cash plus what they did to it.
@@ -68,7 +75,7 @@ public struct BrokerageMonth: Hashable, Sendable, Identifiable {
 
     public var status: Status {
         if !depositsToAdd.isEmpty { return .depositsToAdd(depositsToAdd.count) }
-        guard let difference else { return trades.isEmpty ? .notDone : .needsCash }
+        guard let difference else { return !trades.isEmpty ? .needsCash : saidNoTrades ? .noTrades : .notDone }
         return difference == 0 ? .checked : .off(difference)
     }
 }
@@ -94,7 +101,8 @@ extension Valuator {
                               openingCash: openingCash, tradesCash: ledger.cashEffect(after: from, through: through),
                               statedCash: stated,
                               depositsToAdd: Self.depositsToAdd(to: account, after: from, through: through,
-                                                                ledger: ledger, library: library))
+                                                                ledger: ledger, library: library),
+                              saidNoTrades: upToDateThrough(of: account, on: through) == through)
     }
 
     /// The months of every trades account open after `from` through

@@ -74,7 +74,8 @@ extension YearMonth {
 
 extension Valuator {
     /// The distinct dates with a valuation of an account in `scope` (every
-    /// account when `nil`), on or before `end` when given, sorted.
+    /// account when `nil`), on or before `end` when given, sorted, without
+    /// those between two check-ins (``Model/Valuation/betweenCheckIns``).
     public func checkInDates(in scope: NetWorthScope? = nil, through end: CalendarDate? = nil) -> [CalendarDate] {
         valuationDates(of: { scope?.includes($0) ?? true }, through: end)
     }
@@ -96,7 +97,8 @@ extension Valuator {
     private func valuationDates(of included: (Account) -> Bool, through end: CalendarDate?) -> [CalendarDate] {
         var dates: Set<CalendarDate> = []
         for account in accounts.values where included(account) {
-            for valuation in valuations(for: account.id) where end.map({ valuation.date <= $0 }) ?? true {
+            for valuation in valuations(for: account.id)
+            where !valuation.betweenCheckIns && end.map({ valuation.date <= $0 }) ?? true {
                 dates.insert(valuation.date)
             }
         }

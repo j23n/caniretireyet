@@ -4,8 +4,9 @@ import Model
 public struct StaleAccount: Hashable, Sendable {
     public let account: AccountID
     /// The date of the latest valuation on or before the date checked (or,
-    /// for a trades account, of its latest valuation or trade); `nil` if the
-    /// account has never been valued.
+    /// for a trades account, of its latest valuation or trade, or the day
+    /// through which you said there were none); `nil` if the account has
+    /// never been valued.
     public let lastValuation: CalendarDate?
     /// Days from the latest valuation to the date checked; `nil` if never valued.
     public let age: Int?
@@ -17,13 +18,14 @@ extension Valuator {
     public static let defaultStalenessThreshold = 45
 
     /// Whether `account` is stale on `date`: open, and its latest valuation
-    /// (or, for a trades account, its latest valuation or trade) is more
-    /// than `threshold` days old, or it has none. `nil` if the account is
-    /// unknown or not open on the date.
+    /// (or, for a trades account, its latest valuation or trade, or the day
+    /// through which you said there were none) is more than `threshold` days
+    /// old, or it has none. `nil` if the account is unknown, not open on the
+    /// date, or asks again only later (``Model/Account/asksAgain``).
     public func staleness(of account: AccountID, on date: CalendarDate,
                           threshold: Int = defaultStalenessThreshold) -> StaleAccount? {
-        guard let found = accounts[account], found.isOpen(on: date) else { return nil }
-        let last = latestRecordDate(of: account, onOrBefore: date)
+        guard let found = accounts[account], found.isOpen(on: date), !asksLater(account, on: date) else { return nil }
+        let last = upToDateThrough(of: account, on: date)
         let age = last.map { $0.days(to: date) }
         guard age.map({ $0 > threshold }) ?? true else { return nil }
         return StaleAccount(account: account, lastValuation: last, age: age)
@@ -46,6 +48,25 @@ extension Valuator {
                 case (let left?, let right?): (left, lhs.account) < (right, rhs.account)
                 }
             }
+    }
+
+    /// The last day on or before `date` through which `account`'s records
+    /// are known to be whole: its latest record's
+    /// (``latestRecordDate(of:onOrBefore:)``), or for one that records trades
+    /// the day through which you said there were none
+    /// (``Model/Account/noTradesThrough``), when nothing was recorded since.
+    /// `nil` before its first record.
+    public func upToDateThrough(of account: AccountID, on date: CalendarDate) -> CalendarDate? {
+        guard let last = latestRecordDate(of: account, onOrBefore: date) else { return nil }
+        guard let found = accounts[account], found.recordsTrades, let said = found.noTradesThrough,
+              let before = latestRecordDate(of: account, onOrBefore: said), last >= before else { return last }
+        return max(last, min(said, date))
+    }
+
+    /// Whether `account` has no new value yet on `date`, and asks for one
+    /// only later (``Model/Account/asksAgain``).
+    public func asksLater(_ account: AccountID, on date: CalendarDate) -> Bool {
+        accounts[account]?.asksAgain.map { $0 > date } ?? false
     }
 
     // MARK: - Empty accounts
