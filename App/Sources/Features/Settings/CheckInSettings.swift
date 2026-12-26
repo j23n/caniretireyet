@@ -1,4 +1,4 @@
-import Prices
+import Model
 import SwiftUI
 
 /// Settings › Check-ins & prices, for this device: the days after which an
