@@ -3,7 +3,8 @@ import Model
 import SwiftUI
 
 /// A page of Settings (UI.md, "Settings"). Each has a row, with what's set
-/// there now under its name (``SettingsWords``).
+/// there now under its name (``SettingsWords``). Sync's is SyncKit's
+/// `SyncStatusRow`, the same in every j23n app.
 enum SettingsPage: String, Hashable, Sendable, CaseIterable, Identifiable {
     /// The switches (``SettingsSwitches``). The iPhone has them above the
     /// other pages' rows, so it isn't a page there.
@@ -81,11 +82,6 @@ enum SettingsWords {
         return parts.compactMap(\.self).joined(separator: " · ")
     }
 
-    /// How sync is doing (``SyncLine``), or where the library is without it.
-    static func sync(_ line: SyncLine, isOn: Bool) -> String {
-        isOn || line.needsYou ? line.words : "Off. Only on this device"
-    }
-
     /// "Prices fetched, old after 45 days".
     static func checkIns(fetchesPrices: Bool, staleAfter days: Int) -> String {
         let age = StalenessChoice.name(days)
@@ -118,7 +114,7 @@ struct SettingsDetail<Row: View>: View {
         switch page {
         case .general: SettingsWords.general
         case .you: SettingsWords.you(library.settings, locale: locale)
-        case .sync: SettingsWords.sync(SyncLine(sync), isOn: sync.model.isOn)
+        case .sync: sync.model.summary.title
         case .categories: CategoryCards(library.settings).summary
         case .checkIns: SettingsWords.checkIns(fetchesPrices: preferences.fetchPricesOnCheckIn,
                                                staleAfter: preferences.stalenessThreshold)

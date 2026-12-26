@@ -1,6 +1,7 @@
 import Glance
 import Model
 import SwiftUI
+import SyncKitUI
 import Tracker
 
 /// Mac and iPad (regular width): a sidebar with a content area (UI.md,
@@ -19,7 +20,8 @@ import Tracker
 ///       ● Cash          ◷      12.990     ← a group's dot and subtotal; ◷ when
 ///       ● Investments          71.300       one of its values is stale
 ///
-///     ✓ Synced on 3 devices         🗂    ← Sync, and Files & backups
+///     ✓ Up to date                  🗂    ← Sync, and Files & backups
+///       Synced just now
 ///
 /// - *Accounts* is the list with the net-worth chart and what's to do
 ///   (`SidebarItem.accounts`); a group's row is that group's accounts, open
@@ -253,22 +255,13 @@ private struct SidebarFooter: View {
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        let line = SyncLine(sync)
         VStack(spacing: 0) {
             Divider()
             HStack(spacing: Metrics.s) {
                 Button {
                     navigation.show(.sync)
                 } label: {
-                    Label {
-                        Text(verbatim: line.words)
-                            .lineLimit(1)
-                    } icon: {
-                        Image(systemName: line.systemImage)
-                            .foregroundStyle(line.needsYou ? Palette.warning : line.isGood ? Palette.good : .secondary)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
+                    SyncStatusRow(model: sync.model)
                 }
                 .help("Sync")
                 Button {
@@ -279,44 +272,15 @@ private struct SidebarFooter: View {
                         .frame(minWidth: 28, minHeight: 28)
                         .contentShape(Rectangle())
                 }
+                .foregroundStyle(.secondary)
                 .help("Files & backups")
             }
             .buttonStyle(.plain)
             .font(.callout)
-            .foregroundStyle(.secondary)
             .padding(.horizontal, Metrics.l)
             .padding(.vertical, Metrics.s)
         }
         .background(.bar)
-    }
-}
-
-/// How sync is doing, in a few words: "Synced on 3 devices", "Sync is
-/// off", or that something there needs the person.
-struct SyncLine: Equatable {
-    var words: String
-    var systemImage: String
-    var isGood = false
-    var needsYou = false
-
-    init(isOn: Bool, headline: String?, isGood: Bool, devices: Int, badge: Int) {
-        if badge > 0 {
-            (words, systemImage, needsYou) = ("Sync needs you", "exclamationmark.circle", true)
-        } else if !isOn {
-            (words, systemImage) = ("Sync is off", "icloud.slash")
-        } else if isGood {
-            words = devices > 1 ? "Synced on \(devices) devices" : "Synced"
-            (systemImage, self.isGood) = ("checkmark", true)
-        } else {
-            (words, systemImage) = (headline ?? "Syncing", "arrow.triangle.2.circlepath")
-        }
-    }
-
-    @MainActor
-    init(_ sync: EncryptedSyncStore) {
-        let headline = sync.model.headline
-        self.init(isOn: sync.model.isOn, headline: headline?.title, isGood: headline?.kind == .good,
-                  devices: sync.deviceCount, badge: sync.badge)
     }
 }
 

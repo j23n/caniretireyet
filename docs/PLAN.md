@@ -16,7 +16,7 @@ A private app for iPhone and Mac with two halves:
 
    The result answers one question: **can I retire yet, and if not, at what age, and how confident is that?**
 
-All data lives in a folder of plain JSON files on each device. With sync on, the devices keep their folders in step through iCloud, end-to-end encrypted ([SYNC.md](SYNC.md)).
+All data lives in a folder of plain JSON files on each device. With sync on, the devices keep their folders in step through iCloud or another place the person chooses, end-to-end encrypted ([SYNC.md](SYNC.md)).
 
 ### Principles
 
@@ -49,7 +49,7 @@ All data lives in a folder of plain JSON files on each device. With sync on, the
   - accounts that haven't been updated recently.
 - Import from any spreadsheet or CSV export: you map the columns, the importer handles the file's date and number formats, and the mapping can be saved and reused ([IMPORT.md](IMPORT.md)).
 - What was saved into each account, recorded from the imported files or worked out from its records. Savings and returns can then be measured later ([PROGRESS.md](PROGRESS.md)).
-- Sync between iPhone and Mac through iCloud, end-to-end encrypted.
+- Sync between iPhone and Mac through iCloud, a folder or Nextcloud, end-to-end encrypted.
 
 **Planner**
 
@@ -105,7 +105,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 | --- | --- | --- |
 | Platform | One SwiftUI app target for iPhone, iPad and Mac. Minimum iOS 26 and macOS 26. | One codebase with a native feel on both platforms and first-class iCloud APIs. A personal app doesn't need to support old OS versions. |
 | Source of truth | A folder of small JSON files, called "the library". | Human-readable, diffable and easy to back up. The data is tiny (thousands of records), so no database is needed. |
-| Sync | Optional, through iCloud only, and end-to-end encrypted: the folder is on each device, and the devices sync through sealed objects in the person's private CloudKit database, merged with Automerge ([SYNC.md](SYNC.md)). The screens are SyncKit's, the same in every j23n app. | No server, it works offline, and nobody but the person's devices can read the data, Apple included. |
+| Sync | Optional and end-to-end encrypted: the folder is on each device, and the devices sync through sealed objects in the person's private CloudKit database, or in a folder or a Nextcloud account that they choose, merged with Automerge ([SYNC.md](SYNC.md)). The screens are SyncKit's, the same in every j23n app. | No server, it works offline, and nobody but the person's devices can read the data, Apple included. |
 | History model | Point-in-time valuations (balances and quantities) by default. An investment account can opt in to trades (`"valuation": "trades"`): its holdings, average cost, cash and realised gains are worked out from buys, sells, deposits and the like, and its imports record the trades and the cash a broker statement shows ([TRADES.md](TRADES.md)). | Valuations match the monthly workflow, and closing an account never touches its history. Trades give an exact purchase cost (*costo medio ponderato*), realised gains, dividends and exact flows for a broker account, which the tax on sales needs. Both styles work for a trades account: record every deposit, or import the cash from statements. |
 | Money | `Decimal` for every recorded amount, stored as strings in JSON. | No floating-point rounding errors in the tracker. |
 | Currencies | Each account has its own currency; the base currency is EUR. Each check-in stores the prices and FX rates it used. | Past net worth can always be recomputed, even if a price source goes away. |
@@ -254,7 +254,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 ### Security and privacy
 
 - The files are deliberately plain text: anyone with access to your unlocked Mac can read them. That is the price of a file-based design. An optional lock with Face ID, Touch ID or the passcode covers the app itself (UI.md, "The app's lock").
-- The files stay on each device, and with sync on, what goes through iCloud is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost ([SYNC.md](SYNC.md)).
+- The files stay on each device, and with sync on, what goes through iCloud or another place is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost ([SYNC.md](SYNC.md)).
 - Your real financial data never goes into this repository. The tests use a made-up example library.
 
 ## 5. Development workflow

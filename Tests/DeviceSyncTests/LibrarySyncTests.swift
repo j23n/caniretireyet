@@ -337,6 +337,7 @@ private let account = "accounts/directa.json"
         let vault = try TestVault()
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone"), code = RecoveryCode()
         try await mac.sync.start(savedCode: code)
+        try await mac.sync.sync()
         try await vault.pair(phone, via: mac)
         let phoneID = try #require(await phone.sync.devices().first { $0.isThisDevice }).id
         let fresh = try vault.device("New Mac")
@@ -373,6 +374,7 @@ private let account = "accounts/directa.json"
         let vault = try TestVault()
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone"), code = RecoveryCode()
         try await mac.sync.start(savedCode: code)
+        try await mac.sync.sync()
         try await vault.pair(phone, via: mac)
         func id(_ device: TestDevice) async throws -> String { try #require(await device.sync.devices().first { $0.isThisDevice }).id }
         let macID = try await id(mac), phoneID = try await id(phone)
@@ -399,6 +401,7 @@ private let account = "accounts/directa.json"
         let mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary()), phone = try vault.device("iPhone")
         let old = RecoveryCode(), new = RecoveryCode()
         try await mac.sync.start(savedCode: old)
+        try await mac.sync.sync()
         try await vault.pair(phone, via: mac)
         await #expect(throws: SyncError.wrongCode) { try await mac.sync.changeRecoveryCode(from: new, to: new) }
         try await mac.sync.changeRecoveryCode(from: old, to: new)
@@ -430,8 +433,24 @@ private let account = "accounts/directa.json"
         #expect(try await mac.sync.sync().unreadableFiles.isEmpty)
     }
 
-    /// Setting up without a connection counts, and the next sync goes on.
-    @Test func settingUpCanLoseItsConnection() async throws {
+    /// Nobody waits for the library to go up: the sync after it does that.
+    @Test func settingUpSendsNothingYet() async throws {
+        let vault = try TestVault(), mac = try vault.device("Mac", library: TemporaryFolder.exampleLibrary())
+        try await mac.sync.start(savedCode: RecoveryCode())
+        #expect(await mac.sync.phase == .on)
+        #expect(await mac.sync.lastSynced == nil)
+        #expect(try vault.store.bytes().isEmpty)
+        // An edit before the first sync goes along with it.
+        try mac.edit(account) { $0["name"] = "Edited before the first sync" }
+        try await mac.sync.sync()
+        #expect(await mac.sync.lastSynced != nil)
+        let phone = try vault.device("iPhone")
+        try await vault.pair(phone, via: mac)
+        #expect(try phone.json(account)["name"] == "Edited before the first sync")
+        #expect(try phone.contents() == mac.contents())
+    }
+
+    @Test func settingUpNeedsALibrary() async throws {
         let vault = try TestVault()
         let mac = try vault.device("Mac")
         await #expect(throws: EncryptedLibraryError.noLibrary) { try await mac.sync.start(savedCode: RecoveryCode()) }

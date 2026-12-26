@@ -67,7 +67,7 @@ let package = Package(
         // Pinned to a revision: its storage format counts from the first
         // version of this app that ships it. project.yml has the same one, for
         // SyncKit's screens.
-        .package(url: "https://github.com/j23n/synckit.git", revision: "73f6ce2c75ae2ab5157aa8e8a7dbed1ec4a72094"),
+        .package(url: "https://github.com/j23n/synckit.git", revision: "21d9d16e7e855efd6eb4b538dbc5b920f178eda7"),
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.4.0"),
         .package(url: "https://github.com/automerge/automerge-swift.git", exact: "0.7.2"),
     ],

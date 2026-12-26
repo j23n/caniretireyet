@@ -150,6 +150,7 @@ struct TestVault {
     func first(_ name: String = "Mac") async throws -> TestDevice {
         let device = try device(name, library: TemporaryFolder.exampleLibrary())
         try await device.sync.start(savedCode: RecoveryCode())
+        try await device.sync.sync()
         return device
     }
 

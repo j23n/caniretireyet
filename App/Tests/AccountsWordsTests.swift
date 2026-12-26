@@ -5,7 +5,7 @@ import Tracker
 @testable import CanIRetireYet
 
 /// The words beside the accounts (UI.md, "Accounts"): whether net worth all
-/// counts in the plan, what you hold, and how sync is doing.
+/// counts in the plan, and what you hold.
 @MainActor
 struct AccountsWordsTests {
     private let words = AccountsWords(currency: .usd, locale: Locale(identifier: "en_US"))
@@ -30,17 +30,5 @@ struct AccountsWordsTests {
         #expect(items.map(\.title).contains("VTI"))
         #expect(items.first { $0.title == "VTI" }?.detail == "Stocks, in 2 accounts")
         #expect(items.contains { $0.title == "Cash" })
-    }
-
-    @Test func howSyncIsDoing() {
-        func line(isOn: Bool = true, headline: String? = "Up to date", isGood: Bool = true, devices: Int = 3,
-                  badge: Int = 0) -> SyncLine {
-            SyncLine(isOn: isOn, headline: headline, isGood: isGood, devices: devices, badge: badge)
-        }
-        #expect(line().words == "Synced on 3 devices")
-        #expect(line(devices: 1).words == "Synced")
-        #expect(line(isOn: false, headline: nil, isGood: false, devices: 0).words == "Sync is off")
-        #expect(line(headline: "12 files left to upload", isGood: false).words == "12 files left to upload")
-        #expect(line(badge: 1).needsYou)
     }
 }
