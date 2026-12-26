@@ -192,7 +192,10 @@ struct ScreenshotTests {
         UserDefaults.standard.set(true, forKey: "accounts.showsClosed")
         defer { UserDefaults.standard.removeObject(forKey: "accounts.showsClosed") }
         let launch = ScreenLaunch(.example, screen: .today, calculates: false)
-        try await page("accounts-closed", launch: launch, size: CGSize(width: 402, height: 2_000)) { AccountsScreen() }
+        // It's the page's last section.
+        try await page("accounts-closed", launch: launch, size: CGSize(width: 402, height: 900)) {
+            AccountsScreen(group: .cash).defaultScrollAnchor(.bottom)
+        }
     }
 
     /// One thing an account holds: its price against what was paid, and its trades.

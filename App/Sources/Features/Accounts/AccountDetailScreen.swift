@@ -67,18 +67,23 @@ struct AccountDetailScreen: View {
                     HStack(alignment: .top, spacing: Metrics.m) {
                         VStack(alignment: .leading, spacing: Metrics.m) {
                             worth(data)
+                            inAndOut(data)
                             contents(data)
                         }
+                        // Its own height: offered the page's, its cards would be squeezed or stretched.
+                        .fixedSize(horizontal: false, vertical: true)
                         VStack(alignment: .leading, spacing: Metrics.m) {
                             thisYear(data)
                             income(data)
                             AccountAboutCard(data: data, startsOpen: true)
                         }
                         .frame(width: 330)
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
                     worth(data)
                     thisYear(data)
+                    inAndOut(data)
                     contents(data)
                     income(data)
                     AccountAboutCard(data: data, startsOpen: false)
@@ -109,11 +114,16 @@ struct AccountDetailScreen: View {
         }
     }
 
-    /// The tiles of the year, or what came in and went out.
+    /// What came in and went out of a current account.
+    @ViewBuilder
+    private func inAndOut(_ data: AccountDetailData) -> some View {
+        if data.showsInAndOut { AccountInAndOutCard(months: data.moneyMonths, currency: data.currency) }
+    }
+
+    /// The tiles of the year, or a wallet's two ways to say what was spent.
     @ViewBuilder
     private func thisYear(_ data: AccountDetailData) -> some View {
         if AccountYearTiles.shows(data) { AccountYearTiles(data: data, isColumn: isBeside) }
-        if data.showsInAndOut { AccountInAndOutCard(months: data.moneyMonths, currency: data.currency) }
         if data.account.kind == .wallet, !data.account.isClosed {
             CardRows {
                 NavigationLink(value: AccountsPage.count(accountID)) {

@@ -1,3 +1,4 @@
+import DeviceSync
 import Glance
 import Model
 import SwiftUI
@@ -230,7 +231,7 @@ struct HistoryRangePicker: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
-        .frame(maxWidth: layout.isWide ? 280 : .infinity)
+        .frame(maxWidth: layout.isWide ? 280 : .infinity, alignment: .leading)
     }
 
     /// The longest one offered, when there's less history than was chosen.
@@ -715,6 +716,8 @@ struct AccountLatestValuesCard: View {
 
     var body: some View {
         let rows = data.latestValues { sync.question(for: $0) != nil }
+        // Amounts end where the ones with a chevron do, or at the card's edge when none has one.
+        let anyOpens = library.canEdit && rows.contains { data.isEditable($0) }
         Card {
             if rows.isEmpty {
                 Text(data.noValuesText)
@@ -724,7 +727,7 @@ struct AccountLatestValuesCard: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(rows) { row in
                         if row.id != rows.first?.id { Divider() }
-                        self.row(row)
+                        self.row(row, keepsRoom: anyOpens)
                             .contextMenu {
                                 Button("Delete Value…", systemImage: "trash", role: .destructive) {
                                     edits.deletion = .valuation(row.id)
@@ -744,7 +747,7 @@ struct AccountLatestValuesCard: View {
     }
 
     @ViewBuilder
-    private func row(_ row: AccountValuationRow) -> some View {
+    private func row(_ row: AccountValuationRow, keepsRoom: Bool) -> some View {
         if let asked = sync.question(for: row.id) {
             Button { edits.question = asked.question } label: { label(row, conflict: asked.value) }
                 .buttonStyle(.plain)
@@ -753,11 +756,12 @@ struct AccountLatestValuesCard: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Changes this value")
         } else {
-            label(row)
+            label(row, keepsRoom: keepsRoom)
         }
     }
 
-    private func label(_ row: AccountValuationRow, conflict: ValueConflict? = nil, opens: Bool = false) -> some View {
+    private func label(_ row: AccountValuationRow, conflict: ValueConflict? = nil, opens: Bool = false,
+                       keepsRoom: Bool = false) -> some View {
         let words = AccountPageWords(today: .today(), locale: locale)
         return HStack(spacing: Metrics.s) {
             VStack(alignment: .leading, spacing: 2) {
@@ -797,7 +801,7 @@ struct AccountLatestValuesCard: View {
                 Text("Choose")
                     .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.accent)
-            } else {
+            } else if opens || keepsRoom {
                 RowChevron().opacity(opens ? 1 : 0)
             }
         }

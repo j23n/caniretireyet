@@ -31,7 +31,7 @@ struct AccountPageTests {
 
     @Test func theStatusSaysHowFarTheValueGoes() throws {
         #expect(words().status(try detail("checking")) == "Complete through November")
-        #expect(words().status(try detail("savings")) == "Balance from Nov 30")
+        #expect(words().status(try detail("savings")) == "Balance from today")
         let pension = try detail("401k")
         #expect(pension.stale != nil)
         #expect(words().status(pension) == "Last value in September")
@@ -84,6 +84,15 @@ struct AccountPageTests {
         library.accounts["checking"]?.closed = "2026-11-30"
         let closed = try detail("checking", in: library)
         #expect(!closed.showsInAndOut && closed.listsValues)
+    }
+
+    /// The same every quarter isn't an amount a month.
+    @Test func onlyAValueEachMonthSaysAnAmountAMonth() throws {
+        let pension = try detail("401k")
+        let growth = try #require(pension.growth)
+        let quarterly = pension.valuations.filter { $0.valuation.date > growth.from }
+        #expect(quarterly.count > 1 && Set(quarterly.map(\.saved)).count == 1)
+        #expect(pension.sameEachMonth == nil)
     }
 
     // MARK: The chart

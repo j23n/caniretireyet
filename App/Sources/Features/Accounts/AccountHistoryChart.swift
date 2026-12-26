@@ -10,9 +10,10 @@ import Tracker
 /// - A value that couldn't be worked out (a price missing, or a rate for a
 ///   position priced in another currency) is a gap, never drawn as zero;
 ///   the note under the chart says what's missing.
-/// - What was put in is a dashed line in the accent with its words on it
-///   (``AccountChartData/Comparison``). Without one, the value is filled
-///   down to zero.
+/// - What was put in is a dashed line in the accent
+///   (``AccountChartData/Comparison``), named over the chart, where its
+///   words can't lie on a line. Without one, the value is filled down to
+///   zero.
 /// - The value axis includes zero, with round ticks that read apart
 ///   (``AmountScale``), unless both lines start at the same value: then what
 ///   sets them apart is what the chart is for. While amounts are hidden it
@@ -40,11 +41,17 @@ struct AccountHistoryChart: View {
         if points.count < 2 {
             ChartPlaceholder(text: "The history appears after the account's second value.", height: height)
         } else {
-            chart
-                .frame(height: height)
-                .measuringWidth($width)
-                .privacySensitiveInFeedback()
-                .accessibilityChartDescriptor(summary)
+            VStack(alignment: .leading, spacing: Metrics.s) {
+                if let comparison = data.comparison {
+                    ChartLegendRow(items: [ChartLegendItem(name: comparison.words.capitalizedFirst,
+                                                           swatch: .line(.accent, dashed: true))])
+                }
+                chart
+                    .frame(height: height)
+                    .measuringWidth($width)
+                    .privacySensitiveInFeedback()
+                    .accessibilityChartDescriptor(summary)
+            }
         }
     }
 
@@ -111,8 +118,7 @@ struct AccountHistoryChart: View {
         }
     }
 
-    /// The dashed line under the value, with its words at its end.
-    @ChartContentBuilder
+    /// The dashed line under the value.
     private var whatWasPutIn: some ChartContent {
         ForEach(data.basis) { point in
             LineMark(x: .value("Date", point.date), y: .value("Put in", point.value),
@@ -120,17 +126,6 @@ struct AccountHistoryChart: View {
                 .foregroundStyle(Palette.accent)
                 .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 .spokenValueHidden(hidesAmounts)
-        }
-        if let comparison = data.comparison, let last = data.basis.last, selectedDate == nil {
-            PointMark(x: .value("Date", last.date), y: .value("Put in", last.value))
-                .symbolSize(0)
-                .annotation(position: isUnderWhatWasPutIn ? .topLeading : .bottomLeading, spacing: 2,
-                            overflowResolution: .init(x: .fit(to: .chart), y: .fit(to: .chart))) {
-                    Text(verbatim: comparison.words)
-                        .font(.app(.caption))
-                        .foregroundStyle(Palette.accentDeep)
-                }
-                .accessibilityHidden(true)
         }
     }
 
@@ -151,13 +146,6 @@ struct AccountHistoryChart: View {
                 .symbolSize(60)
                 .spokenValueHidden(hidesAmounts)
         }
-    }
-
-    /// Whether it's worth less than what was put in at the end, so the
-    /// words go over their line and not on the value's.
-    private var isUnderWhatWasPutIn: Bool {
-        guard let last = data.basis.last, let value = points.last(where: \.isComplete)?.value else { return false }
-        return value < last.value
     }
 
     private var selectedPoint: ChartPoint? {

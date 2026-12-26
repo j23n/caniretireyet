@@ -98,9 +98,12 @@ struct AccountsScreen: View {
             Group {
                 if isWhole, isBeside {
                     HStack(alignment: .top, spacing: Metrics.m) {
+                        // Each its own height: offered the page's, their cards would be squeezed or stretched.
                         accounts(list, isWhole: true)
+                            .fixedSize(horizontal: false, vertical: true)
                         VStack(alignment: .leading, spacing: Metrics.m) { AccountsSide() }
                             .frame(width: Self.sideWidth)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
                     VStack(alignment: .leading, spacing: Metrics.m) {

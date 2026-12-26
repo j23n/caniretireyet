@@ -357,10 +357,10 @@ struct TradeIncomeYear: Hashable, Sendable, Identifiable {
 
     var id: Int { year }
 
-    /// Realised gains, dividends, interest, fees and taxes, leaving out
+    /// Realized gains, dividends, interest, fees and taxes, leaving out
     /// income lines that are zero (the realised gain always shows).
     var lines: [Line] {
-        var lines = [Line(name: "Realised gains", amount: summary.realizedGain, isCharge: false)]
+        var lines = [Line(name: "Realized gains", amount: summary.realizedGain, isCharge: false)]
         if summary.dividends != 0 { lines.append(Line(name: "Dividends", amount: summary.dividends, isCharge: false)) }
         if summary.interest != 0 { lines.append(Line(name: "Interest", amount: summary.interest, isCharge: false)) }
         if summary.fees != 0 { lines.append(Line(name: "Fees", amount: -summary.fees, isCharge: true)) }

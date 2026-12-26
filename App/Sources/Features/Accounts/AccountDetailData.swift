@@ -276,7 +276,9 @@ struct AccountDetailData: Hashable, Sendable {
     var sameEachMonth: Decimal? {
         guard let growth else { return nil }
         let rows = valuations.filter { $0.valuation.date > growth.from && $0.valuation.date <= growth.to }
-        guard rows.count > 1, Set(rows.map(\.valuation.date.yearMonth)).count == rows.count,
+        let months = rows.map(\.valuation.date.yearMonth).sorted()
+        // A value a quarter says nothing of a month.
+        guard rows.count > 1, zip(months, months.dropFirst()).allSatisfy({ $0.next == $1 }),
               let amount = rows.first?.saved, amount != 0, rows.allSatisfy({ $0.saved == amount })
         else { return nil }
         return amount

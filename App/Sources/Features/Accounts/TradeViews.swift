@@ -238,7 +238,7 @@ struct TradesTable: View {
     private enum Columns {
         static let date = PageTableColumn(min: 100, max: 120)
         static let type = PageTableColumn(min: 80, max: 140)
-        static let instrument = PageTableColumn(min: 50, max: 140)
+        static let instrument = PageTableColumn(min: 72, max: 140)
         static let quantity = PageTableColumn(min: 64, max: 120, alignment: .trailing)
         static let price = PageTableColumn(min: 72, max: 130, alignment: .trailing)
         static let amount = PageTableColumn(min: 84, max: 140, alignment: .trailing)
