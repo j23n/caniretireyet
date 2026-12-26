@@ -25,9 +25,8 @@ struct EncryptedSyncStoreTests {
             get throws { try #require(Bundle.main.url(forResource: "ExampleLibrary", withExtension: nil)) }
         }
 
-        /// A device whose app has just opened; with `library` on it already,
-        /// or with one that an earlier version left in iCloud Drive.
-        func device(_ name: String, library folder: URL? = nil, leftInICloudDrive: Bool = false) async throws -> EncryptedSyncStore {
+        /// A device whose app has just opened; with `library` on it already.
+        func device(_ name: String, library folder: URL? = nil) async throws -> EncryptedSyncStore {
             let profile = root.appendingPathComponent(name, isDirectory: true)
             let local = profile.appendingPathComponent("Library", isDirectory: true)
             if let folder {
@@ -36,11 +35,9 @@ struct EncryptedSyncStoreTests {
             }
             let suite = "trial-\(UUID().uuidString)"
             suites.append(suite)
-            let defaults = try #require(UserDefaults(suiteName: suite))
-            if leftInICloudDrive { defaults.set("iCloud", forKey: "libraryLocation") }
-            let preferences = AppPreferences(defaults: defaults)
+            let preferences = AppPreferences(defaults: try #require(UserDefaults(suiteName: suite)))
             let locator = LibraryLocator(localFolder: local)
-            let library = LibraryStore(locator: locator, preferences: preferences)
+            let library = LibraryStore(locator: locator)
             libraries.append(library)
             let store = EncryptedSyncStore(library: library, preferences: preferences, locator: locator,
                                            trial: SyncTrial(container: container, profileFolder: profile), isEnabled: true)
@@ -81,33 +78,6 @@ struct EncryptedSyncStoreTests {
         #expect(await !store.service.hasStore)
         #expect(!store.library.syncNeedsYou)
         #expect(store.library.canEdit)
-    }
-
-    /// A library that an earlier version kept in iCloud Drive isn't opened. The
-    /// app says so, instead of starting over as if there never was one.
-    @Test func aLibraryLeftInICloudDriveIsntTakenForMissing() async throws {
-        let trial = try Trial()
-        defer { trial.end() }
-        let mac = try await trial.device("Mac", leftInICloudDrive: true)
-        guard case .failed(let message) = mac.library.phase else {
-            Issue.record("\(mac.library.phase)")
-            return
-        }
-        #expect(message.contains("iCloud Drive"))
-        #expect(mac.library.isLeftInICloudDrive)
-        await mac.library.goOnWithoutICloudLibrary()
-        #expect(!mac.library.isLeftInICloudDrive)
-        #expect(mac.library.phase == .needsSetup)
-    }
-
-    /// Going on without it opens the library that's on this device.
-    @Test func goingOnWithoutICloudDriveOpensTheLibraryOnThisDevice() async throws {
-        let trial = try Trial()
-        defer { trial.end() }
-        let mac = try await trial.device("Mac", library: Trial.example, leftInICloudDrive: true)
-        #expect(mac.library.isLeftInICloudDrive && !mac.library.canEdit)
-        await mac.library.goOnWithoutICloudLibrary()
-        #expect(mac.library.phase == .ready && mac.library.canEdit)
     }
 
     /// A new device joins from its first launch, and its library opens once

@@ -1280,7 +1280,7 @@ At most one note a day: the monthly note keeps its day, and a yearly note that f
 - Reduce Motion turns off the number animations.
 - Contrast checked in light and dark.
 
-**Opening the library.** While the library opens, the screen says "Opening your library…", mostly for a blink. A new device can take up to five seconds, while it looks whether iCloud has a library to join. When the library can't be opened, the screen says why, with *Try again*. On a device whose library an earlier version kept in iCloud Drive, it says that the files are still there and how to bring them along, with *Go On Without It* ([SYNC.md](SYNC.md#setting-up)).
+**Opening the library.** While the library opens, the screen says "Opening your library…", mostly for a blink. A new device can take up to five seconds, while it looks whether iCloud has a library to join. When the library can't be opened, the screen says why, with *Try again*.
 
 **Empty states and first launch.** Every empty screen has one clear next step. First launch is one page, and ends on an answer: rough numbers, the date they make while you type them, then the date worked out in full. What makes it firmer comes after, on Today.
 

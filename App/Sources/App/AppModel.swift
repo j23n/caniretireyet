@@ -74,7 +74,7 @@ final class AppModel {
         let preferences = AppPreferences()
         return AppModel(
             preferences: preferences,
-            library: LibraryStore(locator: LibraryLocator(), preferences: preferences),
+            library: LibraryStore(),
             prices: PriceStore(service: .standard()),
             planEngine: PlannerPlanEngine(),
             plus: .live,
@@ -97,7 +97,7 @@ final class AppModel {
         let locator = LibraryLocator(localFolder: profile.libraryFolder(in: root))
         return AppModel(
             preferences: preferences,
-            library: LibraryStore(locator: locator, preferences: preferences),
+            library: LibraryStore(locator: locator),
             prices: PriceStore(service: .standard()),
             planEngine: PlannerPlanEngine(),
             plus: .live,

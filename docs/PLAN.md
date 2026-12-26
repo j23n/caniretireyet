@@ -254,7 +254,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 ### Security and privacy
 
 - The files are deliberately plain text: anyone with access to your unlocked Mac can read them. That is the price of a file-based design. An optional lock with Face ID, Touch ID or the passcode covers the app itself (UI.md, "The app's lock").
-- The files stay on each device, and with sync on, what goes through iCloud is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost. The plain files that earlier versions kept in iCloud Drive stay there until the person deletes them ([SYNC.md](SYNC.md#setting-up)).
+- The files stay on each device, and with sync on, what goes through iCloud is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost ([SYNC.md](SYNC.md)).
 - Your real financial data never goes into this repository. The tests use a made-up example library.
 
 ## 5. Development workflow
@@ -272,7 +272,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
   3. The bundle identifier is `com.j23n.caniretireyet`; a build under another team chooses its own, such as `com.<yourdomain>.caniretireyet`.
   4. Put `export J23N_TEAM=<your team ID>` in your shell's profile.
   5. Run `xcodegen` at the root, then open the project. Where `Signing.xcconfig` is missing, `xcodegen` writes your team into it; your own bundle identifier, if any, goes there too (`APP_BUNDLE_IDENTIFIER = …`). Git ignores the file and every generated project reads it.
-  6. In *Signing & Capabilities*, check that iCloud has iCloud Documents and CloudKit with the container `iCloud.<bundle id>`, and that Push Notifications is there.
+  6. In *Signing & Capabilities*, check that iCloud has CloudKit with the container `iCloud.<bundle id>`, and that Push Notifications is there.
 
 ## 6. Milestones
 

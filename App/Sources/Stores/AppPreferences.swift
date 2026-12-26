@@ -9,18 +9,6 @@ import Tracker
 /// in `UserDefaults`, except whether amounts are hidden right now.
 @Observable @MainActor
 final class AppPreferences {
-    /// Whether an earlier version kept this device's library in iCloud Drive,
-    /// which this one doesn't open, until the person goes on without it
-    /// (``LibraryStore/goOnWithoutICloudLibrary()``) or joins sync.
-    private(set) var leftLibraryInICloudDrive: Bool
-
-    /// Goes on with the library on this device.
-    func forgetICloudLibrary() {
-        guard leftLibraryInICloudDrive else { return }
-        leftLibraryInICloudDrive = false
-        defaults.removeObject(forKey: Keys.libraryLocation)
-    }
-
     /// Days after which an account's latest value counts as stale (default 45).
     var stalenessThreshold: Int {
         didSet { defaults.set(stalenessThreshold, forKey: Keys.stalenessThreshold) }
@@ -117,7 +105,6 @@ final class AppPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        leftLibraryInICloudDrive = defaults.string(forKey: Keys.libraryLocation) == "iCloud"
         stalenessThreshold = defaults.object(forKey: Keys.stalenessThreshold) as? Int
             ?? Valuator.defaultStalenessThreshold
         fetchPricesOnCheckIn = defaults.object(forKey: Keys.fetchPricesOnCheckIn) as? Bool ?? true
@@ -151,8 +138,6 @@ final class AppPreferences {
     }
 
     private enum Keys {
-        /// Earlier versions wrote where the library was: `iCloud` or `local`.
-        static let libraryLocation = "libraryLocation"
         static let stalenessThreshold = "stalenessThreshold"
         static let fetchPricesOnCheckIn = "fetchPricesOnCheckIn"
         static let reminderEnabled = "checkInReminder.enabled"

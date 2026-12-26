@@ -253,8 +253,7 @@ struct LibraryPageView: View {
     }
 }
 
-/// Shown when the library can't be opened, with a way forward: trying again,
-/// or going on without a library that an earlier version kept in iCloud Drive.
+/// Shown when the library can't be opened, with *Try again*.
 private struct LibraryUnavailableView: View {
     let message: String
     @Environment(LibraryStore.self) private var library
@@ -266,16 +265,10 @@ private struct LibraryUnavailableView: View {
             Text(message)
                 .privacySensitiveInFeedback()
         } actions: {
-            if library.isLeftInICloudDrive {
-                Button("Go On Without It") {
-                    Task { await library.goOnWithoutICloudLibrary() }
-                }
-            } else {
-                Button("Try again") {
-                    Task { await library.start() }
-                }
-                .buttonStyle(.borderedProminent)
+            Button("Try again") {
+                Task { await library.start() }
             }
+            .buttonStyle(.borderedProminent)
         }
         .background(Palette.page)
     }

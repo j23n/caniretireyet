@@ -21,10 +21,10 @@
 # │    (<bundle id>.widgets) and the App Group they share with the app         │
 # │    (group.<bundle id>) follow the bundle id.                               │
 # │ 2. Generate the project again.                                             │
-# │ 3. In Xcode, Signing & Capabilities: check that iCloud has iCloud          │
-# │    Documents and CloudKit with the container iCloud.<bundle id>, that Push │
-# │    Notifications is there, and that App Groups lists group.<bundle id> for │
-# │    both the app and CanIRetireYetWidgets. Automatic signing adds them.     │
+# │ 3. In Xcode, Signing & Capabilities: check that iCloud has CloudKit        │
+# │    with the container iCloud.<bundle id>, that Push Notifications is       │
+# │    there, and that App Groups lists group.<bundle id> for both the app and │
+# │    CanIRetireYetWidgets. Automatic signing adds them.                      │
 # └──────────────────────────────────────────────────────────────────────────┘
 
 name: CanIRetireYet
@@ -120,7 +120,7 @@ targets:
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: NO
         # The icon set in Assets.xcassets, made from the SVGs in App/Design/AppIcon.
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        # Info.plist: the keys in App/Config/Info.plist (the app menu's name, the iCloud Drive folder) plus generated ones.
+        # Info.plist: the keys in App/Config/Info.plist (the app menu's name, the files that open with the app) plus generated ones.
         INFOPLIST_FILE: App/Config/Info.plist
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: "Last Monday"
@@ -138,7 +138,7 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
-        # iCloud (CloudKit and iCloud Documents) and pushes on both platforms; the Mac also gets the app sandbox.
+        # iCloud (CloudKit) and pushes on both platforms; the Mac also gets the app sandbox.
         CODE_SIGN_ENTITLEMENTS: App/Config/CanIRetireYet.entitlements
         "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": App/Config/CanIRetireYet-macOS.entitlements
         "ENABLE_HARDENED_RUNTIME[sdk=macosx*]": YES

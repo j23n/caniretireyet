@@ -342,7 +342,7 @@ extension EncryptedSyncStore: LibrarySyncHost {
         if await encrypted.phase == .on {
             // The library in sync is on this device. The app may have stopped
             // right after this one joined.
-            if isReplacing || ((library.phase == .needsSetup || library.isLeftInICloudDrive) && report?.isLibraryMissing != true) {
+            if isReplacing || (library.phase == .needsSetup && report?.isLibraryMissing != true) {
                 isReplacing = false
                 await library.openSyncedLibrary()
             } else {

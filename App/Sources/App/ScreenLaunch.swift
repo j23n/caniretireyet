@@ -320,7 +320,7 @@ struct ScreenLaunch {
             let preferences = AppPreferences(defaults: UserDefaults(suiteName: suite) ?? .standard)
             let folder = FileManager.default.temporaryDirectory
                 .appendingPathComponent("screen-launch-\(UUID().uuidString)", isDirectory: true)
-            model = AppModel(preferences: preferences, library: .needingSetup(in: folder, preferences: preferences),
+            model = AppModel(preferences: preferences, library: .needingSetup(in: folder),
                              prices: PriceStore(service: nil), planEngine: PlannerPlanEngine(),
                              plus: PlusStore(access: .lifetime))
         }

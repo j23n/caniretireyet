@@ -95,9 +95,6 @@ final class LibraryStore {
     private(set) var readOnlyReason: LoadReport.ReadOnlyReason?
     /// Whether the library is open read-only (``readOnlyReason``).
     var isReadOnly: Bool { readOnlyReason != nil }
-    /// Whether an earlier version left this device's library in iCloud Drive,
-    /// so opening fails until ``goOnWithoutICloudLibrary()``.
-    var isLeftInICloudDrive: Bool { preferences?.leftLibraryInICloudDrive == true }
     /// Whether the library is being opened: edits are refused.
     private(set) var isOpening = false
     /// Whether edits wait on this device until the person does what the Sync
@@ -107,7 +104,6 @@ final class LibraryStore {
     // MARK: Plumbing
 
     private let locator: LibraryLocator
-    private let preferences: AppPreferences?
     @ObservationIgnored private var sync: LibrarySync?
     @ObservationIgnored private var watcher: LibraryWatcher?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
@@ -130,9 +126,8 @@ final class LibraryStore {
     @ObservationIgnored private var openingAttempt = 0
 
     /// A store that finds its library with `locator`.
-    init(locator: LibraryLocator = LibraryLocator(), preferences: AppPreferences? = nil) {
+    init(locator: LibraryLocator = LibraryLocator()) {
         self.locator = locator
-        self.preferences = preferences
     }
 
     /// A store holding `library` in memory only, for previews and tests:
@@ -147,8 +142,8 @@ final class LibraryStore {
     /// A store without a library, for first launch's screen tests
     /// (``ScreenLaunch``): onboarding shows at once, and *Continue*
     /// creates one in `folder`.
-    static func needingSetup(in folder: URL, preferences: AppPreferences?) -> LibraryStore {
-        let store = LibraryStore(locator: LibraryLocator(localFolder: folder), preferences: preferences)
+    static func needingSetup(in folder: URL) -> LibraryStore {
+        let store = LibraryStore(locator: LibraryLocator(localFolder: folder))
         store.phase = .needsSetup
         return store
     }
@@ -190,20 +185,11 @@ final class LibraryStore {
     /// Finds the library on this device and opens it (at launch). Without
     /// one, ``phase`` becomes `.needsSetup`.
     ///
-    /// A device whose library an earlier version kept in iCloud Drive says so
-    /// instead: a new library would look as if the old one was lost.
-    ///
     /// Calling it again (Try again) starts over: the attempt in progress is
     /// dropped.
     func start() async {
         let attempt = beginOpening()
         phase = .starting
-        guard !isLeftInICloudDrive else {
-            fail("An earlier version kept it in iCloud Drive, where this version doesn't look. The files are still there, in the "
-                + "folder Last Monday. To bring them along, open the earlier version again and turn on sync in its Settings. "
-                + "Without them, you can join another device or start again.")
-            return
-        }
         do {
             await open(try locator.localLibraryURL())
         } catch {
@@ -280,19 +266,10 @@ final class LibraryStore {
         if phase == .starting { throw LibraryStoreError.busy }
     }
 
-    /// Goes on with the library on this device, or onboarding when there's
-    /// none, and leaves the one in iCloud Drive where it is
-    /// (``isLeftInICloudDrive``).
-    func goOnWithoutICloudLibrary() async {
-        preferences?.forgetICloudLibrary()
-        await start()
-    }
-
     /// Opens the library that sync brought to this device. What shows stays
     /// until it's read.
     func openSyncedLibrary() async {
         guard let folder = try? locator.localLibraryURL() else { return }
-        preferences?.forgetICloudLibrary()
         await open(folder)
     }
 
