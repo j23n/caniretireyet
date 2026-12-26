@@ -73,8 +73,8 @@ public enum LibraryFile: Hashable, Sendable, Comparable, CustomStringConvertible
     }
 
     /// Whether the file is a list of keyed records (a history or headline
-    /// file, a ``RecordFile``), which saves and sync conflicts merge record
-    /// by record rather than as a whole.
+    /// file, a ``RecordFile``), which saves merge record by record rather
+    /// than as a whole.
     public var mergesRecords: Bool {
         switch self {
         case .month, .headlines: true

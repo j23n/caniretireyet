@@ -334,7 +334,7 @@ final class PlanStore {
     /// The library the ``archive`` keeps results for: the open library's
     /// folder, or ``inMemoryLibrary``.
     private var keptLibrary: URL? {
-        library.location?.url ?? inMemoryLibrary
+        library.folder ?? inMemoryLibrary
     }
 
     /// Writes a plan's own results, calculated from the library at `url`,

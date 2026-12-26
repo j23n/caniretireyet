@@ -16,16 +16,10 @@ struct EncryptedSyncStoreTests {
     private final class Trial {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("trial-\(UUID().uuidString)", isDirectory: true)
         var container: URL { root.appendingPathComponent("iCloud", isDirectory: true) }
-        var documents: URL { container.appendingPathComponent("Documents", isDirectory: true) }
         private var suites: [String] = []
         private var libraries: [LibraryStore] = []
 
-        /// With the example library in the folder that stands in for iCloud
-        /// Drive, unless it's `empty`.
-        init(empty: Bool = false) throws {
-            try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
-            if !empty { try FileManager.default.copyItem(at: Self.example, to: documents) }
-        }
+        init() throws { try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true) }
 
         static var example: URL {
             get throws { try #require(Bundle.main.url(forResource: "ExampleLibrary", withExtension: nil)) }
@@ -42,9 +36,8 @@ struct EncryptedSyncStoreTests {
             let suite = "trial-\(UUID().uuidString)"
             suites.append(suite)
             let preferences = AppPreferences(defaults: try #require(UserDefaults(suiteName: suite)))
-            if folder != nil { preferences.libraryLocation = .local }
-            let locator = LibraryLocator(localFolder: local, usesICloud: false, container: container)
-            let library = LibraryStore(locator: locator, preferences: preferences)
+            let locator = LibraryLocator(localFolder: local)
+            let library = LibraryStore(locator: locator)
             libraries.append(library)
             let store = EncryptedSyncStore(library: library, preferences: preferences, locator: locator,
                                            trial: SyncTrial(container: container, profileFolder: profile), isEnabled: true)
@@ -83,64 +76,17 @@ struct EncryptedSyncStoreTests {
         #expect(store.model.hasStarted)
         #expect(!store.model.isOn && !store.model.offersSync)
         #expect(await !store.service.hasStore)
-        #expect(store.library.syncNotice == nil)
+        #expect(!store.library.syncNeedsYou)
         #expect(store.library.canEdit)
-    }
-
-    @Test func aLibraryThatMovedRefusesEdits() {
-        let library = LibraryStore.inMemory(PreviewLibrary.library)
-        #expect(library.canEdit)
-        library.setSyncNotice(.joinNeeded)
-        #expect(!library.canEdit)
-        #expect(throws: LibraryStoreError.joinNeeded) { try library.update { _ in } }
-        library.setSyncNotice(.needsYou)
-        #expect(library.canEdit)
-    }
-
-    /// Turning sync on moves a library in iCloud Drive, without closing what
-    /// shows, and leaves its files as they were.
-    @Test func turningOnSyncMovesTheLibraryInICloudDrive() async throws {
-        let trial = try Trial()
-        defer { trial.end() }
-        let settings = try Data(contentsOf: trial.documents.appendingPathComponent("library.json"))
-        let mac = try await trial.device("Mac"), other = try await trial.device("iPad")
-        #expect(mac.library.location?.kind == .iCloud)
-        #expect(mac.library.syncNotice == .isInICloudDrive)
-        // Sync is a choice: until it's made the library works as before, and
-        // the banner goes away for good.
-        #expect(mac.library.canEdit)
-        #expect(mac.model.badge == 0)
-        mac.library.keepInICloudDrive()
-        #expect(mac.library.syncNotice == nil)
-        #expect(mac.notice == nil)
-        #expect(mac.isInICloudDrive)
-        #expect(mac.model.libraryPlace?.contains("iCloud Drive") == true)
-
-        try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
-        #expect(mac.library.phase == .ready)
-        await mac.model.sync()
-        #expect(mac.isOn)
-        #expect(mac.library.phase == .ready)
-        #expect(mac.library.location?.kind == .local)
-        #expect(mac.library.library.accounts.count == other.library.library.accounts.count)
-        #expect(mac.watchesPlainLibrary)
-        #expect(try Data(contentsOf: trial.documents.appendingPathComponent("library.json")) == settings)
-
-        // The other device still opens those files. Its edits would go nowhere.
-        await other.model.sync()
-        #expect(other.plainLibraryMoved)
-        #expect(other.model.foundLibrary == true)
-        for _ in 0..<50 where other.library.canEdit { try await Task.sleep(for: .milliseconds(20)) }
-        #expect(!other.library.canEdit)
     }
 
     /// A new device joins from its first launch, and its library opens once
     /// all of it is here.
     @Test func aNewDeviceJoins() async throws {
-        let trial = try Trial(empty: true)
+        let trial = try Trial()
         defer { trial.end() }
         let mac = try await trial.device("Mac", library: Trial.example)
-        #expect(mac.library.syncNotice == nil)
+        #expect(!mac.library.syncNeedsYou)
         #expect(mac.model.offersSync)
         try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
         await mac.model.sync()
@@ -167,7 +113,7 @@ struct EncryptedSyncStoreTests {
     /// The library that was on a device that joins makes way, and the one in
     /// sync opens in its place.
     @Test func joiningReplacesTheLibraryThatsOpen() async throws {
-        let trial = try Trial(empty: true)
+        let trial = try Trial()
         defer { trial.end() }
         let mac = try await trial.device("Mac", library: Trial.example), phone = try await trial.device("iPhone", library: Trial.example)
         try await phone.library.commit { $0.accounts["directa"]?.name = "Never in sync" }
@@ -187,7 +133,7 @@ struct EncryptedSyncStoreTests {
     /// Turning sync off leaves the library open. What changes meanwhile goes
     /// along when the device joins again.
     @Test func turningSyncOffKeepsTheLibrary() async throws {
-        let trial = try Trial(empty: true)
+        let trial = try Trial()
         defer { trial.end() }
         let mac = try await trial.device("Mac", library: Trial.example), phone = try await trial.device("iPhone")
         try await mac.service.start(savedCode: RecoveryCode(), besidesOthers: false)
@@ -203,7 +149,7 @@ struct EncryptedSyncStoreTests {
         await phone.model.sync()
         #expect(!phone.isOn)
         #expect(phone.library.phase == .ready && phone.library.canEdit)
-        #expect(phone.library.syncNotice == nil)
+        #expect(!phone.library.syncNeedsYou)
         #expect(phone.library.library == mac.library.library)
         try await phone.library.commit { $0.accounts["directa"]?.name = "Edited while sync was off" }
         #expect(await phone.service.joinQuestion() == .none)

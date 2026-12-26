@@ -1,4 +1,3 @@
-import CloudSync
 import Storage
 import SwiftUI
 
@@ -55,18 +54,15 @@ struct StatusBanner: View {
     var personal: Personal = []
     var actionTitle: String?
     var action: (() -> Void)?
-    /// What *Not Now* does, for a banner that only offers something.
-    var notNow: (() -> Void)?
 
     init(_ kind: Kind, _ title: String, message: String? = nil, personal: Personal = [], actionTitle: String? = nil,
-         action: (() -> Void)? = nil, notNow: (() -> Void)? = nil) {
+         action: (() -> Void)? = nil) {
         self.kind = kind
         self.title = title
         self.message = message
         self.personal = personal
         self.actionTitle = actionTitle
         self.action = action
-        self.notNow = notNow
     }
 
     var body: some View {
@@ -87,12 +83,9 @@ struct StatusBanner: View {
                         .privacySensitiveInFeedback(personal.contains(.message))
                 }
                 if let actionTitle, let action {
-                    HStack(spacing: Metrics.m) {
-                        Button(actionTitle, action: action)
-                        if let notNow { Button("Not Now", action: notNow) }
-                    }
-                    .font(.app(.footnote).weight(.semibold))
-                    .textButtonStyle()
+                    Button(actionTitle, action: action)
+                        .font(.app(.footnote).weight(.semibold))
+                        .textButtonStyle()
                 }
             }
             Spacer(minLength: 0)
@@ -109,10 +102,10 @@ struct StatusBanner: View {
 }
 
 /// The library's own state as banners: an upgrade of its format, read-only,
-/// what sync needs, a failed save, files that couldn't be read, conflicts
-/// that were merged or failed, and files a save copied to backups or kept
-/// because they changed elsewhere. Shows nothing when all is well. Screens put
-/// it at the top of their content; Today shows it with what's to do.
+/// what sync needs, a failed save, files that couldn't be read, and files a
+/// save copied to backups or kept because they changed elsewhere. Shows
+/// nothing when all is well. Screens put it at the top of their content; Today
+/// shows it with what's to do.
 struct LibraryStatusBanners: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
@@ -123,9 +116,9 @@ struct LibraryStatusBanners: View {
     /// screen that shows the banners in a card of its own (Today's
     /// what's to do).
     static func showsAny(for library: LibraryStore) -> Bool {
-        library.upgrade != nil || library.isReadOnly || library.syncNotice != nil || library.lastError != nil
+        library.upgrade != nil || library.isReadOnly || library.syncNeedsYou || library.lastError != nil
             || library.loadIssues.contains { $0.severity == .error }
-            || !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty
+            || !library.saveNotices.isEmpty
     }
 
     var body: some View {
@@ -138,21 +131,10 @@ struct LibraryStatusBanners: View {
             if let reason = library.readOnlyReason {
                 StatusBanner(.info, "Read-only", message: LibraryStoreError.readOnly(reason).message)
             }
-            switch library.syncNotice {
-            case .joinNeeded:
-                StatusBanner(.info, "Your library moved", message: LibraryStoreError.joinNeeded.message,
-                             actionTitle: "Show Sync") { navigation.show(.sync) }
-            case .needsYou:
+            if library.syncNeedsYou {
                 StatusBanner(.warning, "Sync needs you",
                              message: "Your changes stay on this device until you choose what to do.",
                              actionTitle: "Show Sync") { navigation.show(.sync) }
-            case .isInICloudDrive:
-                StatusBanner(.info, "Your library isn't encrypted",
-                             message: "It's in iCloud Drive as files that Apple could read. Turn on sync to move it.",
-                             actionTitle: "Show Sync", action: { navigation.show(.sync) },
-                             notNow: { library.keepInICloudDrive() })
-            case nil:
-                EmptyView()
             }
             if let error = library.lastError {
                 StatusBanner(.error, "Something went wrong with the library", message: error, personal: .message,
@@ -163,19 +145,6 @@ struct LibraryStatusBanners: View {
                 StatusBanner(
                     .warning, errors.count == 1 ? "A file couldn't be read" : "\(errors.count) files couldn't be read",
                     message: errors.prefix(3).map(\.description).joined(separator: "\n"), personal: .message,
-                    actionTitle: "Show details") { navigation.show(.files) }
-            }
-            if !library.mergedConflicts.isEmpty {
-                let count = library.mergedConflicts.count
-                StatusBanner(
-                    .info, count == 1 ? "A sync conflict was merged" : "\(count) sync conflicts were merged",
-                    message: library.mergedConflicts.first?.summary, personal: .message,
-                    actionTitle: "Review") { navigation.show(.files) }
-            }
-            if !library.conflictFailures.isEmpty {
-                StatusBanner(
-                    .warning, "A sync conflict couldn't be merged",
-                    message: library.conflictFailures.map(\.path).joined(separator: ", "), personal: .message,
                     actionTitle: "Show details") { navigation.show(.files) }
             }
             if !library.saveNotices.isEmpty {
@@ -196,7 +165,7 @@ struct LibraryStatusBanners: View {
 #Preview("Banners") {
     VStack(spacing: Metrics.m) {
         StatusBanner(.warning, "Fondo pensione: last value in May", message: "Update it at your next check-in.")
-        StatusBanner(.info, "A sync conflict was merged", message: "Merged 2 versions of history for 2026-09.",
+        StatusBanner(.info, "Saving found a file changed elsewhere", message: "A copy is in backups.",
                      actionTitle: "Review") {}
         StatusBanner(.error, "Couldn't save your changes", message: "The disk is full.")
         StatusBanner(.success, "Saved")

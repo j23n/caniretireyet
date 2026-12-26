@@ -277,7 +277,7 @@ struct SaveMergeTests {
 }
 
 /// Local file access that changes one file on disk the first time a save
-/// tries to replace it, as iCloud Drive might deliver a version meanwhile.
+/// tries to replace it, as sync or a text editor might meanwhile.
 private final class InterferingFileAccess: FileAccessing, @unchecked Sendable {
     let base = LocalFileAccess()
     let url: URL

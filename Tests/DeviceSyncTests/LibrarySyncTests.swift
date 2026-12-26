@@ -348,8 +348,7 @@ private let account = "accounts/directa.json"
         await #expect(throws: SyncError.removed) { try await mac.sync.sync() }
     }
 
-    /// The store may change under a synced library, such as when an update
-    /// moves it from iCloud Drive to CloudKit.
+    /// The store may change under a synced library.
     @Test func anotherStoreGetsEverythingWithoutSettingUpAgain() async throws {
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()
@@ -410,6 +409,25 @@ private let account = "accounts/directa.json"
         #expect(try await phone.sync.sync().sync.recoveryCodeChanged)
         try await phone.sync.acknowledgeRecoveryCodeChange()
         #expect(try await !phone.sync.sync().sync.recoveryCodeChanged)
+    }
+
+    /// An earlier version noted there that it had moved the library out of
+    /// iCloud Drive, and kept copies of that library's files.
+    @Test func stateFromAnEarlierVersionOpens() async throws {
+        let vault = try TestVault(), mac = try await vault.first()
+        try await mac.sync.sync()
+        let url = mac.stateFolder.url.appendingPathComponent("Sync/library.plist")
+        var state = try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil) as? [String: Any])
+        state["plain"] = "watching"
+        try PropertyListSerialization.data(fromPropertyList: state, format: .binary, options: 0).write(to: url)
+        let copies = mac.stateFolder.url.appendingPathComponent("Sync/plain", isDirectory: true)
+        try FileManager.default.createDirectory(at: copies, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: copies.appendingPathComponent("library.json"))
+        try await mac.restart()
+        #expect(!FileManager.default.fileExists(atPath: copies.path))
+        #expect(await mac.sync.phase == .on)
+        try mac.edit(account) { $0["name"] = "Edited after the update" }
+        #expect(try await mac.sync.sync().unreadableFiles.isEmpty)
     }
 
     /// Setting up without a connection counts, and the next sync goes on.

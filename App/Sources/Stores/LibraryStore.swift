@@ -8,19 +8,15 @@ import Tracker
 /// The library in memory, and everything about keeping it in step with its
 /// folder (PLAN.md, "How the app works at runtime").
 ///
-/// - **Load.** ``start()`` finds the library (iCloud Drive or this device),
-///   downloads a library in iCloud Drive that isn't all on the device, and
-///   loads it; ``opening`` says which step it's at, and whether it has
-///   stalled, for the opening screen. Without a library, ``phase`` is
-///   `.needsSetup` and the app shows onboarding, which calls
-///   ``createLibrary(settings:)``.
+/// - **Load.** ``start()`` finds the library on this device and loads it.
+///   Without a library, ``phase`` is `.needsSetup` and the app shows
+///   onboarding, which calls ``createLibrary(settings:)``.
 /// - **Edit.** ``update(_:)`` changes ``library`` in memory first; the files
 ///   that changed are then written in the background, one save at a time.
 ///   Each write is merged with the file on disk (PLAN.md, "Merging, saving and undo"),
 ///   and what it merged in from disk is reloaded.
-/// - **Watch.** Files changed by the other device or a text editor are
-///   reloaded, sync conflicts are merged (``mergedConflicts``), and the UI
-///   updates. A reload never replaces a file that has an edit waiting to be
+/// - **Watch.** Files changed by sync or a text editor are reloaded, and the
+///   UI updates. A reload never replaces a file that has an edit waiting to be
 ///   saved: that save merges the file and reloads it.
 ///
 /// Screens read ``library`` and the derived values (``valuator``, …) and
@@ -44,8 +40,6 @@ final class LibraryStore {
         case idle
         case loading
         case saving
-        /// Reloading files changed elsewhere, or merging conflicts.
-        case syncing
     }
 
     /// Something a save found on disk and couldn't simply write over: a file
@@ -65,19 +59,16 @@ final class LibraryStore {
     // MARK: State
 
     private(set) var phase: Phase = .starting
-    /// What opening the library is doing, for the screen shown while
-    /// ``phase`` is `.starting`.
-    private(set) var opening = LibraryOpening()
     /// The whole library. Change it with ``update(_:)``.
     private(set) var library = Library()
     /// Goes up with every change to ``library``; cheap to compare.
     private(set) var revision = 0
-    /// Where the library is; `nil` before one is opened, and for an in-memory store.
-    private(set) var location: LibraryLocation?
+    /// The library's folder; `nil` before one is opened, and for an in-memory store.
+    private(set) var folder: URL?
     private(set) var activity: Activity = .idle
     /// When changes were last written.
     private(set) var lastSavedAt: Date?
-    /// When a change made elsewhere (the other device, a text editor) was last loaded.
+    /// When a change made elsewhere (another device, a text editor) was last loaded.
     private(set) var lastSyncedAt: Date?
     /// The last thing that went wrong reading or writing the folder, for a banner.
     private(set) var lastError: String?
@@ -91,10 +82,6 @@ final class LibraryStore {
     var issues: [LibraryIssue] {
         (loadIssues + problems.value(for: revision) { library.problems(valuator: valuator) }).sortedByPath()
     }
-    /// Sync conflicts merged since launch, newest first.
-    private(set) var mergedConflicts: [ConflictResolution] = []
-    /// Sync conflicts that couldn't be merged.
-    private(set) var conflictFailures: [ConflictFailure] = []
     /// Files a save replaced after copying them to `backups/`, or kept,
     /// since the library was opened, newest first.
     private(set) var saveNotices: [SaveNotice] = []
@@ -108,25 +95,17 @@ final class LibraryStore {
     private(set) var readOnlyReason: LoadReport.ReadOnlyReason?
     /// Whether the library is open read-only (``readOnlyReason``).
     var isReadOnly: Bool { readOnlyReason != nil }
-    /// Whether iCloud Drive is available on this device.
-    private(set) var isICloudAvailable = false
-    /// Whether opening failed because iCloud Drive isn't available (signed
-    /// out, iCloud Drive off, no container for the app), rather than for a
-    /// passing reason. Only then does the failure screen offer to start a
-    /// library on this device, which would split the data in two.
-    private(set) var openingFailedWithoutICloud = false
-    /// Whether the library is being opened or moved: edits are refused.
-    private(set) var isRelocating = false
-    /// What the banners say about sync (``EncryptedSyncStore`` sets it);
-    /// `nil` for nothing.
-    private(set) var syncNotice: SyncNotice?
+    /// Whether the library is being opened: edits are refused.
+    private(set) var isOpening = false
+    /// Whether edits wait on this device until the person does what the Sync
+    /// page says, for the banners (``EncryptedSyncStore`` sets it).
+    private(set) var syncNeedsYou = false
 
     // MARK: Plumbing
 
     private let locator: LibraryLocator
-    private let preferences: AppPreferences?
     @ObservationIgnored private var sync: LibrarySync?
-    @ObservationIgnored private var watcher: (any LibraryWatching)?
+    @ObservationIgnored private var watcher: LibraryWatcher?
     @ObservationIgnored private var watchTask: Task<Void, Never>?
     /// The last queued file operation; every save and reload waits for the
     /// one before it, so they reach the folder in order.
@@ -145,23 +124,10 @@ final class LibraryStore {
     /// Counts the attempts at opening a library. An attempt that a newer one
     /// overtook (Try Again, another `open`) drops its results.
     @ObservationIgnored private var openingAttempt = 0
-    /// The current attempt's download from iCloud Drive, while it runs.
-    @ObservationIgnored private var downloader: UbiquitousLibraryDownloader?
-    @ObservationIgnored private var openingStall: StallDetector
-    @ObservationIgnored private var stallCheck: Task<Void, Never>?
 
-    /// How long opening may go without progress before the opening screen
-    /// says "Still waiting for iCloud Drive".
-    nonisolated static let openingStallTime: Duration = .seconds(20)
-
-    /// A store that finds its library with `locator` and remembers the
-    /// choice in `preferences`. Opening counts as stalled after
-    /// `openingStallTime` without progress.
-    init(locator: LibraryLocator = LibraryLocator(), preferences: AppPreferences? = nil,
-         openingStallTime: Duration = LibraryStore.openingStallTime) {
+    /// A store that finds its library with `locator`.
+    init(locator: LibraryLocator = LibraryLocator()) {
         self.locator = locator
-        self.preferences = preferences
-        openingStall = StallDetector(threshold: openingStallTime)
     }
 
     /// A store holding `library` in memory only, for previews and tests:
@@ -175,9 +141,9 @@ final class LibraryStore {
 
     /// A store without a library, for first launch's screen tests
     /// (``ScreenLaunch``): onboarding shows at once, and *Continue*
-    /// creates one in `folder`. It never looks at iCloud Drive.
-    static func needingSetup(in folder: URL, preferences: AppPreferences?) -> LibraryStore {
-        let store = LibraryStore(locator: LibraryLocator(localFolder: folder, usesICloud: false), preferences: preferences)
+    /// creates one in `folder`.
+    static func needingSetup(in folder: URL) -> LibraryStore {
+        let store = LibraryStore(locator: LibraryLocator(localFolder: folder))
         store.phase = .needsSetup
         return store
     }
@@ -205,119 +171,60 @@ final class LibraryStore {
     }
 
     /// Whether edits are possible: loaded, not read-only, and not being
-    /// opened or moved.
-    var canEdit: Bool { phase == .ready && !isReadOnly && !isRelocating && syncNotice != .joinNeeded }
+    /// opened.
+    var canEdit: Bool { phase == .ready && !isReadOnly && !isOpening }
 
-    func setSyncNotice(_ notice: SyncNotice?) {
-        guard notice != syncNotice else { return }
-        syncNotice = notice
-        LibraryLog.notice("Sync: \(notice.map { "\($0)" } ?? "nothing to say")")
+    func setSyncNeedsYou(_ needsYou: Bool) {
+        guard needsYou != syncNeedsYou else { return }
+        syncNeedsYou = needsYou
+        LibraryLog.notice("Sync: \(needsYou ? "needs the person" : "nothing to say")")
     }
 
     // MARK: Opening
 
-    /// Finds the library and opens it (at launch). On this device's first
-    /// launch, an existing library in iCloud Drive wins, then one on this
-    /// device; with neither, ``phase`` becomes `.needsSetup`.
+    /// Finds the library on this device and opens it (at launch). Without
+    /// one, ``phase`` becomes `.needsSetup`.
     ///
-    /// On a new device, iCloud Drive may not have listed the library's files
-    /// yet, so iCloud is asked first and given a few seconds to answer
-    /// (`LibraryLocation.containsLibrary(waitingUpTo:)`) before onboarding
-    /// is offered, which would create a second library.
-    ///
-    /// Calling it again (Try Again on the opening screen) starts over: the
-    /// attempt in progress is dropped.
+    /// Calling it again (Try again) starts over: the attempt in progress is
+    /// dropped.
     func start() async {
         let attempt = beginOpening()
         phase = .starting
-        openingFailedWithoutICloud = false
-        isICloudAvailable = locator.isICloudAvailable
-        let remembered = preferences?.libraryLocation
-        LibraryLog.notice("Opening: iCloud Drive is \(isICloudAvailable ? "available" : "not available"), "
-            + "remembered location: \(remembered.map(\.description) ?? "none")")
         do {
-            if let kind = remembered {
-                showOpening(.looking(kind), inICloud: kind == .iCloud)
-                let location = try await locator.location(kind)
-                guard attempt == openingAttempt else { return }
-                guard let location else {
-                    openingFailedWithoutICloud = true
-                    fail("iCloud Drive isn't available. Sign in to iCloud and turn on iCloud Drive for this app, "
-                        + "then try again.")
-                    return
-                }
-                await open(location)
-                return
-            }
-            for kind in [LibraryLocationKind.iCloud, .local] {
-                guard attempt == openingAttempt else { return }
-                showOpening(.looking(kind), inICloud: kind == .iCloud)
-                guard let location = try await locator.location(kind) else { continue }
-                let found = await location.containsLibrary()
-                guard attempt == openingAttempt else { return }
-                if found {
-                    preferences?.libraryLocation = kind
-                    await open(location, holdsLibrary: true)
-                    return
-                }
-            }
-            guard attempt == openingAttempt else { return }
-            LibraryLog.notice("Opening: no library in iCloud Drive or on this device, so onboarding")
-            endOpening()
-            phase = .needsSetup
+            await open(try locator.localLibraryURL())
         } catch {
             guard attempt == openingAttempt else { return }
             fail(Self.describe(error))
         }
     }
 
-    /// Opens the library at `location`, after the queued saves, stopping
-    /// work on the previous one and any opening in progress. Edits are
-    /// refused meanwhile. A library in iCloud Drive is downloaded first; if
-    /// that means waiting for iCloud, ``phase`` is `.starting` meanwhile, so
-    /// the opening screen shows the progress. Without a library there,
-    /// ``phase`` becomes `.needsSetup`.
-    func open(_ location: LibraryLocation) async {
-        await open(location, holdsLibrary: false)
-    }
-
-    /// Opens the library at `location`; `holdsLibrary`: the caller has just
-    /// found one there, so it isn't looked for again.
-    private func open(_ location: LibraryLocation, holdsLibrary: Bool) async {
+    /// Opens the library in `folder`, after the queued saves, stopping work
+    /// on the previous one and any opening in progress. Edits are refused
+    /// meanwhile. Without a library there, ``phase`` becomes `.needsSetup`.
+    private func open(_ folder: URL) async {
         let attempt = beginOpening()
-        isRelocating = true
+        isOpening = true
         defer {
-            if attempt == openingAttempt {
-                isRelocating = false
-                endOpening()
-            }
+            if attempt == openingAttempt { isOpening = false }
         }
-        LibraryLog.notice("Opening: the library in \(location.kind)")
         stopWatching()
         await ioTail?.value
         guard attempt == openingAttempt else { return }
-        let sync = LibrarySync(location: location)
+        let sync = LibrarySync(root: folder)
         self.sync = sync
-        self.location = location
+        self.folder = folder
         pendingSaves = [:]
         diskSnapshot = nil
-        mergedConflicts = []
-        conflictFailures = []
         saveNotices = []
         lastError = nil
         upgrade = nil
-        if !holdsLibrary {
-            showOpening(.looking(location.kind), inICloud: location.isUbiquitous)
-            let found = await location.containsLibrary()
-            guard attempt == openingAttempt else { return }
-            guard found else {
-                LibraryLog.notice("Opening: no library in \(location.kind), so onboarding")
-                phase = .needsSetup
-                return
-            }
+        let found = await sync.containsLibrary
+        guard attempt == openingAttempt else { return }
+        guard found else {
+            LibraryLog.notice("Opening: no library on this device, so onboarding")
+            phase = .needsSetup
+            return
         }
-        guard await download(location, attempt: attempt) else { return }
-        showOpening(.reading, inICloud: location.isUbiquitous)
         activity = .loading
         let started = ContinuousClock.now
         do {
@@ -336,7 +243,7 @@ final class LibraryStore {
             diskSnapshot = snapshot
             activity = .idle
             phase = .ready
-            startWatching(location, sync: sync, since: snapshot)
+            startWatching(folder, sync: sync, since: snapshot)
             if !isReadOnly {
                 enqueue { _ = try? await sync.updateReadme() }
             }
@@ -347,73 +254,29 @@ final class LibraryStore {
         }
     }
 
-    /// Creates a new library on this device and opens it. If a library has
-    /// appeared in iCloud Drive meanwhile (from another device), that one is
-    /// opened instead.
+    /// Creates a new library on this device and opens it.
     func createLibrary(settings: LibrarySettings) async throws {
-        if let iCloud = try await locator.location(.iCloud), await iCloud.containsLibrary(waitingUpTo: .seconds(3)) {
-            preferences?.libraryLocation = .iCloud
-            await open(iCloud, holdsLibrary: true)
-        } else {
-            let location = LibraryLocation(kind: .local, url: try locator.localLibraryURL())
-            if await !location.containsLibrary() {
-                try await LibrarySync(location: location).createLibrary(settings: settings)
-            }
-            preferences?.libraryLocation = .local
-            await open(location)
-        }
+        let folder = try locator.localLibraryURL()
+        let sync = LibrarySync(root: folder)
+        // Sync may have brought one meanwhile.
+        if await !sync.containsLibrary { try await sync.createLibrary(settings: settings) }
+        await open(folder)
         if case .failed(let message) = phase { throw LibraryStoreError.openFailed(message) }
-        // Overtaken (Try Again on the opening screen): that attempt opens it.
+        // Overtaken by another attempt: that one opens it.
         if phase == .starting { throw LibraryStoreError.busy }
     }
 
-    /// "Keep Waiting" on the opening screen once it has stalled: asks iCloud
-    /// again for the files that haven't arrived, and waits another while
-    /// before saying it's still waiting.
-    func keepWaiting() {
-        LibraryLog.notice("Opening: keep waiting")
-        downloader?.requestAgain()
-        restartStallTimer()
-    }
-
-    /// Keeps the library on this device from now on, when iCloud Drive
-    /// isn't available (``openingFailedWithoutICloud``); then looks for it
-    /// again, which starts onboarding if there's none here yet. The
-    /// library in iCloud Drive comes back with ``useICloudLibrary()``.
-    func useLibraryOnThisDevice() async {
-        preferences?.libraryLocation = .local
-        await start()
-    }
-
-    /// Opens the library on this device, where sync keeps it, also in place
-    /// of the one in iCloud Drive that it came from. What shows stays until
-    /// it's read.
+    /// Opens the library that sync brought to this device. What shows stays
+    /// until it's read.
     func openSyncedLibrary() async {
-        guard let url = try? locator.localLibraryURL() else { return }
-        preferences?.libraryLocation = .local
-        await open(LibraryLocation(kind: .local, url: url))
-    }
-
-    /// Opens the library in iCloud Drive instead of the one on this device
-    /// before either syncs, e.g. once iCloud Drive is back after a library was
-    /// started here without it. Setting up sync then moves that one, and copies
-    /// this one to a backup. Throws ``LibraryStoreError/iCloudUnavailable`` without iCloud
-    /// Drive, and ``LibraryStoreError/noICloudLibrary`` when iCloud doesn't
-    /// report a library there.
-    func useICloudLibrary() async throws {
-        guard location?.kind == .local else { return }
-        guard !isRelocating else { throw LibraryStoreError.busy }
-        guard let destination = try await locator.location(.iCloud) else { throw LibraryStoreError.iCloudUnavailable }
-        guard await destination.containsLibrary() else { throw LibraryStoreError.noICloudLibrary }
-        LibraryLog.notice("Switching to the library in iCloud Drive")
-        preferences?.libraryLocation = .iCloud
-        await open(destination, holdsLibrary: true)
+        guard let folder = try? locator.localLibraryURL() else { return }
+        await open(folder)
     }
 
     /// Reads the whole library again, e.g. for pull to refresh. Files with
     /// edits waiting to be saved are left as they are in memory.
     func reloadAll() async {
-        guard let sync, !isRelocating else { return }
+        guard let sync, !isOpening else { return }
         await enqueue { [weak self] in await self?.reloadEverything(using: sync) }.value
     }
 
@@ -422,7 +285,7 @@ final class LibraryStore {
     /// the app wasn't active. The root view calls it when the app becomes
     /// active.
     func refreshFromDisk() async {
-        guard phase == .ready, !isRelocating, let sync else { return }
+        guard phase == .ready, !isOpening, let sync else { return }
         await enqueue { [weak self] in
             guard let self, sync === self.sync, let previous = self.diskSnapshot else { return }
             let (change, snapshot) = await sync.changes(since: previous)
@@ -442,7 +305,6 @@ final class LibraryStore {
     /// ``waitForPendingWrites()``.
     func close() {
         openingAttempt += 1
-        endOpening()
         stopWatching()
     }
 
@@ -509,13 +371,6 @@ final class LibraryStore {
         upgrade = nil
     }
 
-    /// Leaves the library in iCloud Drive, and stops saying so at the top of
-    /// the first page.
-    func keepInICloudDrive() {
-        preferences?.keepsLibraryInICloudDrive = true
-        if syncNotice == .isInICloudDrive { setSyncNotice(nil) }
-    }
-
     /// Shows `message` where a failed save shows (``lastError``): something
     /// that went wrong with the library outside an edit, e.g. a check-in's
     /// answer that couldn't be recorded.
@@ -523,10 +378,8 @@ final class LibraryStore {
         lastError = message
     }
 
-    /// Forgets the merged conflicts and save notices shown with what's to do.
-    func dismissMergedConflicts() {
-        mergedConflicts = []
-        conflictFailures = []
+    /// Forgets the save notices shown with what's to do.
+    func dismissSaveNotices() {
         saveNotices = []
     }
 
@@ -539,8 +392,8 @@ final class LibraryStore {
     /// Throws ``LibraryStoreError/readOnly(_:)`` while the library is open
     /// read-only (``readOnlyReason``: a newer app wrote it, or its
     /// `library.json` can't be read), ``LibraryStoreError/notLoaded`` before
-    /// one is open, and ``LibraryStoreError/busy`` while it's being opened or
-    /// moved. A failed write shows in ``lastError`` and reloads what's on disk.
+    /// one is open, and ``LibraryStoreError/busy`` while it's being opened.
+    /// A failed write shows in ``lastError`` and reloads what's on disk.
     func update(_ edit: (inout Library) throws -> Void) throws {
         guard let staged = try stage(edit), let sync else { return }
         enqueue { [weak self] in _ = await self?.save(staged, using: sync) }
@@ -598,86 +451,18 @@ final class LibraryStore {
     // MARK: - Opening
 
     /// Starts an attempt at opening a library and returns its number. The
-    /// attempt in progress, if any, is overtaken: its download stops, and
-    /// its results are dropped when they arrive.
+    /// attempt in progress, if any, is overtaken: its results are dropped
+    /// when they arrive.
     private func beginOpening() -> Int {
         openingAttempt += 1
-        endOpening()
-        isRelocating = false
+        isOpening = false
         if activity == .loading { activity = .idle }
-        restartStallTimer()
         return openingAttempt
-    }
-
-    /// Stops what the current attempt is waiting on: the download and the
-    /// stall timer.
-    private func endOpening() {
-        downloader?.stop()
-        downloader = nil
-        stallCheck?.cancel()
-        stallCheck = nil
-        opening.isStalled = false
     }
 
     private func fail(_ message: String) {
         LibraryLog.error("Opening failed: \(message)")
-        endOpening()
         phase = .failed(message)
-    }
-
-    /// Shows a step on the opening screen. One that moved on (`advanced`)
-    /// clears "still waiting" and starts its timer again.
-    private func showOpening(_ step: LibraryOpening.Step, inICloud: Bool, advanced: Bool = true) {
-        opening.step = step
-        opening.isICloud = inICloud
-        if advanced { restartStallTimer() }
-    }
-
-    private func restartStallTimer() {
-        openingStall.noteProgress()
-        opening.isStalled = false
-        stallCheck?.cancel()
-        let deadline = openingStall.deadline
-        stallCheck = Task { [weak self] in
-            try? await Task.sleep(until: deadline, clock: .continuous)
-            guard !Task.isCancelled else { return }
-            self?.checkStall()
-        }
-    }
-
-    private func checkStall() {
-        guard openingStall.isStalled(), !opening.isStalled else { return }
-        opening.isStalled = true
-        LibraryLog.notice("Opening: nothing moved for \(LibraryLog.seconds(openingStall.threshold)) at "
-            + "“\(opening.title)”, so “\(opening.stalledTitle)”")
-    }
-
-    /// Downloads the library's files from iCloud Drive before they're read,
-    /// showing the progress. Returns `false` if the attempt was overtaken
-    /// meanwhile. A download that can't be followed (its stream ends early)
-    /// goes on to reading, which downloads what's missing itself.
-    private func download(_ location: LibraryLocation, attempt: Int) async -> Bool {
-        guard let downloader = location.makeDownloader() else { return true }
-        self.downloader = downloader
-        var latest: LibraryDownloadProgress?
-        for await progress in downloader.start() {
-            guard attempt == openingAttempt else { break }
-            if latest == nil, !progress.isComplete, phase != .starting {
-                // Waiting for iCloud: show the opening screen, also when
-                // onboarding found a library or a move needs one.
-                phase = .starting
-            }
-            showOpening(.downloading(progress), inICloud: true, advanced: progress.hasAdvanced(since: latest))
-            latest = progress
-            if progress.isComplete { break }
-        }
-        downloader.stop()
-        guard attempt == openingAttempt else { return false }
-        self.downloader = nil
-        if latest?.isComplete != true {
-            LibraryLog.notice("Opening: couldn't follow the download; reading downloads what's missing")
-        }
-        return true
     }
 
     // MARK: - Internals
@@ -696,8 +481,7 @@ final class LibraryStore {
     private func stage(_ edit: (inout Library) throws -> Void) throws -> Staged? {
         guard phase == .ready else { throw LibraryStoreError.notLoaded }
         if let readOnlyReason { throw LibraryStoreError.readOnly(readOnlyReason) }
-        guard !isRelocating else { throw LibraryStoreError.busy }
-        guard syncNotice != .joinNeeded else { throw LibraryStoreError.joinNeeded }
+        guard !isOpening else { throw LibraryStoreError.busy }
         let previous = library
         var next = previous
         try edit(&next)
@@ -761,7 +545,7 @@ final class LibraryStore {
     private func save(_ staged: Staged, using sync: LibrarySync) async -> String? {
         guard sync === self.sync else {
             finishSaving(staged)
-            let message = "The library was closed or moved before the change was written."
+            let message = "The library was closed before the change was written."
             lastError = "Couldn't save your changes. \(message)"
             return message
         }
@@ -819,9 +603,9 @@ final class LibraryStore {
 
     // MARK: Watching
 
-    private func startWatching(_ location: LibraryLocation, sync: LibrarySync, since baseline: FolderSnapshot?) {
+    private func startWatching(_ folder: URL, sync: LibrarySync, since baseline: FolderSnapshot) {
         stopWatching()
-        let watcher = location.makeWatcher()
+        let watcher = LibraryWatcher(root: folder)
         self.watcher = watcher
         let changes = watcher.start(since: baseline)
         watchTask = Task { [weak self] in
@@ -840,25 +624,7 @@ final class LibraryStore {
 
     private func receive(_ change: LibraryChange, from sync: LibrarySync) {
         guard sync === self.sync else { return }
-        if !change.conflictedPaths.isEmpty {
-            enqueue { [weak self] in await self?.resolveConflicts(change.conflictedPaths, using: sync) }
-        }
-        if !change.paths.isEmpty {
-            enqueue { [weak self] in await self?.reload(change.paths, using: sync) }
-        }
-    }
-
-    private func resolveConflicts(_ paths: [String], using sync: LibrarySync) async {
-        guard sync === self.sync, !isReadOnly else { return }
-        activity = .syncing
-        let report = await sync.resolveConflicts(at: paths)
-        activity = .idle
-        mergedConflicts.insert(contentsOf: report.resolved, at: 0)
-        let failedPaths = Set(report.failed.map(\.path))
-        conflictFailures = conflictFailures.filter { !failedPaths.contains($0.path) } + report.failed
-        if !report.changedPaths.isEmpty {
-            await reload(report.changedPaths, using: sync)
-        }
+        enqueue { [weak self] in await self?.reload(change.paths, using: sync) }
     }
 
     /// Reloads files changed on disk, taking over only those files'
@@ -896,20 +662,6 @@ final class LibraryStore {
     }
 }
 
-/// What the banners say about sync (docs/SYNC.md).
-enum SyncNotice: Equatable, Sendable {
-    /// The library that's open is the one in iCloud Drive, which another
-    /// device moved into sync. Edits are refused until this one joins, because
-    /// they'd go nowhere.
-    case joinNeeded
-    /// Edits wait on this device until the person does what the Sync page says.
-    case needsYou
-    /// The library that's open is in iCloud Drive, as files that aren't
-    /// encrypted. Turning on sync moves it. The person can leave it there
-    /// (``LibraryStore/keepInICloudDrive()``).
-    case isInICloudDrive
-}
-
 /// Why the library store refused or failed to do something.
 enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
     /// No library is open yet.
@@ -917,18 +669,12 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
     /// The library is open read-only: a newer app version wrote it, or its
     /// `library.json` can't be read.
     case readOnly(LoadReport.ReadOnlyReason)
-    /// iCloud Drive is off, or the user isn't signed in.
-    case iCloudUnavailable
-    /// iCloud Drive has no library to switch to.
-    case noICloudLibrary
     /// The library was created but couldn't be opened.
     case openFailed(String)
     /// A change couldn't be written; what's on disk was reloaded.
     case saveFailed(String)
-    /// The library is being opened or moved.
+    /// The library is being opened.
     case busy
-    /// The library syncs from another device, and this one hasn't joined.
-    case joinNeeded
 
     var message: String {
         switch self {
@@ -939,19 +685,12 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
         case .readOnly(.unreadableSettings):
             "This library's settings file, library.json, can't be read, so the library is read-only. Fix the file or "
                 + "restore it from a backup in backups/: you can make changes again as soon as the file can be read."
-        case .iCloudUnavailable:
-            "iCloud Drive isn't available. Sign in to iCloud and turn on iCloud Drive for this app."
-        case .noICloudLibrary:
-            "There's no library in iCloud Drive."
         case .openFailed(let message):
             message
         case .saveFailed(let message):
             "Couldn't save your changes. \(message)"
         case .busy:
-            "The library is being opened or moved. Try again in a moment."
-        case .joinNeeded:
-            "Another of your devices moved your library into sync, and this one hasn't joined yet. You can look at the "
-                + "library here, and change it once this device has joined."
+            "The library is being opened. Try again in a moment."
         }
     }
 

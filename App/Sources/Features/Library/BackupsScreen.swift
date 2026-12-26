@@ -1,4 +1,3 @@
-import CloudSync
 import Model
 import Storage
 import SwiftUI
@@ -6,11 +5,11 @@ import SwiftUI
 import AppKit
 #endif
 
-/// Settings, then *Files & backups* (PLAN.md, "Resolving conflicts": merges are
-/// listed so you can check them). What went wrong comes first, when
-/// something did: files that couldn't be read, and the conflicts merged since
-/// launch. Then the backups in `backups/`, each of which can be restored,
-/// *Export as CSV…*, and where the library is.
+/// Settings, then *Files & backups*. What went wrong comes first, when
+/// something did: files that couldn't be read, and those a save found changed
+/// elsewhere since launch (PLAN.md, "Merging, saving and undo"). Then the
+/// backups in `backups/`, each of which can be restored, *Export as CSV…*, and
+/// where the library is.
 struct BackupsScreen: View {
     @Environment(LibraryStore.self) private var library
     @State private var backups: [Backup] = []
@@ -51,7 +50,7 @@ struct BackupsScreen: View {
             }
 
             // What two devices changed in a synced library is on the Sync page.
-            if !library.mergedConflicts.isEmpty || !library.conflictFailures.isEmpty || !library.saveNotices.isEmpty {
+            if !library.saveNotices.isEmpty {
                 Section {
                     ForEach(library.saveNotices) { notice in
                         Label {
@@ -67,35 +66,12 @@ struct BackupsScreen: View {
                             Image(systemName: "doc.on.doc").foregroundStyle(Palette.warning)
                         }
                     }
-                    ForEach(library.mergedConflicts) { conflict in
-                        VStack(alignment: .leading, spacing: Metrics.xs) {
-                            Text(conflict.path).font(.app(.callout).monospaced())
-                            Text(conflict.summary).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                            Text(conflict.resolvedAt, format: .dateTime.day().month().hour().minute())
-                                .font(.app(.caption))
-                                .foregroundStyle(Palette.mutedInk)
-                        }
-                        .privacySensitiveInFeedback()
-                    }
-                    ForEach(library.conflictFailures) { failure in
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text(failure.path).font(.app(.callout).monospaced())
-                                Text(failure.message).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                            }
-                            .privacySensitiveInFeedback()
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle").foregroundStyle(Palette.warning)
-                        }
-                    }
-                    Button("Clear this list") { library.dismissMergedConflicts() }
+                    Button("Clear this list") { library.dismissSaveNotices() }
                 } header: {
-                    Text("Sync conflicts")
+                    Text("Changed elsewhere")
                 } footer: {
-                    Text("When two devices change the same file before it syncs, the app merges them record by record. "
-                        + "History keeps every record; for other files the newest version wins. When the app saves a "
-                        + "file that was changed elsewhere, it merges history record by record, and copies any other "
-                        + "file to backups before replacing it.")
+                    Text("When the app saves a file that was changed elsewhere, it merges history record by record, and "
+                        + "copies any other file to backups before replacing it.")
                 }
             }
 
@@ -233,99 +209,39 @@ struct BackupsScreen: View {
         case .idle: library.lastError == nil ? "Up to date" : "Last save failed"
         case .loading: "Loading…"
         case .saving: "Saving…"
-        case .syncing: "Merging changes…"
         }
     }
 }
 
-/// Where the library is kept, and showing it in Files or Finder.
+/// Where the library is kept, and showing it in Finder on the Mac.
 struct LibraryLocationRows: View {
     @Environment(LibraryStore.self) private var library
-    /// Why *Show in Files* didn't open the folder.
-    @State private var showError: String?
 
     init() {}
 
     var body: some View {
-        LabeledContent("Location", value: library.location?.kind.description ?? "Not open")
-        if let location = library.location {
-            if Self.canShow(location) {
-                Button(showInFilesTitle) { show(location.url) }
-            }
-            if let whereText = Self.whereText(location) {
-                Text(whereText)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-            }
-        }
-        if let showError {
-            Text(showError).font(.app(.footnote)).foregroundStyle(Palette.critical)
-        }
-    }
-
-    private var showInFilesTitle: String {
-        #if os(macOS)
-        return "Show in Finder"
-        #else
-        return "Show in Files"
-        #endif
-    }
-
-    /// Whether *Show in Files* or *Show in Finder* is offered. Files only
-    /// shows iCloud Drive and the apps' own Documents folders, so on the
-    /// iPhone and iPad a library on this device (in Application Support) has
-    /// nothing to show.
-    static func canShow(_ location: LibraryLocation) -> Bool {
-        #if os(macOS)
-        return true
-        #else
-        return location.kind == .iCloud
-        #endif
-    }
-
-    /// Where to find the library yourself: in iCloud Drive, the folder named
-    /// after the app; on this device, nowhere Files can see.
-    static func whereText(_ location: LibraryLocation) -> String? {
-        switch location.kind {
-        case .iCloud:
-            return "In Files and Finder: iCloud Drive › Last Monday."
-        case .local:
+        LabeledContent("Location", value: library.folder == nil ? "Not open" : "This device")
+        if let folder = library.folder {
             #if os(macOS)
-            return nil
+            Button("Show in Finder") { show(folder) }
             #else
-            return "Files can't show a library kept on this device."
+            // It's in Application Support, and Files only shows the apps' Documents folders.
+            Text("Files can't show a library kept on this device.")
+                .font(.app(.footnote))
+                .foregroundStyle(Palette.secondaryInk)
             #endif
         }
     }
 
-    /// The Files app's URL for `folder`: the file URL with its scheme
-    /// swapped for `shareddocuments`, still percent-encoded (`Mobile
-    /// Documents` has a space).
-    static func filesAppURL(for folder: URL) -> URL? {
-        let prefix = "file://"
-        let file = folder.absoluteString
-        guard folder.isFileURL, file.hasPrefix(prefix) else { return nil }
-        return URL(string: "shareddocuments://" + file.dropFirst(prefix.count))
-    }
-
+    #if os(macOS)
     private func show(_ folder: URL) {
-        showError = nil
-        #if os(macOS)
         // Finder opens the library folder with library.json selected, not
         // the folder's parent.
         let settings = folder.appendingPathComponent(LibraryFile.settings.path)
         let item = FileManager.default.fileExists(atPath: settings.path) ? settings : folder
         NSWorkspace.shared.activateFileViewerSelecting([item])
-        #else
-        guard let files = Self.filesAppURL(for: folder) else { return }
-        Task {
-            let opened = await UIApplication.shared.open(files)
-            if !opened {
-                showError = "Files didn't open. Open the Files app, then iCloud Drive › Last Monday."
-            }
-        }
-        #endif
     }
+    #endif
 }
 
 /// What the library folder is and how its files are organised: the README

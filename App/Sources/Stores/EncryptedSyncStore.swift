@@ -38,22 +38,12 @@ final class EncryptedSyncStore {
     /// The last question answered since the app opened, until it's undone or
     /// put away.
     var lastChoice: SyncChoice?
-    /// Whether the library that's open is a plain one in iCloud Drive that
-    /// another device moved into sync.
-    private(set) var plainLibraryMoved = false
-    /// Whether the library that's open is on this device, and iCloud Drive has
-    /// another one that hasn't moved.
-    private(set) var hasOtherLibraryInICloud = false
-    /// Whether this device moved the plain library and still brings in what
-    /// devices that weren't updated change there.
-    private(set) var watchesPlainLibrary = false
     /// How many devices the library is on, this one included; 0 while sync
     /// is off.
     private(set) var deviceCount = 0
 
     @ObservationIgnored let library: LibraryStore
     @ObservationIgnored let reviews = Memo<ReviewKey, SyncReview>()
-    @ObservationIgnored private let preferences: AppPreferences
     @ObservationIgnored private let locator: LibraryLocator
     @ObservationIgnored private let trial: SyncTrial?
     @ObservationIgnored private let isEnabled: Bool
@@ -61,7 +51,6 @@ final class EncryptedSyncStore {
     @ObservationIgnored let service = LibrarySyncService()
     @ObservationIgnored private var isOpening = false
     @ObservationIgnored private var encrypted: EncryptedLibrary?
-    @ObservationIgnored private var plain: PlainLibrary?
     @ObservationIgnored private var following: Task<Void, Never>?
     /// The save that sync last heard of.
     @ObservationIgnored private var lastSave: Date?
@@ -80,7 +69,6 @@ final class EncryptedSyncStore {
     init(library: LibraryStore, preferences: AppPreferences, locator: LibraryLocator = LibraryLocator(), trial: SyncTrial? = nil,
          isEnabled: Bool) {
         self.library = library
-        self.preferences = preferences
         self.locator = locator
         self.trial = trial
         self.isEnabled = isEnabled
@@ -94,9 +82,6 @@ final class EncryptedSyncStore {
 
     /// How much on the Sync page needs the person, for a dot on the way there.
     var badge: Int { model.badge }
-
-    /// Whether the library that's open is the plain one in iCloud Drive.
-    private var isPlainLibraryOpen: Bool { library.phase == .ready && library.location?.kind == .iCloud }
 
     /// Opens sync's state on this device and syncs, or looks whether iCloud
     /// has a library to join. Call it once the library has opened, or there's
@@ -120,23 +105,21 @@ final class EncryptedSyncStore {
 
     private func open() async {
         guard trial != nil || CloudAccess.isInThisBuild else { return }
-        let files = CoordinatedFileAccess()
-        plain = await locator.iCloudLibraryURL().map { PlainLibrary(url: $0, files: files) }
         do {
             let folder = try stateFolder(), libraryFolder = try locator.localLibraryURL()
             let name = Self.deviceName, kind = Self.deviceKind
-            encrypted = try await service.open { [trial, plain] in
+            encrypted = try await service.open { [trial] in
                 if let trial {
                     let library = try EncryptedLibrary(
                         library: libraryFolder, stateFolder: folder, store: trial.store, secrets: trial.secrets,
-                        deviceName: name, deviceKind: kind, plain: plain, usesEnclave: false)
+                        deviceName: name, deviceKind: kind, usesEnclave: false)
                     return .init(library)
                 }
                 let secrets = KeychainSecretStore(service: CloudAccess.keychainService)
                 let cloud = CloudKitObjectStore(container: CloudAccess.container, folder: folder, secrets: secrets)
                 let library = try EncryptedLibrary(
                     library: libraryFolder, stateFolder: folder, store: cloud, secrets: secrets,
-                    deviceName: name, deviceKind: kind, plain: plain)
+                    deviceName: name, deviceKind: kind)
                 return .init(library, cloud: cloud)
             }
             openingError = nil
@@ -202,8 +185,7 @@ final class EncryptedSyncStore {
     private func step() -> AsyncStream<Void> {
         let (changes, continuation) = AsyncStream<Void>.makeStream()
         let now = withObservationTracking {
-            (saved: library.lastSavedAt, questions: review.questions.count, notice: notice, cards: cards,
-             isInICloudDrive: isInICloudDrive)
+            (saved: library.lastSavedAt, questions: review.questions.count, needsYou: model.isPaused, cards: cards)
         } onChange: {
             continuation.finish()
         }
@@ -213,22 +195,8 @@ final class EncryptedSyncStore {
         }
         if model.appQuestions != now.questions { model.appQuestions = now.questions }
         if model.appCards.map(\.id) != now.cards.map(\.id) { model.appCards = now.cards }
-        let place = now.isInICloudDrive ? "Your library is in iCloud Drive, as files that aren’t encrypted." : nil
-        if model.libraryPlace != place { model.libraryPlace = place }
-        library.setSyncNotice(now.notice)
+        library.setSyncNeedsYou(now.needsYou)
         return changes
-    }
-
-    var notice: SyncNotice? {
-        if plainLibraryMoved { return .joinNeeded }
-        if model.isPaused { return .needsYou }
-        return isInICloudDrive && !preferences.keepsLibraryInICloudDrive ? .isInICloudDrive : nil
-    }
-
-    /// Whether the library that's open is still the one in iCloud Drive, which
-    /// turning on sync would move.
-    var isInICloudDrive: Bool {
-        isPlainLibraryOpen && encrypted != nil && model.hasStarted && !model.isOn && !plainLibraryMoved
     }
 
     /// What the app adds at the top of the Sync page.
@@ -252,11 +220,7 @@ final class EncryptedSyncStore {
         guard let encrypted else { return }
         let isOff = await encrypted.phase == .off
         conflicts = await encrypted.conflicts()
-        watchesPlainLibrary = await encrypted.watchesPlainLibrary
         deviceCount = isOff ? 0 : await service.devices().count
-        plainLibraryMoved = isOff && isPlainLibraryOpen && plain?.hasMoved == true
-        hasOtherLibraryInICloud = isOff && library.phase == .ready && library.location?.kind == .local
-            && plain.map { $0.holdsLibrary && !$0.hasMoved } == true
     }
 
     /// Asks iCloud to tell this device about changes, once.
@@ -265,33 +229,6 @@ final class EncryptedSyncStore {
         isSubscribed = true
         do { try await cloud.subscribe() } catch { isSubscribed = false }
         CloudAccess.registerForPushes()
-    }
-
-    // MARK: The library in iCloud Drive
-
-    /// Opens the library in iCloud Drive instead of the one on this device, so
-    /// that one moves into sync (``hasOtherLibraryInICloud``).
-    func useLibraryInICloud() async throws {
-        try await library.useICloudLibrary()
-        await read()
-    }
-
-    /// Puts the library that was in iCloud Drive before it moved back, on every
-    /// device. A copy of the library as it is goes to `backups/` first.
-    func restoreOriginal() async throws {
-        guard let encrypted else { return }
-        await library.waitForPendingWrites()
-        lastReport = try await encrypted.restorePlainLibrary()
-        await library.reloadAll()
-        await model.sync()
-    }
-
-    /// Deletes the plain library's files from iCloud Drive, once every
-    /// device has joined. A copy of them goes to `backups/` on this device.
-    func removePlainLibrary() async throws {
-        guard let encrypted else { return }
-        try await encrypted.removePlainLibrary()
-        await read()
     }
 
     // MARK: Conflicts
@@ -365,8 +302,6 @@ final class EncryptedSyncStore {
 extension EncryptedSyncStore: LibrarySyncHost {
     func savePendingEdits() async { await library.waitForPendingWrites() }
 
-    func opensPlainLibrary() -> Bool { isPlainLibraryOpen }
-
     func libraryContents() -> SyncContents? {
         guard library.phase == .ready else { return nil }
         let accounts = library.library.accounts.count, plans = library.library.plans.count
@@ -375,10 +310,7 @@ extension EncryptedSyncStore: LibrarySyncHost {
         return text.isEmpty ? nil : SyncContents(text)
     }
 
-    func libraryFolder() -> URL? {
-        guard library.phase == .ready, let location = library.location, location.kind == .local else { return nil }
-        return location.url
-    }
+    func libraryFolder() -> URL? { library.phase == .ready ? library.folder : nil }
 
     func title(of file: LibraryFile) -> String? {
         let library = library.library
@@ -409,8 +341,8 @@ extension EncryptedSyncStore: LibrarySyncHost {
         guard let encrypted else { return }
         if await encrypted.phase == .on {
             // The library in sync is on this device. The app may have stopped
-            // right after this one was set up or joined.
-            if isReplacing || (preferences.libraryLocation != .local && report?.isLibraryMissing != true) {
+            // right after this one joined.
+            if isReplacing || (library.phase == .needsSetup && report?.isLibraryMissing != true) {
                 isReplacing = false
                 await library.openSyncedLibrary()
             } else {

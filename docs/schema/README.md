@@ -24,14 +24,14 @@ Check files against them with any 2020-12 validator, e.g. from this folder: `che
 ## Principles
 
 - **Plain, stable JSON.** The same data always gives byte-identical files ([Canonical layout](#canonical-layout)), with one record per line in lists of records, so a file only changes when its data does, and a diff shows exactly which records changed. The folder works well in git.
-- **Small files.** One file for each thing you edit independently, so a sync conflict between devices stays rare and affects little.
+- **Small files.** One file for each thing you edit independently, so two devices, or the app and a text editor, rarely change the same one at once.
 - **Stable IDs you can read.** Files refer to each other by ID (`conto-fineco`), never by display name, so anything can be renamed.
 - **Only inputs are stored.** Files hold what you entered, plus the prices, exchange rates and inflation figures fetched for it. Totals, charts and projections are always computed. The exception is `projections/`: what a plan expected at the time, which can't be recomputed later ([PROGRESS.md](../PROGRESS.md)).
 
 ## Layout
 
 ```
-Last Monday/                        ← the app's folder in iCloud Drive
+Last Monday/                        ← the library's folder on the device
 ├── library.json                    settings and format version
 ├── README.md                       written by the app: what this folder is and how to read it
 ├── accounts/                       one file per account, open or closed
@@ -148,4 +148,4 @@ To open the library in a spreadsheet or take it to another app, Settings › Fil
 - Read back into a library, the export gives the same export and the same numbers (`ExportRoundTripTests`, in ImporterTests).
 - **Worked out again.** `tools/oracle` recomputes the first two files from the others, with what each value saved, money in and out and the savings rate, in Python from this page, [PROGRESS.md](../PROGRESS.md), [ACCOUNTS.md](../ACCOUNTS.md) and [TRADES.md](../TRADES.md) rather than from the Swift code, and compares them with what `retire` prints. CI's Linux job runs it (`make oracle`; its README). It doesn't work out belongings' lost value from their `depreciation` yet.
 
-How this app merges sync conflicts, saves over files changed elsewhere, keeps backups and undoes an import is in [PLAN.md](../PLAN.md#merging-saving-and-undo).
+How this app saves over files changed elsewhere, keeps backups and undoes an import is in [PLAN.md](../PLAN.md#merging-saving-and-undo).

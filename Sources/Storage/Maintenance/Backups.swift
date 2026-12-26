@@ -157,9 +157,8 @@ extension LibraryFolder {
     }
 
     /// Copies file contents into a new folder `backups/<timestamp>-<label>/`:
-    /// versions of files that aren't on disk, such as the versions of a file
-    /// a sync conflict's resolution is about to replace or remove, or the
-    /// version on disk of a file a save is about to replace. `contents` maps
+    /// versions of files that may no longer be on disk, such as the version
+    /// of a file a save is about to replace. `contents` maps
     /// paths relative to the library folder to their bytes; restoring the
     /// backup writes them back there.
     @discardableResult

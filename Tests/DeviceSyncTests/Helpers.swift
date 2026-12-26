@@ -76,23 +76,21 @@ final class TestDevice: @unchecked Sendable {
     private(set) var secrets = MemorySecrets()
     private(set) var store: TestStore
     let clock: TestClock
-    let plain: PlainLibrary?
     private(set) var sync: EncryptedLibrary
 
-    init(_ name: String, store: TestStore, clock: TestClock, library: TemporaryFolder? = nil, plain: URL? = nil) throws {
+    init(_ name: String, store: TestStore, clock: TestClock, library: TemporaryFolder? = nil) throws {
         self.name = name
         self.library = try library ?? TemporaryFolder()
         stateFolder = try TemporaryFolder()
         self.store = store
         self.clock = clock
-        self.plain = plain.map { PlainLibrary(url: $0, files: LocalFileAccess()) }
-        sync = try Self.make(name, self.library, stateFolder, store, secrets, clock, self.plain)
+        sync = try Self.make(name, self.library, stateFolder, store, secrets, clock)
     }
 
     private static func make(_ name: String, _ library: TemporaryFolder, _ state: TemporaryFolder, _ store: TestStore,
-                             _ secrets: MemorySecrets, _ clock: TestClock, _ plain: PlainLibrary?) throws -> EncryptedLibrary {
+                             _ secrets: MemorySecrets, _ clock: TestClock) throws -> EncryptedLibrary {
         try EncryptedLibrary(library: library.url, stateFolder: state.url.appendingPathComponent("Sync"), store: store, secrets: secrets,
-                             deviceName: name, deviceKind: "mac", plain: plain, usesEnclave: false, clock: { clock.now })
+                             deviceName: name, deviceKind: "mac", usesEnclave: false, clock: { clock.now })
     }
 
     /// Starts the app again with the same folders, and with another store if
@@ -100,14 +98,14 @@ final class TestDevice: @unchecked Sendable {
     func restart(with other: TestStore? = nil) async throws {
         await sync.close()
         store = other ?? store
-        sync = try Self.make(name, library, stateFolder, store, secrets, clock, plain)
+        sync = try Self.make(name, library, stateFolder, store, secrets, clock)
     }
 
     /// Starts the app on another Mac that got the folders, but not the Keychain.
     func moveToAnotherMac() async throws {
         await sync.close()
         secrets = MemorySecrets()
-        sync = try Self.make(name, library, stateFolder, store, secrets, clock, plain)
+        sync = try Self.make(name, library, stateFolder, store, secrets, clock)
     }
 
     /// The library's data files as parsed JSON, by path.
@@ -144,8 +142,8 @@ struct TestVault {
 
     init() throws { store = try TestStore() }
 
-    func device(_ name: String, library: TemporaryFolder? = nil, plain: URL? = nil) throws -> TestDevice {
-        try TestDevice(name, store: store, clock: clock, library: library, plain: plain)
+    func device(_ name: String, library: TemporaryFolder? = nil) throws -> TestDevice {
+        try TestDevice(name, store: store, clock: clock, library: library)
     }
 
     /// The first device, set up with the example library.

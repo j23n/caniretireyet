@@ -112,10 +112,8 @@ struct RootView: View {
 
     /// Onboarding shows while there's no library, and once *Continue*
     /// has opened the new one, until *Open Last Monday*
-    /// (`AppNavigation.finishesOnboarding`). While the library waits for
-    /// iCloud Drive (`.starting`), the opening screen shows the progress,
-    /// and onboarding comes back on the step it was on; when opening
-    /// fails, the failure shows.
+    /// (`AppNavigation.finishesOnboarding`). When opening fails, the failure
+    /// shows.
     private var showsOnboarding: Bool {
         switch library.phase {
         case .needsSetup: true
@@ -255,10 +253,7 @@ struct LibraryPageView: View {
     }
 }
 
-/// Shown when the library can't be opened, with a way forward. Starting a
-/// library on this device is offered only when iCloud Drive isn't
-/// available, not for a passing failure: it would leave the library in
-/// iCloud Drive behind (setting up sync offers to switch back to it).
+/// Shown when the library can't be opened, with *Try again*.
 private struct LibraryUnavailableView: View {
     let message: String
     @Environment(LibraryStore.self) private var library
@@ -274,11 +269,6 @@ private struct LibraryUnavailableView: View {
                 Task { await library.start() }
             }
             .buttonStyle(.borderedProminent)
-            if library.openingFailedWithoutICloud {
-                Button("Start a New Library on This Device") {
-                    Task { await library.useLibraryOnThisDevice() }
-                }
-            }
         }
         .background(Palette.page)
     }

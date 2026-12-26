@@ -73,12 +73,11 @@ final class OnboardingModel {
     private(set) var isCreating = false
     /// Why the library couldn't be created.
     var error: String?
-    /// Whether *Continue* opened a library that was already in
-    /// iCloud Drive (synced from another device), which keeps its own
-    /// accounts and plans.
+    /// Whether *Continue* opened a library that was already there (synced
+    /// from another device), which keeps its own accounts and plans.
     private(set) var openedExistingLibrary = false
     /// What *Continue* added to a library it created; `nil` before, and
-    /// for a library that was already in iCloud Drive.
+    /// for a library that was already there.
     private(set) var starterRecords: StarterRecords?
     /// Whether the answer is being recorded, or was, for first launch.
     private(set) var startedAnswer = false
@@ -261,8 +260,8 @@ final class OnboardingModel {
     /// The starting estimates and the first plan, as the main plan, in a
     /// new library (one synced from another device keeps its own, as does
     /// one whose files didn't all load), and only in the currency of
-    /// `settings`, which the amounts were typed in: a library that appeared
-    /// in iCloud Drive meanwhile is opened instead. No plan without spending
+    /// `settings`, which the amounts were typed in: a library that arrived
+    /// from another device meanwhile is opened instead. No plan without spending
     /// outside the euro (`PlanEditing.starterPlan`). When they can't be
     /// saved, the Plan screen still offers to create a plan.
     ///

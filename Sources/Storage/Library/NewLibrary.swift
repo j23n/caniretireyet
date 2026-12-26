@@ -42,8 +42,8 @@ extension LibraryFolder {
 
         This folder holds everything the app Last Monday knows about your \
         money: your accounts, what they were worth at each check-in, the prices \
-        and exchange rates used, and your retirement plans. The apps on your iPhone \
-        and your Mac both read and write this folder through iCloud Drive.
+        and exchange rates used, and your retirement plans. Each of your devices \
+        has a folder like it, and with sync on, the app keeps them in step.
 
         The files are plain text (JSON), so the data outlives the app. You can read \
         them, back them up, keep them in git, or edit them by hand. If you delete \

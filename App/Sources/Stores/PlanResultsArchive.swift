@@ -74,9 +74,9 @@ actor PlanResultsArchive {
 
     /// What names the library at `library` from one launch to the next: its
     /// path in the app's home (`~/Library/Application Support/…`) when it's
-    /// there, else its full path (iCloud Drive's). A library on this device
-    /// is in the app's container, whose full path changes when the app is
-    /// installed again (each run from Xcode) or updated, so it can't name it.
+    /// there, else its full path. The app's home is its container, whose full
+    /// path changes when the app is installed again (each run from Xcode) or
+    /// updated, so it can't name it.
     static func libraryKey(_ library: URL, home: String = NSHomeDirectory()) -> String {
         let path = library.standardizedFileURL.resolvingSymlinksInPath().path
         let home = URL(fileURLWithPath: home, isDirectory: true).standardizedFileURL.resolvingSymlinksInPath().path

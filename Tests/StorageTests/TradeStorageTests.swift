@@ -145,25 +145,4 @@ struct TradeStorageTests {
         #expect(report.issues.isEmpty)
         #expect(try folder.library.load().library.trades(for: "broker") == [deposit, second, buy])
     }
-
-    @Test func syncConflictsMergeTradesByKey() throws {
-        let earlier = Date(timeIntervalSince1970: 1_790_000_000)
-        let later = Date(timeIntervalSince1970: 1_790_000_600)
-        // Both devices recorded a deposit of 2,000 on the same day: two trades, not one.
-        let phoneDeposit = Trade(account: "broker", date: "2026-10-02", id: "phone123", type: .deposit, amount: 2000)
-        let macDeposit = Trade(account: "broker", date: "2026-10-02", id: "mac45678", type: .deposit, amount: 2000)
-        var macBuy = buy
-        macBuy.fees = 4
-        let phone = MonthFile(month: "2026-10", trades: [phoneDeposit, buy])
-        let mac = MonthFile(month: "2026-10", trades: [macDeposit, macBuy])
-
-        let result = try ConflictResolver.merge(path: october, [
-            ConflictVersion(CanonicalJSON.data(encoding: phone), modified: later, source: "iPhone"),
-            ConflictVersion(CanonicalJSON.data(encoding: mac), modified: earlier, source: "Mac"),
-        ])
-        #expect(try JSONDecoder().decode(MonthFile.self, from: result.value).trades
-            == [buy, macDeposit, phoneDeposit].sortedByKey())
-        #expect(result.recordsAdded == 1)
-        #expect(result.conflictingRecords == ["trades: 2026-10-12 broker buy1abcd"])
-    }
 }
