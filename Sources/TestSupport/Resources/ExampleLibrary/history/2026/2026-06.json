@@ -25,7 +25,13 @@
     }
   ],
   "valuations": [
-    { "account": "casa", "balance": "312000", "date": "2026-06-30", "note": "estimate from listings nearby" },
+    {
+      "account": "casa",
+      "balance": "312000",
+      "betweenCheckIns": true,
+      "date": "2026-06-30",
+      "note": "estimate from listings nearby"
+    },
     { "account": "conto-deposito", "balance": "16760.65", "date": "2026-06-30", "interest": "33.8" },
     { "account": "conto-fineco", "balance": "6240.95", "date": "2026-06-30" },
     { "account": "directa", "cash": "290.35", "date": "2026-06-30" },
