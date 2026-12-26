@@ -14,7 +14,8 @@ import Tracker
 ///   total is partial (a price or exchange rate missing: `isComplete ==
 ///   false`) the lines are dashed, and the callout says so.
 /// - Without them (or when every one is empty), a single line in ink with
-///   a light fill, dashed and grey where a total is partial.
+///   a light fill in the accent, dashed and grey where a total is partial,
+///   and a dot on the last total.
 /// - The value axis always includes zero, with distinct round ticks
 ///   (``AmountScale``), even for flat or near-zero data. While amounts are
 ///   hidden it reads in multiples of today's value (`1×`, `2×`): the last
@@ -131,7 +132,7 @@ struct NetWorthChart: View {
                 ForEach(history) { point in
                     AreaMark(x: .value("Date", point.date), y: .value("Net worth", point.value),
                              series: .value("Series", "History fill"))
-                        .foregroundStyle(Palette.ink.opacity(0.08))
+                        .foregroundStyle(Palette.accent.opacity(0.13))
                         .interpolationMethod(.monotone)
                         .spokenValueHidden(hidesAmounts)
                 }
@@ -163,6 +164,14 @@ struct NetWorthChart: View {
                     .foregroundStyle(Palette.accent)
                     .lineStyle(StrokeStyle(lineWidth: Metrics.lineWidth, lineCap: .round, dash: [5, 4]))
                     .interpolationMethod(.monotone)
+                    .spokenValueHidden(hidesAmounts)
+            }
+
+            // Where it stands now, as on an account's chart.
+            if stacked.isEmpty, projection.isEmpty, selection(layout) == nil, let last = history.last {
+                PointMark(x: .value("Date", last.date), y: .value("Net worth", last.value))
+                    .foregroundStyle(Palette.accent)
+                    .symbolSize(50)
                     .spokenValueHidden(hidesAmounts)
             }
 
