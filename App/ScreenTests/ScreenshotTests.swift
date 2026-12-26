@@ -285,6 +285,9 @@ struct ScreenshotTests {
     @Test func categories() async throws {
         try await page("categories") { CategoriesScreen() }
         try await page("category") { CategoryEditor(category: PreviewLibrary.us.settings.category("travel")) }
+        try await page("category-inside") {
+            CategoryEditor(category: PreviewLibrary.us.settings.category("groceries"), listsInside: true)
+        }
         try await page("rules") { RulesScreen() }
     }
 

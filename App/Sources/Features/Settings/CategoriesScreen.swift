@@ -2,11 +2,11 @@ import Importer
 import Model
 import SwiftUI
 
-/// Settings › Categories (UI.md, "Spending categories"): the categories with
-/// a budget, each with the ones inside it, which only say where the money
-/// went. One opens to be renamed, recolored or hidden from the lists to
-/// choose from. A category isn't deleted, because transactions keep it:
-/// hiding it is enough. *What sorting remembers* lists the rules.
+/// Settings › Categories, and *Edit* on Budget (UI.md, "Categories"): the
+/// categories with a budget, each with the ones inside it, which only say
+/// where the money went. One opens to be renamed, recolored or hidden from
+/// the lists to choose from. A category isn't deleted, because transactions
+/// keep it: hiding it is enough. *What sorting remembers* lists the rules.
 struct CategoriesScreen: View {
     @Environment(LibraryStore.self) private var library
     /// The one whose inner categories show.
@@ -94,25 +94,37 @@ struct CategoriesScreen: View {
         NavigationLink {
             CategoryEditor(category: category)
         } label: {
-            HStack(spacing: Metrics.s) {
-                Text(verbatim: category.effectiveEmoji).accessibilityHidden(true)
-                Text(verbatim: category.name).privacySensitiveInFeedback(!category.isBuiltIn)
-            }
+            CategoryLabel(category: category)
+        }
+    }
+}
+
+/// A category's emoji and name.
+private struct CategoryLabel: View {
+    let category: SpendingCategory
+
+    var body: some View {
+        HStack(spacing: Metrics.s) {
+            Text(verbatim: category.effectiveEmoji).accessibilityHidden(true)
+            Text(verbatim: category.name).privacySensitiveInFeedback(!category.isBuiltIn)
         }
     }
 }
 
 /// One category: its name, emoji and color, and whether it's offered when
-/// you sort. One inside another has the other's color. Saved when you
-/// leave it.
+/// you sort. One inside another has the other's color. Opened from Budget
+/// it also lists what's inside it. Saved when you leave it.
 struct CategoryEditor: View {
     @Environment(LibraryStore.self) private var library
     @State private var draft: SpendingCategory
     @State private var error: String?
+    @State private var newCategory: NewCategoryDraft?
     private let original: SpendingCategory
+    private let listsInside: Bool
 
-    init(category: SpendingCategory) {
+    init(category: SpendingCategory, listsInside: Bool = false) {
         original = category
+        self.listsInside = listsInside
         _draft = State(initialValue: category)
     }
 
@@ -145,6 +157,7 @@ struct CategoryEditor: View {
                      ? "One of the app's categories. Your changes are kept in the library."
                      : "A category of your own.")
             }
+            if listsInside, group == nil { inside }
             if let error {
                 Text(error)
                     .foregroundStyle(Palette.critical)
@@ -153,7 +166,30 @@ struct CategoryEditor: View {
         .formStyle(.grouped)
         .personalNavigationTitle(draft.name.isEmpty ? original.name : draft.name, hidden: "Category")
         .disabled(!library.canEdit)
+        .newCategoryAlert($newCategory) { _ in }
         .onDisappear(perform: save)
+    }
+
+    /// The categories inside it, hidden ones too.
+    private var inside: some View {
+        Section {
+            ForEach(library.settings.categories(in: original.id)) { category in
+                NavigationLink {
+                    CategoryEditor(category: category)
+                } label: {
+                    LabeledContent {
+                        if category.isHidden { Text("Hidden") }
+                    } label: {
+                        CategoryLabel(category: category)
+                    }
+                }
+            }
+            Button("Add Category…") { newCategory = NewCategoryDraft(group: original.id) }
+        } header: {
+            Text("Inside it")
+        } footer: {
+            Text("What’s inside only shows where the money went. It has no budget of its own.")
+        }
     }
 
     /// The one it's inside; `nil` for one with its own budget.

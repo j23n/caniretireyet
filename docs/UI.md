@@ -191,7 +191,7 @@ A budget belongs to a category, such as *Groceries*. What's inside it, such as *
 **Month**, with arrows back to the first month with a record of an account in the budget:
 
 - **What's left over**, large: "271 € left over", "42 € over" or "Right on budget". Beside it is what was spent, "of 4.333 €", with a bar that has a piece for each category in its color, and what was put aside.
-- **Spending by category**, a row for each category with a budget: its emoji, its name, what was spent "of 520 €" and a bar. One that's over says "42 € over" and its bar shows it. Within a twentieth of the budget nothing is said. A category that [fills up](#a-category) shows what's saved up of what it's full at. *Everything else* has what no category's budget is for, and *Sort 5* while some transactions have no category. A row opens [the category](#a-category).
+- **Spending by category**, a row for each category with a budget: its emoji, its name, what was spent "of 520 €" and a bar. One that's over says "42 € over" and its bar shows it. Within a twentieth of the budget nothing is said. A category that [fills up](#a-category) shows what's saved up of what it's full at. *Everything else* has what no category's budget is for, and *Sort 5* while some transactions have no category. A row opens [the category](#a-category). *Edit* beside the title opens [the categories](#categories) in a sheet, to add, change or hide them.
 - **What's missing** is said under them: a card whose statement hasn't come, an account whose balance changed and nothing says why, an amount that couldn't be converted, a one-off that isn't counted.
 - **Regular payments**: "8 a month, 1.418 €" ([below](#regular-payments)).
 - **Your plan uses this budget**: "4.333 € a month until your last Monday, 13 February 2040. Change it and the date moves with it.", with *Change Budget*. On a wide page [the budgets to change](#change-budget) are beside the month instead.
@@ -234,6 +234,7 @@ What a row of Budget opens, in a sheet on iPhone and beside the month on a wide 
 - **Month by month**: the year's bars with the budget as a dashed line. A bar's part over the budget that month had is red. *Everything else* is held against today's budget, because its categories are the ones without a budget now. One that fills up shows what's saved up and what each month spent, and says how the largest month was paid.
 - **What's inside it**, such as *Supermarket* and *Bakery*, with what was spent on each.
 - **Its transactions**, newest first. One opens [its editor](#a-months-lines), which can change its category, split it, or say that it wasn't spending.
+- **Edit** opens the category's own page: its name, its emoji, its color, whether it's offered when sorting, and what's inside it, with *Add Category…* for another one. *Everything else* has none, since it isn't a category.
 
 ### Change Budget
 
@@ -1097,6 +1098,8 @@ Each page of Settings has a row: its emoji, its name, and what's set there now (
 - **What it doesn't do:** it covers the screens, and doesn't encrypt the library's files. Widgets, notes and the date in the menu bar still show. Without a passcode on the device any more, the app opens without asking.
 
 ### Categories
+
+In Settings, and from *Edit* on [Budget](#budget).
 
 - **A card for each category**, in its color, with what's inside it. Tapping one shows them under it, with *Add to Food…* and *Change Food…*. *Change Food…*, or tapping one inside it, opens its page: its name, its emoji, its color, and *Offer it when sorting*. *Add Category…* adds one.
 - **Hidden** ones are listed apart. Hiding a category hides what's inside it too. What's in them stays there.
