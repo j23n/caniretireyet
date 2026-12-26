@@ -45,7 +45,7 @@ struct MoveMoneyScreen: View {
         let left = plan.left(target)
         let choices = MoneyMoveChoices.of(move, in: plan)
         let chosen = choice ?? MoneyMoveChoices.first(move, in: plan).map(Choice.job) ?? (isCover ? .pay : nil)
-        let moved = amount ?? MoneyMoveChoices.amount(move, to: job(chosen), in: plan)
+        let moved = amount ?? MoneyMoveChoices.amount(move, in: plan)
         let waits = plan.withoutJob.rounded(scale: 0) > 0 ? plan.payMonth : nil
         return ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
@@ -64,19 +64,19 @@ struct MoveMoneyScreen: View {
                 }
                 Card(isCover ? "Where should it come from?" : "Where should it go?") {
                     VStack(alignment: .leading, spacing: 0) {
+                        if isCover, waits != nil {
+                            pay(waits, plan, words, isChosen: chosen == .pay)
+                            if !choices.isEmpty { Divider() }
+                        }
                         ForEach(choices, id: \.self) { other in
                             if other != choices.first { Divider() }
                             row(.job(other), emoji: words.emoji(other), tint: words.tint(other), name: words.name(other),
                                 isPersonal: words.isPersonal(other), detail: after(other, plan, moved, words),
                                 isChosen: chosen == .job(other))
                         }
-                        if isCover {
+                        if isCover, waits == nil {
                             if !choices.isEmpty { Divider() }
-                            row(.pay, emoji: "💵", tint: CategoryTint(.green), name: waits.map(words.pay) ?? "The next pay",
-                                isPersonal: waits != nil,
-                                detail: waits == nil ? "It stays over until then"
-                                    : "\(amount: words.amount(plan.withoutJob)) has no job yet",
-                                isChosen: chosen == .pay)
+                            pay(waits, plan, words, isChosen: chosen == .pay)
                         }
                     }
                 }
@@ -106,6 +106,14 @@ struct MoveMoneyScreen: View {
         if case .job(let target)? = choice { target } else { nil }
     }
 
+    /// The month's pay that has no job yet, or the next pay.
+    private func pay(_ waits: YearMonth?, _ plan: PayPlan, _ words: PayJobWords, isChosen: Bool) -> some View {
+        row(.pay, emoji: "💵", tint: CategoryTint(.green), name: waits.map(words.pay) ?? "The next pay",
+            isPersonal: waits != nil,
+            detail: waits == nil ? "It stays over until then" : "\(amount: words.amount(plan.withoutJob)) has no job yet",
+            isChosen: isChosen)
+    }
+
     private func title(_ chosen: Choice?, _ moved: Decimal, waits: Bool, words: PayJobWords) -> AmountSentence {
         if chosen == .pay { return waits ? "Give It a Job" : "Leave It for the Next Pay" }
         return moved > 0 ? "Move \(amount: words.amount(moved))" : "Move"
@@ -113,7 +121,7 @@ struct MoveMoneyScreen: View {
 
     /// "145 € left, 116 € after", "42 € over, 0 € after".
     private func after(_ other: JobTarget, _ plan: PayPlan, _ moved: Decimal, _ words: PayJobWords) -> AmountSentence {
-        var sentence = words.standing(plan.left(other), of: other)
+        var sentence = words.standing(other, in: plan)
         guard moved > 0 else { return sentence }
         let after = isCover ? plan.left(other) - moved : plan.left(other) + moved
         sentence += after.rounded(scale: 0) < 0 ? ", \(amount: words.amount(-after)) over after"
@@ -193,11 +201,11 @@ enum MoneyMoveChoices {
     }
 
     /// The amount until one is typed: what's over, as far as there's money
-    /// for it.
-    static func amount(_ move: MoneyMove, to other: JobTarget?, in plan: PayPlan) -> Decimal {
+    /// for it. Choosing another place keeps it.
+    static func amount(_ move: MoneyMove, in plan: PayPlan) -> Decimal {
         switch move {
         case .cover(let target): max(0, -plan.left(target))
-        case .take(let target): max(0, min(plan.left(target), other.map { -plan.left($0) } ?? 0))
+        case .take(let target): max(0, min(plan.left(target), first(move, in: plan).map { -plan.left($0) } ?? 0))
         }
     }
 }

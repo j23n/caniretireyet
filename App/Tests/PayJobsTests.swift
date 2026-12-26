@@ -98,14 +98,13 @@ struct PayJobsTests {
         let words = words(model)
         let move = MoneyMove.take(.cushion)
         #expect(MoneyMoveChoices.first(move, in: plan) == .group("bills"))
-        #expect(words.amount(MoneyMoveChoices.amount(move, to: .group("bills"), in: plan)) == "$42")
-        #expect(MoneyMoveChoices.amount(move, to: .group("travel"), in: plan) == 0)
-        #expect(MoneyMoveChoices.amount(move, to: nil, in: plan) == 0)
+        #expect(words.amount(MoneyMoveChoices.amount(move, in: plan)) == "$42")
         // Pay that waits covers it before another category does.
         #expect(MoneyMoveChoices.first(.cover(.group("bills")), in: plan) == nil)
-        #expect(words.standing(plan.left(.group("bills")), of: .group("bills")).text == "$42 over")
-        #expect(words.standing(0, of: .account("brokerage")).text == "Nothing yet")
-        #expect(words.standing(0, of: .group("bills")).text == "All used")
+        #expect(words.standing(.group("bills"), in: plan).text == "$42 over")
+        #expect(words.standing(.group("travel"), in: plan).text == "$1,250 saved up")
+        #expect(words.standing(.account("brokerage"), in: plan).text == "Nothing yet")
+        #expect(words.standing(.cushion, in: plan).text.hasSuffix(" kept"))
     }
 
     @Test func itsWords() throws {
@@ -121,8 +120,8 @@ struct PayJobsTests {
         }
         #expect(try detail(.group("travel")) == "$1,250 of $2,000")
         #expect(try detail(.group("bills")) == "$42 over")
-        #expect(try detail(.account("brokerage"), giving: 1_000) == "as every month")
-        #expect(try detail(.account("brokerage"), giving: 900) == "usually $1,000")
+        #expect(try detail(.account("brokerage"), giving: 1_000) == "As every month")
+        #expect(try detail(.account("brokerage"), giving: 900) == "Usually $1,000")
         #expect(try detail(.event("New car")) == "$32,000 in 2031")
     }
 }

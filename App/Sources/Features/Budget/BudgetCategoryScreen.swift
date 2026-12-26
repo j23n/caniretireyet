@@ -215,6 +215,14 @@ struct BudgetCategoryScreen: View {
         return pay.jobs.first { $0.target == target }
     }
 
+    /// What it has now isn't what its month left over: pay may have filled
+    /// it up since.
+    private func now(_ job: PayPlan.Job) -> String {
+        if job.over.rounded(scale: 0) > 0 { return "Over now" }
+        guard let pay = budgets.payPlan, let month = pay.payMonth, pay.given[job.target] > 0 else { return "Left now" }
+        return "Left now, with \(PayJobWords(library: library, budgets: budgets, locale: locale).pay(month))"
+    }
+
     private func full(_ filling: FillingUp) -> String {
         if filling.isFull { return "full" }
         guard filling.fullAt != nil else { return "no limit" }
@@ -271,8 +279,9 @@ struct BudgetCategoryScreen: View {
             if shown.filling == nil, let job = job(shown) {
                 Divider()
                 HStack {
-                    Text(job.over > 0 ? "Over what pay gave it" : "Left of what pay gave it")
+                    Text(verbatim: now(job))
                         .foregroundStyle(Palette.ink)
+                        .privacySensitiveInFeedback()
                     Spacer(minLength: Metrics.s)
                     AmountText(abs(job.left))
                         .font(.app(.headline))

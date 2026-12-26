@@ -80,7 +80,7 @@ struct PayJobWords {
     }
 
     /// Under a job's name while it's given something: "39 € left", "42 €
-    /// over", "1.250 € of 2.000 €", "as every month", "32.000 € in 2031".
+    /// over", "1.250 € of 2.000 €", "As every month", "32.000 € in 2031".
     func detail(_ job: PayPlan.Job, giving: Decimal) -> AmountSentence? {
         switch job.target {
         case .group where job.savesUp:
@@ -89,12 +89,12 @@ struct PayJobWords {
             return "\(amount: amount(job.left)) of \(amount: amount(fullAt))"
         case .group, .everythingElse:
             if job.over.rounded(scale: 0) > 0 { return "\(amount: amount(job.over)) over" }
-            return job.left.rounded(scale: 0) > 0 ? "\(amount: amount(job.left)) left" : "all used"
+            return job.left.rounded(scale: 0) > 0 ? "\(amount: amount(job.left)) left" : "All used"
         case .account, .tax:
             guard let usual = job.monthly, usual > 0 else {
                 return job.left > 0 ? "\(amount: amount(job.left)) waiting" : nil
             }
-            return usual == giving ? "as every month" : "usually \(amount: amount(usual))"
+            return usual == giving ? "As every month" : "Usually \(amount: amount(usual))"
         case .event(let name):
             guard let oneOff = oneOffs[name] else {
                 return job.left > 0 ? "\(amount: amount(job.left)) so far" : nil
@@ -106,16 +106,20 @@ struct PayJobWords {
     }
 
     /// What a job has where money moves: "145 € left", "2 € over", "All
-    /// used", "500 € kept", "Nothing yet".
-    func standing(_ left: Decimal, of target: JobTarget) -> AmountSentence {
+    /// used", "1.250 € saved up", "500 € kept", "Nothing yet".
+    func standing(_ target: JobTarget, in plan: PayPlan) -> AmountSentence {
+        let left = plan.left(target), savesUp = plan.jobs.first { $0.target == target }?.savesUp == true
         let isSpending = switch target {
-        case .group, .everythingElse: true
+        case .group: !savesUp
+        case .everythingElse: true
         case .account, .event, .tax, .cushion: false
         }
         switch left.rounded(scale: 0) {
         case 0: return isSpending ? "All used" : "Nothing yet"
         case let rounded where rounded < 0: return "\(amount: amount(-left)) over"
-        default: return isSpending ? "\(amount: amount(left)) left" : "\(amount: amount(left)) kept"
+        default:
+            if isSpending { return "\(amount: amount(left)) left" }
+            return savesUp ? "\(amount: amount(left)) saved up" : "\(amount: amount(left)) kept"
         }
     }
 
@@ -157,7 +161,7 @@ struct PayJobWords {
         let over = plan.overspent.filter { $0.over.rounded(scale: 0) > 0 }
         if over.count == 1, let one = over.first { return "\(name(one.target)) is \(amount: amount(one.over)) over" }
         if over.count > 1 { return AmountSentence("\(over.count) categories are over") }
-        return plan.withoutJob.rounded(scale: 0) == 0 ? "All of it has a job" : "No category is over"
+        return plan.withoutJob.rounded(scale: 0) == 0 ? "All of it has a job" : "No category is over now"
     }
 
     /// The month's bar: a piece for each job, the cushion, and what has none.
