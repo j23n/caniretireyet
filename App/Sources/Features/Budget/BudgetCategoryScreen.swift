@@ -73,7 +73,7 @@ struct BudgetCategoryScreen: View {
                 Button("Done") { dismiss() }
             }
             if listed != nil {
-                ToolbarItem(placement: .primaryAction) {
+                ToolbarItem(placement: Self.editPlacement) {
                     Button("Edit") { isEditing = true }
                         .accessibilityLabel("Edit category")
                         .disabled(!library.canEdit)
@@ -81,6 +81,13 @@ struct BudgetCategoryScreen: View {
             }
         }
     }
+
+    /// On the Mac a sheet's primary action is its default button, which Edit isn't.
+    #if os(macOS)
+    private static let editPlacement = ToolbarItemPlacement.automatic
+    #else
+    private static let editPlacement = ToolbarItemPlacement.primaryAction
+    #endif
 
     /// What the page shows, worked out once.
     private struct Shown {

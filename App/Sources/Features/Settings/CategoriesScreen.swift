@@ -4,9 +4,9 @@ import SwiftUI
 
 /// Settings › Categories, and *Edit* on Budget (UI.md, "Categories"): the
 /// categories with a budget, each with the ones inside it, which only say
-/// where the money went. One opens to be renamed, recolored or hidden from the lists to
-/// choose from. A category isn't deleted, because transactions keep it:
-/// hiding it is enough. *What sorting remembers* lists the rules.
+/// where the money went. One opens to be renamed, recolored or hidden from
+/// the lists to choose from. A category isn't deleted, because transactions
+/// keep it: hiding it is enough. *What sorting remembers* lists the rules.
 struct CategoriesScreen: View {
     @Environment(LibraryStore.self) private var library
     /// The one whose inner categories show.
