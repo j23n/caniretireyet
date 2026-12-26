@@ -3,8 +3,8 @@ import SwiftUI
 import Tracker
 
 // The pieces of a trades account's detail (UI.md, "Account detail" for
-// trades accounts): the holdings card, the trades list (a Table on the
-// Mac), the income and gains by year, and the issue banners. The data is
+// trades accounts): the Mac's table of holdings, the trades list (a table
+// on the Mac), the income and gains by year, and the issue banners. The data is
 // in `TradeListData.swift`.
 
 // MARK: - Icons
@@ -23,147 +23,38 @@ struct TradeTypeIcon: View {
 
 // MARK: - Holdings
 
-/// A trades account's holdings in the iPhone list: each position in two
-/// lines, its name and value, then its quantity, price and average cost
-/// with its unrealized gain; then the cash, and the unrealized gain of
-/// them all. The account's value is at the top of its page, so there's no
-/// total row.
-struct TradeHoldingsRows: View {
-    let account: AccountID
-    let holdings: TradeHoldings
-    let currency: CurrencyCode
-
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        if holdings.rows.isEmpty {
-            Text("No positions: the trades leave only cash.")
-                .foregroundStyle(Palette.secondaryInk)
-        }
-        ForEach(holdings.rows) { row in
-            NavigationLink {
-                HoldingScreen(account: account, instrument: row.instrument)
-            } label: {
-                positionRow(row)
-            }
-        }
-        if let cash = holdings.cash {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text("Cash")
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(1)
-                Spacer(minLength: Metrics.s)
-                AmountText(cash, currency: currency, precision: .cents)
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(1)
-                    .fixedSize()
-            }
-            .accessibilityElement(children: .combine)
-        }
-        if let gain = holdings.totalGain {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text("Unrealized gain")
-                    .foregroundStyle(Palette.ink)
-                    .lineLimit(1)
-                Spacer(minLength: Metrics.s)
-                AccountPositionGain(gain: gain, fraction: holdings.totalGainFraction, currency: currency)
-            }
-            .accessibilityElement(children: .combine)
-        }
-    }
-
-    /// "Vanguard FTSE All-World   57.098,25 €" / "412,5 sh at 138,42 €,
-    /// paid 116,85 € each   ▲ +8.898 €". A long name wraps beside the
-    /// value; the second line goes under the first when both don't fit.
-    private func positionRow(_ row: AccountHoldingRow) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text(row.name)
-                    .foregroundStyle(Palette.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
-                Spacer(minLength: Metrics.s)
-                if let amount = row.amount {
-                    AmountText(amount, currency: currency, precision: .cents)
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .layoutPriority(1)
-                } else {
-                    Text("No price")
-                        .foregroundStyle(Palette.secondaryInk)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                    summary(row)
-                        .lineLimit(1)
-                    Spacer(minLength: Metrics.s)
-                    gain(row)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    summary(row)
-                    gain(row)
-                }
-            }
-            .font(.app(.footnote))
-            .foregroundStyle(Palette.secondaryInk)
-        }
-        .padding(.vertical, 2)
-        .accessibilityElement(children: .combine)
-    }
-
-    /// "412,5 sh at 138,42 €, paid 116,85 € each".
-    private func summary(_ row: AccountHoldingRow) -> some View {
-        AmountSentenceText(AccountPositionText.summary(row, currency: currency, locale: locale))
-    }
-
-    @ViewBuilder
-    private func gain(_ row: AccountHoldingRow) -> some View {
-        if let gain = row.gain {
-            DeltaText(gain, currency: currency)
-                .lineLimit(1)
-                .fixedSize()
-        }
-    }
-}
-
 #if os(macOS)
-/// A trades account's holdings as a grid on the Mac: instrument, quantity,
-/// average cost, price, value, unrealized gain and share; then cash and the total.
+/// A trades account's holdings as a grid on the Mac: each with its
+/// quantity, what was paid for one, its price, its value and its gain since
+/// it was bought; then the cash and the total.
 struct TradeHoldingsGrid: View {
     let account: AccountID
     let holdings: TradeHoldings
     let currency: CurrencyCode
 
+    @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
 
     var body: some View {
-        Grid(alignment: .trailing, horizontalSpacing: Metrics.l, verticalSpacing: Metrics.s) {
+        Grid(alignment: .trailing, horizontalSpacing: Metrics.l, verticalSpacing: Metrics.m) {
             GridRow {
-                Text("Instrument")
+                Text("Holding")
                     .gridColumnAlignment(.leading)
-                Text("Quantity")
-                Text("Average cost")
+                Text(verbatim: quantityTitle)
+                Text("You paid")
                 Text("Price")
-                Text("Value")
-                Text("Unrealized gain")
-                Text("Share")
+                Text("Worth")
+                Text("Gain")
             }
             .font(.app(.caption).weight(.semibold))
             .foregroundStyle(Palette.secondaryInk)
             Divider()
             ForEach(holdings.rows) { row in
                 GridRow {
-                    NavigationLink {
-                        HoldingScreen(account: account, instrument: row.instrument)
-                    } label: {
-                        Text(row.name)
+                    NavigationLink(value: AccountsPage.holding(account, row.instrument)) {
+                        Text(verbatim: library.library.instruments[row.instrument]?.ticker ?? row.name)
                             .foregroundStyle(Palette.accent)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .gridCellAnchor(.leading)
@@ -176,69 +67,53 @@ struct TradeHoldingsGrid: View {
                             .monospacedDigit()
                             .privacySensitiveAmount()
                     } else {
-                        Text("–").foregroundStyle(Palette.mutedInk)
+                        none
                     }
-                    Text(AccountPositionText.unitPrice(row, locale: locale))
+                    Text(row.price.map { QuantityFormat.unitPrice($0.price, currency: $0.currency, locale: locale) } ?? "–")
                         .monospacedDigit()
                         .privacySensitiveInFeedback()
                     if let amount = row.amount {
-                        AmountText(amount, currency: currency, precision: .cents)
+                        AmountText(amount, currency: currency)
                     } else {
                         Text("No price").foregroundStyle(Palette.secondaryInk)
                     }
-                    gainCell(row)
-                    Text(row.share.map { AmountFormat.percent($0, digits: 0, locale: locale) } ?? "–")
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.secondaryInk)
-                        .privacySensitiveInFeedback()
+                    if let gain = row.gain {
+                        DeltaText(gain, currency: currency, showsArrow: false)
+                    } else {
+                        none
+                    }
                 }
+                Divider()
             }
             if let cash = holdings.cash {
                 GridRow {
                     Text("Cash")
+                    Text("").gridCellColumns(3)
+                    AmountText(cash, currency: currency)
                     Text("")
-                    Text("")
-                    Text("")
-                    AmountText(cash, currency: currency, precision: .cents)
-                    Text("")
-                    Text(holdings.cashShare.map { AmountFormat.percent($0, digits: 0, locale: locale) } ?? "–")
-                        .monospacedDigit()
-                        .foregroundStyle(Palette.secondaryInk)
-                        .privacySensitiveInFeedback()
                 }
+                Divider()
             }
-            Divider()
             GridRow {
                 Text("Total")
-                    .fontWeight(.semibold)
-                Text("")
-                Text("")
-                Text("")
-                AmountText(holdings.total, currency: currency, precision: .cents)
-                    .fontWeight(.semibold)
+                Text("").gridCellColumns(3)
+                AmountText(holdings.total, currency: currency)
                 if let gain = holdings.totalGain {
-                    DeltaText(gain, currency: currency)
+                    DeltaText(gain, currency: currency, showsArrow: false)
                 } else {
-                    Text("–").foregroundStyle(Palette.mutedInk)
+                    none
                 }
-                Text("")
             }
+            .fontWeight(.semibold)
         }
+        .lineLimit(1)
     }
 
-    @ViewBuilder
-    private func gainCell(_ row: AccountHoldingRow) -> some View {
-        if let gain = row.gain {
-            HStack(spacing: Metrics.xs) {
-                DeltaText(gain, currency: currency)
-                if let fraction = row.gainFraction {
-                    DeltaText(percent: fraction, showsArrow: false)
-                        .font(.app(.caption))
-                }
-            }
-        } else {
-            Text("–").foregroundStyle(Palette.mutedInk)
-        }
+    private var none: some View { Text("–").foregroundStyle(Palette.mutedInk) }
+
+    /// "Shares" when that's all it holds.
+    private var quantityTitle: String {
+        holdings.rows.allSatisfy { $0.unit == nil || $0.unit == .share } ? "Shares" : "Quantity"
     }
 }
 #endif
@@ -363,7 +238,7 @@ struct TradesTable: View {
     private enum Columns {
         static let date = PageTableColumn(min: 100, max: 120)
         static let type = PageTableColumn(min: 80, max: 140)
-        static let instrument = PageTableColumn(min: 50, max: 140)
+        static let instrument = PageTableColumn(min: 72, max: 140)
         static let quantity = PageTableColumn(min: 64, max: 120, alignment: .trailing)
         static let price = PageTableColumn(min: 72, max: 130, alignment: .trailing)
         static let amount = PageTableColumn(min: 84, max: 140, alignment: .trailing)
@@ -541,11 +416,6 @@ private struct TradesPiecesPreview: View {
         let data = AccountDetailData(account: library.accounts["directa"]!, library: library, valuator: valuator,
                                      today: PreviewLibrary.latestCheckIn, stalenessThreshold: 45)
         List {
-            Section("Holdings") {
-                if let holdings = data.tradeHoldings {
-                    TradeHoldingsRows(account: "directa", holdings: holdings, currency: "EUR")
-                }
-            }
             Section("Trades") {
                 ForEach(list.items.prefix(5)) { item in
                     TradeListRowView(item: item, currency: "EUR")

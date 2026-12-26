@@ -35,11 +35,14 @@ struct ChartScaleTests {
         // Flat data still spans 1.
         let flat = AmountScale(values: [0, 0])
         #expect(flat.domain.upperBound - flat.domain.lowerBound >= 1)
-        // A lane below the lowest value, outside the ticks.
-        let lane = AmountScale(values: [0, 100], reservesLane: true)
-        #expect(lane.lane.map { $0.upperBound <= (lane.ticks.first ?? 0) } == true)
-        #expect(lane.laneTick(up: true) != nil)
-        #expect(scale.laneTick(up: true) == nil)
+    }
+
+    @Test func anAxisForTwoLinesStartsUnderTheLowest() {
+        let scale = AmountScale(values: [24_500, 30_876, 29_800], includesZero: false)
+        #expect(scale.ticks == [24_000, 26_000, 28_000, 30_000, 32_000])
+        #expect(scale.domain == 24_000...32_000)
+        // Lines that don't move keep zero.
+        #expect(AmountScale(values: [500, 500], includesZero: false).ticks.first == 0)
     }
 
     // MARK: The line

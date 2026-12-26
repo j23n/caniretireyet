@@ -174,6 +174,10 @@ enum AccountsPage: Hashable, Sendable {
     case importData
     /// All of an account's transactions, to search; `nil` for every account's.
     case transactions(AccountID?)
+    /// Every value of an account, every trade, and its income and gains by year.
+    case values(AccountID), trades(AccountID), income(AccountID)
+    /// What you own by kind of asset, or by another way to group it.
+    case allocation
     /// One thing an account holds.
     case holding(AccountID, InstrumentID)
     /// Counting what's left in a wallet, and typing what was paid from it.

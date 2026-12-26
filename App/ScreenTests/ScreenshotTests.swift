@@ -177,7 +177,7 @@ struct ScreenshotTests {
         try await keep("so-far-long", .longHistory, .soFar)
     }
 
-    /// The accounts, with the net worth chart and the allocation.
+    /// The accounts, with net worth's chart and what you hold.
     @Test func accounts() async throws {
         try await keep("accounts", .example, .accounts)
     }
@@ -190,16 +190,43 @@ struct ScreenshotTests {
         try await keep(name, .us, screen)
     }
 
-    /// A trades account's details: its holdings, its trades by month in
-    /// place of its values, its income and gains, and its statements.
-    @Test func tradesAccount() async throws {
-        try await keep("account-trades", .example, .tradesAccount)
+    /// Each kind of account's page: one that records trades, a current
+    /// account, savings, a pension that needs a new value, a home, a
+    /// mortgage, and a closed one.
+    @Test(arguments: [("account-trades", ScreenLaunch.Sample.us, "brokerage"), ("account-cash", .us, "checking"),
+                      ("account-savings", .us, "savings"), ("account-pension", .us, "401k"),
+                      ("account-home", .example, "casa"), ("account-mortgage", .example, "mutuo-casa"),
+                      ("account-closed", .example, "old-bank")])
+    func accountPage(_ name: String, _ sample: ScreenLaunch.Sample, _ account: String) async throws {
+        let id = AccountID(rawValue: account)
+        try await keep(name, sample, .accounts, calculates: false) { model in
+            model.navigation.showAccounts(selecting: id)
+        }
+        #if os(macOS)
+        // All of it, as narrow as on iPhone.
+        try await page(name + "-whole", launch: ScreenLaunch(sample, screen: .today, calculates: false),
+                       size: CGSize(width: 402, height: 1_600)) { AccountDetailScreen(accountID: id) }
+        #endif
     }
 
-    /// A current account's details: its values with money in, money out and
-    /// what moved between your own accounts.
-    @Test func cashAccount() async throws {
-        try await keep("account-cash", .example, .cashAccount)
+    /// What an account's page leaves to pages of their own: every trade, its
+    /// years, every value; and what you own by kind of asset.
+    @Test func pagesOverAnAccount() async throws {
+        try await page("account-all-trades") { AccountTradesScreen(id: "brokerage") }
+        try await page("account-income", .example) { AccountIncomeScreen(id: "directa") }
+        try await page("account-all-values") { AccountValuesScreen(id: "savings") }
+        try await page("allocation") { AllocationScreen() }
+    }
+
+    /// *Closed* opened in place.
+    @Test func accountsWithClosedOpen() async throws {
+        UserDefaults.standard.set(true, forKey: "accounts.showsClosed")
+        defer { UserDefaults.standard.removeObject(forKey: "accounts.showsClosed") }
+        let launch = ScreenLaunch(.example, screen: .today, calculates: false)
+        // It's the page's last section.
+        try await page("accounts-closed", launch: launch, size: CGSize(width: 402, height: 900)) {
+            AccountsScreen(group: .cash).defaultScrollAnchor(.bottom)
+        }
     }
 
     /// One thing an account holds: its price against what was paid, and its trades.

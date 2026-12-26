@@ -12,6 +12,9 @@ struct AccountListItem: Hashable, Sendable, Identifiable {
     var date: CalendarDate
     /// The value in the base currency on ``date``.
     var value: Decimal
+    /// How it changed between the last two check-ins, in the base currency;
+    /// `nil` when it didn't, its first value is between them, or its latest is too old.
+    var change: Decimal? = nil
     /// Set when the latest value is too old (open accounts that hold
     /// something only: ``AccountStaleness``).
     var stale: StaleAccount?
@@ -144,6 +147,15 @@ struct AccountList: Hashable, Sendable {
                 sections[index].items.append(item)
             } else {
                 sections.append(AccountListSection(group: account.group, items: [item]))
+            }
+        }
+        let changes = valuator.changeSinceLastCheckIn(asOf: today)?.accounts ?? []
+        for change in changes where change.change.start != 0 && change.problems.isEmpty
+            && DeltaFormat.direction(of: change.change.change, precision: .whole) != 0 {
+            for section in sections.indices {
+                guard let row = sections[section].items.firstIndex(where: { $0.id == change.account }),
+                      sections[section].items[row].stale == nil else { continue }
+                sections[section].items[row].change = change.change.change
             }
         }
         self.sections = sections

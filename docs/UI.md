@@ -492,56 +492,85 @@ Once a month: see where the month would leave you, replace what's estimated with
 
 ## Accounts
 
-- **The page.** Net worth, then the accounts in their groups: Cash, Investments, Crypto & gold, Pension, Property, Debts. What's to do, what you hold, the latest transactions and *Add files*, *Month by month* and *Prices* are a column beside them on a wide page (820 pt or more), and under them on a narrower one. A group's row in the sidebar opens that group's accounts alone.
+- **The page.** Net worth, then the accounts in their groups: Cash, Investments, Crypto & gold, Pension, Property, Debts. What you hold, the latest transactions, and *Add files* and *Month by month* are a column beside them on a wide page (820 pt or more), and under them on a narrower one. A group's row in the sidebar opens that group's accounts alone.
 
   ```
-  Accounts                                               Import   +  👁
-  ╭───────────────────────────────────────╮ ╭─────────────────────────╮
-  │ Net worth  Today's EUR ▾ Last 3 years ▾│ │ ✓ Everything is up to   │
-  │ 312.480 €                              │ │   date                  │
-  │ ▲ +4.210 € in September ▲ 14% this year│ ╰─────────────────────────╯
-  │ ╱‾‾‾‾‾‾‾‾‾‾‾‾‾‾  net worth             │ WHAT YOU HOLD         Mix
-  │ ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇     │ │ VWCE     71.300   73% ⌄ │
-  │ ● Real estate 66%  ● Equity 14%  …     │ │ ▇▇▇▇▇▇▇▇▇▇▇▇░░░░        │
-  │ Allocation                          ›  │ │ Cash     12.990   13% ⌄ │
-  ╰────────────────────────────────────────╯ │ ▇▇░░░░░░░░░░░░░░        │
-  ╭───────────────────────────────────────╮ LATEST TRANSACTIONS Search all
-  │ CASH                         12.990    │ │ Supermercato     −64,20 │
-  │ Conto deposito  Fineco        8.200 ›  │ │ Affitto         −850,00 │
-  │ Conto Fineco ◷  Fineco        4.790 ›  │ ╰─────────────────────────╯
-  ╰───────────────────────────────────────╯ │ 📄 Add files           ›│
-  ╭───────────────────────────────────────╮ │ 🗂️ Month by month      ›│
-  │ CLOSED                            1    │ │ 🏷️ Prices              ›│
-  ╰───────────────────────────────────────╯ ╰─────────────────────────╯
+  Accounts                                                        +  👁
+  ╭────────────────────────────────────────╮ WHAT YOU HOLD  By kind of asset
+  │ Net worth                              │ ╭─────────────────────────╮
+  │ 312.480 €                              │ │ ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇ ▇▇▇ ▇ ▇ │
+  │ +4.210 € in September   +14% this year │ │ ■ VWCE    73%  71.300 › │
+  │ ╱‾‾‾‾‾‾‾‾‾‾‾‾‾‾                        │ │ ■ Cash    13%  12.990 ⌄ │
+  │ [ 1 year | 3 years | All ]             │ │ Prices     from 30 Sep ›│
+  │ Chart in today's EUR ⌄                 │ ╰─────────────────────────╯
+  ╰────────────────────────────────────────╯ LATEST TRANSACTIONS Search all
+  ╭────────────────────────────────────────╮ ╭─────────────────────────╮
+  │ ● Cash                          12.990 │ │ Supermercato     −64,20 │
+  │ Conto deposito    ╱‾   +410      8.200 ›│ │ Affitto         −850,00 │
+  │ Conto Fineco      ╲╱ [Update]    4.790 ›│ ╰─────────────────────────╯
+  │ ◷ From August                          │ ╭─────────────────────────╮
+  ╰────────────────────────────────────────╯ │ 📄 Add files           ›│
+  ╭────────────────────────────────────────╮ │ 🗂️ Month by month      ›│
+  │ ▣ Closed                           1 ⌄ │ ╰─────────────────────────╯
+  ╰────────────────────────────────────────╯
   ```
 
-  - **What's to do** is Today's card ([Today](#today)) with what's about accounts: a check-in that's due, stale values, trades with problems, and prices that are missing. With nothing to do the column says "Everything is up to date" and when the next check-in is; without a column the next check-in is a row over *Add files*. *Month by month* says how far the month is: "December: 1 of 5 up to date".
-  - **What you hold** adds up what's in every account: each instrument, all of your cash, and each account that isn't split into parts, the largest first, five of them before *N More*, each with its amount, its share and a bar. One in a single account opens there; one in several opens into its accounts. *Mix* opens the main plan's stocks and cash.
-  - **Latest transactions** are the last three over every account, each opening itself. *Search all* is every account's transactions with a search ([Searching transactions](#searching-transactions)).
-  - Under the net worth card is what the plan counts of it: "All of it counts toward your last Monday.", or "Your plan counts 97.330 €. Casa and Mutuo stay out of it."
-  - **Net worth** heads the list, on one card: net worth today, as Today's Accounts card has it, animating when it changes; under it the change at the last check-in ("▲ +4.210 € in September") and this year's ("▲ 14% this year"); a menu of the chart's money, *Today's EUR* or *As recorded* (shown only when the library has inflation values; remembered on the device), and one of its span (the *History* half of the decades chart's, sharing its choice); the chart of net worth over that span, a single line, read by dragging across it. In *Today's EUR*, each month's net worth is turned into today's money with the base currency's inflation index, so the line shows what your money was worth in today's prices; the amounts over the chart stay as recorded, and VoiceOver names the chart "Net worth in today's EUR". It's all or nothing: when the index has no value for a month shown (before its first value, or a gap between two), a line half in today's money would step where the values start, so the chart stays as recorded, the menu shows *As recorded* and is off, and a note under the chart names the months ("Shown as recorded: Mar – May 2024 have no inflation values yet.") with *Fill In Past Prices…*, which fetches the missing index months. Months after the index's latest value use it, since an index is published with a delay. Under it, a strip of what you own by asset class, with its shares as a legend ("Equity 14%"). Not shown while searching.
-  - **Allocation.** Under the strip, collapsed at first: horizontal bars with values and percentages; a donut would be harder to read. *Group by* switches the dimension between asset class, account group, currency, institution, and liquid vs locked, and the device remembers it.
+  - **Net worth** heads the list, on one card: net worth today, animating when it changes; under it the change at the last check-in ("+4.210 € in September") and this year's ("+14% this year"); the chart, a single line, read by dragging across it, over *1 year*, *3 years* or *All*, which every account's chart shares and the device remembers; and *Chart in today's EUR* or *Chart as recorded*, a quiet menu under it (shown only when the library has inflation values; remembered on the device). In today's money, each month's net worth is turned into today's prices with the base currency's inflation index; the amounts over the chart stay as recorded, and VoiceOver names the chart "Net worth in today's EUR". It's all or nothing: when the index has no value for a month shown (before its first value, or a gap between two), a line half in today's money would step where the values start, so the chart stays as recorded, the menu says so and is off, and a note under the chart names the months ("Shown as recorded: Mar – May 2024 have no inflation values yet.") with *Fill In Past Prices…*, which fetches the missing index months. Months after the index's latest value use it, since an index is published with a delay. When the plan leaves something out, a last line says what: "Your plan counts 97.330 €. Casa and Mutuo stay out of it." Not shown while searching.
+  - Each **group** is a card: its color, its name and its subtotal at the top, then all of its accounts. Groups don't collapse.
+  - Each **row** shows the name with the institution under it, how the value changed since the check-in before, and the value. On a wide page the line of the last year is beside the name, and the change and the value have a column each; on iPhone the change is under the value. A long name wraps; nothing is cut short, and the value stays on one line. An account you updated today says "Updated today" in place of its institution.
+  - A **stale** row says from when its value is ("◷ From August") and has *Update* ([Update](#update)) in place of its change.
+  - **Stale** means the latest value is older than the threshold (45 days by default; Settings › Check-ins & prices, [Settings](#settings)). An account that holds nothing (a zero balance, or no cash and no quantity) has nothing to check in, so it's never stale: not in the list, the sidebar, its detail or what's to do. An account that records trades is as new as its latest trade, or as the day you last said that it had none (`noTradesThrough`). One you said has no new value yet isn't stale until the day it asks again (`asksAgain`).
+  - **Closed** is one line at the bottom with how many there are, closed at first. It opens in place into a row per account, with when it closed and where its money went ("Closed 30 Nov 2025 · went to Conto Fineco"), and the device remembers whether it's open. A search shows the ones it finds.
+  - An account's context menu has *Edit Account…* and *Close Account…*, a closed one's *Reopen Account*.
+  - **What you hold** adds up what's in every account: each instrument, all of your cash, and each account that isn't split into parts, the largest first. One strip shows their shares, then a row each with its color, share and amount, five of them before *N More*. One in a single account opens there; one in several opens into its accounts. *Prices*, at the end, says from when the latest price is and opens [the instruments](#accounts).
+  - ***By Kind of Asset*** opens the same money as horizontal bars with values and percentages; a donut would be harder to read. *Group by* switches between asset class, account group, currency, institution, and liquid vs locked, and the device remembers it.
     - *Asset class* splits holdings by their instrument's mix and balances by the account's mix, and shows debts as their own bar.
     - *Currency* is where each part is priced; bitcoin in a euro wallet counts as dollars.
     - *Locked* is pension funds, TFR, property and belongings, and the mortgage secured on the property.
-  - Each group is a card: its name and subtotal at the top, then all of its accounts. Groups don't collapse.
-  - Each row shows the name and the institution on one line, a clock when the value is stale, and the value on the right. When they don't fit beside the value, the institution goes under the name, and a long name wraps; nothing is cut short, and the value stays on one line.
-  - **Stale** means the latest value is older than the threshold (45 days by default; Settings › Check-ins & prices, [Settings](#settings)). An account that holds nothing (a zero balance, or no cash and no quantity) has nothing to check in, so it's never stale: not in the list, the sidebar, its detail or what's to do. An account that records trades is as new as its latest trade, or as the day you last said that it had none (`noTradesThrough`). One you said has no new value yet isn't stale until the day it asks again (`asksAgain`).
-  - An account's context menu has *Edit Account…* and *Close Account…*. Values are typed on the account's page, for an account that takes them.
-  - Closed accounts sit under *Closed* at the bottom, a card like a group's with their count at the top.
-  - The toolbar has *Import*, *New Account* and the eye.
-- **Account detail.**
-  - **Layout.** Under the account's name, a line with its group and its institution ("Cash, FinecoBank"), or for an account that records trades "Investments, from your trades" (on the Mac, the window's subtitle). Then one card with the value, its change and the chart; then the rest, a card each. On iPhone a trades account's holdings, trades, income and statements are behind a segmented control, one at a time.
-  - **In the account's own currency.** The value, its change, the chart and the values list are in the account's currency, which needs no exchange rate: a dollar account in a euro library shows `0,00 US$`. Under the value, its value in the base currency at the day's rate, or "Value in EUR: rate missing".
-  - The value and its change since the value before, with the year when it isn't this one: "▼ −123.959,00 US$ since 30 Nov 2021", then its parts (markets, saved, other). A change that shows as zero has no arrow and no sign.
-  - A history chart. New-money events are small ticks in a lane along the bottom, pointing up for money added and down for money taken out, coloured by sign, so jumps you caused are distinguishable from market moves; they never stretch the value axis, and the callout gives their amount. The value axis always includes zero, with round ticks that read apart, even for an account that's been at zero. The callout stays inside the chart.
+  - **Latest transactions** are the last three over every account, each opening itself. *Search all* is every account's transactions with a search ([Searching transactions](#searching-transactions)).
+  - **What's to do** is Today's card ([Today](#today)) with what's about accounts and what no row says: a check-in that's due, trades with problems, and prices that are missing. With nothing to do it isn't shown. *Month by month* says how far the month is: "December: 1 of 5 up to date".
+  - The toolbar has *New Account* and the eye.
+- **Account detail.** Each account's page has the same cards in the same order, and leaves out the ones that say nothing about its kind.
+  - **Layout.** Under the account's name, its group and its institution ("Cash · FinecoBank"; on the Mac, the window's subtitle). Then its value, this year, what it's made of, and *About this account*. On a wide page (820 pt or more) the year's tiles and *About this account* are a column beside the rest.
+
+    ```
+    Directa                                                      ⋯  👁
+    Investments · Directa
+    ╭────────────────────────────────────────╮ ╭─────────────────────────╮
+    │ 57.410 €                      [Update] │ │ You put in           💰 │
+    │ +1.319 € in September                  │ │ 9.000 €                 │
+    │ Prices from 30 Sep                     │ │ this year, 1.000 € a    │
+    │        ╱‾‾‾‾╲╱‾‾‾                      │ │ month                   │
+    │ ╱‾‾‾‾‾‾ ┄┄┄┄┄┄┄┄┄┄  ┄ What you paid    │ ╰─────────────────────────╯
+    │ [ 1 year | 3 years | All ]             │ ╭─────────────────────────╮
+    ╰────────────────────────────────────────╯ │ Markets added        📈 │
+    WHAT IT HOLDS           gain since you bought│ 4.120 €                 │
+    ╭────────────────────────────────────────╮ │ this year               │
+    │ VWCE                         57.098 € ›│ ╰─────────────────────────╯
+    │ 412,5 shares · Stocks         +8.898 € │ INCOME AND GAINS   See all 3
+    │ ▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇▇                    │ ╭─────────────────────────╮
+    │ Cash                           312,10 €│ │ 2026 …                  │
+    ╰────────────────────────────────────────╯ ╰─────────────────────────╯
+    LATEST TRADES                   See all 20 ╭─────────────────────────╮
+    ╭────────────────────────────────────────╮ │ About this account    ⌃ │
+    │ + Bought 10 VWCE           −1.352,50 €›│ │ In your plan, at any age│
+    │ ↓ Paid in                    +200,60 € │ │ Kind          Brokerage │
+    ╰────────────────────────────────────────╯ ╰─────────────────────────╯
+    ```
+  - **Its value.** The value, how it changed at its latest check-in ("+1.319 € in September"), and how far it goes: "Prices from 30 Sep", "Complete through September" for a bank's lines, "Counted on 12 Sep" for a wallet, or in the warning color with a clock "Last value in July". *Update* ([Update](#update)) is beside it, filled when the value is old. A loan or mortgage says "Left to pay" and a credit card "You owe" over what's owed, without a minus; paying some of it off is good news, in green.
+  - **In the account's own currency.** The value, its change, the chart and the values are in the account's currency, which needs no exchange rate: a dollar account in a euro library shows `0 US$`. Under the value, its value in the base currency at the day's rate, or "Value in EUR: rate missing".
+  - **Its chart**, over *1 year*, *3 years* or *All*, the choice net worth's chart shares; a span longer than the account's history isn't offered. Under the value a dashed line shows what was put in, so what lies between them is what the account grew by; its name is over the chart: "What you paid" for an account that records trades (the cost of what it holds, with the cash), "Without markets" for a pension fund and others whose values say what was paid in, "Without interest" for savings. The callout gives both, and what was put in or taken out since the value before. The value axis starts at zero with round ticks, except where both lines start at the same value: there it starts near the lowest one, so the part between them can be seen. A debt's line falls as it's paid off. The callout stays inside the chart. A closed account with a single value has no chart.
   - A value that can't be worked out (a price missing, or the rate for a position priced in another currency) is a gap in the line, never a zero. A note under the chart says what's missing and when, with *Fill In Past Prices…*: "Some values can't be shown: prices for Gold coins are missing for Mar 2023 – Sep 2025." For an account in another currency, it also says when net worth leaves it out: "Net worth leaves out this account's values for Jun 2018 – Dec 2021: exchange rates for US$ are missing." As on Ahead's chart, a note points out values that use a price more than 31 days old.
+  - **This year**, as tiles ([Tiles](#tiles)): what you put in ("You put in", "You moved in" for savings, "You paid in" for a pension fund, "Paid off" for a debt; "this year, 400 € a month" when each month has a value and all are the same) and what it grew by ("Markets added", "Interest", "It gained" for a home). Both count from the last value of the year before (`AccountGrowth`), "since 10 Mar" when the account is newer; a figure of zero has no tile. A loan or mortgage has *At this pace* too: the month of the last payment, when what was paid off over the last year is paid every year.
+  - **In and out**, for a current account, in place of the tiles: what came in and went out in a month and what was put away, over two bars for each of the last twelve months. A tap on a month reads it.
+  - **What it's made of:** an account that records trades shows what it holds and its latest trades ([Trade history](#trade-history)); one with a bank's lines its latest four transactions with *Search All*; every other one, savings too, its latest values: "Month by month" for savings and debts, else "Its values". A value says what it records, "400 € moved in, 100 € interest", "650 € paid off", "3.000 € paid in, markets +1.200 €", and *See All* opens every one of them.
+  - **Every value** is a page of its own, by year on iPhone and a table on the Mac: date, value, what the kind records, note. Swipe or right-click one to delete it (the confirmation says what that does to what the next value saved). An imported value is read-only: a wrong one is fixed in its file and imported again. Without values: "No values yet. Import a file for this account: a bank statement, a broker's export, or a spreadsheet you keep for it." A current account's page has them under *About this account*.
+  - A cash or savings account's values show what they record: money in, money out, a savings account's interest, and what moved between your own accounts, the part of the change those don't explain (saved − money in − the one-off + money out; [ACCOUNTS.md](ACCOUNTS.md#moved-between-your-accounts)). A value from before money in and out were recorded (an account's first, or an older one) shows what it saved alone. A note under the list says what *moved* means.
+  - **About this account** is one row that says what the account counts in ("In your budget and your plan", "In your plan, from age 67", "Open from May 2016 to November 2025") and opens in place, open at first on a wide page: kind, institution, country, currency, its tax on withdrawals for an asset plans count that has one ("Tax on withdrawals: 15%"), how it's recorded, its asset mix, whether it's in net worth, your plan (and from what age) and your budget (not for a closed one), when it opened and closed, tags and notes. A cash or savings account adds what came in and went out over the last twelve months, when anything did.
+  - **⋯** in the toolbar holds what's done now and then: *Edit Account…*, *Add Trade…*, *Type a Past Value…*, *Add Files…*, *Close Account…* or *Reopen Account*, and *Delete Account…*.
   - **Empty accounts.** Once an open account has held nothing for longer than the staleness threshold, it isn't called stale; instead: "This account has been empty since 1 Jan 2022. Close it?" with *Close Account…*, which opens the Close sheet on that day.
-  - The list of valuations: date, value, what the kind records, note. Swipe or right-click one to delete it (the confirmation says what that does to what the next value saved). An imported value is read-only: a wrong one is fixed in its file and imported again. Without values: "No values yet. Import a file for this account: a bank statement, a broker's export, or a spreadsheet you keep for it." An account that records trades lists its trades instead: see [Trade history](#trade-history).
-  - **Typed values.** An open account that takes typed values ([ACCOUNTS.md](ACCOUNTS.md#typed-values): set to *Typed by you*, or a starting estimate) has *Type a Past Value…* next to *Close Account…*, for a day before today; today's value goes in with [Update](#update). It opens a sheet, *Type a Value*, half height on iPhone: the date (today by default, never after today, nor after the account closed), the balance, prefilled from the last value (*Owed* for a loan or mortgage, typed as what's owed), and the last value with its date. After the account's first value, **Since the last value** asks what moved, each field required and empty until typed, 0 when nothing moved: *You added* (*Paid in* for a pension fund or TFR) for an investment, pension, property or other account, with "What you put in since the last value, less what you took out. The rest of the change is markets. If nothing, type 0."; *Came in*, *Went out* and *Interest* for savings, with "Came in and went out are money from and to outside your accounts, such as pay and bills; moves between your own accounts don't count. If nothing, type 0." Starting estimates, belongings and debts ask for the balance only. A date that already has a value says "There's already a value on this date. Saving replaces it."; a date before the opening date says "Saving moves the opening date from … to …". Save writes it as a `manual` value, with a `typed-value` backup, and waits for the write. When something is missing or can't be saved, it says what at the top of the sheet and scrolls there. Tapping a typed value (double-click or *Edit Value…* on the Mac) opens the same sheet as *Edit Value*, which keeps its note. The list's footer says "Values come from your imports and what you type. Tap a typed value to change it, or swipe a wrong one to delete it."; without values, "No values yet. Update the value, or import a file for this account."
-  - **What the latest value saved**, on iPhone and iPad, as tiles under the chart ([Tiles](#tiles)), when the latest value knows it: **💰 Saved** (mint: the amount, signed, with the value's month under it, "in September", or "in September: 3.400 € in, 2.555 € out, 1.150 € moved out" when it records money in and out; "2.000 € one-off" too when there was one, and what moved between your own accounts only when something did) and, for a savings account whose values record interest, **🌱 Interest** (butter, "in September") beside it; without interest, *Saved* takes the row. In the account's currency.
-  - A cash or savings account's values show what they record: money in, money out, a savings account's interest, and what moved between your own accounts, the part of the change those don't explain (saved − money in − the one-off + money out; [ACCOUNTS.md](ACCOUNTS.md#moved-between-your-accounts)). On iPhone they're lines under the value ("in 3.400,00 € out 2.554,65 €", "moved −1.150,00 €") in place of what it saved; on the Mac, columns *In*, *Out*, *Interest* (savings) and *Moved* after *Saved*. A value from before money in and out were recorded (an account's first, or an older one) shows what it saved alone. A note under the list says what *moved* means.
-  - An info section: kind, institution, country, currency, from what age plans can draw on it ("Plans can draw on it: From 67", or "At any age"), its tax on withdrawals for an asset plans count that has one ("Tax on withdrawals: 15%"), how it's recorded (a balance, or trade history), and whether it's included in net worth and plans. A cash or savings account adds what came in and went out over the last twelve months.
+  - **A closed account** says when it closed and where its money went ("Closed 30 November 2025", "Its money went to Conto Fineco.") in place of its value, with *Reopen Account* under its chart.
+  - **Typed values.** An open account that takes typed values ([ACCOUNTS.md](ACCOUNTS.md#typed-values): set to *Typed by you*, or a starting estimate) has *Type a Past Value…* under ⋯, for a day before today; today's value goes in with [Update](#update). It opens a sheet, *Type a Value*, half height on iPhone: the date (today by default, never after today, nor after the account closed), the balance, prefilled from the last value (*Owed* for a loan or mortgage, typed as what's owed), and the last value with its date. After the account's first value, **Since the last value** asks what moved, each field required and empty until typed, 0 when nothing moved: *You added* (*Paid in* for a pension fund or TFR) for an investment, pension, property or other account, with "What you put in since the last value, less what you took out. The rest of the change is markets. If nothing, type 0."; *Came in*, *Went out* and *Interest* for savings, with "Came in and went out are money from and to outside your accounts, such as pay and bills; moves between your own accounts don't count. If nothing, type 0." Starting estimates, belongings and debts ask for the balance only. A date that already has a value says "There's already a value on this date. Saving replaces it."; a date before the opening date says "Saving moves the opening date from … to …". Save writes it as a `manual` value, with a `typed-value` backup, and waits for the write. When something is missing or can't be saved, it says what at the top of the sheet and scrolls there. Tapping a typed value (double-click or *Edit Value…* on the Mac) opens the same sheet as *Edit Value*, which keeps its note. The footer of its values says "Values come from your imports and what you type. Tap a typed value to change it, or swipe a wrong one to delete it."; without values, "No values yet. Update the value, or import a file for this account."
 - **Add account.** A sheet:
   1. Pick a kind from a grid of icons.
   2. Enter the name, institution, currency, country and opening date. The opening date is today by default; the hint says "Set it to when you opened the account, to add its history."
@@ -619,7 +648,7 @@ Accounts added in the app open on the day they're added, unless you set an earli
 
 ## Update
 
-*Update* brings an account up to date today. It's on every open account's page, next to "Anything new since 30 Nov?", on the stale accounts of what's to do, and on *Month by month*. The sheet asks only what the app can't know (Tracker's `AccountUpdate`):
+*Update* brings an account up to date today. It's on every open account's page beside its value, on the stale rows of [Accounts](#accounts) and of what's to do on Today, and on *Month by month*. The sheet asks only what the app can't know (Tracker's `AccountUpdate`):
 
 | The account | It asks | Its answers |
 | --- | --- | --- |
@@ -706,50 +735,14 @@ Years of statements at once: *Add Files…* on *Month by month* opens the import
 
 A brokerage, crypto or metals account records its **trades** ([TRADES.md](TRADES.md)): its holdings, average cost, cash, realised gains and income follow from them. Its trades come from the broker's exports ([IMPORT.md](IMPORT.md#broker-transactions)), or are typed on its month ([A brokerage month](#a-brokerage-month)); the app doesn't edit one. New accounts of those kinds record trades; nothing switches an account back to a balance.
 
-**Account detail** of an account that records trades, top to bottom:
+An account that records trades shows on [its page](#accounts) what it holds, its latest three trades, and the latest year of its income and gains. *See All* opens each on a page of its own.
 
-```
-┌──────────────────────────────────────────┐
-│ Directa                               ✎  │
-│ 57.410,35 €   ▲ 1.318,92 since 31 Aug    │
-│ ┌ history chart, deposits as ticks ────┐ │
-│ ⚠︎ VWCE differs from the statement       │
-│   The statement on 30 Sep shows 424,5    │
-│   VWCE; your trades give 414,5. Import   │
-│   the missing trade, …                   │
-│ HOLDINGS                                 │
-│ Vanguard FTSE All-World      57.098,25 € │
-│   412,5 sh × 138,42 € 99% of the account │
-│   Average cost 116,85 € ▲ 8.898 € +18,5% │
-│ Cash                           312,10 €  │
-│ Total                       57.410,35 €  │
-│ TRADES                                   │
-│                       20 trades Filter ▾ │
-│ AUGUST 2026                              │
-│ ⊕ Buy 10 VWCE                −1.352,50 € │
-│   12 Aug 2026 · at 134,75 €              │
-│ ↓ Deposit                      +200,60 € │
-│   4 Aug 2026                             │
-│ JULY 2026                                │
-│ ⊖ Sell 8,5 VWCE              +1.162,80 € │
-│   14 Jul 2026 · at 144,56 € gain +234,42 │
-│ …                                        │
-│ INCOME & GAINS                           │
-│ 2026   Realised gains · Dividends ·      │
-│        Interest · Fees · Taxes · Net     │
-│ STATEMENTS                               │
-│ 30 Sep 2026                cash 312,10 € │
-│               not in the trades +11,30 € │
-│ …                                        │
-│ DETAILS · …                              │
-└──────────────────────────────────────────┘
-```
-
-- **Holdings**: per instrument, the quantity, price, average cost (*costo medio*: what was paid per unit, fees included), value and unrealised gain; then the cash and the unrealised gain of them all. On iPhone each position is two lines: the name, wrapping when it's long, and the value; "412,5 sh at 138,42 €, paid 116,85 € each" and the gain ("▲ +8.898 €"), the gain under it when they don't fit. On the Mac, a grid with those columns, its share of the account and the total; a long name wraps in its column.
-- **Trades**: grouped by month, newest first; each row shows the type's icon, what it was ("Buy 0,10383916 BTC") over its date, price and note ("1 Oct 2025 · at 101.437,76 €", the price in its own currency), and on the other side the cash it moved, with a sale's realised gain. A trade paid from outside the account shows what was paid or received, marked "paid from outside" (a sale: "proceeds paid out"); on the Mac the mark leads its note. At the largest text sizes the amount goes under the description. *Filter* shows one instrument or one type. Swipe or long-press a trade to delete it (the confirmation says what deleting brings in, e.g. a later sale now selling more than is held). On the Mac, a table (date, type, instrument, quantity, price, amount, note) as long as its trades, which scrolls with the page: right-click deletes.
-- **Income & gains**, by year: realised gains, dividends, interest, fees and taxes, and the net; a sale whose cost is unknown is left out and said so. In the account's currency.
+- **What it holds**: per position its ticker, how much of it and what it is ("412,5 shares · Stocks"), its share of the account as a bar, its value and its gain since you bought it; then the cash. A position opens its own page, with its price, its average cost (*costo medio*: what was paid per unit, fees included) and its trades. On a wide Mac page they're a table: holding, quantity, average cost, price, value, gain.
+- **Latest trades**: what happened ("Bought 10 VWCE", "Paid in"), its price, day and note, and the cash it moved. One of an instrument opens the position's page.
+- **Every trade**, on a page of its own: grouped by month, newest first; each row shows the type's icon, what it was ("Buy 0,10383916 BTC") over its date, price and note ("1 Oct 2025 · at 101.437,76 €", the price in its own currency), and on the other side the cash it moved, with a sale's realized gain. A trade paid from outside the account shows what was paid or received, marked "paid from outside" (a sale: "proceeds paid out"); on the Mac the mark leads its note. At the largest text sizes the amount goes under the description. *Filter* shows one instrument or one type. Swipe or long-press a trade to delete it (the confirmation says what deleting brings in, e.g. a later sale now selling more than is held). On the Mac, a table (date, type, instrument, quantity, price, amount, note) as long as its trades, which scrolls with the page: right-click deletes.
+- **Income and gains**, by year: realized gains, dividends, interest, fees and taxes, and the net; a sale whose cost is unknown is left out and said so. In the account's currency.
 - **What needs a look**, as banners with the fix: a trade missing a price or amount, a sale of more than was held, an opening without cost, a missing exchange rate, a trade outside the account's dates, a value with a balance (which isn't used), and a statement that differs from the trades ("The statement on 30 Jun shows 12 VWCE; your trades give 10. Import the missing trade."). The fix is in the file: correct it and import it again, or delete the trade. A trade outside the account's dates offers *Edit Account…*. Today's what's to do points to an account with any of these ("Directa: 2 problems with trades").
-- **Broker checks**, under the trades, in place of the values at check-ins: the values that record a broker statement, newest first. The account's other values only follow the trades, so they aren't listed. A statement is a value whose cash differs from what the trades give on its day ("cash 312,10 €", and "not in the trades +11,30 €", which counts as money added or taken out), or one that lists positions ("1 position listed, 1 differs from the trades"; [Reconciliation](TRADES.md#reconciliation)). An import of a broker statement records one. Swipe one to delete it; on the Mac, a table (date, cash, not in the trades, positions, note), where right-click deletes. Without any, the section isn't shown. The history chart, the header's change and the new-money ticks come from the Valuator (deposits and transfers on their own dates).
+- **Broker checks**, under every trade, in place of the values at check-ins: the values that record a broker statement, newest first. The account's other values only follow the trades, so they aren't listed. A statement is a value whose cash differs from what the trades give on its day ("cash 312,10 €", and "not in the trades +11,30 €", which counts as money added or taken out), or one that lists positions ("1 position listed, 1 differs from the trades"; [Reconciliation](TRADES.md#reconciliation)). An import of a broker statement records one. Swipe one to delete it; on the Mac, a table (date, cash, not in the trades, positions, note), where right-click deletes. Without any, the section isn't shown. The history chart, the header's change and the new-money ticks come from the Valuator (deposits and transfers on their own dates).
 
 ## Ahead
 

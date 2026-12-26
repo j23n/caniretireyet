@@ -25,11 +25,13 @@ struct ToDo {
     var count: Int { items.count + (checkIn == nil ? 0 : 1) }
     var isEmpty: Bool { count == 0 && !showsBanners }
 
-    /// What's to do with the accounts on `today`.
-    init(accountsOn today: CalendarDate, library: LibraryStore, checkIn: CheckInStore, preferences: AppPreferences,
-         locale: Locale) {
+    /// What's to do with the accounts on `today` that their own rows don't
+    /// say: one whose value is old has *Update* on its row.
+    init(besideAccountsOn today: CalendarDate, library: LibraryStore, checkIn: CheckInStore,
+         preferences: AppPreferences, locale: Locale) {
         self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
         items = Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
+            .filter { if case .update = $0.target { false } else { true } }
         showsBanners = false
     }
 
@@ -82,6 +84,8 @@ struct ToDo {
 /// the card says so.
 struct ToDoCard: View {
     let toDo: ToDo
+    /// Whether it lists the accounts updated today.
+    var showsDone = true
 
     @Environment(LibraryStore.self) private var library
     @Environment(EncryptedSyncStore.self) private var sync
@@ -98,7 +102,7 @@ struct ToDoCard: View {
     var body: some View {
         let room = Self.shownAtFirst - (toDo.checkIn == nil ? 0 : 1)
         let shown = showsAll ? toDo.items : Array(toDo.items.prefix(room))
-        let done = updates.done(on: .today()).filter { !toDo.accountsToUpdate.contains($0.account) }
+        let done = !showsDone ? [] : updates.done(on: .today()).filter { !toDo.accountsToUpdate.contains($0.account) }
         CardRows {
             if toDo.count > 1 {
                 SectionHeader("\(toDo.count) things to do")

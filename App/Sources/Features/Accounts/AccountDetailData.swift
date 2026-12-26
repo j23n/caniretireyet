@@ -3,11 +3,11 @@ import Model
 import Tracker
 
 // An account's detail page, computed without SwiftUI so it can be checked
-// on Linux: value and change, history with new-money ticks, a trades
+// on Linux: value and change, what was put in and what it grew by, a trades
 // account's holdings and statements, and other accounts' values (UI.md,
 // "Account detail").
 
-/// A new-money event on the account's history chart.
+/// Money put into an account or taken out, read on its chart.
 struct AccountSavedTick: Hashable, Sendable, Identifiable {
     var date: CalendarDate
     /// In the account's currency: added (+) or taken out (−).
@@ -76,6 +76,10 @@ struct AccountValuationRow: Hashable, Sendable, Identifiable {
     /// out: the money moved between your own accounts, in the account's
     /// currency (Tracker's `Valuator.moved(_:previous:)`); `nil` otherwise.
     var moved: Decimal? = nil
+    /// What it grew by since the value before: the change that ``saved``
+    /// doesn't explain (markets, or a savings account's interest). `nil`
+    /// for the first value, and when either isn't known.
+    var growth: Decimal? = nil
 
     var id: ValuationKey { valuation.key }
 
@@ -142,10 +146,6 @@ struct AccountDetailData: Hashable, Sendable {
     var change: ValueChange?
     /// The date of the valuation before the latest one.
     var changeFrom: CalendarDate?
-    /// The value over time (month ends) in the account's currency, from the
-    /// first valuation. A point that couldn't be valued is incomplete: a
-    /// gap in the chart, never a zero.
-    var history: [ChartPoint]
     /// What the chart's values are missing (prices, and rates for positions
     /// priced in another currency); `nil` when they're complete.
     var missing: MissingValues?
@@ -153,8 +153,17 @@ struct AccountDetailData: Hashable, Sendable {
     /// no rate to the base currency, which leave it out of net worth then;
     /// `nil` when there are none.
     var missingBaseRates: MissingValues?
-    /// New-money events, oldest first.
+    /// Money put in and taken out, oldest first.
     var savedTicks: [AccountSavedTick]
+    /// What was put in this year and what it grew by; `nil` when it isn't known.
+    var growth: AccountGrowth?
+    /// What came in and went out of a current account, a month each, the
+    /// last twelve, oldest first; empty for other accounts.
+    var moneyMonths: [AccountMoneyMonth] = []
+    /// When a debt is paid off at the pace of its last year.
+    var paidOff: CalendarDate?
+    /// The day of the oldest price in its value.
+    var oldestPrice: CalendarDate?
     /// For an account that records trades: the positions its trades hold.
     var holdings: [AccountHoldingRow] = []
     /// For an account that records trades: its cash, in the account's currency.
@@ -200,6 +209,18 @@ struct AccountDetailData: Hashable, Sendable {
     /// (``Model/AccountKind/recordsInterest``).
     var valuationsShowInterest: Bool { account.kind.recordsInterest }
 
+    /// Whether its page is about what came in and went out: a current
+    /// account's, a wallet's or a tax pot's. A savings account's is about
+    /// its interest.
+    var recordsInAndOutOnly: Bool { account.kind.recordsMoneyInOut && !account.kind.recordsInterest }
+
+    /// Whether its page lists its latest values: not one that records trades,
+    /// nor one that shows what came in and went out in their place.
+    var listsValues: Bool { !recordsTrades && !showsInAndOut }
+
+    /// Whether its page shows what came in and went out, month by month.
+    var showsInAndOut: Bool { !moneyMonths.isEmpty }
+
     /// What *moved* means, under a cash or savings account's values; `nil`
     /// for other accounts, and without values.
     var movedNote: String? {
@@ -238,30 +259,36 @@ struct AccountDetailData: Hashable, Sendable {
                 + "spreadsheet you keep for it."
     }
 
-    /// The page's sections between the chart and the details, in order:
-    /// the same on iPhone and the Mac.
-    var sections: [AccountDetailSection] {
-        var sections: [AccountDetailSection] = []
-        if !tradeIssues.isEmpty { sections.append(.tradeIssues) }
-        if tradeHoldings != nil { sections.append(.holdings) }
-        if recordsTrades {
-            sections.append(.trades)
-            if !incomeYears.isEmpty { sections.append(.income) }
-            if !statements.isEmpty { sections.append(.statements) }
-        } else {
-            sections.append(.values)
-        }
-        return sections
+    /// Whether it's a debt: the page says what's left to pay, above zero.
+    var isOwed: Bool { account.kind.isLiability }
+
+    /// ``amount`` as the page shows it: a debt's is what's left to pay.
+    var shownAmount: Decimal { isOwed ? -amount : amount }
+
+    /// The values the page lists before *See All*: the latest three, and
+    /// older ones that `asks` a question about.
+    func latestValues(asks: (ValuationKey) -> Bool = { _ in false }) -> [AccountValuationRow] {
+        valuations.prefix(3) + valuations.dropFirst(3).filter { asks($0.id) }
     }
 
-    /// The line under the account's name: its group and, for an account
-    /// that records trades, that its value comes from them, else its
-    /// institution. "Investments, from your trades", "Cash, FinecoBank".
+    /// What was put in every month of ``growth``, when each month has one
+    /// value and all of them the same: "this year, 400 € a month".
+    var sameEachMonth: Decimal? {
+        guard let growth else { return nil }
+        let rows = valuations.filter { $0.valuation.date > growth.from && $0.valuation.date <= growth.to }
+        let months = rows.map(\.valuation.date.yearMonth).sorted()
+        // A value a quarter says nothing of a month.
+        guard rows.count > 1, zip(months, months.dropFirst()).allSatisfy({ $0.next == $1 }),
+              let amount = rows.first?.saved, amount != 0, rows.allSatisfy({ $0.saved == amount })
+        else { return nil }
+        return amount
+    }
+
+    /// The line under the account's name: its group and institution,
+    /// "Cash · FinecoBank".
     var subtitle: String {
-        let group = account.group.description
-        if recordsTrades { return "\(group), from your trades" }
-        if let institution = account.institution, !institution.isEmpty { return "\(group), \(institution)" }
-        return group
+        [account.group.description, account.institution.flatMap { $0.isEmpty ? nil : $0 }]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     init(account: Account, library: Library, valuator: Valuator, today: CalendarDate, stalenessThreshold: Int) {
@@ -287,7 +314,6 @@ struct AccountDetailData: Hashable, Sendable {
             change = valuator.change(of: account.id, from: previous.date, to: latest.date, in: .account)?.change
             changeFrom = previous.date
         }
-        history = valuator.series(of: account.id, in: .account, through: date).chartPoints
         let all = valuator.valuations(for: account.id)
         if let first = valuator.firstRecordDate(of: account.id), first <= date {
             let dates = DateGrid.monthEnds(from: first, through: date)
@@ -311,17 +337,28 @@ struct AccountDetailData: Hashable, Sendable {
             statements = Self.statements(of: account.id, valuations: all, valuator: valuator)
         } else {
             let recordsMoneyInOut = account.kind.recordsMoneyInOut
+            let amounts = all.map { valuator.amountInAccountCurrency(of: $0, on: $0.date) }
             valuations = all.indices.reversed().map { index in
                 let valuation = all[index]
                 let previous = index > 0 ? all[index - 1] : nil
+                let saved = valuator.saved(valuation, previous: previous)
+                var growth: Decimal?
+                if index > 0, let now = amounts[index], let before = amounts[index - 1], let saved {
+                    growth = now - before - saved
+                }
                 return AccountValuationRow(
-                    valuation: valuation,
-                    amount: valuator.amountInAccountCurrency(of: valuation, on: valuation.date),
+                    valuation: valuation, amount: amounts[index],
                     value: valuator.value(of: valuation, on: valuation.date)?.knownValue ?? 0,
-                    saved: valuator.saved(valuation, previous: previous),
-                    moved: recordsMoneyInOut ? valuator.moved(valuation, previous: previous) : nil)
+                    saved: saved, moved: recordsMoneyInOut ? valuator.moved(valuation, previous: previous) : nil,
+                    growth: growth)
             }
         }
+        growth = account.isClosed ? nil : valuator.growthThisYear(of: account.id, through: date)
+        if recordsInAndOutOnly, !account.isClosed {
+            moneyMonths = valuator.moneyMonths(of: account.id, through: date, limit: 12)
+        }
+        paidOff = account.isClosed ? nil : valuator.paidOff(account.id, asOf: date)
+        oldestPrice = valuator.oldestPrice(of: account.id, on: date)
         tradeIssues = TradeIssueNote.notes(for: account.id, library: library, valuator: valuator)
         stale = account.isClosed
             ? nil : AccountStaleness.stale(account.id, valuator: valuator, on: today, threshold: stalenessThreshold)
@@ -349,22 +386,6 @@ extension AccountDetailData {
                                        mismatchCount: valuator.reconcile(valuation).count)
         }
     }
-}
-
-/// A section of an account's page (``AccountDetailData/sections``).
-enum AccountDetailSection: Hashable {
-    /// What's wrong with its trades.
-    case tradeIssues
-    /// A trades account's holdings (``AccountDetailData/tradeHoldings``).
-    case holdings
-    /// A trades account's trades, by month.
-    case trades
-    /// A trades account's income and gains by year.
-    case income
-    /// A trades account's values that record a statement.
-    case statements
-    /// Another account's values.
-    case values
 }
 
 /// The accounts money could have gone to when `account` closes on `date`:
