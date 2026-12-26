@@ -321,6 +321,11 @@ struct CashWords {
             : "\(amount: text(amount)) in your wallet"
     }
 
+    /// "135 € now, with what came and went since".
+    func now(_ amount: Decimal) -> AmountSentence {
+        amount < 0 ? inWallet(amount) : "\(amount: text(amount)) now, with what came and went since"
+    }
+
     /// "12 € went to 🛒 Groceries".
     func paid(_ payment: CashPayment, for category: SpendingCategory) -> AmountSentence {
         "\(amount: text(-payment.line.amount)) went to \(category.effectiveEmoji) \(category.name)"

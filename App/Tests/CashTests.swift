@@ -218,6 +218,8 @@ struct CashTests {
         #expect(words.note(count)?.text.hasPrefix("What was the other €23 for?") == true)
         #expect(words.inWallet(135).text == "€135 in your wallet")
         #expect(words.inWallet(-5).text == "€5 more paid than was in your wallet")
+        #expect(words.now(135).text == "€135 now, with what came and went since")
+        #expect(words.now(-5).text == "€5 more paid than was in your wallet")
         #expect(TransactionWords.title(of: payment.line, in: library.accounts) == "Paid in cash")
         var bank = payment.line
         bank.account = "conto"

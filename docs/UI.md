@@ -600,7 +600,7 @@ Once a month: see where the month would leave you, replace what's estimated with
 
 ### A wallet
 
-Cash has an account of its own, a [wallet](ACCOUNTS.md#the-wallet). Its page has two ways to say where the cash went: *Paid in Cash*, the filled button under what's in it, and *Count your cash*. Among the kinds of account it's *Cash wallet*, beside *Crypto wallet*.
+Cash has an account of its own, a [wallet](ACCOUNTS.md#the-wallet). Its page has two ways to say where the cash went: *Paid in Cash*, the filled button under what's in it, and *Count your cash*. Its value is the last count; once something came or went since, "135 € now, with what came and went since" is under it. Among the kinds of account it's *Cash wallet*, beside *Crypto wallet*.
 
 #### Paid in cash
 

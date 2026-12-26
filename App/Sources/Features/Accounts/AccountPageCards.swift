@@ -81,6 +81,7 @@ struct AccountValueCard: View {
                 baseValue
                 change
                 status
+                inWalletNow
                 if !data.amountIsComplete {
                     Text("A price or exchange rate is missing, so part of the value is left out.")
                         .font(.app(.footnote))
@@ -125,6 +126,19 @@ struct AccountValueCard: View {
                     .privacySensitiveInFeedback()
             }
             .font(.app(.subheadline))
+        }
+    }
+
+    /// What a wallet has by now, once something came or went since it was
+    /// counted: the value above stays the last count.
+    @ViewBuilder
+    private var inWalletNow: some View {
+        if account.kind == .wallet, let counted = data.latest?.balance,
+           let left = library.library.expectedBalance(ofWallet: account.id, on: .today()), left != counted {
+            AmountSentenceText(CashWords(currency: data.currency, locale: locale).now(left))
+                .font(.app(.footnote))
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
