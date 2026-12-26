@@ -121,8 +121,12 @@ struct ScreenshotTests {
         var launch = ScreenLaunch(.us, screen: .today)
         launch.library = PreviewLibrary.withPayJobs(given: false)
         try await page("pay-jobs-give", launch: launch, size: CGSize(width: 560, height: 1500)) { GiveJobsScreen() }
+        try await page("pay-jobs-give-kept", launch: launch) { GiveJobsScreen().defaultScrollAnchor(.bottom) }
+        try await page("pay-jobs-on", launch: launch) { PayJobsScreen() }
         try await page("pay-jobs-cover", launch: launch) { MoveMoneyScreen(move: .cover(.group("bills"))) }
         try await page("pay-jobs-move", launch: launch) { MoveMoneyScreen(move: .take(.cushion)) }
+        launch.library = PreviewLibrary.withPayJobs(given: true)
+        try await page("pay-jobs-category", launch: launch) { BudgetCategoryScreen(category: "bills") }
     }
 
     /// Budget and Today while pay waits for a job, and Budget once it has one.

@@ -40,7 +40,7 @@ struct PayJobsScreen: View {
                         as it is.
                         """)
                     Button { turnOn() } label: {
-                        Text(verbatim: "Start with \(words.pay(start.jobs.since))").frame(maxWidth: .infinity)
+                        Text(verbatim: "Start with \(words.budget.month(start.jobs.since))’s Pay").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
@@ -152,7 +152,7 @@ struct PayJobsScreen: View {
                 .font(.app(.subheadline).weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .privacySensitiveInFeedback()
-            Text("The accounts in your budget. An account’s own page, under Edit, says whether it’s in it.")
+            Text("The accounts in your budget. To change that, open an account and choose Edit.")
                 .font(.app(.footnote))
                 .foregroundStyle(Palette.secondaryInk)
         }

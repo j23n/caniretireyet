@@ -31,17 +31,21 @@ struct PayPlanCards: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        if !givesBeside, plan.payMonth != nil, plan.withoutJob.rounded(scale: 0) != 0 { waiting }
-        card("Left to spend", jobs: plan.spending, total: plan.leftToSpend)
+        if plan.payMonth != nil, plan.withoutJob.rounded(scale: 0) != 0 { waiting }
+        card("Left to spend", note: filled, jobs: plan.spending, total: plan.leftToSpend)
         card("Kept", jobs: plan.kept.filter { $0.left != 0 || $0.savesUp } + [PayPlan.Job(target: .cushion, left: plan.cushion)],
              total: plan.kept.reduce(plan.cushion) { $0 + $1.left })
     }
 
     private var standingColor: Color {
-        if plan.overspent.contains(where: { $0.over.rounded(scale: 0) > 0 }) || plan.withoutJob.rounded(scale: 0) < 0 {
-            return Palette.negative
-        }
+        if plan.overspent.contains(where: { $0.over.rounded(scale: 0) > 0 }) { return Palette.negative }
         return plan.withoutJob.rounded(scale: 0) == 0 ? Palette.positive : Palette.secondaryInk
+    }
+
+    /// Why the categories are full right after a month's spending.
+    private var filled: String? {
+        guard !plan.isWaiting, !plan.given.isEmpty, let month = plan.payMonth else { return nil }
+        return "\(words.pay(month)) filled these up for what you spend next."
     }
 
     private var balance: some View {
@@ -66,7 +70,7 @@ struct PayPlanCards: View {
         }
     }
 
-    /// The pay without a job, and *Give It a Job*.
+    /// The pay without a job, and *Give It a Job* where that isn't beside it.
     private var waiting: some View {
         let open = plan.withoutJob.rounded(scale: 0)
         return HStack(spacing: Metrics.m) {
@@ -86,7 +90,7 @@ struct PayPlanCards: View {
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: Metrics.s)
-            button.disabled(!library.canEdit)
+            if !givesBeside { button.disabled(!library.canEdit) }
         }
         .onCard()
     }
@@ -101,8 +105,15 @@ struct PayPlanCards: View {
         }
     }
 
-    private func card(_ title: String, jobs: [PayPlan.Job], total: Decimal) -> some View {
+    private func card(_ title: String, note: String? = nil, jobs: [PayPlan.Job], total: Decimal) -> some View {
         Card {
+            if let note {
+                Text(verbatim: note)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .privacySensitiveInFeedback()
+            }
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(jobs) { job in
                     if job.id != jobs.first?.id { Divider() }

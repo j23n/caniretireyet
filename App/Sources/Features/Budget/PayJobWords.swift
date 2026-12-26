@@ -105,6 +105,20 @@ struct PayJobWords {
         }
     }
 
+    /// What a job has where money moves: "145 € left", "2 € over", "All
+    /// used", "500 € kept", "Nothing yet".
+    func standing(_ left: Decimal, of target: JobTarget) -> AmountSentence {
+        let isSpending = switch target {
+        case .group, .everythingElse: true
+        case .account, .event, .tax, .cushion: false
+        }
+        switch left.rounded(scale: 0) {
+        case 0: return isSpending ? "All used" : "Nothing yet"
+        case let rounded where rounded < 0: return "\(amount: amount(-left)) over"
+        default: return isSpending ? "\(amount: amount(left)) left" : "\(amount: amount(left)) kept"
+        }
+    }
+
     // MARK: The pay
 
     /// "November’s pay".
@@ -137,17 +151,13 @@ struct PayJobWords {
         balance.asOf.map { "as of \(AmountFormat.shortDate($0, locale: budget.locale))" }
     }
 
-    /// Under the month's name: "All of it has a job", "638 € has no job yet",
-    /// "Eating out is 29 € over".
+    /// Under the month's name: "Eating out is 29 € over", "All of it has a
+    /// job". Pay without one has a card of its own.
     func standing(_ plan: PayPlan) -> AmountSentence {
         let over = plan.overspent.filter { $0.over.rounded(scale: 0) > 0 }
         if over.count == 1, let one = over.first { return "\(name(one.target)) is \(amount: amount(one.over)) over" }
         if over.count > 1 { return AmountSentence("\(over.count) categories are over") }
-        switch plan.withoutJob.rounded(scale: 0) {
-        case 0: return "All of it has a job"
-        case let open where open > 0: return "\(amount: amount(open)) has no job yet"
-        case let open: return "\(amount: amount(-open)) more was given than came in"
-        }
+        return plan.withoutJob.rounded(scale: 0) == 0 ? "All of it has a job" : "No category is over"
     }
 
     /// The month's bar: a piece for each job, the cushion, and what has none.

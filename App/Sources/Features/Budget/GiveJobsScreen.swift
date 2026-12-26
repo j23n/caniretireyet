@@ -175,7 +175,7 @@ private struct GiveJobsHead<Actions: View>: View {
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
             }
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 132), spacing: Metrics.s)], spacing: Metrics.s) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.s), count: 2), spacing: Metrics.s) {
                 ForEach(draft.places, id: \.self) { target in
                     let tint = words.tint(target)
                     Button { draft.putRest(on: target) } label: {

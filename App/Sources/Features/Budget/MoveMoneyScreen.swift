@@ -3,13 +3,13 @@ import SwiftUI
 import Tracker
 
 /// Moving money from one job to another (UI.md, "Giving pay a job"): what a
-/// category went over comes from another, from the cushion or from the next
-/// pay, and what's kept can go somewhere else.
+/// category went over comes from another, from the cushion or from pay, and what's kept can go somewhere else.
 struct MoveMoneyScreen: View {
     let move: MoneyMove
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
+    @Environment(AppNavigation.self) private var navigation
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @State private var choice: Choice?
@@ -18,8 +18,9 @@ struct MoveMoneyScreen: View {
 
     enum Choice: Hashable {
         case job(JobTarget)
-        /// What's over stays over until pay fills it up.
-        case nextPay
+        /// The pay that waits for a job, or else the next one: what's over
+        /// stays over until pay fills it up.
+        case pay
     }
 
     var body: some View {
@@ -42,9 +43,10 @@ struct MoveMoneyScreen: View {
 
     private func content(_ plan: PayPlan, words: PayJobWords) -> some View {
         let left = plan.left(target)
-        let moved = amount ?? (isCover ? max(0, -left) : max(0, left))
-        let choices = MoneyMoveChoices.of(move, in: plan, amount: moved)
-        let chosen = choice ?? choices.first.map(Choice.job) ?? (isCover ? .nextPay : nil)
+        let choices = MoneyMoveChoices.of(move, in: plan)
+        let chosen = choice ?? MoneyMoveChoices.first(move, in: plan).map(Choice.job) ?? (isCover ? .pay : nil)
+        let moved = amount ?? MoneyMoveChoices.amount(move, to: job(chosen), in: plan)
+        let waits = plan.withoutJob.rounded(scale: 0) > 0 ? plan.payMonth : nil
         return ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Card {
@@ -70,15 +72,16 @@ struct MoveMoneyScreen: View {
                         }
                         if isCover {
                             if !choices.isEmpty { Divider() }
-                            row(.nextPay, emoji: "💵", tint: CategoryTint(.green), name: "The next pay", isPersonal: false,
-                                detail: plan.withoutJob >= 1 ? "\(amount: words.amount(plan.withoutJob)) is waiting for a job"
-                                    : "It stays over until then",
-                                isChosen: chosen == .nextPay)
+                            row(.pay, emoji: "💵", tint: CategoryTint(.green), name: waits.map(words.pay) ?? "The next pay",
+                                isPersonal: waits != nil,
+                                detail: waits == nil ? "It stays over until then"
+                                    : "\(amount: words.amount(plan.withoutJob)) has no job yet",
+                                isChosen: chosen == .pay)
                         }
                     }
                 }
-                Button { save(moved, chosen) } label: {
-                    AmountSentenceText(chosen == .nextPay ? "Leave It for the Next Pay" : "Move \(amount: words.amount(moved))")
+                Button { save(moved, chosen, waits: waits != nil) } label: {
+                    AmountSentenceText(title(chosen, moved, waits: waits != nil, words: words))
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
@@ -99,11 +102,23 @@ struct MoveMoneyScreen: View {
         }
     }
 
-    /// "145 € left, 116 € after".
+    private func job(_ choice: Choice?) -> JobTarget? {
+        if case .job(let target)? = choice { target } else { nil }
+    }
+
+    private func title(_ chosen: Choice?, _ moved: Decimal, waits: Bool, words: PayJobWords) -> AmountSentence {
+        if chosen == .pay { return waits ? "Give It a Job" : "Leave It for the Next Pay" }
+        return moved > 0 ? "Move \(amount: words.amount(moved))" : "Move"
+    }
+
+    /// "145 € left, 116 € after", "42 € over, 0 € after".
     private func after(_ other: JobTarget, _ plan: PayPlan, _ moved: Decimal, _ words: PayJobWords) -> AmountSentence {
-        let left = plan.left(other)
-        let after = isCover ? left - moved : left + moved
-        return "\(amount: words.amount(left)) left, \(amount: words.amount(after)) after"
+        var sentence = words.standing(plan.left(other), of: other)
+        guard moved > 0 else { return sentence }
+        let after = isCover ? plan.left(other) - moved : plan.left(other) + moved
+        sentence += after.rounded(scale: 0) < 0 ? ", \(amount: words.amount(-after)) over after"
+            : ", \(amount: words.amount(after)) after"
+        return sentence
     }
 
     private func row(_ value: Choice, emoji: String, tint: CategoryTint, name: String, isPersonal: Bool,
@@ -135,8 +150,12 @@ struct MoveMoneyScreen: View {
         .buttonStyle(.plain)
     }
 
-    private func save(_ moved: Decimal, _ chosen: Choice?) {
-        guard case .job(let other)? = chosen else { return dismiss() }
+    private func save(_ moved: Decimal, _ chosen: Choice?, waits: Bool) {
+        guard let other = job(chosen) else {
+            // Giving the pay its jobs fills up what's over first.
+            if waits { navigation.budgetSheet = .giveJobs } else { dismiss() }
+            return
+        }
         do {
             try isCover ? budgets.move(moved, from: other, to: target) : budgets.move(moved, from: target, to: other)
             dismiss()
@@ -148,9 +167,10 @@ struct MoveMoneyScreen: View {
 
 /// Where money can come from, or go to.
 enum MoneyMoveChoices {
-    static func of(_ move: MoneyMove, in plan: PayPlan, amount: Decimal) -> [JobTarget] {
+    static func of(_ move: MoneyMove, in plan: PayPlan) -> [JobTarget] {
         switch move {
         case .cover(let target):
+            let amount = max(0, -plan.left(target))
             // What has enough, the most first, then what's kept, the cushion last.
             let spending = plan.spending.filter { $0.target != target && $0.left >= amount }
                 .sorted { $1.left < $0.left }.map(\.target)
@@ -159,6 +179,25 @@ enum MoneyMoveChoices {
         case .take(let target):
             return (plan.overspent + plan.kept + plan.spending.filter { $0.over == 0 }).map(\.target)
                 .filter { $0 != target } + (target == .cushion ? [] : [.cushion])
+        }
+    }
+
+    /// What's chosen when the page opens: pay that waits comes before taking
+    /// from another job, and money moves elsewhere on its own only to what's
+    /// over.
+    static func first(_ move: MoneyMove, in plan: PayPlan) -> JobTarget? {
+        switch move {
+        case .cover: plan.isWaiting ? nil : of(move, in: plan).first
+        case .take(let target): plan.overspent.first { $0.target != target && $0.over.rounded(scale: 0) > 0 }?.target
+        }
+    }
+
+    /// The amount until one is typed: what's over, as far as there's money
+    /// for it.
+    static func amount(_ move: MoneyMove, to other: JobTarget?, in plan: PayPlan) -> Decimal {
+        switch move {
+        case .cover(let target): max(0, -plan.left(target))
+        case .take(let target): max(0, min(plan.left(target), other.map { -plan.left($0) } ?? 0))
         }
     }
 }

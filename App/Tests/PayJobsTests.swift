@@ -80,7 +80,7 @@ struct PayJobsTests {
         let before = try #require(model.budgets.payPlan)
         let over = try #require(before.overspent.first)
         #expect(over.target == .group("bills"))
-        let choices = MoneyMoveChoices.of(.cover(over.target), in: before, amount: over.over)
+        let choices = MoneyMoveChoices.of(.cover(over.target), in: before)
         #expect(!choices.contains(over.target) && choices.last == .cushion)
         #expect(choices.allSatisfy { before.left($0) >= over.over })
         try model.budgets.move(over.over, from: .cushion, to: over.target)
@@ -88,7 +88,24 @@ struct PayJobsTests {
         #expect(after.left(over.target) == 0)
         #expect(after.cushion == before.cushion - over.over)
         #expect(after.withoutJob == before.withoutJob)
-        #expect(!MoneyMoveChoices.of(.take(.cushion), in: after, amount: 100).contains(.cushion))
+        #expect(!MoneyMoveChoices.of(.take(.cushion), in: after).contains(.cushion))
+    }
+
+    /// Moving what's kept offers what's over first, and never all of it.
+    @Test func movingStartsWithWhatsOver() throws {
+        let model = try model()
+        let plan = try #require(model.budgets.payPlan)
+        let words = words(model)
+        let move = MoneyMove.take(.cushion)
+        #expect(MoneyMoveChoices.first(move, in: plan) == .group("bills"))
+        #expect(words.amount(MoneyMoveChoices.amount(move, to: .group("bills"), in: plan)) == "$42")
+        #expect(MoneyMoveChoices.amount(move, to: .group("travel"), in: plan) == 0)
+        #expect(MoneyMoveChoices.amount(move, to: nil, in: plan) == 0)
+        // Pay that waits covers it before another category does.
+        #expect(MoneyMoveChoices.first(.cover(.group("bills")), in: plan) == nil)
+        #expect(words.standing(plan.left(.group("bills")), of: .group("bills")).text == "$42 over")
+        #expect(words.standing(0, of: .account("brokerage")).text == "Nothing yet")
+        #expect(words.standing(0, of: .group("bills")).text == "All used")
     }
 
     @Test func itsWords() throws {
