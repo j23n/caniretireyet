@@ -91,6 +91,7 @@ struct BudgetScreen: View {
         .background(Palette.page)
         .navigationTitle("Budget")
         .toolbar {
+            ToolbarItem(placement: .primaryAction) { paidInCashButton }
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
         .safeAreaInset(edge: .bottom) {
@@ -111,6 +112,17 @@ struct BudgetScreen: View {
         }
         .onChange(of: library.settings.payJobs) { givesJobs = false }
         .keepsPlanUpToDate()
+    }
+
+    /// *Paid in Cash*: the one kind of spending that's typed. The Mac's
+    /// toolbar has its name too.
+    private var paidInCashButton: some View {
+        Button("Paid in Cash", systemImage: "plus") { navigation.payInCash() }
+            #if os(macOS)
+            .labelStyle(.titleAndIcon)
+            #endif
+            .disabled(!library.canEdit)
+            .help("Type what you paid in cash")
     }
 
     @ViewBuilder

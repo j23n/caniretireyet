@@ -7,6 +7,7 @@ import SwiftUI
 /// | --- | --- |
 /// | New Account | ⌘N |
 /// | New Check-in | ⌘K |
+/// | Paid in Cash… | ⌘⇧P |
 /// | Import… | ⌘⇧I |
 /// | Hide Amounts | ⌘⇧H |
 /// | Duplicate Plan | ⌘D |
@@ -31,6 +32,8 @@ struct AppCommands: Commands {
                 .keyboardShortcut("n", modifiers: .command)
             Button("New Check-in") { navigation.startCheckIn() }
                 .keyboardShortcut("k", modifiers: .command)
+            Button("Paid in Cash…") { navigation.payInCash() }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
             Divider()
             Button("Import…") { navigation.startImport() }
                 .keyboardShortcut("i", modifiers: [.command, .shift])

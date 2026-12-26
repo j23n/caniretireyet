@@ -38,6 +38,7 @@ struct AccountValueCard: View {
                 if let done = updates.done(on: .today()).first(where: { $0.account == account.id }) {
                     AccountUpdateRow(done: done)
                 }
+                if account.kind == .wallet { paidInCash }
             }
             // A closed account won't get the second value a chart needs.
             if !account.isClosed || chart.points.count > 1 {
@@ -80,6 +81,7 @@ struct AccountValueCard: View {
                 baseValue
                 change
                 status
+                inWalletNow
                 if !data.amountIsComplete {
                     Text("A price or exchange rate is missing, so part of the value is left out.")
                         .font(.app(.footnote))
@@ -127,6 +129,19 @@ struct AccountValueCard: View {
         }
     }
 
+    /// What a wallet has by now, once something came or went since it was
+    /// counted: the value above stays the last count.
+    @ViewBuilder
+    private var inWalletNow: some View {
+        if account.kind == .wallet, let counted = data.latest?.balance,
+           let left = library.library.expectedBalance(ofWallet: account.id, on: .today()), left != counted {
+            AmountSentenceText(CashWords(currency: data.currency, locale: locale).now(left))
+                .font(.app(.footnote))
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     /// "Prices from 30 Nov", or with a clock "Last value in September".
     private var status: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.xs) {
@@ -148,14 +163,26 @@ struct AccountValueCard: View {
         data.emptySince == nil && !updates.done(on: .today()).contains { $0.account == account.id }
     }
 
-    /// Filled when it's needed: its value is old, or there's none.
+    /// What a wallet's page is opened for most, so it's right under the value.
+    private var paidInCash: some View {
+        NavigationLink(value: AccountsPage.pay(account.id)) {
+            Label("Paid in Cash", systemImage: "plus")
+                .frame(maxWidth: layout.isWide ? nil : .infinity)
+        }
+        .buttonStyle(.borderedProminent)
+        .disabled(!library.canEdit)
+        .accessibilityHint("Asks how much, and what it was for")
+    }
+
+    /// Filled when it's needed: its value is old, or there's none. A
+    /// wallet's filled button is *Paid in Cash*.
     @ViewBuilder
     private var updateButton: some View {
         let button = Button("Update") { navigation.update([account.id]) }
             .buttonBorderShape(.capsule)
             .disabled(!library.canEdit)
             .accessibilityHint("Asks what’s new in this account")
-        if data.stale != nil || data.latest == nil {
+        if account.kind != .wallet, data.stale != nil || data.latest == nil {
             button.buttonStyle(.borderedProminent)
         } else {
             button.buttonStyle(.bordered).tint(Palette.accent)

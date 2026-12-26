@@ -30,7 +30,7 @@ extension AccountKind {
         switch self {
         case .cash: "Current account"
         case .savings: "Savings"
-        case .wallet: "Wallet"
+        case .wallet: "Cash wallet"
         case .brokerage: "Brokerage"
         case .crypto: "Crypto wallet"
         case .metals: "Precious metals"

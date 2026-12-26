@@ -82,6 +82,7 @@ Accounts                  97.330     ← the total of the open accounts
   | --- | --- |
   | New Account | ⌘N |
   | New Check-in | ⌘K |
+  | Paid in Cash… | ⌘⇧P |
   | Import… | ⌘⇧I |
   | Recalculate | ⌘R |
   | Hide Amounts | ⌘⇧H |
@@ -193,6 +194,7 @@ A budget belongs to a category, such as *Groceries*. What's inside it, such as *
 - **What's left over**, large: "271 € left over", "42 € over" or "Right on budget". Beside it is what was spent, "of 4.333 €", with a bar that has a piece for each category in its color, and what was put aside.
 - **Spending by category**, a row for each category with a budget: its emoji, its name, what was spent "of 520 €" and a bar. One that's over says "42 € over" and its bar shows it. Within a twentieth of the budget nothing is said. A category that [fills up](#a-category) shows what's saved up of what it's full at. *Everything else* has what no category's budget is for, and *Sort 5* while some transactions have no category. A row opens [the category](#a-category). *Edit* beside the title opens [the categories](#categories) in a sheet, to add, change or hide them.
 - **What's missing** is said under them: a card whose statement hasn't come, an account whose balance changed and nothing says why, an amount that couldn't be converted, a one-off that isn't counted.
+- **+** in the toolbar types something [paid in cash](#paid-in-cash).
 - **Regular payments**: "8 a month, 1.418 €" ([below](#regular-payments)).
 - **Give pay a job**: "Off. Say what your pay is for once it's in", or since when it's on ([below](#giving-pay-a-job)).
 - **Your plan uses this budget**: "4.333 € a month until your last Monday, 13 February 2040. Change it and the date moves with it.", with *Change Budget*. On a wide page [the budgets to change](#change-budget) are beside the month instead.
@@ -598,11 +600,11 @@ Once a month: see where the month would leave you, replace what's estimated with
 
 ### A wallet
 
-Cash has an account of its own, a [wallet](ACCOUNTS.md#the-wallet). Its page has two ways to say where the cash went.
+Cash has an account of its own, a [wallet](ACCOUNTS.md#the-wallet). Its page has two ways to say where the cash went: *Paid in Cash*, the filled button under what's in it, and *Count your cash*. Its value is the last count; once something came or went since, "135 € now, with what came and went since" is under it. Among the kinds of account it's *Cash wallet*, beside *Crypto wallet*.
 
 #### Paid in cash
 
-The amount, on large keys on iPhone and iPad and in a field on the Mac, then *What was it for?*: tapping a category saves it. It's today's, or another day's since the wallet was last counted. The page then says where it went, with *Undo*, and takes the next one. The *Paid in cash* widget opens it too: with one wallet at once, with several with a menu for which, and without one it offers *Add a Wallet*.
+The amount, on large keys on iPhone and iPad and in a field on the Mac, then *What was it for?*: tapping a category saves it. It's today's, or another day's since the wallet was last counted. The page then says where it went, with *Undo*, and takes the next one. Three more places open it in a sheet: the *Paid in cash* widget, + on [Budget](#budget) (with its name, *Paid in Cash*, on the Mac), and ⌘⇧P. With one wallet it opens at once, with several with a menu for which, and without one it offers *Add a Wallet*.
 
 #### Counting your cash
 

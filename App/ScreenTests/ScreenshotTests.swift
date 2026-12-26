@@ -271,8 +271,9 @@ struct ScreenshotTests {
         try await page("new-account") { NewAccountScreen() }
     }
 
-    /// A wallet: typing what was paid with it, and counting what's left.
-    @Test(arguments: [("cash-paid", ScreenLaunch.Screen.paidInCash), ("cash-count", .countCash)])
+    /// A wallet: its page, typing what was paid with it, and counting what's left.
+    @Test(arguments: [("account-wallet", ScreenLaunch.Screen.walletAccount), ("cash-paid", .paidInCash),
+                      ("cash-count", .countCash)])
     func cash(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
         try await keep(name, .example, screen)
     }

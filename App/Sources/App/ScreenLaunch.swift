@@ -18,7 +18,7 @@ import SwiftUI
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
 /// transactions; `statements`, `prices` and `allTransactions`, the pages
-/// over the accounts; `paidInCash` and `countCash`, what a wallet is for;
+/// over the accounts; `walletAccount`, a wallet, `paidInCash` and `countCash`, what it is for;
 /// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
 /// `CheckInPreviewData`, or with `us` December's, every number estimated). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
@@ -91,9 +91,9 @@ struct ScreenLaunch {
         case holding
         /// The current account's transactions.
         case transactions
-        /// Typing what was paid in cash, and counting what's left, with
-        /// ``PreviewLibrary/withWallet``.
-        case paidInCash, countCash
+        /// A wallet's details, typing what was paid in cash, and counting
+        /// what's left, with ``PreviewLibrary/withWallet``.
+        case walletAccount, paidInCash, countCash
         /// The check-in, under way (``CheckInPreviewData/fill(_:)``).
         case checkIn
         /// Settings, in its sheet.
@@ -119,7 +119,7 @@ struct ScreenLaunch {
     init(_ sample: Sample, screen: Screen, calculates: Bool = true, hidesAmounts: Bool = false) {
         library = switch screen {
         case .budgetSort: Self.unsorted(sample.library)
-        case .paidInCash, .countCash: PreviewLibrary.withWallet
+        case .walletAccount, .paidInCash, .countCash: PreviewLibrary.withWallet
         default: sample.library
         }
         self.screen = screen
@@ -209,7 +209,7 @@ struct ScreenLaunch {
         return switch screen {
         case .tradesAccount, .holding: isUS ? "brokerage" : "directa"
         case .cashAccount, .transactions: isUS ? "checking" : "conto-fineco"
-        case .paidInCash, .countCash: PreviewLibrary.wallet
+        case .walletAccount, .paidInCash, .countCash: PreviewLibrary.wallet
         default: nil
         }
     }
@@ -265,7 +265,8 @@ struct ScreenLaunch {
             let plans = library.plans.values.sorted { $0.id.rawValue < $1.id.rawValue }
             navigation.showPlan(plans.first { !$0.portfolio.targetMixByAge.isEmpty }?.id ?? main,
                                 at: PlanRoute(sheet: .targetMix))
-        case .accounts, .tradesAccount, .cashAccount, .holding, .transactions, .paidInCash, .countCash:
+        case .accounts, .tradesAccount, .cashAccount, .holding, .transactions, .walletAccount, .paidInCash,
+             .countCash:
             navigation.showAccounts(selecting: account)
             if let account, let page = page(over: account) { navigation.accountsPath.append(page) }
         case .statements, .prices, .allTransactions:
