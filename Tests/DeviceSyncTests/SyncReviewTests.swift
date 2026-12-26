@@ -280,6 +280,27 @@ import TestSupport
         #expect(try await review(on: mac, vault.clock) == SyncReview())
     }
 
+    @Test func whatPayIsForIsSettledForEachJob() async throws {
+        let vault = try TestVault()
+        let (mac, phone) = try await vault.pairOfDevices()
+        try change(mac) { $0.settings.payJobs = PayJobs(since: "2026-10") }
+        try await vault.settle(mac, phone)
+        try change(mac) { $0.settings.payJobs?["2026-10"] = JobAmounts([.group("groceries"): 100, .tax: 50]) }
+        try await mac.sync.sync()
+        vault.clock.advance(60)
+        try change(phone) { $0.settings.payJobs?["2026-10"] = JobAmounts([.group("groceries"): 120, .cushion: 30]) }
+        try await vault.settle(mac, phone)
+        for device in [mac, phone] {
+            let jobs = try #require(try library(of: device).settings.payJobs)
+            #expect(jobs["2026-10"] == JobAmounts([.group("groceries"): 120, .tax: 50, .cushion: 30]))
+        }
+        let listed = try await review(on: mac, vault.clock)
+        #expect(listed.questions.isEmpty)
+        let change = try #require(listed.settled.first)
+        #expect(change.field == "what your pay is for")
+        #expect(!change.affectsNumbers)
+    }
+
     @Test(arguments: [false, true]) func aValueDeletedOnOneDeviceStaysUntilItsDeletedAgain(deletes: Bool) async throws {
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()
