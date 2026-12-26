@@ -17,6 +17,7 @@ import Tracker
 struct TodayScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
+    @Environment(BudgetStore.self) private var budgets
     @Environment(AppPreferences.self) private var preferences
     @Environment(CheckInStore.self) private var checkIn
     @Environment(AccountUpdateStore.self) private var updates
@@ -59,7 +60,7 @@ struct TodayScreen: View {
     private func page(today: CalendarDate) -> some View {
         let mainPlan = library.mainPlan
         let latest = mainPlan == nil ? nil : plans.mainAnswer
-        let toDo = ToDo(on: today, library: library, checkIn: checkIn, plans: plans, sync: sync,
+        let toDo = ToDo(on: today, library: library, checkIn: checkIn, plans: plans, budgets: budgets, sync: sync,
                         preferences: preferences, locale: locale)
         let basis = mainPlan.map { IdeaStore.Basis(plan: $0, library: library, trials: trials, plans: plans) }
         return VStack(alignment: .leading, spacing: Metrics.l) {

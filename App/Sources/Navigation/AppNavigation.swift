@@ -144,8 +144,23 @@ enum BudgetSheet: Hashable, Sendable, Identifiable {
     case regular
     /// The categories, to add, change or hide.
     case categories
+    /// What giving pay a job is, to turn it on or off.
+    case payJobs
+    /// Giving the latest pay its jobs, on iPhone; on the Mac and iPad it's
+    /// beside Budget.
+    case giveJobs
+    /// Moving money from one job to another.
+    case move(MoneyMove)
 
     var id: Self { self }
+}
+
+/// Moving money between jobs (``BudgetSheet/move(_:)``).
+enum MoneyMove: Hashable, Sendable {
+    /// For a job that's over: where the money comes from.
+    case cover(JobTarget)
+    /// From a job that has some: where it goes.
+    case take(JobTarget)
 }
 
 /// A page pushed over the accounts, or over one's own.

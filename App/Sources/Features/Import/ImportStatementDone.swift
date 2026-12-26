@@ -42,7 +42,7 @@ private struct ImportBars: ViewModifier {
 /// Bank statements' Done (UI.md, "Import"): a page of its own, centered,
 /// with no bars. "Imported 26 months for 3 accounts", what was saved this
 /// year, the starting estimates it can replace and the answer
-/// (``ImportAnswerFollowUp``), what waits to be sorted, the accounts still to
+/// (``ImportAnswerFollowUp``), pay that waits for a job, what waits to be sorted, the accounts still to
 /// update (``StillToUpdateCard``), what was remembered for next time, then
 /// *Undo Import*, *Open So Far* and *Done*. Undone with later changes kept, it says what stayed.
 struct ImportStatementDone: View {
@@ -89,6 +89,7 @@ struct ImportStatementDone: View {
                     }
                 }
                 ImportAnswerFollowUp(model: model, receipt: receipt)
+                payToGive
                 toSort
                 if hasNewLines {
                     StillToUpdateCard { accounts in leave { $0.update(accounts) } }
@@ -121,6 +122,33 @@ struct ImportStatementDone: View {
     private var hasNewLines: Bool {
         guard !receipt.isUndone, let last = receipt.newMonths.max() else { return false }
         return library.latestCheckIn.map { last > $0.yearMonth } ?? true
+    }
+
+    /// The pay that came in and has no job yet, while pay gets one.
+    @ViewBuilder
+    private var payToGive: some View {
+        if !receipt.isUndone, !receipt.newMonths.isEmpty, let pay = budgets.payPlan, pay.isWaiting,
+           let month = pay.payMonth {
+            let words = PayJobWords(library: library, budgets: budgets, locale: locale)
+            HStack(spacing: Metrics.m) {
+                EmojiDisc(emoji: "💵", tint: CategoryTint(.green))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "\(words.pay(month)) is in")
+                        .font(.app(.body))
+                        .foregroundStyle(Palette.ink)
+                        .privacySensitiveInFeedback()
+                    AmountSentenceText("\(amount: words.amount(pay.withoutJob)) to give a job")
+                        .font(.app(.footnote))
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Give It a Job") { leave { $0.showBudget(sheet: .giveJobs) } }
+                    .buttonStyle(.bordered)
+                    .disabled(!library.canEdit)
+            }
+            .onCard()
+        }
     }
 
     /// The spending of the latest imported month that waits for a category,
