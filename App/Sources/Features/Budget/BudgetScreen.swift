@@ -38,9 +38,25 @@ struct BudgetScreen: View {
     /// The pay to give jobs beside the page: while new pay waits, or once
     /// it's asked for.
     private var givesBeside: PayPlan? {
-        guard changesBeside, navigation.budgetPlace.part == .month, trials.trial == nil,
-              let pay = budgets.payPlan, pay.payMonth != nil, pay.isWaiting || givesJobs else { return nil }
+        guard let pay = payBeside, pay.isWaiting || givesJobs else { return nil }
         return pay
+    }
+
+    /// The pay whose jobs have room beside the page: not while a budget is
+    /// being tried, which the column shows then.
+    private var payBeside: PayPlan? {
+        guard changesBeside, navigation.budgetPlace.part == .month, trials.trial == nil,
+              let pay = budgets.payPlan, pay.payMonth != nil else { return nil }
+        return pay
+    }
+
+    /// Whether the column beside the page shows what `sheet` would.
+    private func isBeside(_ sheet: BudgetSheet) -> Bool {
+        switch sheet {
+        case .giveJobs: payBeside != nil
+        case .change: changesBeside && payBeside?.isWaiting != true
+        default: false
+        }
     }
 
     var body: some View {
@@ -89,7 +105,7 @@ struct BudgetScreen: View {
         }
         .onChange(of: navigation.budgetSheet) { _, sheet in
             // It's on the page already.
-            guard changesBeside, let sheet, [.change, .giveJobs].contains(sheet) else { return }
+            guard let sheet, isBeside(sheet) else { return }
             givesJobs = sheet == .giveJobs
             navigation.budgetSheet = nil
         }
