@@ -23,7 +23,7 @@ enum PlanInterpreter {
             return (nil, issues)
         }
         let startDate = plan.startDate(in: library, today: options.today)
-        if plan.portfolio.effectiveStart == .latestCheckIn, library.latestCheckInDate == nil {
+        if plan.portfolio.effectiveStart == .latestCheckIn, library.latestValuationDate == nil {
             warning("planner.noCheckIn", "There is no check-in yet, so the plan starts today with nothing saved.",
                     .portfolio)
         }

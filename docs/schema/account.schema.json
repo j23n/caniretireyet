@@ -75,6 +75,14 @@
       "description": "Where the account's values come from. imported: from imported files (statements, exports, spreadsheets). typed: also typed by hand, a balance on a date (source manual), with what moved since the value before, required after its first: a savings account's moneyIn, moneyOut and interest; an investment, pension fund, TFR, property or other account's saved (what was added). Default: imported. Only balance accounts take typed, of every kind but cash, creditCard and taxPot, whose money in and out keeps coming from their statements; those kinds, and accounts that record trades, read it as imported. An investment account set to typed is written with valuation balance. Typed savings or investments turn Trends off (ACCOUNTS.md). A starting estimate (tagged estimate) takes typed values until it's closed, whatever this says.",
       "$comment": "Open enum.",
       "enum": ["imported", "typed"]
+    },
+    "noTradesThrough": {
+      "description": "The last day you said there was nothing to record in an account that records trades: nothing bought, sold, paid in or taken out since its latest trade. Its value is as new as that day, at that day's prices (README.md, \"Staleness\"). Other accounts ignore it: for them the same balance is a value.",
+      "$ref": "common.schema.json#/$defs/date"
+    },
+    "asksAgain": {
+      "description": "The day from which the account asks for a new value again, once you said there's none yet, such as before a pension's next statement. Its latest value stays as old as it is; until that day the account isn't flagged as stale.",
+      "$ref": "common.schema.json#/$defs/date"
     }
   },
   "examples": [

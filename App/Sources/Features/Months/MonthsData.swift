@@ -62,7 +62,7 @@ enum MonthText {
     /// months, and its brokerage months.
     static func progress(_ month: MoneyMonth, brokerage: [BrokerageMonth] = []) -> String {
         let toDo = month.toDo.count + brokerage.filter { !$0.status.isDone }.count
-        let total = month.accounts.count + brokerage.count
+        let total = month.parts.count + brokerage.count
         return toDo == 0 ? "All done" : "\(toDo) of \(total) to do"
     }
 

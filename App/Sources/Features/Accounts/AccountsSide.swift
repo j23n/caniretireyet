@@ -4,7 +4,7 @@ import Tracker
 
 /// Beside the accounts on a wide page, else under them (UI.md, "Accounts"):
 /// what's to do, or that everything is up to date; what you hold over all
-/// of them; the latest transactions; and *Import*, *Statements* and
+/// of them; the latest transactions; and *Add files*, *Month by month* and
 /// *Prices*.
 struct AccountsSide: View {
     /// Whether it's a column of its own, where what's to do comes first; under the
@@ -13,13 +13,14 @@ struct AccountsSide: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(CheckInStore.self) private var checkIn
+    @Environment(AccountUpdateStore.self) private var updates
     @Environment(AppPreferences.self) private var preferences
     @Environment(\.locale) private var locale
 
     var body: some View {
         let today = CalendarDate.today()
         let toDo = ToDo(accountsOn: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
-        if !toDo.isEmpty {
+        if !toDo.isEmpty || !updates.done(on: today).isEmpty {
             ToDoCard(toDo: toDo)
         } else if isColumn, checkIn.status.lastCheckIn != nil {
             UpToDateCard(status: checkIn.status)
@@ -244,10 +245,10 @@ private struct LatestTransactionsCard: View {
     }
 }
 
-// MARK: - Import, Statements, Prices
+// MARK: - Files, months, prices
 
-/// The way to *Import*, *Statements* and *Prices*, each with how far it
-/// goes, and on iPhone the next check-in.
+/// The way to *Add files*, *Month by month* and *Prices*, each with how far
+/// it goes, and on iPhone the next check-in.
 private struct AccountsLinks: View {
     let showsCheckIn: Bool
 
@@ -266,15 +267,13 @@ private struct AccountsLinks: View {
                 .buttonStyle(.plain)
             }
             Button { navigation.startImport() } label: {
-                EmojiRow("Import a file", emoji: "📄", tint: CategoryTint(.yellow), detail: "From your bank or broker")
+                EmojiRow("Add files", emoji: "📄", tint: CategoryTint(.yellow),
+                         detail: "From your bank or broker, for any month")
             }
             .buttonStyle(.plain)
             .disabled(!library.canEdit)
             NavigationLink(value: AccountsPage.statements) {
-                EmojiRow("Statements", emoji: "🗂️", tint: CategoryTint(.teal),
-                         detail: library.latestCheckIn.map {
-                             AmountSentence("Money in and out, through \(AmountFormat.monthName($0, locale: locale))")
-                         })
+                EmojiRow("Month by month", emoji: "🗂️", tint: CategoryTint(.teal), detail: monthDetail)
             }
             .buttonStyle(.plain)
             NavigationLink(value: AccountsPage.prices) {
@@ -285,6 +284,16 @@ private struct AccountsLinks: View {
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+private extension AccountsLinks {
+    /// "December: 1 of 5 up to date".
+    var monthDetail: AmountSentence? {
+        let status = checkIn.status
+        let month = MonthSoFar(library: library, nextCheckIn: status.openDate ?? status.nextCheckIn, today: .today())
+        guard !month.standings.isEmpty else { return nil }
+        return AmountSentence("\(AmountFormat.monthName(month.nextCheckIn, locale: locale)): \(month.progress)")
     }
 }
 

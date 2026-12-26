@@ -50,7 +50,8 @@ public struct PlanResult: Hashable, Sendable {
 
 /// The starting point of a plan: the portfolio on the start date.
 public struct PlanStart: Hashable, Sendable {
-    /// The check-in the plan starts from.
+    /// The day the plan starts from: the latest value's, a check-in's or one
+    /// between two check-ins.
     public var date: CalendarDate
     /// The value of the accounts the plan includes, exactly as the tracker
     /// computes it, in the base currency, less the tax paying off debts takes

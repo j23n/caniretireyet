@@ -129,12 +129,14 @@ extension Valuator {
     /// before. These are never estimated, because they keep what they have:
     /// a home and belongings, which keep their value until you change it or
     /// lose a share of it a year by their own rule; an account that holds
-    /// nothing; and one that never had a value, which there's nothing to
+    /// nothing; one that you said has nothing new, no trades
+    /// (``Model/Account/noTradesThrough``) or no new value yet
+    /// (``Model/Account/asksAgain``); and one that never had a value, which there's nothing to
     /// estimate from.
     public func checkInEstimates(_ groups: CheckInGroups, in library: Library) -> CheckInEstimates {
         let date = groups.date
         let money = groups.money.filter { $0.value == nil }.compactMap { estimate($0, on: date) }
-        let investments = groups.investments.filter { $0.trades.isEmpty && $0.statedCash == nil }
+        let investments = groups.investments.filter { $0.trades.isEmpty && $0.statedCash == nil && $0.status != .noTrades }
             .compactMap { estimate($0, on: date) }
         let typed = groups.typed.filter { !$0.isUpdated && $0.estimate == nil }.map(\.account)
         let others = groups.others.filter { id in
@@ -148,7 +150,7 @@ extension Valuator {
     /// The open account `id`, when it's one that can be estimated.
     private func estimated(_ id: AccountID, on date: CalendarDate) -> Account? {
         guard let account = accounts[id], account.isOpen(on: date), account.kind != .property,
-              account.kind != .belongings, emptySince(of: id, on: date) == nil else { return nil }
+              account.kind != .belongings, !asksLater(id, on: date), emptySince(of: id, on: date) == nil else { return nil }
         return account
     }
 
@@ -182,7 +184,9 @@ extension Valuator {
     private func estimate(_ month: BrokerageMonth, on date: CalendarDate) -> AccountEstimate? {
         guard let account = estimated(month.account, on: date), let ledger = ledger(for: account.id),
               let last = latestRecordDate(of: account.id, onOrBefore: date) else { return nil }
-        let months = UsualMonth.count(from: month.from ?? last, to: date)
+        // Nothing was paid in through the day you said so.
+        let from = max(month.from ?? last, min(account.noTradesThrough ?? last, date))
+        let months = UsualMonth.count(from: from, to: date)
         let paidIn: Decimal = if month.depositsToAdd.isEmpty {
             usualPaidIn(ledger, before: month.from ?? last) * Decimal(months)
         } else {
@@ -226,7 +230,7 @@ extension Valuator {
     /// ``UsualMonth/window``, scaled to a month, so one odd month doesn't
     /// move it. `nil` with one value or none.
     private func usualMonth(of account: Account, before date: CalendarDate) -> UsualMonth? {
-        let values = valuations(for: account.id).filter { $0.date <= date }
+        let values = wholeMonths(of: account.id).filter { $0.date <= date }
         // A few days say nothing about a month.
         let stretches = zip(values, values.dropFirst())
             .filter { UsualMonth.count(from: $0.date, to: $1.date) > 0 }
@@ -247,6 +251,46 @@ extension Valuator {
             months.append(month.perMonth(from: before.date, to: after.date))
         }
         return UsualMonth.middle(of: months)
+    }
+
+    /// `account`'s values without those that only brought it up to date
+    /// between two check-ins (``Model/Valuation/betweenCheckIns``): what they
+    /// say moved is in the next one, so a month in two parts counts as one.
+    /// Those after the last check-in stay as they are.
+    private func wholeMonths(of account: AccountID) -> [Valuation] {
+        var values: [Valuation] = []
+        var parts: [Valuation] = []
+        func sum(_ last: Valuation, _ amount: (Valuation) -> Decimal?) -> Decimal? {
+            let amounts = (parts + [last]).compactMap(amount)
+            return amounts.isEmpty ? nil : amounts.reduce(0, +)
+        }
+        for value in valuations(for: account) {
+            guard !value.betweenCheckIns else {
+                parts.append(value)
+                continue
+            }
+            var whole = value
+            if !parts.isEmpty {
+                whole.moneyIn = sum(value, \.moneyIn)
+                whole.moneyOut = sum(value, \.moneyOut)
+                whole.oneOff = sum(value, \.oneOff)
+                whole.tax = sum(value, \.tax)
+                whole.interest = sum(value, \.interest)
+                whole.saved = sum(value, \.saved)
+                parts = []
+            }
+            values.append(whole)
+        }
+        return values + parts
+    }
+
+    /// What `account` is usually paid in the time from its latest value on
+    /// or before `date` through `date`, for the amount an update suggests;
+    /// 0 when there's no telling, or less than about two weeks passed.
+    public func usualPaidIn(of account: AccountID, through date: CalendarDate) -> Decimal {
+        guard let found = accounts[account], let last = latestValuation(for: account, onOrBefore: date),
+              let usual = usualMonth(of: found, before: last.date) else { return 0 }
+        return max(usual.paidIn, 0) * Decimal(UsualMonth.count(from: last.date, to: date))
     }
 
     /// What a usual month pays into a trades account, from its deposits and

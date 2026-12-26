@@ -229,7 +229,7 @@ struct WhatChangedScreen: View {
                 }
                 CardRows {
                     Button { navigation.showStatements() } label: {
-                        EmojiRow("Statements", emoji: "🗂️", tint: CategoryTint(.teal),
+                        EmojiRow("Month by month", emoji: "🗂️", tint: CategoryTint(.teal),
                                  detail: "Each account's month, line by line")
                     }
                     .buttonStyle(.plain)

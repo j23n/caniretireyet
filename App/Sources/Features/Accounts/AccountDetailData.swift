@@ -209,7 +209,8 @@ struct AccountDetailData: Hashable, Sendable {
             + "accounts."
     }
 
-    /// Whether a balance can be typed for the account (*Update Value…*):
+    /// Whether a balance of an earlier day can be typed for the account
+    /// (*Type a Past Value…*):
     /// it takes typed values (``Model/Account/acceptsTypedValues``) and is
     /// open.
     var offersUpdateValue: Bool { account.acceptsTypedValues && !account.isClosed }
@@ -222,10 +223,10 @@ struct AccountDetailData: Hashable, Sendable {
 
     /// Where the values come from, under them: "Values come from your
     /// imports.", or with typed values "Values come from your imports and
-    /// from Update Value."
+    /// what you type."
     var valuesSource: String {
         account.acceptsTypedValues
-            ? "Values come from your imports and from Update Value." : "Values come from your imports."
+            ? "Values come from your imports and what you type." : "Values come from your imports."
     }
 
     /// What the values list says without any: import a file, or for an

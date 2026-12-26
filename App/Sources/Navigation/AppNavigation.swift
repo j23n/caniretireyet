@@ -58,6 +58,8 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     case newAccount
     /// What was paid in cash, from the widget for it.
     case cash
+    /// Bringing accounts up to date, one after the other.
+    case update([AccountID])
     /// An import, optionally of a file dropped on the window (⌘⇧I). On the
     /// Mac and iPad the import is a page over the accounts instead.
     case importFile(URL?)
@@ -67,6 +69,7 @@ enum AppSheet: Hashable, Sendable, Identifiable {
         case .settings: "settings"
         case .newAccount: "newAccount"
         case .cash: "cash"
+        case .update(let accounts): "update " + accounts.map(\.rawValue).joined(separator: " ")
         case .importFile(let url): "import \(url?.absoluteString ?? "")"
         }
     }
@@ -147,7 +150,7 @@ enum BudgetSheet: Hashable, Sendable, Identifiable {
 
 /// A page pushed over the accounts, or over one's own.
 enum AccountsPage: Hashable, Sendable {
-    /// *Statements*: each check-in's months of the cash and savings accounts
+    /// *Month by month*: each check-in's months of the cash and savings accounts
     /// and tax pots.
     case statements
     /// *Prices*: everything held as a quantity, with its latest price.
@@ -221,7 +224,7 @@ final class AppNavigation {
     /// screen takes it when it appears, or at once when it's already open,
     /// and clears it.
     var planRoute: PlanRoute?
-    /// A month whose lines *Statements* opens, once
+    /// A month whose lines *Month by month* opens, once
     /// (``showMonth(_:)``): the screen takes it and clears it.
     var monthRoute: MonthRoute?
     /// Whether first launch goes on once its library is open, with the
@@ -299,7 +302,7 @@ final class AppNavigation {
         showAccounts(under: id)
     }
 
-    /// Shows *Statements*, pushed over the accounts.
+    /// Shows *Month by month*, pushed over the accounts.
     func showStatements() {
         if waitsForCheckIn(then: { $0.showStatements() }) { return }
         showAccounts(under: AccountsPage.statements)
@@ -311,7 +314,7 @@ final class AppNavigation {
         showAccounts(under: AccountsPage.prices)
     }
 
-    /// Shows an account's month over *Statements*, closing a sheet that's in
+    /// Shows an account's month over *Month by month*, closing a sheet that's in
     /// the way.
     func showMonth(_ route: MonthRoute) {
         if waitsForCheckIn(then: { $0.showMonth(route) }) { return }
@@ -394,6 +397,22 @@ final class AppNavigation {
         sheet = .cash
     }
 
+    /// Brings `accounts` up to date, one after the other.
+    func update(_ accounts: [AccountID]) {
+        guard !accounts.isEmpty, !waitsForCheckIn(then: { $0.update(accounts) }) else { return }
+        sheet = .update(accounts)
+    }
+
+    /// Closes the sheet that's open, then goes on with `next`, which can
+    /// open another: one that takes another's place at once may not show.
+    func leaveSheet(then next: @escaping @MainActor @Sendable (AppNavigation) -> Void) {
+        sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(350))
+            next(self)
+        }
+    }
+
     func showSettings() {
         libraryPage = nil
         sheet = .settings
@@ -403,9 +422,11 @@ final class AppNavigation {
         sheet = .newAccount
     }
 
-    /// Starts an import, of `file` if one was dropped or opened. One started
-    /// on *Statements* leads back there.
-    func startImport(_ file: URL? = nil) {
+    /// Starts an import, of `file` if one was dropped or opened, together
+    /// `with` the others dropped. One started on *Month by month* leads back
+    /// there.
+    func startImport(_ file: URL? = nil, with others: [URL] = []) {
+        otherImports = others
         switch layout {
         case .tabs:
             libraryPage = nil
@@ -422,6 +443,15 @@ final class AppNavigation {
     /// A file waiting for the import's page (sidebar layout). The Import
     /// screen clears it with ``clearPendingImport(_:)`` once it has read it.
     private(set) var pendingImport: URL?
+
+    /// The files dropped together with the one an import starts with.
+    private var otherImports: [URL] = []
+
+    /// Hands the Import screen the files dropped with its first, once.
+    func takeOtherImports() -> [URL] {
+        defer { otherImports = [] }
+        return otherImports
+    }
 
     /// Forgets the waiting file once the Import screen has read `file`,
     /// unless another file is waiting by then.

@@ -5,7 +5,7 @@ import Tracker
 /// What you have (UI.md, "Accounts"): net worth over time, then every
 /// account by group, and beside them on a wide page, else under them, what's
 /// to do, what you hold over all of them, the latest transactions, and the
-/// way to *Import*, *Statements* and *Prices* (``AccountsSide``).
+/// way to *Add files*, *Month by month* and *Prices* (``AccountsSide``).
 ///
 /// - Header: one card with net worth today, its changes, its chart, what
 ///   you own and whether all of it counts in the plan (``AccountsHeader``).
@@ -52,7 +52,7 @@ struct AccountsScreen: View {
                     Button {
                         navigation.startImport()
                     } label: {
-                        Label("Import…", systemImage: AppSymbol.importData)
+                        Label("Add Files…", systemImage: AppSymbol.importData)
                     }
                     .disabled(!library.canEdit)
                     .help("Import statements, broker exports or a spreadsheet")
@@ -343,7 +343,7 @@ struct AccountStaleBadge: View {
 /// What a row's swipe action or context menu asked for.
 struct AccountAction: Identifiable, Hashable {
     enum Kind: Hashable {
-        /// A balance typed by hand (*Update Value…*), on ``AccountAction/date``
+        /// A balance typed by hand (*Type a Past Value…*), on ``AccountAction/date``
         /// or today.
         case updateValue
         /// Changing a value typed earlier (*Edit Value*).

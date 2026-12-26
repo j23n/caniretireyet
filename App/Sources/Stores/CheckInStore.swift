@@ -348,9 +348,12 @@ final class CheckInStore {
         guard library.phase == .ready else { throw LibraryStoreError.notLoaded }
         if let left = estimates?.count, left > 0 { throw CheckInStoreError.estimatesLeft(left) }
         let fetched = priceList?.date == date ? priceList : nil
-        if let fetched {
+        // Also the values of accounts brought up to date on its day before it began.
+        let hasEarlier = library.library.allValuations.contains { $0.date == date && $0.betweenCheckIns }
+        if fetched != nil || hasEarlier {
             try await library.commit { library in
-                fetched.merge(into: &library, policy: .replaceFetched)
+                fetched?.merge(into: &library, policy: .replaceFetched)
+                library.makeCheckIn(on: date)
             }
         }
         cancel()

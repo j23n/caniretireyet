@@ -143,14 +143,32 @@ extension Library {
         months.values.flatMap { $0.indices.filter { $0.index == index } }.sortedByKey()
     }
 
-    /// The distinct dates with at least one valuation, sorted.
+    /// The distinct dates with at least one valuation, sorted, without
+    /// those that only brought an account up to date between two check-ins
+    /// (``Valuation/betweenCheckIns``).
     public var checkInDates: [CalendarDate] {
-        Set(months.values.flatMap { $0.valuations.map(\.date) }).sorted()
+        Set(months.values.flatMap { $0.valuations.filter { !$0.betweenCheckIns }.map(\.date) }).sorted()
     }
 
-    /// The date of the most recent valuation, if any.
+    /// The latest of the ``checkInDates``, if any.
     public var latestCheckInDate: CalendarDate? {
+        months.values.lazy.flatMap { $0.valuations.filter { !$0.betweenCheckIns }.map(\.date) }.max()
+    }
+
+    /// The date of the most recent valuation, if any, also one between two
+    /// check-ins.
+    public var latestValuationDate: CalendarDate? {
         months.values.lazy.flatMap { $0.valuations.map(\.date) }.max()
+    }
+
+    /// Makes `date` a check-in: the values that only brought an account up to
+    /// date on it are the check-in's now.
+    public mutating func makeCheckIn(on date: CalendarDate) {
+        for var valuation in months[date.yearMonth]?.valuations ?? []
+        where valuation.date == date && valuation.betweenCheckIns {
+            valuation.betweenCheckIns = false
+            upsert(valuation)
+        }
     }
 
     /// A plan's baselines, sorted by creation date.

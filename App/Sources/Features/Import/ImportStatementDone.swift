@@ -42,8 +42,9 @@ private struct ImportBars: ViewModifier {
 /// Bank statements' Done (UI.md, "Import"): a page of its own, centered,
 /// with no bars. "Imported 26 months for 3 accounts", what was saved this
 /// year, the starting estimates it can replace and the answer
-/// (``ImportAnswerFollowUp``), what waits to be sorted, what was remembered for next time, then *Undo Import*, *Open
-/// So Far* and *Done*. Undone with later changes kept, it says what stayed.
+/// (``ImportAnswerFollowUp``), what waits to be sorted, the accounts still to
+/// update (``StillToUpdateCard``), what was remembered for next time, then
+/// *Undo Import*, *Open So Far* and *Done*. Undone with later changes kept, it says what stayed.
 struct ImportStatementDone: View {
     let model: ImportController
     let receipt: ImportReceipt
@@ -89,6 +90,9 @@ struct ImportStatementDone: View {
                 }
                 ImportAnswerFollowUp(model: model, receipt: receipt)
                 toSort
+                if hasNewLines {
+                    StillToUpdateCard { accounts in leave { $0.update(accounts) } }
+                }
                 if !receipt.isUndone, !receipt.remembered.isEmpty {
                     ImportRememberedCard(items: receipt.remembered)
                 }
@@ -110,6 +114,13 @@ struct ImportStatementDone: View {
     private var title: String {
         if receipt.isUndone { return "The import was undone, except for later changes" }
         return receipt.summary ?? "Imported \(receipt.fileName)"
+    }
+
+    /// Whether the import has lines from after the last check-in's month: with
+    /// only older ones, what's left of this month isn't the question.
+    private var hasNewLines: Bool {
+        guard !receipt.isUndone, let last = receipt.newMonths.max() else { return false }
+        return library.latestCheckIn.map { last > $0.yearMonth } ?? true
     }
 
     /// The spending of the latest imported month that waits for a category,

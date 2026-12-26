@@ -50,6 +50,9 @@ public struct Valuation: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
     /// means none was recorded. Only savings accounts record it.
     public var interest: Decimal?
     public var note: String?
+    /// Whether you brought the account up to date between two check-ins, so
+    /// its date isn't one (``Library/checkInDates``). Written only when true.
+    public var betweenCheckIns: Bool
     /// Where the values came from, e.g. `import`.
     public var source: DataSource?
 
@@ -57,7 +60,7 @@ public struct Valuation: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         account: AccountID, date: CalendarDate, balance: Decimal? = nil, cash: Decimal? = nil,
         positions: [Position] = [], saved: Decimal? = nil, moneyIn: Decimal? = nil, moneyOut: Decimal? = nil,
         oneOff: Decimal? = nil, tax: Decimal? = nil, interest: Decimal? = nil, note: String? = nil,
-        source: DataSource? = nil
+        source: DataSource? = nil, betweenCheckIns: Bool = false
     ) {
         self.account = account
         self.date = date
@@ -72,6 +75,7 @@ public struct Valuation: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
         self.interest = interest
         self.note = note
         self.source = source
+        self.betweenCheckIns = betweenCheckIns
     }
 
     public var key: ValuationKey { ValuationKey(account: account, date: date) }
@@ -94,7 +98,8 @@ public struct Valuation: Hashable, Sendable, KeyedRecord, KnownKeysProviding {
 
 extension Valuation: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case account, date, balance, cash, positions, saved, moneyIn, moneyOut, oneOff, tax, interest, note, source
+        case account, date, balance, cash, positions, saved, moneyIn, moneyOut, oneOff, tax, interest, note, source,
+             betweenCheckIns
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -114,6 +119,7 @@ extension Valuation: Codable {
         interest = try c.decodeDecimalIfPresent(forKey: .interest)
         note = try c.decodeIfPresent(String.self, forKey: .note)
         source = try c.decodeIfPresent(DataSource.self, forKey: .source)
+        betweenCheckIns = try c.decodeIfPresent(Bool.self, forKey: .betweenCheckIns) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -131,6 +137,7 @@ extension Valuation: Codable {
         try c.encodeDecimalIfPresent(interest, forKey: .interest)
         try c.encodeIfPresent(note, forKey: .note)
         try c.encodeIfPresent(source, forKey: .source)
+        if betweenCheckIns { try c.encode(true, forKey: .betweenCheckIns) }
     }
 }
 

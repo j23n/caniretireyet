@@ -79,7 +79,7 @@ struct ScreenLaunch {
         case budgetCategories
         /// The accounts, with what's to do and what you hold.
         case accounts
-        /// *Statements*, *Prices* and every account's transactions, over
+        /// *Month by month*, *Prices* and every account's transactions, over
         /// the accounts.
         case statements, prices, allTransactions
         /// A trades account's details: its holdings, trades and statements.

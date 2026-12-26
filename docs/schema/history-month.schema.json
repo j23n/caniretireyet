@@ -108,7 +108,11 @@
           "$ref": "common.schema.json#/$defs/decimal"
         },
         "note": { "type": "string" },
-        "source": { "$ref": "common.schema.json#/$defs/dataSource" }
+        "source": { "$ref": "common.schema.json#/$defs/dataSource" },
+        "betweenCheckIns": {
+          "description": "Whether the account was only brought up to date between two check-ins, so the value's date isn't a check-in: it isn't listed as one, and the next one is still due. The value counts like any other. Written only when true.",
+          "type": "boolean"
+        }
       }
     },
     "position": {

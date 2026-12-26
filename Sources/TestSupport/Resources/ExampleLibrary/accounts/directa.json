@@ -5,6 +5,7 @@
   "institution": "Directa SIM",
   "kind": "brokerage",
   "name": "Directa",
+  "noTradesThrough": "2025-06-30",
   "opened": "2021-03-01",
   "tags": ["fire"],
   "valuation": "trades"

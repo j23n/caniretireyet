@@ -83,7 +83,9 @@ An account that records trades (`"valuation": "trades"`) holds what its trades l
 
 An account that closes during the period ends at zero: its value on the closing day leaves as saved.
 
-**Staleness.** An account whose latest valuation is older than a threshold (45 days by default, a setting of the app, not of the library) is flagged, unless it holds nothing.
+**Staleness.** An account whose latest valuation is older than a threshold (45 days by default, a setting of the app, not of the library) is flagged, unless it holds nothing. For an account that records trades, its latest trade and the day through which you said there were none (`noTradesThrough`) count like a valuation. An account that asks again on a later day (`asksAgain`) isn't flagged before it.
+
+**Check-ins.** A check-in is a date with a valuation, unless each one on it only brought an account up to date between two check-ins (`betweenCheckIns`).
 
 ## Canonical layout
 

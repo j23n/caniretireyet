@@ -19,6 +19,7 @@ struct TodayScreen: View {
     @Environment(PlanStore.self) private var plans
     @Environment(AppPreferences.self) private var preferences
     @Environment(CheckInStore.self) private var checkIn
+    @Environment(AccountUpdateStore.self) private var updates
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
@@ -77,7 +78,7 @@ struct TodayScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the plan")
             }
-            if !toDo.isEmpty { ToDoCard(toDo: toDo) }
+            if !toDo.isEmpty || !updates.done(on: today).isEmpty { ToDoCard(toDo: toDo) }
             SyncOffer()
             if library.latestCheckIn != nil {
                 TodayLatest(plan: mainPlan, results: latest?.results, today: today, pageWidth: pageWidth)

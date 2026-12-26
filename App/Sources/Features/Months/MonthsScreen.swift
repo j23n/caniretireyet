@@ -2,56 +2,45 @@ import Model
 import SwiftUI
 import Tracker
 
-/// *Statements* (UI.md, "Your months"): every cash and savings
-/// account's and tax pot's month at each check-in, newest first, with the
-/// check-in still to come on top. Each month opens at the balance the month
-/// before closed at, and it's done when its lines add up to the bank's
-/// balance and every line is checked, or its totals were typed.
+/// *Month by month* (UI.md, "Month by month"): where every account stands
+/// since the last check-in, then the check-ins before it.
 ///
-/// - A month not done offers *Import CSV…*, which reads a bank's statement
-///   into lines (``MonthImportSheet``), and *Type Totals…* for a month
-///   without a CSV (``MonthTypedTotalsSheet``). On iPhone its row says
-///   *Start* and opens the month, which asks which (``MonthStartView``).
-/// - Any other opens its lines (``MonthLinesScreen``), also a past month to
-///   fix one: the months after it follow.
-/// - A past month shows what came in, was spent and was saved. On iPhone
-///   the months before the newest are a row each, which opens the month
-///   (``MoneyMonthScreen``).
-/// - *Add Past Statements…* opens the import for as many CSVs as you have
-///   (UI.md, "Add past statements").
+/// - *December so far*: each account, up to date or with *Update*, which
+///   asks what's new in it (``UpdateAccountsSheet``), and one tap for all
+///   those without transactions (``MonthSoFarSection``).
+/// - On a wide page, what each account was worth at the last check-ins, with
+///   the month a value is from when it's from before
+///   (``AccountMonthsTable``).
+/// - *Earlier*: a row for each check-in, which opens its cash, savings and
+///   brokerage months (``MoneyMonthScreen``), also to fix one: the months
+///   after it follow.
+/// - *Add Files…* opens the import for as many files as you have, of any
+///   month.
 struct MonthsScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(CheckInStore.self) private var checkIn
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @State private var showsOlder = false
-    @State private var importing: MonthRoute?
-    @State private var typing: MonthRoute?
-    /// The month whose lines open after its CSV is imported.
+    /// The month whose lines open, from another screen.
     @State private var opened: MonthRoute?
 
-    /// How many months show before *Show Older Months*.
+    /// How many check-ins show before *Show Older Months*.
     private static let recentCount = 6
 
     var body: some View {
-        let shown = library.library.moneyMonths(next: nextCheckIn, limit: showsOlder ? nil : Self.recentCount)
-        let count = library.library.moneyMonthCount(next: nextCheckIn)
+        let shown = library.library.moneyMonths(limit: showsOlder ? nil : Self.recentCount)
+        let count = library.library.moneyMonthCount()
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.xl) {
-                if layout.isWide {
-                    Text("One import per account per month. Each month opens at the closing balance before it, "
-                        + "and it's done when it adds up and every line is checked.")
-                        .foregroundStyle(Palette.secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                    ForEach(shown) { month in
-                        MoneyMonthSection(month: month, importCSV: { importing = $0 }, typeTotals: { typing = $0 })
-                    }
-                } else if let newest = shown.first {
-                    MoneyMonthSection(month: newest, importCSV: { importing = $0 }, typeTotals: { typing = $0 })
-                    if shown.count > 1 {
-                        EarlierMonths(months: Array(shown.dropFirst()))
+                if !library.hasNoAccounts {
+                    MonthSoFarSection(nextCheckIn: nextCheckIn)
+                    if layout.isWide {
+                        MonthFilesCard()
+                        AccountMonthsTable(checkIns: shown.reversed().map { ($0.from, $0.through) })
                     }
                 }
+                if !shown.isEmpty { EarlierMonths(months: shown) }
                 if shown.count < count {
                     Button("Show Older Months") { showsOlder = true }
                 }
@@ -61,12 +50,12 @@ struct MonthsScreen: View {
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
-        .navigationTitle("Statements")
+        .navigationTitle("Month by month")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Add Past Statements…") { navigation.startImport() }
+                Button("Add Files…") { navigation.startImport() }
                     .disabled(!library.canEdit)
-                    .help("Imports as many CSVs as you have, of any length")
+                    .help("Imports as many files as you have, of any month")
             }
         }
         .navigationDestination(for: MonthRoute.self) { route in
@@ -86,18 +75,12 @@ struct MonthsScreen: View {
             opened = route
             navigation.monthRoute = nil
         }
-        .sheet(item: $importing) { route in
-            MonthImportSheet(route: route) { opened = route }
-        }
-        .sheet(item: $typing) { route in
-            MonthTypedTotalsSheet(route: route)
-        }
         .overlay {
-            if count == 0 {
+            if library.hasNoAccounts {
                 ContentUnavailableView {
                     Label("No months yet", systemImage: "calendar")
                 } description: {
-                    Text("Add a current or savings account, and its months show here.")
+                    Text("Add an account, and its months show here.")
                 }
             }
         }
@@ -150,8 +133,8 @@ private struct MoneyMonthSection: View {
                 MonthTotalsStrip(cameIn: totals.income, spent: totals.spent, saved: totals.saved)
             }
             CardRows {
-                ForEach(month.accounts) { accountMonth in
-                    MonthAccountRow(month: accountMonth,
+                ForEach(month.parts) { accountMonth in
+                    MonthAccountRow(month: accountMonth, isPart: accountMonth.through != month.through,
                                     importCSV: { importCSV(route(accountMonth)) },
                                     typeTotals: { typeTotals(route(accountMonth)) })
                 }
@@ -175,7 +158,8 @@ private struct MoneyMonthSection: View {
 }
 
 /// *Earlier* on iPhone: each check-in before the newest as one row, with
-/// how many of its months are left to do or what it saved, opening it.
+/// how many of its months are left to do or what it saved, and the accounts
+/// that had nothing new, opening it.
 private struct EarlierMonths: View {
     let months: [MoneyMonth]
 
@@ -205,7 +189,7 @@ private struct EarlierMonthRow: View {
         let brokerage = library.valuator.brokerageMonths(after: month.from, through: month.through,
                                                          in: library.library)
         let toDo = month.toDo.count + brokerage.filter { !$0.status.isDone }.count
-        let hasOff = month.accounts.contains { if case .off = $0.status { true } else { false } }
+        let hasOff = month.parts.contains { if case .off = $0.status { true } else { false } }
             || brokerage.contains { if case .off = $0.status { true } else { false } }
         NavigationLink(value: MoneyMonthRoute(through: month.through)) {
             HStack(spacing: Metrics.s) {
@@ -235,12 +219,24 @@ private struct EarlierMonthRow: View {
 
     /// "All done · saved 1.346 €", or "1 of 5 to do".
     private func status(toDo: Int, brokerage: [BrokerageMonth]) -> AmountSentence {
-        let progress = AmountSentence(MonthText.progress(month, brokerage: brokerage))
+        let progress = AmountSentence(MonthText.progress(month, brokerage: brokerage)) + AmountSentence(notUpdated)
         guard toDo == 0, let from = month.from,
               let rate = library.valuator.savingsRate(from: from.adding(days: 1), through: month.through)
         else { return progress }
         let amount = AmountFormat.amount(rate.saved, currency: baseCurrency, precision: .whole, locale: locale)
         return progress + " · saved \(amount: amount)"
+    }
+
+    /// " · Fondo pensione not updated": the accounts besides those counted
+    /// whose value was from before the month.
+    private var notUpdated: String {
+        let names = library.valuator.accountStandings(after: month.from, through: month.through)
+            .filter { $0.state == .old && $0.last != nil }
+            .compactMap { library.account($0.account) }
+            .filter { account in !account.recordsTrades && !month.accounts.contains { $0.account == account.id } }
+            .map(\.name)
+        if names.isEmpty { return "" }
+        return " · \(names.count > 2 ? Wording.count(names.count, "account") : Wording.list(names)) not updated"
     }
 }
 
@@ -248,7 +244,7 @@ private struct EarlierMonthRow: View {
 /// was spent and saved, and a row per account.
 struct MoneyMonthScreen: View {
     let route: MoneyMonthRoute
-    /// The check-in still to come, as *Statements* lists it.
+    /// The check-in still to come, as *Month by month* has it.
     let next: CalendarDate
 
     @Environment(LibraryStore.self) private var library
@@ -318,6 +314,8 @@ struct MonthTotalsStrip: View {
 /// *Check* or *Open*.
 struct MonthAccountRow: View {
     let month: AccountMonth
+    /// Whether it ends at a value between two check-ins, so it says its day.
+    var isPart = false
     let importCSV: () -> Void
     let typeTotals: () -> Void
 
@@ -385,6 +383,11 @@ struct MonthAccountRow: View {
             .disabled(!library.canEdit)
     }
 
+    /// "Through 18 Dec · ", for a part of the month.
+    private var day: AmountSentence {
+        isPart ? AmountSentence("Through \(AmountFormat.shortDate(month.through, locale: locale)) · ") : AmountSentence()
+    }
+
     private var label: some View {
         let account = library.library.accounts[month.account]
         return VStack(alignment: .leading, spacing: 2) {
@@ -392,7 +395,7 @@ struct MonthAccountRow: View {
                 .font(.app(.body).weight(.semibold))
                 .foregroundStyle(Palette.ink)
                 .privacySensitiveInFeedback()
-            AmountSentenceText(MonthText.status(month, currency: account?.currency ?? .eur, locale: locale))
+            AmountSentenceText(day + MonthText.status(month, currency: account?.currency ?? .eur, locale: locale))
                 .font(.app(.subheadline))
                 .foregroundStyle(isOff ? Palette.warning : month.status.isDone ? Palette.good : Palette.secondaryInk)
         }

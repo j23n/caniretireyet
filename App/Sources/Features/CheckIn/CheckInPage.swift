@@ -26,7 +26,7 @@ struct CheckInPage: View {
     /// What its sheet opens once it's gone: a sheet can't open over one
     /// that's closing.
     @State private var opensNext: OpensNext?
-    /// *Update Value* for an account that has its number.
+    /// *Type a Value* for an account that has its number.
     @State private var typing: AccountAction?
     @State private var sorting: SortingMonth?
     /// A trades account's month, opened from its estimate.

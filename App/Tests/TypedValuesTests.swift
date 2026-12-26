@@ -5,8 +5,8 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// Typing an account's balance by hand (UI.md, "Account detail": *Update
-/// Value…*; docs/ACCOUNTS.md, "Typed values"): only accounts that take
+/// Typing an account's balance by hand (UI.md, "Account detail": *Type a
+/// Past Value…*; docs/ACCOUNTS.md, "Typed values"): only accounts that take
 /// typed values, a balance only, a debt's typed as what's owed. The example
 /// library's home (`casa`) types its values; its current account doesn't.
 struct TypedValuesTests {
@@ -291,7 +291,7 @@ struct TypedValuesTests {
         }
         let home = try detail("casa")
         #expect(home.offersUpdateValue)
-        #expect(home.valuesSource == "Values come from your imports and from Update Value.")
+        #expect(home.valuesSource == "Values come from your imports and what you type.")
         #expect(home.valuations.filter(home.isEditable).map(\.id.date) == ["2026-09-30"])
         let current = try detail("conto-fineco")
         #expect(!current.offersUpdateValue)
@@ -334,8 +334,8 @@ struct TypedValuesTests {
                                             on: PreviewLibrary.latestCheckIn, stalenessThreshold: 45)
         #expect(items.first { $0.id == "stale.boat" }?.detail == "No value yet")
         #expect(items.first { $0.id == "stale.boat" }?.action == "Update")
-        #expect(items.first { $0.id == "stale.second-bank" }?.action == "Import")
-        #expect(items.first { $0.id == "stale.boat" }?.target == .account("boat"))
+        #expect(items.first { $0.id == "stale.second-bank" }?.action == "Update")
+        #expect(items.first { $0.id == "stale.boat" }?.target == .update("boat"))
     }
 
     /// *Fix* opens the page that lists the trades.

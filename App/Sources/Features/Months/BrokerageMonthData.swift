@@ -22,6 +22,8 @@ enum BrokerageText {
         switch month.status {
         case .notDone:
             return "No trades yet"
+        case .noTrades:
+            return "No trades"
         case .depositsToAdd(let count):
             return "\(Wording.count(count, "deposit")) to add"
         case .needsCash:

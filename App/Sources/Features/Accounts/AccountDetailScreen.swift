@@ -62,7 +62,7 @@ struct AccountDetailScreen: View {
                 : nil
             layout(data, trades: trades)
                 .personalNavigationTitle(account.name, hidden: "Account")
-                .toolbar { toolbarContent(offersUpdateValue: data.offersUpdateValue) }
+                .toolbar { toolbarContent }
                 .sheet(item: $action) { action in
                     AccountActionSheet(action: action)
                 }
@@ -100,7 +100,7 @@ struct AccountDetailScreen: View {
 
     /// One card with the value and the chart, under a line with the group;
     /// then for a trades account a segmented control between its holdings,
-    /// trades, income and statements, showing one at a time.
+    /// trades (with the broker's own numbers) and income, showing one at a time.
     private func listLayout(_ data: AccountDetailData, trades: TradeList?) -> some View {
         let parts = Self.parts(of: data)
         let selected: AccountDetailSection? = if let part, parts.contains(part) { part } else { parts.first }
@@ -112,6 +112,9 @@ struct AccountDetailScreen: View {
                     .padding(.vertical, Metrics.xs)
                     .listRowSeparator(.hidden)
                 chartNotes(data)
+                if !data.account.isClosed, data.emptySince == nil {
+                    AccountUpdateBar(account: data.account)
+                }
             } header: {
                 Text(data.subtitle)
                     .font(.app(.subheadline))
@@ -143,7 +146,10 @@ struct AccountDetailScreen: View {
                 Section { pageLinks(data.account) }
             }
             ForEach(data.sections, id: \.self) { section in
-                if !parts.contains(section) {
+                if section == .statements {
+                    // The broker's own numbers check the trades, so they're with them.
+                    if selected == .trades { listSection(section, data, trades: trades, showsHeader: true) }
+                } else if !parts.contains(section) {
                     listSection(section, data, trades: trades, showsHeader: true)
                 } else if section == selected {
                     if parts.count > 1 {
@@ -178,10 +184,10 @@ struct AccountDetailScreen: View {
 
     /// The parts of a trades account the segmented control switches between.
     private static func parts(of data: AccountDetailData) -> [AccountDetailSection] {
-        data.sections.filter { [.holdings, .trades, .income, .statements].contains($0) }
+        data.sections.filter { [.holdings, .trades, .income].contains($0) }
     }
 
-    /// *Holdings | Trades | Income | Statements*.
+    /// *Holdings | Trades | Income*.
     private func partPicker(_ parts: [AccountDetailSection], selected: AccountDetailSection) -> some View {
         Picker("Show", selection: Binding(get: { selected }, set: { part = $0 })) {
             ForEach(parts, id: \.self) { option in
@@ -247,7 +253,7 @@ struct AccountDetailScreen: View {
                 }
             } header: {
                 if showsHeader {
-                    Text("Statements")
+                    Text("Broker checks")
                 }
             } footer: {
                 Text(Self.statementsNote + " Swipe one to delete it.")
@@ -323,6 +329,9 @@ struct AccountDetailScreen: View {
                     AccountDetailHeader(data: data)
                     AccountHistoryChart(points: data.history, savedTicks: data.savedTicks, currency: data.currency,
                                         height: 240)
+                    if !data.account.isClosed, data.emptySince == nil {
+                        AccountUpdateBar(account: data.account)
+                    }
                     chartNotes(data)
                 }
                 SyncChoiceBanner(account: accountID)
@@ -396,7 +405,7 @@ struct AccountDetailScreen: View {
                     .font(.app(.caption))
                     .foregroundStyle(Palette.mutedInk)
             } header: {
-                SectionHeader("Statements")
+                SectionHeader("Broker checks")
             }
         case .values:
             Card {
@@ -574,7 +583,7 @@ struct AccountDetailScreen: View {
                 .disabled(!library.canEdit)
         } else {
             if data.offersUpdateValue {
-                Button("Update Value…") { action = AccountAction(.updateValue, accountID) }
+                Button("Type a Past Value…") { action = AccountAction(.updateValue, accountID) }
                     .disabled(!library.canEdit)
             }
             Button("Close Account…") { action = AccountAction(.close, accountID) }
@@ -584,19 +593,10 @@ struct AccountDetailScreen: View {
             .disabled(!library.canEdit)
     }
 
-    /// *Update Value* for an account that takes typed values, *Edit Account*,
-    /// and the eye.
+    /// *Edit Account*, and the eye.
     @ToolbarContentBuilder
-    private func toolbarContent(offersUpdateValue: Bool) -> some ToolbarContent {
+    private var toolbarContent: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
-            if offersUpdateValue {
-                Button {
-                    action = AccountAction(.updateValue, accountID)
-                } label: {
-                    Label("Update Value", systemImage: "square.and.pencil")
-                }
-                .disabled(!library.canEdit)
-            }
             Button {
                 action = AccountAction(.edit, accountID)
             } label: {
@@ -712,7 +712,7 @@ extension AccountDetailSection {
         case .holdings: "Holdings"
         case .trades: "Trades"
         case .income: "Income"
-        case .statements: "Statements"
+        case .statements: "Broker checks"
         case .values: "Values"
         }
     }

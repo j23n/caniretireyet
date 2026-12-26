@@ -48,6 +48,15 @@ public struct Account: Hashable, Sendable, Identifiable, KnownKeysProviding {
     /// they take from it at this rate in place of the plan's rate on
     /// investments. `nil` means it's taxed like any other investment.
     public var withdrawalTaxRate: Decimal?
+    /// The last day you said there was nothing to record in an account that
+    /// records trades: nothing bought, sold, paid in or taken out since its
+    /// latest trade. `nil` when you never did. Other accounts ignore it: the
+    /// same balance is a value of theirs.
+    public var noTradesThrough: CalendarDate?
+    /// The day from which the account asks for a new value again, once you
+    /// said there's none yet, such as before a pension's next statement. Its
+    /// latest value stays as old as it is. `nil` when it asks as usual.
+    public var asksAgain: CalendarDate?
 
     public init(
         id: AccountID, name: String, kind: AccountKind, currency: CurrencyCode, opened: CalendarDate,
@@ -55,7 +64,7 @@ public struct Account: Hashable, Sendable, Identifiable, KnownKeysProviding {
         valuation: ValuationMode? = nil, assetClasses: AssetMix? = nil, availableFromAge: Int? = nil,
         includeIn: IncludeIn? = nil, successor: AccountID? = nil, tags: [String] = [],
         notes: String? = nil, depreciation: Decimal? = nil, values: ValueEntry? = nil,
-        withdrawalTaxRate: Decimal? = nil
+        withdrawalTaxRate: Decimal? = nil, noTradesThrough: CalendarDate? = nil, asksAgain: CalendarDate? = nil
     ) {
         self.id = id
         self.name = name
@@ -75,6 +84,8 @@ public struct Account: Hashable, Sendable, Identifiable, KnownKeysProviding {
         self.depreciation = depreciation
         self.values = values
         self.withdrawalTaxRate = withdrawalTaxRate
+        self.noTradesThrough = noTradesThrough
+        self.asksAgain = asksAgain
     }
 }
 
@@ -247,7 +258,8 @@ extension Account {
 extension Account: Codable {
     enum CodingKeys: String, CodingKey, CaseIterable {
         case id, name, kind, currency, opened, closed, institution, country, valuation, assetClasses,
-             availableFromAge, includeIn, successor, tags, notes, depreciation, values, withdrawalTaxRate
+             availableFromAge, includeIn, successor, tags, notes, depreciation, values, withdrawalTaxRate,
+             noTradesThrough, asksAgain
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }
@@ -272,6 +284,8 @@ extension Account: Codable {
         depreciation = try c.decodeDecimalIfPresent(forKey: .depreciation)
         values = try c.decodeIfPresent(ValueEntry.self, forKey: .values)
         withdrawalTaxRate = try c.decodeDecimalIfPresent(forKey: .withdrawalTaxRate)
+        noTradesThrough = try c.decodeIfPresent(CalendarDate.self, forKey: .noTradesThrough)
+        asksAgain = try c.decodeIfPresent(CalendarDate.self, forKey: .asksAgain)
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -294,6 +308,8 @@ extension Account: Codable {
         try c.encodeDecimalIfPresent(depreciation, forKey: .depreciation)
         try c.encodeIfPresent(values, forKey: .values)
         try c.encodeDecimalIfPresent(withdrawalTaxRate, forKey: .withdrawalTaxRate)
+        try c.encodeIfPresent(noTradesThrough, forKey: .noTradesThrough)
+        try c.encodeIfPresent(asksAgain, forKey: .asksAgain)
     }
 }
 

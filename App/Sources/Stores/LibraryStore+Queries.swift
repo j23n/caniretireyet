@@ -29,16 +29,16 @@ extension LibraryStore {
     /// Whether the library has no accounts yet (a new library).
     var hasNoAccounts: Bool { library.accounts.isEmpty }
 
-    /// The date of the most recent check-in (any valuation), if any.
+    /// The date of the most recent check-in, if any.
     var latestCheckIn: CalendarDate? { library.latestCheckInDate }
 
     /// The date plans start from and Progress reports on: the latest
-    /// check-in, or today before the first one. Never after today, so a
+    /// value's (`PlanDocument.startDate(in:today:)`), or today before the first one. Never after today, so a
     /// value dated in the future by mistake (`9999-12-31`) doesn't move
     /// them there.
     var asOfDate: CalendarDate {
         let today = CalendarDate.today()
-        guard let latest = library.latestCheckInDate else { return today }
+        guard let latest = library.latestValuationDate else { return today }
         return min(latest, today)
     }
 

@@ -17,7 +17,7 @@ import Tracker
 ///
 /// It starts with no values: they come from importing its files (a bank's
 /// statement, a broker's export, or a spreadsheet you keep for it), or
-/// from *Update Value…* when they're typed.
+/// from *Type a Past Value…* when they're typed.
 ///
 /// ⌘N and the Accounts toolbar present it in a NavigationStack.
 struct NewAccountScreen: View {
