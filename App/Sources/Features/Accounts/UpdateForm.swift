@@ -24,9 +24,17 @@ struct UpdateForm: Hashable, Sendable {
         self.account = account
         self.locale = locale
         let known = update.question == .balance ? update.current?.balance ?? update.before?.balance : nil
-        balance = known.map {
-            AmountInput.balanceText(for: $0, isLiability: account.kind.isLiability, locale: locale)
-        } ?? ""
+        balance = known.map { Self.text(for: $0, of: account, locale: locale) } ?? ""
+    }
+
+    /// `balance` as the field starts with it: grouped, as amounts are shown,
+    /// when that reads back as the same number.
+    private static func text(for balance: Decimal, of account: Account, locale: Locale) -> String {
+        let isLiability = account.kind.isLiability
+        let shown = isLiability ? -balance : balance
+        let grouped = shown.formatted(.number.precision(.fractionLength(0...6)).locale(locale))
+        let reads = shown >= 0 && AmountInput.balance(from: grouped, isLiability: isLiability, locale: locale) == balance
+        return reads ? grouped : AmountInput.balanceText(for: balance, isLiability: isLiability, locale: locale)
     }
 
     private func value(_ text: String) -> Decimal? { AmountInput.parse(text, locale: locale).value }

@@ -604,7 +604,7 @@ Accounts added in the app open on the day they're added, unless you set an earli
 
 ## Update
 
-*Update* brings an account up to date today. It's on every open account's page, next to how new its numbers are ("Up to date through 30 Nov"), on the stale accounts of what's to do, and on *Month by month*. The sheet asks only what the app can't know (Tracker's `AccountUpdate`):
+*Update* brings an account up to date today. It's on every open account's page, next to "Anything new since 30 Nov?", on the stale accounts of what's to do, and on *Month by month*. The sheet asks only what the app can't know (Tracker's `AccountUpdate`):
 
 | The account | It asks | Its answers |
 | --- | --- | --- |

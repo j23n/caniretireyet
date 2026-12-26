@@ -50,7 +50,7 @@ struct UpdateAccountsSheet: View {
             }
         }
         #if os(iOS)
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.fraction(0.75), .large])
         #else
         .frame(minWidth: 440, idealWidth: 460, minHeight: 460, idealHeight: 540)
         #endif
@@ -426,6 +426,7 @@ private struct AccountUpdatePage: View {
         }
         .font(.app(.title).weight(.semibold))
         .typedFieldOutline(isFocused: isFocused)
+        .background(Palette.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
     }
 }
 

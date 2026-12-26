@@ -2,7 +2,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// How new an account's numbers are, on its page, and *Update* (UI.md,
+/// Whether an account got anything new since its last value, on its page, and *Update* (UI.md,
 /// "Update"); once it's updated today, what it got and *Undo*.
 struct AccountUpdateBar: View {
     let account: Account
@@ -33,9 +33,9 @@ struct AccountUpdateBar: View {
         }
     }
 
-    /// "Up to date through 24 Dec".
+    /// "Anything new since 24 Dec?".
     private func words(on today: CalendarDate) -> String {
         guard let last = library.valuator.upToDateThrough(of: account.id, on: today) else { return "Nothing in it yet" }
-        return last == today ? "Up to date" : "Up to date through \(UpdateWords(today: today, locale: locale).date(last))"
+        return last == today ? "Up to date" : "Anything new since \(UpdateWords(today: today, locale: locale).date(last))?"
     }
 }

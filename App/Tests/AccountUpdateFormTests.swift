@@ -29,7 +29,7 @@ struct AccountUpdateFormTests {
 
     @Test func aBalanceStartsAsItWas() throws {
         var form = try form(account(.savings), before: 30876)
-        #expect(form.balance == "30876")
+        #expect(form.balance == "30,876")
         #expect(form.change == 0 && !form.asksInterest && form.isReady)
         form.balance = "31,000"
         form.interest = "24"
@@ -38,7 +38,7 @@ struct AccountUpdateFormTests {
 
     @Test func aDebtIsTypedAsWhatsOwed() throws {
         var form = try form(account(.loan), before: -5000)
-        #expect(form.balance == "5000")
+        #expect(form.balance == "5,000")
         form.balance = "4800"
         #expect(form.typedBalance == -4800 && form.change == 200)
         #expect(words.moved(200, of: form.account) == "You paid off")
