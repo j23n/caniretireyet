@@ -245,7 +245,7 @@ extension Account {
     /// Whether it has months (``AccountMonth``), and its values make the
     /// check-ins the check-in list shows: it records money in and out, with
     /// a balance, and has statements. A wallet can be counted any day.
-    var hasMoneyMonths: Bool {
+    public var hasMoneyMonths: Bool {
         kind.recordsMoneyInOut && kind.hasStatements && valuationMode == .balance
     }
 }
