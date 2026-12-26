@@ -83,6 +83,7 @@ A budget is what a group of spending, such as groceries, gets each month. It con
 - **On and off budget.** Money in and out of an on-budget account counts toward the month. An off-budget account counts only toward net worth and the date. Money moved from on to off budget counts as kept. Cash accounts and credit cards start on budget and everything else off, and each account can be switched.
 - **A closed month keeps the budget it had,** also when the budget changes later.
 - **Going over is information.** The app shows the amount and what it does to the date.
+- **Pay can get a job.** For those who want it, new pay is given to categories and to what it's kept for once it's in ([PROGRESS.md](PROGRESS.md#giving-pay-a-job)). It's off by default, only money that's in the account counts, and the budget stays the one set of numbers.
 - **Trying comes first.** A change to a budget or a plan shows its effect before it's kept.
 
 The screens are in [UI.md](UI.md#budget).
@@ -94,7 +95,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 ### Non-goals
 
 - Connecting to banks or brokers (PSD2 and similar). Monthly check-ins from files you download are a deliberate design choice, not a gap.
-- Envelopes and spending limits: a budget says what the plan counts on, and the app never stops or scolds anyone for going over it ([Budgets](#budgets)).
+- Spending limits: a budget says what the plan counts on, and the app never stops or scolds anyone for going over it, also while pay gets a job ([Budgets](#budgets)).
 - Investment advice or tax filing.
 - Android, Windows or web versions.
 

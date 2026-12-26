@@ -59,6 +59,8 @@ Files the app doesn't know are ignored. A file's name is its ID (`accounts/<id>.
 
 The `category` of a bank line, of one of its `parts` or of an import rule, and a plan's spending line's `group` and the keys of its `categories`, is the ID of a spending category: one of the app's own groups or categories, or one in `library.json`'s `categories`, which can also rename, recolor or hide the app's, and put a category in a group with `parent` ([IMPORT.md](../IMPORT.md#categories)). A group's `fillsUpSince` and `fullAt` say that it saves up ([PROGRESS.md](../PROGRESS.md#filling-up)); on a category that belongs to a group they don't count. A category neither lists still loads, named after its ID.
 
+`library.json`'s `payJobs` says what each month's pay is for ([PROGRESS.md](../PROGRESS.md#giving-pay-a-job)). The keys of its `groups` are IDs of groups of categories, those of `accounts` IDs of accounts, and those of `events` names of the main plan's events, which have no ID. A key that names nothing anymore still loads, and keeps its amount.
+
 ## How values are computed
 
 The value of an account on a date **D**:

@@ -258,6 +258,19 @@ What's paid every month or once a year, such as rent, a loan, a subscription or 
 - **A new price** is said, at the latest payment's exchange rate, while it's less than a year old, when both the old and the new one are the same each time. A price in another currency, a little different every month, hasn't changed.
 - **It has ended** when its last payment is more than 38 days (380 for a yearly one) before the latest line of its account.
 
+### Giving pay a job
+
+With `payJobs` in `library.json` (`PayJobs`), the money in the accounts on budget has jobs: spending on a group, everything else, tax, an account off budget, a one-off of the main plan, or the cushion (`JobTarget`). Tracker's `PayPlan` works out what each has left. It's off without `payJobs`.
+
+- **What's stored** is the first month (`since`), what each job had when it began (`start`), and what each month gave each job (`months`). Moving money from one job to another adds to one and takes from the other in the same month. What's left isn't stored, so changing a line, a category or a split works it out again.
+- **What's left** of a job is its start and what it was given, less what its lines used since: a group's spending, tax ([The budget month](#the-budget-month)), and what moved to the account. A group without a budget that was never given anything is part of everything else. A transfer larger than what was kept for it takes the rest from the cushion. A month's budget isn't added by itself: only pay fills a category up.
+- **It always adds up.** What every job has left, the pay without a job and the cushion are what's in the accounts on budget (`Valuator.budgetBalance(of:in:on:)`). The cushion is the rest, so anything no job explains lands there: a one-off, money back from savings, a balance that changed without a line.
+- **What's in the accounts** is each one's latest value and what lines moved since, those of other accounts included. So a card paid after its last statement isn't owed twice. A card that counts by its payments isn't in it.
+- **Pay** is a month's income and interest lines (`BudgetMonth.recordedIn`). Refunds lower a category's spending, and moves between your accounts and one-offs aren't pay.
+- **The start** leaves each group what its budget has left in the first month, one that [saves up](#filling-up) what it saved, and an account or tax that got its money that month nothing.
+- **What's proposed** (`PayPlan.proposal()`): first what's over, then tax, then each group back to its budget, then what saves up (its budget again, until it's full) and the accounts that get money every month, as far as the pay goes.
+- **It never changes the budget or the last Monday.** The plan counts on the budget being spent and the rest being kept, wherever it's kept. Only giving spending more than its budget (`PayPlan.beyondBudget(_:)`) would, and the app shows that as a one-off cost before it's saved. The date itself moves once the money is spent.
+
 ### Credit cards
 
 A card's purchases and the payment of its bill are the same money. A card on budget counts by one of them in each month, and by both only in the month after a missing statement (`CardLines`):

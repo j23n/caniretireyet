@@ -194,6 +194,7 @@ A budget belongs to a category, such as *Groceries*. What's inside it, such as *
 - **Spending by category**, a row for each category with a budget: its emoji, its name, what was spent "of 520 €" and a bar. One that's over says "42 € over" and its bar shows it. Within a twentieth of the budget nothing is said. A category that [fills up](#a-category) shows what's saved up of what it's full at. *Everything else* has what no category's budget is for, and *Sort 5* while some transactions have no category. A row opens [the category](#a-category). *Edit* beside the title opens [the categories](#categories) in a sheet, to add, change or hide them.
 - **What's missing** is said under them: a card whose statement hasn't come, an account whose balance changed and nothing says why, an amount that couldn't be converted, a one-off that isn't counted.
 - **Regular payments**: "8 a month, 1.418 €" ([below](#regular-payments)).
+- **Give pay a job**: "Off. Say what your pay is for once it's in", or since when it's on ([below](#giving-pay-a-job)).
 - **Your plan uses this budget**: "4.333 € a month until your last Monday, 13 February 2040. Change it and the date moves with it.", with *Change Budget*. On a wide page [the budgets to change](#change-budget) are beside the month instead.
 
 A closed month is held against the budget it closed with. An earlier one without a budget of its own is held against today's.
@@ -278,6 +279,18 @@ For a shop that sells more than one thing. The bank's amount stays; only what it
 - **What each is for** is any category, or one inside it.
 - *Split It* saves it. *Don't Split It* puts all of it in the larger part's category. A file can have a line with more than two parts; the page says that all but the first go to the second part.
 - In a list it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
+
+### Giving pay a job
+
+For someone who gives every dollar a job as it comes in, and doesn't plan a month ahead. It's off until it's turned on, and runs on imported statements: a new income line is new pay, with nothing else to enter ([PROGRESS.md](PROGRESS.md#giving-pay-a-job)).
+
+- **Turning it on.** The row *Give pay a job* on Budget opens *Give Pay a Job*: what it is, and where you start. What's in the accounts on budget is split into the latest pay, what the categories have left, what's saved up, and **Cushion**, which is the rest. *Start with November's Pay* goes on to that pay. Later the same page says since when it's on, with *Turn Off…*, which forgets every job and changes nothing else.
+- **Give It a Job.** "Still without a job 638 €" over a bar of the pay, "6.100 € came in, 15 Nov and 30 Nov". *Back to its budget* has each category, filled in with what it used and what it went over: "39 € left", "42 € over". *Kept* has what saves up, tax and accounts that get money every month ("as every month"), the plan's next two one-off costs ("32.000 € in 2031") and the cushion. Each has − and + around an amount to type. *The last 638 €* puts all of the rest in one place. Money may stay without a job, and more can be given than came in: the page says so and doesn't block. Nothing is saved until *Done*.
+- **Your last Monday** is under it. It stays where it is while spending gets no more than its budget. Beyond that it says how many Mondays later, as for a one-off cost.
+- **Budget's latest month** then shows what there is now: what's in the accounts and as of when, *Left to spend* with "214 € of 617 €" for each category, and *Kept*. Pay that has no job is a card with *Give It a Job*. Earlier months, *Year* and *Retirement* are as before.
+- **Over.** A category that's over has *Cover*: from another category that has enough, from what's kept, from the cushion, or *The next pay*, which leaves it over until pay fills it up. Something kept opens where to move it.
+- **On a wide page** *Give It a Job* is beside the month while pay waits, in the place of the budgets to change.
+- **New pay is offered a job** on Budget, on Today's *What's to do* ("November's pay is in", *Start*) and on an import's last page. A quarter of the pay or more has to be without a job, so a little left on purpose isn't asked about again.
 
 ### Regular payments
 
@@ -1094,7 +1107,7 @@ Several bank statements chosen or dropped at once, of one account or many, impor
 - **Files** lists them as above, in the order they're imported, then those waiting for their account.
 - **Review** shows them all together, and Import waits while two files cover the same days or another file needs a format confirmed or its balance before the first line.
 - **Accounts**, when a file proposes opening an account earlier or closing one, shows one statement at a time too, opening on the first that proposes one.
-- **Done** says "Imported 13 months for 2 accounts", with *Undo Import* for them all. When the latest month it brought has transactions without a category it says how many, with *Sort 5* ([Sorting](#sorting)). Each file's profile is saved with the import when *Remember these banks and senders* is on.
+- **Done** says "Imported 13 months for 2 accounts", with *Undo Import* for them all. When the latest month it brought has transactions without a category it says how many, with *Sort 5* ([Sorting](#sorting)). While pay gets a job, pay without one is there too, with *Give It a Job* ([Giving pay a job](#giving-pay-a-job)). Each file's profile is saved with the import when *Remember these banks and senders* is on.
 
 The iPhone takes the same steps as the Mac, for every kind of file: a file a saved profile fits exactly is read with it, and Continue goes through the steps to Review.
 
