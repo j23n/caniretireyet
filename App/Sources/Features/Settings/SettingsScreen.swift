@@ -90,8 +90,8 @@ private struct SettingsStackRow: View {
                 SyncStatusRow(model: sync.model)
                     .font(.app(.body))
                     .foregroundStyle(Palette.ink)
-                    // In line with the emoji.
-                    .padding(.leading, (EmojiDisc.size - 24) / 2)
+                    // In line with the other pages' emoji and names.
+                    .labelStyle(ColumnLabelStyle(iconWidth: EmojiDisc.size, spacing: Metrics.m))
                 RowChevron()
             }
             .padding(.vertical, Metrics.s)
@@ -192,8 +192,8 @@ private struct SettingsSidebarRow: View {
     var body: some View {
         if page == .sync {
             SyncStatusRow(model: sync.model)
-                // In line with the emoji.
-                .padding(.leading, (EmojiDisc.size - 24) / 2)
+                // In line with the other pages' emoji and names.
+                .labelStyle(ColumnLabelStyle(iconWidth: EmojiDisc.size, spacing: Metrics.s))
                 .padding(.vertical, 2)
         } else {
             SettingsDetail(page: page) { detail in
