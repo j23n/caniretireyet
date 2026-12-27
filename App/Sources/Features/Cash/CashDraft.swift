@@ -251,10 +251,10 @@ struct CashCount: Hashable, Sendable {
     }
 
     /// Saves the count and a line for each part. Nothing without an amount.
+    /// A count isn't a check-in, so the next one is still due.
     func save(to library: inout Library) {
         guard let counted, counted >= 0 else { return }
-        var value = library.valuations(for: wallet).first { $0.date == date }
-            ?? Valuation(account: wallet, date: date, source: .manual)
+        var value = library.valueToUpdate(of: wallet, on: date)
         value.balance = counted
         library.upsert(value)
         library.save(parts.filter { $0.amount > 0 }.map {

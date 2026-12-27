@@ -212,6 +212,19 @@ struct AccountUpdateTests {
 
     // MARK: Check-ins
 
+    @Test func aNewValueToUpdateIsBetweenCheckInsAfterTheFirst() {
+        var library = Self.library()
+        let last = library.latestCheckInDate
+        library.upsert(library.valueToUpdate(of: "savings", on: Self.today))
+        #expect(library.valuations(for: "savings").last?.date == Self.today)
+        #expect(library.latestCheckInDate == last)
+        // A check-in's value stays one.
+        library.makeCheckIn(on: Self.today)
+        #expect(!library.valueToUpdate(of: "savings", on: Self.today).betweenCheckIns)
+        // Without a check-in yet, it's the first.
+        #expect(!Library().valueToUpdate(of: "savings", on: Self.today).betweenCheckIns)
+    }
+
     @Test func aCheckInOnTheSameDayMakesItsValuesItsOwn() {
         var library = Self.library()
         library.recordNoTransactions(of: "savings", on: Self.today)
