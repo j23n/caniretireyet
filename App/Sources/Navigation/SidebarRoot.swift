@@ -262,6 +262,8 @@ private struct SidebarFooter: View {
                     navigation.show(.sync)
                 } label: {
                     SyncStatusRow(model: sync.model)
+                        .imageScale(.large)
+                        .labelStyle(ColumnLabelStyle(iconWidth: Self.iconWidth, spacing: Self.iconSpacing))
                 }
                 .help("Sync")
                 Button {
@@ -277,11 +279,19 @@ private struct SidebarFooter: View {
             }
             .buttonStyle(.plain)
             .font(.callout)
-            .padding(.horizontal, Metrics.l)
+            .padding(.leading, Self.leading)
+            .padding(.trailing, Metrics.l)
             .padding(.vertical, Metrics.s)
         }
         .background(.bar)
     }
+
+    // Where the system's sidebar puts the icons and names of the rows above.
+    #if os(macOS)
+    private static let leading: CGFloat = 16, iconWidth: CGFloat = 26, iconSpacing: CGFloat = 4
+    #else
+    private static let leading: CGFloat = 32, iconWidth: CGFloat = 24, iconSpacing: CGFloat = 10
+    #endif
 }
 
 /// The content area for a sidebar place. Each place gets its own navigation

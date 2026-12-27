@@ -70,6 +70,22 @@ struct EmojiDisc: View {
     }
 }
 
+/// A label whose icon stands in a column of its own, so that it lines up with
+/// rows that aren't labels.
+struct ColumnLabelStyle: LabelStyle {
+    /// How wide the icon's column is.
+    let iconWidth: CGFloat
+    /// Between the icon's column and the title.
+    let spacing: CGFloat
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: spacing) {
+            configuration.icon.frame(width: iconWidth)
+            configuration.title
+        }
+    }
+}
+
 extension View {
     /// Puts the view on a card of its own: its padding, width and surface.
     func onCard() -> some View {
