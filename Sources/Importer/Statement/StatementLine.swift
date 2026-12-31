@@ -34,7 +34,8 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
         /// before: paid back, so spending.
         case paidBefore
         /// Money in from a sender who pays similar amounts in at least 3 of
-        /// the file's months: income, those amounts and smaller ones.
+        /// the file's months: income, those amounts and smaller ones. Or
+        /// money in the library already has as income, from an earlier file.
         case recurring
         /// Money in and out of the same amount within a few days, at least
         /// one of them large enough to need an answer: money that passed
