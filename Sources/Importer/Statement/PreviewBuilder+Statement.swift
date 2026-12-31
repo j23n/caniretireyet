@@ -296,6 +296,7 @@ extension PreviewBuilder {
             }
         } else {
             Self.markRecurring(&lines)
+            Self.keepIncome(&lines, read: read)
             Self.markQuestions(&lines)
         }
         let firstDate = read.first?.date
@@ -379,6 +380,18 @@ extension PreviewBuilder {
                     lines[index].source = .recurring
                 }
             }
+        }
+    }
+
+    /// Money in classified by its sign alone that is income in the library
+    /// stays income: an earlier file with more months showed that its sender
+    /// pays regularly, and a shorter one doesn't say otherwise.
+    private static func keepIncome(_ lines: inout [StatementLine], read: [ReadLine]) {
+        for index in lines.indices where lines[index].source == .sign && lines[index].amount > 0
+            && read[index].stored?.statementClass == .income {
+            lines[index].statementClass = .income
+            lines[index].source = .recurring
+            lines[index].needsAnswer = false
         }
     }
 

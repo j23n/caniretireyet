@@ -145,4 +145,50 @@ struct StatementLinesTests {
         #expect(written.statementClass == .spending)
         #expect(written.note == "January")
     }
+
+    /// Pay from ACME in each of three months, and a one-time 200 in February.
+    private static let regularPay = [
+        "05/01/2026;-900,00;Affitto", "27/01/2026;3.000,00;Bonifico SEPA da ACME GmbH",
+        "05/02/2026;-900,00;Affitto", "11/02/2026;200,00;Bonifico da Bianchi",
+        "26/02/2026;3.000,00;Bonifico SEPA da ACME GmbH",
+        "05/03/2026;-900,00;Affitto", "27/03/2026;3.000,00;Bonifico SEPA da ACME GmbH",
+    ]
+
+    private static func session(_ rows: some Sequence<String>) throws -> ImportSession {
+        var session = try ImportSession(data: Data((["Data;Importo;Descrizione"] + rows).joined(separator: "\n").utf8))
+        session.proposeMapping(layout: .statement)
+        session.profile.constants.account = "conto"
+        return session
+    }
+
+    /// A file with too few months to show that a sender pays regularly
+    /// leaves the income an earlier file recognized.
+    @Test func aShorterFileKeepsTheIncomeRecognizedBefore() throws {
+        let today: CalendarDate = "2026-04-02"
+        let library = try Self.session(Self.regularPay).preview(against: Self.library(), today: today)
+            .apply(to: Self.library()).library
+        #expect(library.valuations(for: "conto").map(\.moneyIn) == [nil, 3000, 3000, 3000])
+
+        let preview = try Self.session(Self.regularPay.dropFirst(2)).preview(against: library, today: today)
+        let pay = preview.statementLines.filter { $0.amount == 3000 }
+        #expect(pay.map(\.statementClass) == [.income, .income])
+        #expect(!pay.contains { $0.needsAnswer || $0.wasAsked })
+        // What was never income isn't made income.
+        #expect(preview.statementLines.first { $0.amount == 200 }?.statementClass == .spending)
+        let again = preview.apply(to: library)
+        #expect(again.linesWritten == 0)
+        #expect(again.library == library)
+    }
+
+    /// Income recognized before gives way to what the import knows of the
+    /// line, such as a rule.
+    @Test func aRuleReplacesTheIncomeRecognizedBefore() throws {
+        let today: CalendarDate = "2026-04-02"
+        let library = try Self.session(Self.regularPay).preview(against: Self.library(), today: today)
+            .apply(to: Self.library()).library
+        var session = try Self.session(Self.regularPay.dropFirst(2))
+        session.setStatementRule(.transfer, for: "ACME")
+        let pay = session.preview(against: library, today: today).statementLines.filter { $0.amount == 3000 }
+        #expect(pay.map(\.statementClass) == [.transfer, .transfer])
+    }
 }
