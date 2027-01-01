@@ -104,7 +104,7 @@ struct AccountValuesScreen: View {
             } footer: {
                 if !data.valuations.isEmpty {
                     Text(data.valuesSource
-                        + (data.account.acceptsTypedValues ? " \(InputWords.tap) a typed value to change it, or swipe a "
+                        + (data.account.acceptsTypedValues ? " Tap a typed value to change it, or swipe a "
                             + "wrong one to delete it." : " Swipe a wrong one to delete it.")
                         + (data.movedNote.map { " " + $0 } ?? ""))
                 }
