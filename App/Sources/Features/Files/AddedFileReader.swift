@@ -1,4 +1,3 @@
-import CloudSync
 import Foundation
 import Importer
 import UniformTypeIdentifiers
@@ -30,11 +29,20 @@ enum AddedFileReader {
         }.value
     }
 
+    /// Coordinated, so that a file which iCloud hasn't downloaded yet is
+    /// downloaded first.
     private static func readNow(_ url: URL) throws -> Data {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer {
             if isScoped { url.stopAccessingSecurityScopedResource() }
         }
-        return try CoordinatedFileAccess().readData(at: url)
+        var failure: NSError?
+        var result: Result<Data, any Error>?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &failure) { place in
+            result = Result { try Data(contentsOf: place) }
+        }
+        if let failure { throw failure }
+        guard let result else { throw CocoaError(.fileReadUnknown) }
+        return try result.get()
     }
 }
