@@ -724,7 +724,7 @@ The bank's CSV for one account's month, read as a statement of that account thro
 
 ### A month's lines
 
-One account's month: its lines in date order, each with the bank's text and its amount, then its date and what it is (a chip: Income, Spending, Tax, Moved to *account*, One-off, Interest for an account that records it, Not counted): "3 Oct · Moved to Directa?". A suggestion's chip is dashed, with a question mark, until it's checked. A spending line with a category has its badge beside the chip ([Spending categories](#spending-categories)). Filters: All, To Check, Spending, Moved, Removed. Above the lines, "5 have no category yet." with *Sort 5* ([Sorting](#sorting)).
+One account's month: its lines in date order, each with the bank's text and its amount, then its date and what it is (a chip: Income, Spending, Tax, Moved to *account*, One-off, Interest for an account that records it, Not counted): "3 Oct · Moved to Directa?". A suggestion's chip is dashed, with a question mark, until it's checked. A spending line with a category has its badge beside the chip ([Spending categories](#spending-categories)). Filters: All, To Check, Spending, Moved, Removed. Above the lines, except under Moved and Removed, "5 have no category yet." with *Sort 5* ([Sorting](#sorting)).
 
 On iPhone the screen is one column: a banner saying whether it adds up, the filters *All* and *To Check*, the lines (two lines each, without notes), then *Does it add up?* with the bank's balance and the months after it. *Add Line* is the + in the toolbar and *Import CSV…* is in its menu; the one button at the bottom is *Accept N Suggestions*, while there are any. A month whose totals were typed shows them instead of lines, with *Change Totals…*.
 

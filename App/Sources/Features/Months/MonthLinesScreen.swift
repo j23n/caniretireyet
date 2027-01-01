@@ -70,7 +70,8 @@ struct MonthLinesScreen: View {
         .sheet(isPresented: $sorts) {
             if let month {
                 NavigationStack {
-                    SortScreen(months: calendarMonths(month), only: Set(month.lines.map(\.key)))
+                    SortScreen(months: calendarMonths(month), only: Set(month.lines.map(\.key)),
+                               within: month.from.map { SortDays(after: $0, through: month.through) })
                 }
                 #if os(macOS)
                 .frame(minWidth: 480, minHeight: 620)
@@ -219,7 +220,7 @@ struct MonthLinesScreen: View {
                 }
             }
             filterPicker(month)
-            if filter == .all { sortRow(month) }
+            if filter != .removed, filter != .moved { sortRow(month) }
             MonthLinesList(month: month, account: account, filter: filter, selection: selection) { line in
                 if layout.isWide {
                     selection = line.key

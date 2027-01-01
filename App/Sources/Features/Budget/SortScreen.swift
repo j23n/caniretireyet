@@ -12,6 +12,9 @@ struct SortScreen: View {
     let months: [YearMonth]
     /// Lists these alone, where a page shows only some of the months'.
     var only: Set<BankLineKey>?
+    /// The days whose transactions like one go along, when they aren't the
+    /// whole ``months``: an account's month can start in the middle of one.
+    var within: SortDays?
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -138,6 +141,7 @@ struct SortScreen: View {
 
     /// The days whose transactions like it go along.
     private var days: SortDays {
+        if let within { return within }
         let first = months.min() ?? budgets.latestMonth, last = months.max() ?? first
         return SortDays(after: first.previous.lastDay, through: last.lastDay)
     }
