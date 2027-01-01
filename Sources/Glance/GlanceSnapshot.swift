@@ -2,29 +2,26 @@ import Foundation
 import Model
 import Tracker
 
-/// What the widgets show: net worth today and how it changed at the latest
-/// check-in, the asset mix, the main plan's answer and when the next
-/// check-in is due (UI.md, "Widgets").
+/// What the widgets show: net worth today and how it changed since the last
+/// recorded day before, the asset mix, the main plan's answer and the
+/// month's budget (UI.md, "Widgets").
 ///
 /// The app writes it whenever the library or the answer changes; the widget
 /// extension reads it and never opens the library. Amounts are in
 /// ``currency``, the library's base currency. Whatever depends on the day a
-/// widget is drawn (the countdown to retirement, the days to the check-in)
-/// is worked out then, from the dates here.
+/// widget is drawn (the countdown to retirement) is worked out then, from
+/// the dates here.
 public struct GlanceSnapshot: Hashable, Sendable, Codable {
     /// The currency of every amount: the library's base currency.
     public var currency: CurrencyCode
-    /// Net worth today, as the Overview has it; `nil` before the first
-    /// check-in.
+    /// Net worth today, as the Overview has it; `nil` without a value.
     public var netWorth: NetWorthGlance?
     /// Net worth today by asset class, in stacking order (cash, bonds,
-    /// equity, gold, crypto, real estate, other), then debts. Empty before
-    /// the first check-in.
+    /// equity, gold, crypto, real estate, other), then debts. Empty without
+    /// a value.
     public var allocation: [AllocationSlice]
     /// The main plan's answer; `nil` without a main plan, or before it has one.
     public var retirement: RetirementGlance?
-    /// When the next check-in is due.
-    public var checkIn: CheckInGlance
     /// The main plan's next milestone (PROGRESS.md, "Milestones"); `nil`
     /// without one.
     public var milestone: MilestoneGlance?
@@ -36,13 +33,12 @@ public struct GlanceSnapshot: Hashable, Sendable, Codable {
     public var budget: BudgetGlance?
 
     public init(currency: CurrencyCode, netWorth: NetWorthGlance?, allocation: [AllocationSlice],
-                retirement: RetirementGlance?, checkIn: CheckInGlance, milestone: MilestoneGlance? = nil,
+                retirement: RetirementGlance?, milestone: MilestoneGlance? = nil,
                 journey: JourneyGlance? = nil, budget: BudgetGlance? = nil) {
         self.currency = currency
         self.netWorth = netWorth
         self.allocation = allocation
         self.retirement = retirement
-        self.checkIn = checkIn
         self.milestone = milestone
         self.journey = journey
         self.budget = budget
@@ -270,72 +266,5 @@ public struct AnswerMove: Hashable, Sendable {
         case (nil, _?): true
         default: false
         }
-    }
-}
-
-// MARK: - Check-in
-
-/// When the next check-in is due (UI.md, "Navigation": once a month, at the
-/// month's end), for the app and the widgets alike.
-public struct CheckInGlance: Hashable, Sendable, Codable {
-    /// How many days before ``next`` a check-in counts as due.
-    public static let dueWindow = 3
-    /// A check-in this many days or more before its month's end still
-    /// leaves that month end due.
-    public static let earlyCheckInDays = 7
-
-    /// The latest check-in; `nil` before the first.
-    public var last: CalendarDate?
-    /// The month end the next check-in is for.
-    public var next: CalendarDate
-    /// Whether the check-in is typing balances rather than importing
-    /// files: every open account counted in net worth takes typed values
-    /// (`Account.acceptsTypedValues`), so the notes ask you to type them.
-    /// `nil` in a snapshot written before it was added, which reads as
-    /// importing.
-    public var typesValues: Bool?
-
-    public init(last: CalendarDate?, next: CalendarDate, typesValues: Bool? = nil) {
-        self.last = last
-        self.next = next
-        self.typesValues = typesValues
-    }
-
-    /// The next check-in after one on `last`: the following month's end, or
-    /// that month's own if the check-in was early in the month
-    /// (``earlyCheckInDays``). Before the first check-in, `today`.
-    public init(last: CalendarDate?, today: CalendarDate) {
-        let next = last.map { last in
-            last.days(to: last.endOfMonth) >= Self.earlyCheckInDays ? last.endOfMonth : last.yearMonth.next.lastDay
-        }
-        self.init(last: last, next: next ?? today)
-    }
-
-    /// Days from `today` to ``next``; negative once it has passed.
-    public func daysUntilDue(on today: CalendarDate) -> Int {
-        today.days(to: next)
-    }
-
-    /// Whether it's time to check in on `today`: within ``dueWindow`` days of
-    /// ``next``, or after it, or there hasn't been one.
-    public func isDue(on today: CalendarDate) -> Bool {
-        last == nil || daysUntilDue(on: today) <= Self.dueWindow
-    }
-
-    /// The day the next check-in is for, seen on `today`: ``next``, or once
-    /// that has passed, the day a check-in begun then starts on
-    /// (`CheckInDates.suggested`). After missed months that's `today`, as one
-    /// check-in covers them all.
-    public func day(on today: CalendarDate) -> CalendarDate {
-        daysUntilDue(on: today) < 0 ? CheckInDates.suggested(today: today, lastCheckIn: last) : next
-    }
-
-    /// How much of the time from the last check-in to the next has passed
-    /// on `today`, from 0 to 1.
-    public func elapsed(on today: CalendarDate) -> Double {
-        guard let last else { return 1 }
-        let length = last.days(to: next)
-        guard length > 0 else { return 1 }
-        return min(max(Double(last.days(to: today)) / Double(length), 0), 1)
     }
 }

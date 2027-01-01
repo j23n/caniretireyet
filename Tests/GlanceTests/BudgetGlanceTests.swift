@@ -87,8 +87,7 @@ struct BudgetGlanceTests {
 }
 
 struct BudgetSnapshotTests {
-    private let plain = GlanceSnapshot(currency: .eur, netWorth: nil, allocation: [], retirement: nil,
-                                       checkIn: CheckInGlance(last: "2026-11-30", next: "2026-12-31"))
+    private let plain = GlanceSnapshot(currency: .eur, netWorth: nil, allocation: [], retirement: nil)
 
     /// An app from before budgets writes none.
     @Test func aSnapshotWithoutABudgetReads() throws {

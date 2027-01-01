@@ -4,67 +4,35 @@ import Model
 /// The notes to schedule from a snapshot (UI.md, "Notifications"), worked
 /// out again whenever the snapshot or the settings change:
 ///
-/// - **Monthly:** on the chosen day and time, the answer and the ask to
-///   check in for the month a check-in then is for (the month before, on
-///   a day early in the month). After a month or two without a check-in it says where you
-///   were at the last one and asks to catch up; after three, it comes
-///   every third month.
-/// - **Yearly:** *Your year* on 3 January, your birthday, the anniversary
-///   of your first record, and a check-up a year after the main plan last
-///   changed, each at 10:00.
-/// - At most one note a day: the monthly one keeps its day, another moves
-///   to the next free day.
-/// - Never an amount.
+/// - *Your year* on 3 January, your birthday, the anniversary of your first
+///   record, and a check-up a year after the main plan last changed, each at
+///   10:00.
+/// - At most one note a day: another moves to the next free day.
+/// - Never an amount, and none asks for files.
 public enum NotePlanner {
-    /// How many months ahead monthly notes are scheduled.
-    public static let months = 12
     /// When the yearly notes show.
     public static let yearlyHour = 10
     /// *Your year* shows on this day of January.
     public static let yourYearDay = 3
-    /// A monthly note's milestone line shows from this far there.
-    public static let milestoneShare = 0.8
-    /// Months without a check-in after which the monthly note comes every third month.
-    public static let quietAfter = 3
 
     /// The notes after `now`, soonest first.
     public static func notes(for snapshot: GlanceSnapshot, settings: NoteSettings, now: NoteTime,
                              locale: Locale = .current) -> [EngagementNote] {
         let words = Words(snapshot: snapshot, locale: locale)
-        var notes: [EngagementNote] = []
-        if settings.monthly {
-            for offset in 0..<months {
-                let month = now.date.yearMonth.adding(months: offset)
-                let time = NoteTime(date: settings.date(in: month), hour: settings.hour, minute: settings.minute)
-                guard time > now, let note = words.monthly(for: checkInMonth(on: time.date), at: time) else {
-                    continue
-                }
-                notes.append(note)
-            }
-        }
-
         var yearly: [EngagementNote] = []
         if settings.yourYear, let note = words.yourYear(after: now) { yearly.append(note) }
         if settings.birthday, let note = words.birthday(after: now) { yearly.append(note) }
         if settings.recordsAnniversary, let note = words.recordsAnniversary(after: now) { yearly.append(note) }
         if settings.planCheckUp, let note = words.planCheckUp(after: now) { yearly.append(note) }
 
-        // One note a day: the monthly one keeps its day.
-        var taken = Set(notes.map(\.time.date))
+        var notes: [EngagementNote] = []
+        var taken: Set<CalendarDate> = []
         for var note in yearly.sorted(by: { $0.time < $1.time }) {
             while taken.contains(note.time.date) { note.time.date = note.time.date.adding(days: 1) }
             taken.insert(note.time.date)
             notes.append(note)
         }
         return notes.sorted { $0.time < $1.time }
-    }
-
-    /// The month a check-in on `date` is for, as the check-in's rules date
-    /// it (`CheckInDates`, ``CheckInGlance``): its own in the month's last
-    /// days, else the month before. A note on the 5th asks for the month
-    /// that just ended.
-    static func checkInMonth(on date: CalendarDate) -> YearMonth {
-        date.days(to: date.endOfMonth) < CheckInGlance.earlyCheckInDays ? date.yearMonth : date.yearMonth.previous
     }
 
     /// The first `date`'s anniversary at `hour` after `now`, a year or more
@@ -89,116 +57,7 @@ private struct Words {
     var journey: JourneyGlance { snapshot.journey ?? JourneyGlance() }
     var answer: RetirementAnswer? { snapshot.retirement?.answer }
 
-    func monthName(_ month: YearMonth) -> String {
-        month.lastDay.dateValue.formatted(Date.FormatStyle.dateTime.month(.wide).locale(locale))
-    }
-
-    func monthName(_ date: CalendarDate) -> String { monthName(date.yearMonth) }
-
     func monthAndYear(_ date: CalendarDate) -> String { GlanceText.monthAndYear(date, locale: locale) }
-
-    /// The month the last check-in is for: its own, or the one before when
-    /// it left its month due (``CheckInGlance``).
-    var lastCheckInMonth: YearMonth? {
-        snapshot.checkIn.last == nil ? nil : snapshot.checkIn.next.yearMonth.previous
-    }
-
-    // MARK: Monthly
-
-    func monthly(for month: YearMonth, at time: NoteTime) -> EngagementNote? {
-        let title = "\(monthName(month)) check-in"
-        guard let due = lastCheckInMonth?.next else {
-            // No check-in yet.
-            let body = answer == nil ? noAnswerAsk(month) : standAsk(month)
-            return EngagementNote(kind: .monthly, time: time, title: title, body: body, link: .checkIn)
-        }
-        let owed = due.months(to: month) + 1
-        switch owed {
-        case ...0:
-            return nil
-        case 1:
-            guard let answer else {
-                return EngagementNote(kind: .monthly, time: time, title: title, body: noAnswerAsk(month),
-                                      link: .checkIn)
-            }
-            let body = [answerSentence(answer), milestoneSentence(), standAsk(month)]
-                .compactMap(\.self).joined(separator: " ")
-            return EngagementNote(kind: .monthly, time: time, title: title, body: body, link: .checkIn,
-                                  showsChart: true)
-        case 2...NotePlanner.quietAfter:
-            let months = (0..<owed).map { monthName(due.adding(months: $0)) + "'s" }
-            let ask = typesValues ? "Catch up by typing your balances: one check-in covers those months."
-                : "Catch up by importing \(Wording.list(months)) files together."
-            let body = [lastCheckInSentence(), ask].compactMap(\.self).joined(separator: " ")
-            return EngagementNote(kind: .catchUp, time: time, title: title, body: body, link: .checkIn)
-        default:
-            guard (owed - NotePlanner.quietAfter - 1) % 3 == 0 else { return nil }
-            let body = [lastCheckInSentence(), typesValues
-                ? "One check-in covers the months since then, whenever it suits you."
-                : "The months since then import together, whenever it suits you."]
-                .compactMap(\.self).joined(separator: " ")
-            return EngagementNote(kind: .quarterly, time: time, title: title, body: body, link: .checkIn)
-        }
-    }
-
-    /// Whether the check-in is typing balances (``CheckInGlance/typesValues``).
-    var typesValues: Bool { snapshot.checkIn.typesValues == true }
-
-    func noAnswerAsk(_ month: YearMonth) -> String {
-        typesValues ? "Type your balances, then calculate your plan to see when you could retire."
-            : "Import \(monthName(month))'s files, then calculate your plan to see when you could retire."
-    }
-
-    /// The monthly note's ask: "Import October's files to see where you
-    /// stand.", or "Type your balances to see where you stand." when the
-    /// check-in is typing.
-    func standAsk(_ month: YearMonth) -> String {
-        typesValues ? "Type your balances to see where you stand."
-            : "Import \(monthName(month))'s files to see where you stand."
-    }
-
-    /// "Your last Monday is 21 March 2044, 2 years sooner than in January.",
-    /// or "You could retire at 54, …" for an answer without the day.
-    func answerSentence(_ answer: RetirementAnswer) -> String {
-        var clauses: [String] = []
-        if !answer.canRetireNow, let day = answer.earliestMonday {
-            clauses.append("Your last Monday is \(GlanceText.lastMonday(day, locale: locale))")
-            if let age = answer.earliestAge, let move = moveSinceStartOfYear(age: age) { clauses.append(move) }
-            return clauses.joined(separator: ", ") + "."
-        }
-        if answer.canRetireNow {
-            clauses.append("You could retire today")
-        } else if let age = answer.earliestAge {
-            clauses.append("You could retire at \(age)")
-            if let move = moveSinceStartOfYear(age: age) { clauses.append(move) }
-        } else {
-            clauses.append("No retirement age works yet \(GlanceText.inFutures(answer.confidence))")
-        }
-        return clauses.joined(separator: ", ") + "."
-    }
-
-    /// "2 years sooner than in January", "as in September": against the
-    /// year's first check-in, or a year ago when the latest is the year's
-    /// first; `nil` with nothing to compare.
-    func moveSinceStartOfYear(age: Int) -> String? {
-        guard let latest = journey.latest else { return nil }
-        let firstThisYear = journey.checkIns.first { $0.date.year == latest.date.year }
-        let reference: (point: JourneyPoint, words: String)?
-        if let first = firstThisYear, first.date < latest.date {
-            reference = (first, "in \(monthName(first.date))")
-        } else if let yearAgo = journey.checkIn(onOrBefore: latest.date.adding(years: -1)) {
-            reference = (yearAgo, "a year ago")
-        } else {
-            reference = nil
-        }
-        if let reference, let from = reference.point.earliestAge, from != age {
-            return Self.yearsMoved(from: from, to: age) + " than \(reference.words)"
-        }
-        if let previous = journey.previous, previous.earliestAge == age {
-            return "as in \(monthName(previous.date))"
-        }
-        return nil
-    }
 
     /// "2 years sooner", "a year later".
     static func yearsMoved(from: Int, to: Int) -> String {
@@ -207,25 +66,8 @@ private struct Words {
         return count + (to < from ? " sooner" : " later")
     }
 
-    /// "5 years of spending is 80% there.", when the next milestone is that close.
-    func milestoneSentence() -> String? {
-        guard let milestone = snapshot.milestone, milestone.progress >= NotePlanner.milestoneShare,
-              milestone.progress < 1
-        else { return nil }
-        let name = GlanceText.milestoneName(milestone) { _ in nil }
-        return "\(name) is \(Int((milestone.progress * 100 + 1e-9).rounded(.down)))% there."
-    }
-
-    /// "At your August check-in you could retire at 54."
-    func lastCheckInSentence() -> String? {
-        guard let month = lastCheckInMonth, let point = journey.latest, let age = point.earliestAge else { return nil }
-        return "At your \(monthName(month)) check-in you could retire at \(age)."
-    }
-
-    // MARK: Yearly
-
     /// *Your year* on the next 3 January: with the year's answer, what it
-    /// saved and the milestones it passed once its December is checked in.
+    /// saved and the milestones it passed once its December is in.
     func yourYear(after now: NoteTime) -> EngagementNote? {
         var date = CalendarDate(year: now.date.year, month: 1, day: NotePlanner.yourYearDay) ?? now.date
         if NoteTime(date: date, hour: NotePlanner.yearlyHour, minute: 0) <= now { date = date.adding(years: 1) }
@@ -234,10 +76,9 @@ private struct Words {
         guard journey.firstRecord.map({ $0.year <= year }) ?? false else { return nil }
         let title = "Your \(year)"
         guard let summary = journey.year(year), summary.isComplete else {
-            return EngagementNote(kind: .yourYear, time: time, title: title,
-                                  body: typesValues ? "Type December's balances, then see how your \(year) went."
-                                    : "Import December's files, then see how your \(year) went.",
-                                  link: .checkIn)
+            // Its last month isn't in yet, so the numbers can't be the year's.
+            return EngagementNote(kind: .yourYear, time: time, title: title, body: "See how your \(year) went.",
+                                  link: .yourYear)
         }
         var sentences: [String] = []
         if let end = journey.checkIn(onOrBefore: summary.to), let age = end.earliestAge {
@@ -290,7 +131,7 @@ private struct Words {
             sentence += from == to ? "stayed at \(to)" : "went from \(from) to \(to)"
             body = sentence + "."
         } else {
-            body = "Your first record was in \(monthAndYear(first)). Every check-in since is part of the way there."
+            body = "Your first record was in \(monthAndYear(first))."
         }
         return EngagementNote(kind: .recordsAnniversary, time: next.time, title: title, body: body,
                               link: .today)

@@ -5,8 +5,6 @@ import Testing
 import TestSupport
 import Tracker
 
-private let checkIn = CheckInGlance(last: "2026-09-30", next: "2026-10-31")
-
 /// The snapshot of the example library, as of its latest check-in.
 struct ExampleLibraryGlanceTests {
     let library: Library
@@ -21,36 +19,7 @@ struct ExampleLibraryGlanceTests {
         let main = try #require(library.settings.mainPlan)
         let last = try #require(library.headlines(for: main).last)
         recorded = RetirementAnswer(recorded: last, birthDate: library.settings.person?.birthDate)
-        snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: recorded,
-                                  checkIn: checkIn)
-    }
-
-    /// The example library imports its current account, so its check-in
-    /// imports files; a library whose every account is typed types them.
-    @Test func theCheckInTypesValuesOnlyWhenEveryAccountIsTyped() {
-        #expect(snapshot.checkIn.typesValues == false)
-        var typed = Library(accounts: [
-            Account(id: "casa", name: "Casa", kind: .property, currency: .eur, opened: "2020-01-01", values: .typed),
-            Account(id: "fondo", name: "Fondo", kind: .pensionFund, currency: .eur, opened: "2020-01-01",
-                    values: .typed),
-        ])
-        let date: CalendarDate = "2026-09-30"
-        #expect(GlanceSnapshot(library: typed, valuator: Valuator(library: typed), asOf: date, answer: nil,
-                               checkIn: checkIn).checkIn.typesValues == true)
-        typed.accounts["fondo"]?.values = .imported
-        #expect(GlanceSnapshot(library: typed, valuator: Valuator(library: typed), asOf: date, answer: nil,
-                               checkIn: checkIn).checkIn.typesValues == false)
-        // Starting estimates take typed values however you keep up, so they
-        // don't count either way.
-        var estimates = Library(accounts: [
-            Account(id: "cash", name: "Cash (estimate)", kind: .savings, currency: .eur, opened: "2020-01-01",
-                    tags: [Account.startingEstimateTag]),
-        ])
-        #expect(GlanceSnapshot(library: estimates, valuator: Valuator(library: estimates), asOf: date, answer: nil,
-                               checkIn: checkIn).checkIn.typesValues == false)
-        estimates.accounts["casa"] = typed.accounts["casa"]
-        #expect(GlanceSnapshot(library: estimates, valuator: Valuator(library: estimates), asOf: date, answer: nil,
-                               checkIn: checkIn).checkIn.typesValues == true)
+        snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: recorded)
     }
 
     @Test func netWorthIsTheOverviews() throws {
@@ -62,8 +31,7 @@ struct ExampleLibraryGlanceTests {
     }
 
     @Test func netWorthIsTodaysAfterTheLatestCheckIn() throws {
-        let later = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-10-08", answer: recorded,
-                                   checkIn: checkIn)
+        let later = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-10-08", answer: recorded)
         let netWorth = try #require(later.netWorth)
         #expect(netWorth.date == "2026-10-08")
         #expect(netWorth.total == valuator.netWorth(on: "2026-10-08").total)
@@ -91,8 +59,7 @@ struct ExampleLibraryGlanceTests {
 
     /// The Overview's hero: the snapshot's net worth, without its line.
     @Test func theOverviewsHeroIsTheSnapshotsNetWorth() throws {
-        let later = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-10-08", answer: recorded,
-                                   checkIn: checkIn)
+        let later = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-10-08", answer: recorded)
         var expected = try #require(later.netWorth)
         #expect(!expected.history.isEmpty)
         expected.history = []
@@ -137,8 +104,7 @@ struct ExampleLibraryGlanceTests {
 
     @Test func theAnswerIsTheOneGiven() throws {
         #expect(snapshot.retirement?.answer == recorded)
-        let none = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: nil,
-                                  checkIn: checkIn)
+        let none = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: nil)
         #expect(none.retirement == nil)
         #expect(none.netWorth != nil)
     }
@@ -158,8 +124,7 @@ struct ExampleLibraryGlanceTests {
     @Test func resultsTakeThePlaceOfTheRecordedAnswer() throws {
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 54, earliestDate: "2042-04-12", targetAge: 55,
                                       sustainableSpending: 38_400, readiness: 0.58)
-        let snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: answer,
-                                      checkIn: checkIn)
+        let snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: answer)
         #expect(snapshot.retirement?.answer == answer)
         #expect(snapshot.retirement?.history.count == 9)
         #expect(snapshot.retirement?.lastMove?.to == 54)
@@ -168,15 +133,13 @@ struct ExampleLibraryGlanceTests {
     @Test func aMoveIsLeftOutWhenTheAnswerIsNoLongerTheRecordedOne() throws {
         // The plan was changed and calculated since the latest check-in.
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 53)
-        let snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: answer,
-                                      checkIn: checkIn)
+        let snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: answer)
         #expect(snapshot.retirement?.answer.earliestAge == 53)
         #expect(snapshot.retirement?.lastMove == nil)
     }
 
     @Test func anEarlierAsOfLeavesOutLaterAnswers() throws {
-        let snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-05-31", answer: recorded,
-                                      checkIn: checkIn)
+        let snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-05-31", answer: recorded)
         #expect(snapshot.retirement?.history.last?.date == "2026-05-31")
         #expect(snapshot.retirement?.lastMove == nil)
         #expect(snapshot.netWorth?.history.last?.date == "2026-05-31")
@@ -186,7 +149,7 @@ struct ExampleLibraryGlanceTests {
         var library = library
         library.settings.mainPlan = nil
         let snapshot = GlanceSnapshot(library: library, valuator: Valuator(library: library), asOf: "2026-09-30",
-                                      answer: RetirementAnswer(confidence: 0.9, earliestAge: 54), checkIn: checkIn)
+                                      answer: RetirementAnswer(confidence: 0.9, earliestAge: 54))
         #expect(snapshot.retirement == nil)
         #expect(snapshot.netWorth != nil)
     }
@@ -211,17 +174,15 @@ struct ExampleLibraryGlanceTests {
 
 /// Snapshots of libraries that have little in them.
 struct GlanceSnapshotTests {
-    @Test func aNewLibraryHasOnlyItsCheckIn() {
+    @Test func aNewLibraryHasOnlyItsCurrency() {
         let library = Library(settings: LibrarySettings(baseCurrency: .usd))
         let today: CalendarDate = "2026-10-05"
-        let checkIn = CheckInGlance(last: nil, today: today)
         let snapshot = GlanceSnapshot(library: library, valuator: Valuator(library: library), asOf: today,
-                                      answer: nil, checkIn: checkIn)
+                                      answer: nil)
         #expect(snapshot.currency == .usd)
         #expect(snapshot.netWorth == nil)
         #expect(snapshot.allocation.isEmpty)
         #expect(snapshot.retirement == nil)
-        #expect(snapshot.checkIn.isDue(on: today))
     }
 }
 
@@ -251,8 +212,7 @@ struct ExampleLibraryJourneyTests {
     @Test func roundTripsThroughTheSnapshotFile() throws {
         let library = try Fixtures.exampleLibrary()
         let valuator = Valuator(library: library)
-        var snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: nil,
-                                      checkIn: checkIn)
+        var snapshot = GlanceSnapshot(library: library, valuator: valuator, asOf: "2026-09-30", answer: nil)
         snapshot.journey = JourneyGlance(library: library, valuator: valuator, asOf: "2026-09-30",
                                          reached: ["2026-03-31"], yearlySpending: Decimal(string: "36000.5"))
         let data = try JSONEncoder().encode(snapshot)
