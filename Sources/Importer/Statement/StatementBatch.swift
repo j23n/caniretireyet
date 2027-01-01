@@ -161,31 +161,25 @@ public struct StatementBatch: Sendable {
             .sorted { $0.id < $1.id }
     }
 
-    /// Whether a broker's transactions can be `account`'s: it records
-    /// trades, or is a kind that can.
-    public static func takesTrades(_ account: Account) -> Bool {
-        account.recordsTrades || account.kind.isInvestment
-    }
-
     /// The accounts a file of this batch can be of: a statement's
-    /// (``statementAccounts(in:)``), and with ``takesTrades`` the open
-    /// accounts a broker's transactions can be of.
+    /// (``statementAccounts(in:)``), and with ``takesTrades`` a broker's:
+    /// the open accounts that record trades.
     public func accounts(in library: Library) -> [Account] {
         let statements = Self.statementAccounts(in: library)
         guard takesTrades else { return statements }
-        return statements + library.accounts.values.filter { Self.takesTrades($0) && !$0.isClosed }
+        return statements + library.accounts.values.filter { $0.recordsTrades && !$0.isClosed }
             .sorted { $0.id < $1.id }
     }
 
     /// Makes `account` the account of the file `id`, or takes it away, and
     /// pairs the transfers again. The account decides how the file is read:
-    /// as a broker's transactions for one that takes trades, else as a
+    /// as a broker's transactions for one that records trades, else as a
     /// statement. A file read the other way is read again.
     public mutating func setAccount(_ account: AccountID?, forFile id: Int, library: Library,
                                     today: CalendarDate = .today()) {
         guard let index = files.firstIndex(where: { $0.id == id }) else { return }
         if takesTrades, let chosen = account.flatMap({ library.accounts[$0] }) {
-            read(index, as: Self.takesTrades(chosen) ? .trades : .statement, library: library)
+            read(index, as: chosen.recordsTrades ? .trades : .statement, library: library)
         }
         files[index].session.profile.constants.account = account
         if files[index].hasTrades, let account { files[index].session.nameOnlyAccount(account, in: library) }
@@ -252,7 +246,7 @@ public struct StatementBatch: Sendable {
     /// Only the files `only` names are looked at, when it's given.
     mutating func recognizeAccounts(in library: Library, today: CalendarDate, only: Set<Int>? = nil) {
         let statements = Self.statementAccounts(in: library)
-        let brokers = library.accounts.values.filter { Self.takesTrades($0) && !$0.isClosed }.sorted { $0.id < $1.id }
+        let brokers = library.accounts.values.filter { $0.recordsTrades && !$0.isClosed }.sorted { $0.id < $1.id }
         for index in files.indices where only?.contains(files[index].id) ?? true {
             let session = files[index].session
             let hasTrades = files[index].hasTrades

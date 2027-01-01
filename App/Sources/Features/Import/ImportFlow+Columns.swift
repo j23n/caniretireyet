@@ -336,10 +336,10 @@ extension ImportFlow {
 
     /// The accounts a bank or broker file can be from: cash and savings
     /// accounts, tax pots and credit cards, whose files are statements, and
-    /// the accounts that take trades, whose files are a broker's; open ones
+    /// the accounts that record trades, whose files are a broker's; open ones
     /// first.
     var fileAccountChoices: [Account] {
-        accountChoices.filter { ($0.kind.hasStatements && !$0.recordsTrades) || StatementBatch.takesTrades($0) }
+        accountChoices.filter { $0.kind.hasStatements || $0.recordsTrades }
     }
 
     /// The library's instruments for pickers, by name.
