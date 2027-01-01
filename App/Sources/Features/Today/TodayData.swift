@@ -254,14 +254,12 @@ enum TodayMoved {
 // MARK: - What needs you
 
 /// One thing that needs you (UI.md, "Today": what's to do): what it
-/// is ("Fondo pensione"), a short line on why ("Last value in May"), and
-/// the action its row offers ("Update").
+/// is ("Directa"), a short line on why ("2 problems with trades"), and
+/// the action its row offers ("Fix").
 struct TodayAttentionItem: Hashable, Sendable, Identifiable {
     /// Where tapping the item goes.
     enum Target: Hashable, Sendable {
         case account(AccountID)
-        /// What the account needs to be up to date (``UpdateAccountsSheet``).
-        case update(AccountID)
         /// The account with its trades, and what's wrong with them.
         case trades(AccountID)
         case instrument(InstrumentID)
@@ -287,37 +285,22 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
     var action = "Open"
 }
 
-/// Finds what needs attention in the library's data: stale accounts,
+/// Finds what needs attention in the library's data:
 /// accounts with problems in their trades, missing and outdated prices,
 /// missing exchange rates, and past prices and rates the net-worth history
 /// is missing (with *Fill In Past Prices*). The screen adds the library's
 /// own state (sync conflicts, save errors) and plan warnings.
 enum TodayAttention {
-    static func items(library: Library, valuator: Valuator, on today: CalendarDate, stalenessThreshold: Int,
+    static func items(library: Library, valuator: Valuator, on today: CalendarDate,
                       locale: Locale = .current) -> [TodayAttentionItem] {
         func accountName(_ id: AccountID) -> String { library.accounts[id]?.name ?? id.rawValue }
         func instrumentName(_ id: InstrumentID) -> String { library.instruments[id]?.name ?? id.rawValue }
 
         var items: [TodayAttentionItem] = []
 
-        // An account that holds nothing has nothing to check in (AccountStaleness).
-        for stale in valuator.staleAccounts(on: today, threshold: stalenessThreshold, in: .netWorth)
-        where valuator.emptySince(of: stale.account, on: today) == nil {
-            let account = library.accounts[stale.account]
-            let detail = stale.lastValuation.map { last in
-                let month = GlanceText.month(last, relativeTo: today, locale: locale)
-                guard account?.recordsTrades == true else { return "Last value in \(month)" }
-                if account?.noTradesThrough == last { return "Checked in \(month)" }
-                return library.trades(for: stale.account).last?.date == last ? "Last transaction in \(month)"
-                    : "Last value in \(month)"
-            }
-            items.append(TodayAttentionItem(
-                id: "stale.\(stale.account)", systemImage: "clock", title: accountName(stale.account),
-                detail: detail ?? "No value yet", target: .update(stale.account), action: "Update"))
-        }
         items += tradeProblems(library: library, valuator: valuator, locale: locale)
 
-        // Today's missing prices, then rates; an account without a value is stale above.
+        // Today's missing prices, then rates.
         let gaps = MissingValues(valuator.netWorth(on: today).accounts)?.gaps ?? []
         var missingPrices: Set<InstrumentID> = []
         for gap in gaps {
@@ -394,7 +377,7 @@ enum TodayAttention {
     /// leave accounts out of the net-worth history, with *Fill In Past
     /// Prices*: an item per currency, and per instrument for one or two
     /// (more are one item, so they don't crowd the card). The latest
-    /// check-in's own gaps are the items above, typed in under *Prices*.
+    /// value's own gaps are the items above, typed in under *Prices*.
     static func pastGaps(library: Library, valuator: Valuator, asOf: CalendarDate,
                          locale: Locale = .current) -> [TodayAttentionItem] {
         let dates = valuator.dates(.monthEnds, in: .netWorth, through: asOf).filter { $0 < asOf }

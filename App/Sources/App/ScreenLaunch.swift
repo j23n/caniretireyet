@@ -17,12 +17,11 @@ import SwiftUI
 /// `budgetChange`, `budgetSort`, `budgetRegular` and `budgetCategories`, Budget and its sheets;
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
-/// transactions; `statements`, `prices` and `allTransactions`, the pages
+/// transactions; `prices` and `allTransactions`, the pages
 /// over the accounts; `walletAccount`, a wallet, `paidInCash` and `countCash`, what it is for;
-/// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
-/// `CheckInPreviewData`, or with `us` December's, with no number in yet;
-/// `checkInReady`, `us`'s with every number in). The main plan is calculated at once, with fewer runs than it
-/// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
+/// `settings`, Settings in a sheet; `files`, the Files page, and
+/// `filesAdded`, with `us`, right after ``PreviewFiles`` were added to it).
+/// The main plan is calculated at once, with fewer runs than it says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
 /// names (``OnboardingStep``: `welcome`, `numbers` or `answer`), with
 /// made-up answers (``sampleAnswers``). `-screenLibrary dayOne` opens the
@@ -80,9 +79,9 @@ struct ScreenLaunch {
         case budgetCategories
         /// The accounts, with what's to do and what you hold.
         case accounts
-        /// *Month by month*, *Prices* and every account's transactions, over
+        /// *Prices* and every account's transactions, over
         /// the accounts.
-        case statements, prices, allTransactions
+        case prices, allTransactions
         /// A trades account's details: its holdings, trades and statements.
         case tradesAccount
         /// A current account's details: its values with money in, money out
@@ -95,11 +94,10 @@ struct ScreenLaunch {
         /// A wallet's details, typing what was paid in cash, and counting
         /// what's left, with ``PreviewLibrary/withWallet``.
         case walletAccount, paidInCash, countCash
-        /// The check-in, under way (``CheckInPreviewData/fill(_:)``).
-        case checkIn
-        /// The US library's check-in with every number in, ready to save
-        /// (``CheckInPreviewData/fillNumbers(_:)``).
-        case checkInReady
+        /// The Files page.
+        case files
+        /// The US library's, right after ``PreviewFiles`` were added to it.
+        case filesAdded
         /// Settings, in its sheet.
         case settings
     }
@@ -273,16 +271,14 @@ struct ScreenLaunch {
              .countCash:
             navigation.showAccounts(selecting: account)
             if let account, let page = page(over: account) { navigation.accountsPath.append(page) }
-        case .statements, .prices, .allTransactions:
+        case .prices, .allTransactions:
             navigation.showAccounts()
-            navigation.accountsPath.append(screen == .statements ? AccountsPage.statements
-                : screen == .prices ? .prices : .transactions(nil))
-        case .checkIn, .checkInReady:
-            CheckInPreviewData.fill(model)
-            if screen == .checkInReady { CheckInPreviewData.fillNumbers(model) }
-            // Both layouts', since the root view sets the layout once it appears.
-            navigation.isCheckInPresented = true
-            navigation.sidebarSelection = .checkIn
+            navigation.accountsPath.append(screen == .prices ? AccountsPage.prices : .transactions(nil))
+        case .files:
+            navigation.showFiles()
+        case .filesAdded:
+            navigation.showFiles()
+            if let files = try? PreviewFiles.write() { model.files.add(files) }
         case .settings:
             navigation.showSettings()
         }

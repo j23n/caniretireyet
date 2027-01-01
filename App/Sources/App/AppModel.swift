@@ -17,9 +17,8 @@ final class AppModel {
     let library: LibraryStore
     let prices: PriceStore
     let plans: PlanStore
-    let checkIn: CheckInStore
-    /// The accounts brought up to date today.
-    let updates: AccountUpdateStore
+    /// Adding files, and what they leave open.
+    let files: FilesStore
     /// The change to the plan's budgets being tried.
     let trials: TrialStore
     /// What ideas do to the day you could stop.
@@ -51,8 +50,8 @@ final class AppModel {
         self.library = library
         self.prices = prices
         plans = PlanStore(library: library, engine: planEngine, archive: planResults)
-        checkIn = CheckInStore(library: library, prices: prices, plans: plans, preferences: preferences)
-        updates = AccountUpdateStore(library: library)
+        files = FilesStore(library: library, prices: prices, plans: plans, navigation: navigation,
+                           preferences: preferences)
         trials = TrialStore(library: library, plans: plans, runsPlan: true)
         ideas = IdeaStore(library: library)
         budgets = BudgetStore(library: library)
@@ -163,9 +162,9 @@ final class AppModel {
     }
 
     /// One step: when the library has opened (again), the plans' results
-    /// kept from the last launch, then a check-in's answer the app was
-    /// closed before recording; when the widgets' inputs changed, their
-    /// snapshot, a second later, so a burst of changes (a check-in's files,
+    /// kept from the last launch, then the answer after the latest files that
+    /// the app was closed before recording; when the widgets' inputs changed, their
+    /// snapshot, a second later, so a burst of changes (added files,
     /// a sync) writes it once, and then the notes scheduled from it.
     /// Returns what finishes at the next change, one during the step too.
     private func step() async -> AsyncStream<Void> {
@@ -180,8 +179,8 @@ final class AppModel {
         if isReady && !wasReady {
             // First, so recording a missing answer finds results of exactly this library.
             await plans.restoreKeptResults()
-            // A check-in that isn't saved yet, here or on another device, has no answer to record.
-            if !checkIn.latestIsMissingNumbers { plans.recordMissingCheckInAnswer() }
+            plans.recordMissingAnswer()
+            files.addEarlyFiles()
         }
         wasReady = isReady
         if widgets.inputs != widgetInputs {

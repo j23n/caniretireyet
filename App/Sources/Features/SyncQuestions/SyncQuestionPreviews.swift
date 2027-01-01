@@ -32,10 +32,3 @@ private enum PreviewSync {
         SyncQuestionSheet(question: question).previewEnvironment()
     }
 }
-
-#Preview("A check-in done twice") {
-    if let question = PreviewSync.question(PreviewSync.balance("fondo-pensione", "17875.12", "18775.12"),
-                                           PreviewSync.balance("conto-deposito", "20100", "21000")) {
-        SyncQuestionSheet(question: question).previewEnvironment()
-    }
-}

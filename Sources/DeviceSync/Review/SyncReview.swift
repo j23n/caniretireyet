@@ -26,7 +26,7 @@ public struct SyncReview: Sendable, Equatable {
             }
         }
         let payments = library.repeatedPayments()
-        questions = Self.checkIns(&values) + values.map(SyncQuestion.value) + payments.map(SyncQuestion.payment)
+        questions = values.map(SyncQuestion.value) + payments.map(SyncQuestion.payment)
         settled += Self.imports(in: library, calendar)
         settled = settled.filter { $0.at.map { now.timeIntervalSince($0) <= Self.settledFor } ?? true }
             .sorted { ($0.at ?? .distantPast, $1.id) > ($1.at ?? .distantPast, $0.id) }
@@ -86,23 +86,6 @@ public struct SyncReview: Sendable, Equatable {
         }
     }
 
-    /// Takes the values of a check-in that two devices did out of `values`:
-    /// two accounts or more with balances that differ on one date.
-    private static func checkIns(_ values: inout [ValueConflict]) -> [SyncQuestion] {
-        var byDate: [CalendarDate: [ValueConflict]] = [:]
-        for value in values {
-            if case .value(let key, _) = value.subject { byDate[key.date, default: []].append(value) }
-        }
-        let checkIns = byDate.filter { _, values in
-            Set(values.compactMap { value -> AccountID? in
-                if case .value(let key, let field) = value.subject, field.isBalance { key.account } else { nil }
-            }).count > 1
-        }
-        let asked = Set(checkIns.values.joined().map(\.id))
-        values.removeAll { asked.contains($0.id) }
-        return checkIns.sorted { $0.key > $1.key }.map { .checkIn(CheckInConflict(date: $0.key, values: $0.value)) }
-    }
-
     /// Months that two devices imported and that add up.
     private static func imports(in library: Library, _ calendar: Calendar) -> [SettledChange] {
         let accounts = Set(library.months.values.flatMap { month in month.lines.filter { $0.importMark?.device != nil }.map(\.account) })
@@ -121,39 +104,14 @@ public struct SyncReview: Sendable, Equatable {
 /// Something only the person can decide.
 public enum SyncQuestion: Sendable, Hashable, Identifiable {
     case value(ValueConflict)
-    case checkIn(CheckInConflict)
     /// Two lines that may be one payment.
     case payment(RepeatedPayment)
 
     public var id: String {
         switch self {
         case .value(let value): value.id
-        case .checkIn(let checkIn): "check-in/\(checkIn.date)"
         case .payment(let payment): "payment/\(payment.id)"
         }
-    }
-}
-
-/// A check-in done on two devices, with different balances.
-public struct CheckInConflict: Sendable, Hashable {
-    public var date: CalendarDate
-    /// Sorted by account.
-    public var values: [ValueConflict]
-
-    /// A device that wrote some of the values.
-    public struct Device: Sendable, Hashable, Identifiable {
-        public var id: String
-        public var name: String
-        /// When it wrote the last of them.
-        public var at: Date
-    }
-
-    /// The devices, the first to write first.
-    public var devices: [Device] {
-        let versions = values.flatMap(\.versions).compactMap { version in
-            version.writer.map { Device(id: $0, name: version.device ?? "", at: version.writtenAt ?? .distantPast) }
-        }
-        return Dictionary(versions.map { ($0.id, $0) }) { $0.at > $1.at ? $0 : $1 }.values.sorted { ($0.at, $0.id) < ($1.at, $1.id) }
     }
 }
 

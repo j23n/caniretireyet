@@ -9,7 +9,6 @@ struct CanIRetireYetWidgets: WidgetBundle {
     var body: some Widget {
         LastMondayWidget()
         NetWorthWidget()
-        CheckInWidget()
         MilestoneWidget()
         MonthWidget()
         BudgetLeftWidget()

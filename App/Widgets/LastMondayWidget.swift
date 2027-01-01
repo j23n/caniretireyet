@@ -4,14 +4,12 @@ import SwiftUI
 import WidgetKit
 
 // The main plan's answer said as a date (UI.md, "Widgets"): your last Monday
-// at work, the age, and how it moved since the check-in before the latest.
+// at work, the age, and how it moved with the files added last.
 // It opens Today.
 
 /// The answer's words as the last Monday at work, for a day.
 struct LastMondayWords {
     var retirement: RetirementGlance
-    /// The latest check-in, which the move is counted to; `nil` before the first.
-    var latestCheckIn: CalendarDate?
     var today: CalendarDate
     var locale: Locale
 
@@ -21,11 +19,11 @@ struct LastMondayWords {
     /// no date (no birth date).
     var lastMonday: LastMonday? { LastMonday(answer) }
 
-    /// How the date moved since the check-in before the latest; `nil` when it
-    /// didn't move, or there's nothing to compare with.
+    /// How the date moved with the files added last; `nil` when it didn't
+    /// move, or there's nothing to compare with.
     var move: LastMondayMove? {
-        guard let latestCheckIn,
-              let move = LastMondayMove(answer: answer, history: retirement.history, latestCheckIn: latestCheckIn),
+        guard let latest = retirement.history.last?.date,
+              let move = LastMondayMove(answer: answer, history: retirement.history, before: latest),
               !move.isSame
         else { return nil }
         return move
@@ -84,8 +82,7 @@ extension GlanceEntry {
     /// before the main plan has an answer.
     func lastMondayWords(locale: Locale) -> LastMondayWords? {
         guard let snapshot, let retirement = snapshot.retirement else { return nil }
-        return LastMondayWords(retirement: retirement, latestCheckIn: snapshot.checkIn.last, today: today,
-                               locale: locale)
+        return LastMondayWords(retirement: retirement, today: today, locale: locale)
     }
 
     /// Why there are no words: the app hasn't written a snapshot, or the

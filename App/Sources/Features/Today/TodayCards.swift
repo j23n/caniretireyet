@@ -260,7 +260,7 @@ struct TodayPlanCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if mainPlanIsUnreadable {
-                Button("Show Details") { navigation.show(.files) }
+                Button("Show Details") { navigation.show(.backups) }
                     .buttonStyle(.borderedProminent)
             } else if library.sortedPlans.isEmpty {
                 Button("Create a plan") { createPlan() }
@@ -325,7 +325,7 @@ struct TodayPlanCard: View {
             cantCalculate(plan, error: error)
         } else {
             VStack(alignment: .leading, spacing: Metrics.m) {
-                Text("Calculate \(plan.name) to see when you could retire. Each check-in then records its answer.")
+                Text("Calculate \(plan.name) to see when you could retire.")
                     .font(.app(.body))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)

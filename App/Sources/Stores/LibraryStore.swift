@@ -63,6 +63,8 @@ final class LibraryStore {
     private(set) var library = Library()
     /// Goes up with every change to ``library``; cheap to compare.
     private(set) var revision = 0
+    /// What ``records`` last was, and the library it led to.
+    @ObservationIgnored var knownRecords: KnownRecords?
     /// The library's folder; `nil` before one is opened, and for an in-memory store.
     private(set) var folder: URL?
     private(set) var activity: Activity = .idle

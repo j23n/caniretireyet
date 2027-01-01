@@ -74,9 +74,6 @@ extension LibraryStore {
     /// The backup label of first launch's starting estimates.
     nonisolated static let startingEstimatesBackupLabel = "starting-estimates"
 
-    /// The backup label of replacing starting estimates with imported accounts.
-    nonisolated static let replaceEstimatesBackupLabel = "replace-estimates"
-
     /// First launch's records (UI.md, "Empty states and first launch"): the
     /// starting estimates for `answers`, valued on `date`
     /// (`StarterSetup.addEstimates`), and `plan`, if any, as the main plan,
@@ -122,34 +119,6 @@ extension LibraryStore {
             }
         }
         return added
-    }
-
-    /// Replaces each of `estimates` with the imported accounts that stand
-    /// for it (`Library.replacement(of:)`), in one edit with a backup:
-    /// closed the day before their values start, continued by its
-    /// successor, or removed when their values reach back to its day.
-    /// Plans' contributions into it go to the account that replaces it
-    /// (`Library.handOverContributions(of:replacement:)`). Estimates nothing
-    /// replaces stay.
-    func replaceStartingEstimates(_ estimates: [AccountID]) async throws {
-        _ = try await commit(backingUpAs: Self.replaceEstimatesBackupLabel) { library in
-            for id in estimates {
-                guard let estimate = library.accounts[id], estimate.isStartingEstimate,
-                      let replacement = library.replacement(of: estimate) else { continue }
-                library.handOverContributions(of: estimate, replacement: replacement)
-                switch replacement {
-                case .remove:
-                    library.accounts[id] = nil
-                    for valuation in library.valuations(for: id) {
-                        library.removeValuation(valuation.key)
-                    }
-                    library.removeReferences(to: id)
-                case .close(let date, let successor):
-                    library.accounts[id]?.closed = date
-                    library.accounts[id]?.successor = successor
-                }
-            }
-        }
     }
 
     // MARK: Instruments

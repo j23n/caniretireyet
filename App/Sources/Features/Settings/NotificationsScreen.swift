@@ -2,8 +2,8 @@ import Glance
 import Model
 import SwiftUI
 
-/// Settings › Notifications (UI.md, "Notifications"): the monthly note on a
-/// day and at a time you choose, and the yearly notes. This device only.
+/// Settings › Notifications (UI.md, "Notifications"): the yearly notes. This
+/// device only.
 /// Each control changes the settings from its own setter, so opening the
 /// page changes nothing; turning a note on asks for permission first, and
 /// when notifications aren't allowed, nothing turns on and the page says so.
@@ -15,31 +15,10 @@ struct NotificationsScreen: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Monthly note", isOn: binding(\.monthly))
-                if preferences.notes.monthly {
-                    Picker("Day", selection: binding(\.effectiveDay)) {
-                        Text("Last day of the month").tag(NoteSettings.lastDay)
-                        ForEach(NoteSettings.daysBeforeLast, id: \.self) { days in
-                            Text(days == 1 ? "1 day before the last" : "\(days) days before the last").tag(-days)
-                        }
-                        ForEach(NoteSettings.days, id: \.self) { day in
-                            Text("Day \(day)").tag(day)
-                        }
-                    }
-                    DatePicker("Time", selection: timeBinding, displayedComponents: .hourAndMinute)
-                }
-            } header: {
-                Text("Each month")
-            } footer: {
-                Text("When your check-in is due: where you stood at the last one, what's next, and the files to import.")
-            }
-            Section {
                 yearly("Your year", detail: "Early January, your year in review", \.yourYear)
                 yearly("Birthday", detail: "How far your last Monday is", \.birthday)
                 yearly("Records anniversary", detail: "How far you've come since you started", \.recordsAnniversary)
                 yearly("Plan check-up", detail: "A year after your plan last changed", \.planCheckUp)
-            } header: {
-                Text("Once a year")
             } footer: {
                 VStack(alignment: .leading, spacing: Metrics.s) {
                     Text("Notes show ages, years and percentages, never amounts. On this device only, so you aren't told twice.")
@@ -71,22 +50,6 @@ struct NotificationsScreen: View {
             })
     }
 
-    private var timeBinding: Binding<Date> {
-        Binding(
-            get: {
-                let settings = preferences.notes
-                return Calendar.current.date(bySettingHour: settings.hour, minute: settings.minute, second: 0,
-                                             of: Date()) ?? Date()
-            },
-            set: { time in
-                let components = Calendar.current.dateComponents([.hour, .minute], from: time)
-                var settings = preferences.notes
-                settings.hour = components.hour ?? NoteSettings.standard.hour
-                settings.minute = components.minute ?? NoteSettings.standard.minute
-                apply(settings)
-            })
-    }
-
     private func apply(_ settings: NoteSettings) {
         guard settings != preferences.notes else { return }
         Task {
@@ -94,15 +57,8 @@ struct NotificationsScreen: View {
         }
     }
 
-    /// What Settings shows next to *Notifications*: "Monthly and yearly",
-    /// "Monthly", "Yearly" or "Off".
+    /// What Settings shows next to *Notifications*: "Once a year" or "Off".
     nonisolated static func summary(_ settings: NoteSettings) -> String {
-        let yearly = settings.yourYear || settings.birthday || settings.recordsAnniversary || settings.planCheckUp
-        switch (settings.monthly, yearly) {
-        case (true, true): return "Monthly and yearly"
-        case (true, false): return "Monthly"
-        case (false, true): return "Yearly"
-        case (false, false): return "Off"
-        }
+        settings.isAnyOn ? "Once a year" : "Off"
     }
 }

@@ -4,17 +4,14 @@ import Tracker
 
 /// Beside the accounts on a wide page, else under them (UI.md, "Accounts"):
 /// what's to do that no account's row says, what you hold over all of them,
-/// the latest transactions, and *Add files* and *Month by month*.
+/// the latest transactions, and the files.
 struct AccountsSide: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(CheckInStore.self) private var checkIn
-    @Environment(AppPreferences.self) private var preferences
     @Environment(\.locale) private var locale
 
     var body: some View {
         let today = CalendarDate.today()
-        let toDo = ToDo(besideAccountsOn: today, library: library, checkIn: checkIn, preferences: preferences,
-                        locale: locale)
+        let toDo = ToDo(besideAccountsOn: today, library: library, locale: locale)
         if !toDo.isEmpty { ToDoCard(toDo: toDo, showsDone: false) }
         HeldItemsCard(items: library.valuator.heldItems(on: today))
         LatestTransactionsCard()
@@ -262,37 +259,23 @@ private struct LatestTransactionsCard: View {
     }
 }
 
-// MARK: - Files and months
+// MARK: - Files
 
-/// The way to *Add files* and *Month by month*, which says how far it goes.
+/// The way to the files, with when some were last added.
 private struct AccountsLinks: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(CheckInStore.self) private var checkIn
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
 
     var body: some View {
+        let words = FilesWords(today: .today(), locale: locale)
         CardRows {
-            Button { navigation.startImport() } label: {
-                EmojiRow("Add files", emoji: "📄", tint: CategoryTint(.yellow), detail: "From your bank or broker")
-            }
-            .buttonStyle(.plain)
-            .disabled(!library.canEdit)
-            NavigationLink(value: AccountsPage.statements) {
-                EmojiRow("Month by month", emoji: "🗓️", tint: CategoryTint(.blue), detail: monthDetail)
+            Button { navigation.showFiles() } label: {
+                EmojiRow("Files", emoji: "📄", tint: CategoryTint(.yellow),
+                         detail: AmountSentence(words.lastAdded(library.lastAddedDay) ?? "From your bank or broker"))
             }
             .buttonStyle(.plain)
         }
-    }
-}
-
-private extension AccountsLinks {
-    /// "December: 1 of 5 up to date".
-    var monthDetail: AmountSentence? {
-        let status = checkIn.status
-        let month = MonthSoFar(library: library, nextCheckIn: status.openDate ?? status.nextCheckIn, today: .today())
-        guard !month.standings.isEmpty else { return nil }
-        return AmountSentence("\(AmountFormat.monthName(month.nextCheckIn, locale: locale)): \(month.progress)")
     }
 }
 

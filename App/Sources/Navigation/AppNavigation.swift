@@ -22,7 +22,8 @@ enum SidebarItem: Hashable, Sendable {
     case today
     case budget
     case soFar
-    case checkIn
+    /// The files added from banks and brokers, and the days they cover.
+    case files
     /// Every account, with the net-worth chart and what's to do.
     case accounts
     /// One group's accounts, open and closed, under the sidebar's
@@ -35,9 +36,9 @@ enum SidebarItem: Hashable, Sendable {
     case plans
     /// The plans next to each other.
     case comparePlans
-    /// Sync, and the library's files, their problems and their backups: at
-    /// the bottom of the sidebar.
-    case sync, files
+    /// Sync, and the library's problems and backups: at the bottom of the
+    /// sidebar.
+    case sync, backups
 
     /// The plan of a ``plan(_:)`` row.
     var plan: PlanID? {
@@ -47,7 +48,28 @@ enum SidebarItem: Hashable, Sendable {
 
 /// A page that a banner opens over a sheet (``AppNavigation/libraryPage``).
 enum LibraryPage: Hashable, Sendable {
-    case sync, files
+    case sync, backups
+}
+
+/// A page pushed on Today's stack (iPhone).
+enum TodayPage: Hashable, Sendable {
+    case files
+}
+
+/// A question or a page about added files, over the whole app.
+enum FilesSheet: Hashable, Sendable {
+    /// Which account a file is for.
+    case filing(ImportID)
+    /// What's in each column of a file the app can't read by itself.
+    case columns(UUID)
+    /// Days that no file covers, and the money that moved on them.
+    case gap(GapKey)
+    /// Two transactions that may be one payment.
+    case payment(PaymentKey)
+    /// An account's files.
+    case account(AccountID)
+    /// What an account whose values are typed is worth today.
+    case value(AccountID)
 }
 
 /// A sheet presented over the whole app.
@@ -58,19 +80,15 @@ enum AppSheet: Hashable, Sendable, Identifiable {
     case newAccount
     /// What was paid in cash, from the widget for it.
     case cash
-    /// Bringing accounts up to date, one after the other.
-    case update([AccountID])
-    /// An import, optionally of a file dropped on the window (⌘⇧I). On the
-    /// Mac and iPad the import is a page over the accounts instead.
-    case importFile(URL?)
+    /// Something about added files.
+    case files(FilesSheet)
 
     var id: String {
         switch self {
         case .settings: "settings"
         case .newAccount: "newAccount"
         case .cash: "cash"
-        case .update(let accounts): "update " + accounts.map(\.rawValue).joined(separator: " ")
-        case .importFile(let url): "import \(url?.absoluteString ?? "")"
+        case .files(let sheet): "files \(sheet)"
         }
     }
 }
@@ -165,13 +183,8 @@ enum MoneyMove: Hashable, Sendable {
 
 /// A page pushed over the accounts, or over one's own.
 enum AccountsPage: Hashable, Sendable {
-    /// *Month by month*: each check-in's months of the cash and savings accounts
-    /// and tax pots.
-    case statements
     /// *Prices*: everything held as a quantity, with its latest price.
     case prices
-    /// An import, on the Mac and iPad.
-    case importData
     /// All of an account's transactions, to search; `nil` for every account's.
     case transactions(AccountID?)
     /// Every value of an account, every trade, and its income and gains by year.
@@ -193,7 +206,7 @@ enum NavigationLayout: Hashable, Sendable {
 }
 
 /// Where the user is in the app, shared by the root view, menu commands and
-/// screens that link elsewhere. Screens call the methods (``startCheckIn()``,
+/// screens that link elsewhere. Screens call the methods (``showFiles()``,
 /// ``showAccount(_:)``, …), which work in either layout.
 @Observable @MainActor
 final class AppNavigation {
@@ -219,8 +232,8 @@ final class AppNavigation {
     var budgetPlace = BudgetPlace()
     /// The sheet over Budget.
     var budgetSheet: BudgetSheet?
-    /// The pages pushed on Today's stack (iPhone), such as an account that
-    /// needs attention.
+    /// The pages pushed on Today's stack (iPhone): a ``TodayPage``, or an
+    /// account.
     var todayPath = NavigationPath()
     /// Where So far opens, once (``showSoFar(year:)``); `nil` keeps the
     /// year it shows.
@@ -228,24 +241,13 @@ final class AppNavigation {
     /// The plan Ahead shows; `nil` for the main (or first) plan.
     var selectedPlan: PlanID?
     var sheet: AppSheet?
-    /// *Sync* or *Files & backups*, pushed on the sheet's stack: with tabs
-    /// ``show(_:)`` opens it in Settings, as from its row, which is where it is
-    /// on iPhone, or over an import, which stays as it was under it. Going back
-    /// clears it.
+    /// *Sync* or *Backups*, pushed on Settings' stack, where they are on
+    /// iPhone (``show(_:)``). Going back clears it.
     var libraryPage: LibraryPage?
-    /// The check-in as a full-screen sheet (tab layout); in the sidebar
-    /// layout it's the Check-in page.
-    var isCheckInPresented = false
-    /// Whether the open check-in is saved: its saved page shows, and a
-    /// link closes it (``waitsForCheckIn(then:)``).
-    var isCheckInSaved = false
     /// A place in a plan to open once (``showPlan(_:at:)``): the plan's
     /// screen takes it when it appears, or at once when it's already open,
     /// and clears it.
     var planRoute: PlanRoute?
-    /// A month whose lines *Month by month* opens, once
-    /// (``showMonth(_:)``): the screen takes it and clears it.
-    var monthRoute: MonthRoute?
     /// Whether first launch goes on once its library is open, with the
     /// answer: *Continue* sets it, and the root view shows
     /// `OnboardingScreen` until *Open Last Monday* clears it.
@@ -254,53 +256,27 @@ final class AppNavigation {
     /// it clears it once taken.
     var requestedOnboardingStep: OnboardingStep?
 
-    /// Opens the check-in: full screen with tabs, the Check-in page with a sidebar.
-    func startCheckIn() {
-        if !isCheckInPresented { isCheckInSaved = false }
-        switch layout {
-        case .tabs: isCheckInPresented = true
-        case .sidebar: sidebarSelection = .checkIn
-        }
-    }
-
-    /// Closes the full-screen check-in, or leaves the Check-in page for Today.
-    func finishCheckIn() {
-        isCheckInPresented = false
-        isCheckInSaved = false
-        if sidebarSelection == .checkIn { sidebarSelection = .today }
-    }
-
-    /// Closes the check-in, then goes on with `next`, e.g. to open the plan.
-    /// On iPhone the check-in is a full-screen cover: it closes first.
-    func finishCheckIn(then next: @escaping @MainActor @Sendable (AppNavigation) -> Void) {
-        finishCheckIn()
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(350))
-            next(self)
-        }
-    }
-
     func showToday() {
-        if waitsForCheckIn(then: { $0.showToday() }) { return }
         tab = .today
         todayPath = NavigationPath()
         sidebarSelection = .today
     }
 
-    /// Whether a place waits for the full-screen check-in (tab layout),
-    /// which can only be saved or cancelled: a link or a widget opens
-    /// nothing while it's unsaved. Once it's saved, the link closes it
-    /// first, then `next` opens the place.
-    private func waitsForCheckIn(then next: @escaping @MainActor @Sendable (AppNavigation) -> Void) -> Bool {
-        guard isCheckInPresented else { return false }
-        if isCheckInSaved { finishCheckIn(then: next) }
-        return true
+    /// Shows the files: a page on Today's stack with tabs, a page of its own
+    /// with a sidebar.
+    func showFiles() {
+        tab = .today
+        todayPath = NavigationPath([TodayPage.files])
+        sidebarSelection = .files
     }
 
-    /// Shows So far at `year`, or at the latest year. This and the places
-    /// below wait for the full-screen check-in (``waitsForCheckIn(then:)``).
+    /// Asks or shows something about the files, over whatever is on screen.
+    func show(_ files: FilesSheet) {
+        sheet = .files(files)
+    }
+
+    /// Shows So far at `year`, or at the latest year.
     func showSoFar(year: Int? = nil) {
-        if waitsForCheckIn(then: { $0.showSoFar(year: year) }) { return }
         soFarOpening = SoFarOpening(year: year)
         tab = .soFar
         sidebarSelection = .soFar
@@ -308,7 +284,6 @@ final class AppNavigation {
 
     /// Shows Budget at `place`, with `sheet` over it when one is given.
     func showBudget(_ place: BudgetPlace = BudgetPlace(), sheet budgetSheet: BudgetSheet? = nil) {
-        if waitsForCheckIn(then: { $0.showBudget(place, sheet: budgetSheet) }) { return }
         budgetPlace = place
         tab = .budget
         sidebarSelection = .budget
@@ -317,34 +292,21 @@ final class AppNavigation {
 
     /// Shows an account's detail, pushed over the accounts.
     func showAccount(_ id: AccountID) {
-        if waitsForCheckIn(then: { $0.showAccount(id) }) { return }
         showAccounts(under: id)
     }
 
-    /// Shows *Month by month*, pushed over the accounts.
-    func showStatements() {
-        if waitsForCheckIn(then: { $0.showStatements() }) { return }
-        showAccounts(under: AccountsPage.statements)
+    /// Shows an account's transactions, pushed over the accounts.
+    func showTransactions(of account: AccountID) {
+        showAccounts(under: AccountsPage.transactions(account))
     }
 
     /// Shows *Prices*, pushed over the accounts.
     func showPrices() {
-        if waitsForCheckIn(then: { $0.showPrices() }) { return }
         showAccounts(under: AccountsPage.prices)
-    }
-
-    /// Shows an account's month over *Month by month*, closing a sheet that's in
-    /// the way.
-    func showMonth(_ route: MonthRoute) {
-        if waitsForCheckIn(then: { $0.showMonth(route) }) { return }
-        sheet = nil
-        showStatements()
-        monthRoute = route
     }
 
     /// Shows the accounts, with `account`'s detail over them when there's one.
     func showAccounts(selecting account: AccountID? = nil) {
-        if waitsForCheckIn(then: { $0.showAccounts(selecting: account) }) { return }
         if let account {
             showAccounts(under: account)
         } else {
@@ -387,7 +349,6 @@ final class AppNavigation {
     /// Shows a plan on Ahead (`nil`: the main plan), with `route`'s sheet
     /// over it when one is given.
     func showPlan(_ id: PlanID? = nil, at route: PlanRoute? = nil) {
-        if waitsForCheckIn(then: { $0.showPlan(id, at: route) }) { return }
         selectedPlan = id
         planRoute = route.map { route in
             var route = route
@@ -401,7 +362,6 @@ final class AppNavigation {
 
     /// Shows a page over the plan with `id` on Ahead (`nil`: the main plan).
     func showPlanPage(_ page: PlanPage, of id: PlanID? = nil) {
-        if waitsForCheckIn(then: { $0.showPlanPage(page, of: id) }) { return }
         if page == .comparePlans, layout == .sidebar {
             sidebarSelection = .comparePlans
             return
@@ -412,14 +372,7 @@ final class AppNavigation {
 
     /// Opens what was paid in cash, to type.
     func payInCash() {
-        if waitsForCheckIn(then: { $0.payInCash() }) { return }
         sheet = .cash
-    }
-
-    /// Brings `accounts` up to date, one after the other.
-    func update(_ accounts: [AccountID]) {
-        guard !accounts.isEmpty, !waitsForCheckIn(then: { $0.update(accounts) }) else { return }
-        sheet = .update(accounts)
     }
 
     /// Closes the sheet that's open, then goes on with `next`, which can
@@ -441,56 +394,21 @@ final class AppNavigation {
         sheet = .newAccount
     }
 
-    /// Starts an import, of `file` if one was dropped or opened, together
-    /// `with` the others dropped. One started on *Month by month* leads back
-    /// there.
-    func startImport(_ file: URL? = nil, with others: [URL] = []) {
-        otherImports = others
-        switch layout {
-        case .tabs:
-            libraryPage = nil
-            sheet = .importFile(file)
-        case .sidebar:
-            pendingImport = file
-            let overStatements = NavigationPath([AccountsPage.statements, .importData])
-            let isOnStatements = sidebarSelection == .accounts
-                && [NavigationPath([AccountsPage.statements]), overStatements].contains(accountsPath)
-            showAccounts(path: isOnStatements ? overStatements : NavigationPath([AccountsPage.importData]))
-        }
-    }
-
-    /// A file waiting for the import's page (sidebar layout). The Import
-    /// screen clears it with ``clearPendingImport(_:)`` once it has read it.
-    private(set) var pendingImport: URL?
-
-    /// The files dropped together with the one an import starts with.
-    private var otherImports: [URL] = []
-
-    /// Hands the Import screen the files dropped with its first, once.
-    func takeOtherImports() -> [URL] {
-        defer { otherImports = [] }
-        return otherImports
-    }
-
-    /// Forgets the waiting file once the Import screen has read `file`,
-    /// unless another file is waiting by then.
-    func clearPendingImport(_ file: URL) {
-        if pendingImport == file { pendingImport = nil }
-    }
-
-    /// Shows a sidebar place, or the nearest tab. *Sync* and *Files & backups*
-    /// have no tab: with tabs they open in Settings, where they are on iPhone,
-    /// or over the import that shows them.
+    /// Shows a sidebar place, or the nearest tab. *Sync* and *Backups* have
+    /// no tab: with tabs they open in Settings, where they are on iPhone.
     func show(_ item: SidebarItem) {
         sidebarSelection = item
         switch item {
         case .today: tab = .today
         case .budget: tab = .budget
         case .soFar: tab = .soFar
-        case .sync, .files:
+        case .files: showFiles()
+        case .sync, .backups:
             tab = .today
-            if layout == .tabs { showInSheet(item == .sync ? .sync : .files) }
-        case .checkIn: startCheckIn()
+            if layout == .tabs {
+                showSettings()
+                libraryPage = item == .sync ? .sync : .backups
+            }
         case .accounts: showAccounts()
         case .accountGroup:
             // Every account with tabs, where groups aren't pages.
@@ -499,24 +417,6 @@ final class AppNavigation {
         case .plans: showPlan()
         case .comparePlans: if layout == .tabs { showPlanPage(.comparePlans) }
         }
-    }
-
-    /// Opens `page` (tab layout): pushed over an import, whose
-    /// file, mapping and preview live only in its sheet, so it's as it was
-    /// when you go back; else in Settings. The full-screen check-in closes
-    /// first, as the sidebar leaves the Check-in page; it stays open.
-    private func showInSheet(_ page: LibraryPage) {
-        guard !isCheckInPresented else {
-            finishCheckIn { $0.showInSheet(page) }
-            return
-        }
-        if !isImporting { showSettings() }
-        libraryPage = page
-    }
-
-    /// Whether the sheet is an import (tab layout).
-    private var isImporting: Bool {
-        if case .importFile? = sheet { true } else { false }
     }
 }
 

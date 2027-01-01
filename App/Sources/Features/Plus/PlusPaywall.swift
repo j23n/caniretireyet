@@ -43,7 +43,7 @@ struct PlusPaywall: View {
                     Text(feature?.title ?? "Plus")
                         .font(.app(.title2).bold())
                         .foregroundStyle(Palette.ink)
-                    Text("Tracking, check-ins, import, widgets and one plan with its answer are free. "
+                    Text("Tracking, adding files, widgets and one plan with its answer are free. "
                         + "Plus adds what you need to plan more than one future.")
                         .foregroundStyle(Palette.secondaryInk)
                 }

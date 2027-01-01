@@ -129,7 +129,7 @@ extension PlanChaptersModel {
         case .results:
             return "\(when) It's the earliest the plan found."
         case .recorded:
-            return "\(when) It's the earliest age recorded at your last check-in; calculate for today's."
+            return "\(when) It's the earliest age recorded last; calculate for today's."
         case .assumed:
             return "Until the plan is calculated, its chapters assume work stops at \(retirementAge)."
         }

@@ -37,7 +37,6 @@ extension EncryptedSyncStore {
         for question in review.questions {
             let values: [ValueConflict] = switch question {
             case .value(let value): [value]
-            case .checkIn(let checkIn): checkIn.values
             case .payment: []
             }
             let mine = values.filter { if case .value(key, _) = $0.subject { true } else { false } }
@@ -77,7 +76,6 @@ extension EncryptedSyncStore {
         let values: [ValueConflict]
         switch choice.question {
         case .value(let value): values = [value]
-        case .checkIn(let checkIn): values = checkIn.values
         case .payment(let payment):
             try library.update { library in
                 library.upsert(payment.kept)

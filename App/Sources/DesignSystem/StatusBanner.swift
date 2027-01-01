@@ -145,7 +145,7 @@ struct LibraryStatusBanners: View {
                 StatusBanner(
                     .warning, errors.count == 1 ? "A file couldn't be read" : "\(errors.count) files couldn't be read",
                     message: errors.prefix(3).map(\.description).joined(separator: "\n"), personal: .message,
-                    actionTitle: "Show details") { navigation.show(.files) }
+                    actionTitle: "Show details") { navigation.show(.backups) }
             }
             if !library.saveNotices.isEmpty {
                 let count = library.saveNotices.count
@@ -153,7 +153,7 @@ struct LibraryStatusBanners: View {
                     .warning, count == 1 ? "Saving found a file changed elsewhere"
                         : "Saving found \(count) files changed elsewhere",
                     message: library.saveNotices.first?.summary, personal: .message,
-                    actionTitle: "Review") { navigation.show(.files) }
+                    actionTitle: "Review") { navigation.show(.backups) }
             }
         }
         .sheet(item: $shownUpgrade, onDismiss: { library.dismissUpgrade() }) { upgrade in
@@ -164,7 +164,7 @@ struct LibraryStatusBanners: View {
 
 #Preview("Banners") {
     VStack(spacing: Metrics.m) {
-        StatusBanner(.warning, "Fondo pensione: last value in May", message: "Update it at your next check-in.")
+        StatusBanner(.warning, "No price for VWCE", message: "Directa leaves it out of your net worth.")
         StatusBanner(.info, "Saving found a file changed elsewhere", message: "A copy is in backups.",
                      actionTitle: "Review") {}
         StatusBanner(.error, "Couldn't save your changes", message: "The disk is full.")

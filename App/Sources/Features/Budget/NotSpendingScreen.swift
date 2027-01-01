@@ -44,7 +44,7 @@ struct NotSpendingScreen: View {
                 }
                 Card {
                     StatementClassButtons(selection: $kind,
-                                          classes: MonthText.classes(recordsInterest: account.kind.recordsInterest)
+                                          classes: LineText.classes(recordsInterest: account.kind.recordsInterest)
                                               .filter { $0 != .spending })
                     if kind == .transfer {
                         OtherAccountPicker(other: $other, line: line)

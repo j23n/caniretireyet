@@ -11,14 +11,13 @@ struct AccountValuesScreen: View {
     let id: AccountID
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppPreferences.self) private var preferences
     @Environment(EncryptedSyncStore.self) private var sync
     @State private var edits = AccountEdits()
 
     var body: some View {
         if let account = library.account(id) {
             content(AccountDetailData(account: account, library: library.library, valuator: library.valuator,
-                                      today: .today(), stalenessThreshold: preferences.stalenessThreshold))
+                                      today: .today()))
                 .personalNavigationTitle(account.name, hidden: "Values")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)

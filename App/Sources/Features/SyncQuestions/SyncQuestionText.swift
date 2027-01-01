@@ -22,7 +22,6 @@ struct SyncQuestionText {
             case .value(let key, _): accountName(key.account)
             case .plan(let id, _): library.plans[id]?.name ?? id.rawValue
             }
-        case .checkIn(let checkIn): "\(AmountFormat.monthName(checkIn.date, locale: locale)) check-in"
         case .payment(let payment): accountName(payment.account)
         }
     }
@@ -37,8 +36,6 @@ struct SyncQuestionText {
             case .value(let key, let field): return "\(count) amounts for \(field.name) on \(day(key.date))"
             case .plan(_, let field): return "\(count) \(field.measure == .age ? "ages" : "amounts") for \(field.name)"
             }
-        case .checkIn(let checkIn):
-            return "Done on two devices, \(Wording.count(checkIn.values.count, "balance")) \(checkIn.values.count == 1 ? "differs" : "differ")"
         case .payment(let payment):
             let off = amount(abs(payment.stretch.difference ?? 0), of: payment.account)
             return devices(of: payment).count > 1 ? "Two imports, off by \(amount: off)" : "A payment may be in twice, off by \(amount: off)"
@@ -50,7 +47,6 @@ struct SyncQuestionText {
     func action(_ question: SyncQuestion) -> String {
         switch question {
         case .value: "Choose"
-        case .checkIn: "Compare"
         case .payment: "Check"
         }
     }
@@ -164,20 +160,6 @@ struct SyncQuestionText {
         return together + "Your net worth is right either way. What you spent isn't, until you answer."
     }
 
-    // MARK: A check-in done twice
-
-    /// "3 balances you typed differ. What you imported is together already."
-    func explanation(_ checkIn: CheckInConflict) -> String {
-        "\(Wording.count(checkIn.values.count, "balance")) you typed \(checkIn.values.count == 1 ? "differs" : "differ"). "
-            + "What you imported is together already."
-    }
-
-    /// The account of a check-in's value, and the field when it isn't its balance.
-    func name(_ value: ValueConflict) -> String {
-        guard case .value(let key, let field) = value.subject else { return "" }
-        return field.isBalance ? accountName(key.account) : "\(accountName(key.account)), \(field.name)"
-    }
-
     // MARK: After choosing
 
     /// When an answer came too late.
@@ -236,7 +218,7 @@ struct SyncQuestionText {
     private func sorted(_ value: JSONValue, _ field: String) -> String? {
         guard let text = value.stringValue else { return nil }
         switch field {
-        case "kind": return MonthText.kind(StatementClass(rawValue: text), other: nil)
+        case "kind": return LineText.kind(StatementClass(rawValue: text), other: nil)
         case "category": return library.settings.allCategories.first { $0.id.rawValue == text }?.name ?? text
         case "other account": return accountName(AccountID(text))
         default: return nil

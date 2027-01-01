@@ -20,8 +20,7 @@ struct SyncQuestionSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// The question as it was last asked, which stays while the sheet closes.
     @State private var latest: SyncQuestion?
-    /// Why the last answer didn't count. It's kept here because a check-in
-    /// that another device answered in part goes on with the values left.
+    /// Why the last answer didn't count. It stays while other values come in.
     @State private var errorMessage: String?
 
     var body: some View {
@@ -30,7 +29,6 @@ struct SyncQuestionSheet: View {
         Group {
             switch shown {
             case .value(let value): SyncValueSheet(question: value, errorMessage: $errorMessage)
-            case .checkIn(let checkIn): SyncCheckInSheet(checkIn: checkIn, errorMessage: $errorMessage)
             case .payment(let payment): SyncPaymentSheet(payment: payment)
             }
         }

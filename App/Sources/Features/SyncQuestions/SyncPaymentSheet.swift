@@ -90,7 +90,7 @@ struct SyncPaymentSheet: View {
         do {
             try sync.countBoth(payment)
             dismiss()
-            if let through = payment.stretch.through { navigation.showMonth(MonthRoute(account: payment.account, through: through)) }
+            navigation.showAccount(payment.account)
         } catch { errorMessage = LibraryStore.describe(error) }
     }
 }

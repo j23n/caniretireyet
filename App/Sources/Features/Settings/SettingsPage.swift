@@ -9,16 +9,16 @@ enum SettingsPage: String, Hashable, Sendable, CaseIterable, Identifiable {
     /// The switches (``SettingsSwitches``). The iPhone has them above the
     /// other pages' rows, so it isn't a page there.
     case general
-    case you, sync, categories, checkIns, notifications
-    case plus, files, about
+    case you, sync, categories, prices, notifications
+    case plus, backups, about
 
     var id: Self { self }
 
     /// The rows after ``general``, card by card: what you set up, then the
     /// app and its files.
     static let groups: [[SettingsPage]] = [
-        [.you, .sync, .categories, .checkIns, .notifications],
-        [.plus, .files, .about],
+        [.you, .sync, .categories, .prices, .notifications],
+        [.plus, .backups, .about],
     ]
 
     var title: String {
@@ -27,10 +27,10 @@ enum SettingsPage: String, Hashable, Sendable, CaseIterable, Identifiable {
         case .you: "You"
         case .sync: "Sync"
         case .categories: "Categories"
-        case .checkIns: "Check-ins & prices"
+        case .prices: "Prices"
         case .notifications: "Notifications"
         case .plus: "Plus"
-        case .files: "Files & backups"
+        case .backups: "Backups"
         case .about: "About"
         }
     }
@@ -41,10 +41,10 @@ enum SettingsPage: String, Hashable, Sendable, CaseIterable, Identifiable {
         case .you: "🙂"
         case .sync: "📱"
         case .categories: "🏷️"
-        case .checkIns: "📈"
+        case .prices: "📈"
         case .notifications: "🔔"
         case .plus: "⭐️"
-        case .files: "🗂️"
+        case .backups: "🗂️"
         case .about: "🌅"
         }
     }
@@ -55,10 +55,10 @@ enum SettingsPage: String, Hashable, Sendable, CaseIterable, Identifiable {
         case .you: CategoryTint(.orange)
         case .sync: CategoryTint(.teal)
         case .categories: CategoryTint(.yellow)
-        case .checkIns: CategoryTint(.green)
+        case .prices: CategoryTint(.green)
         case .notifications: CategoryTint(.violet)
         case .plus: CategoryTint(.pink)
-        case .files: CategoryTint(.blue)
+        case .backups: CategoryTint(.blue)
         }
     }
 }
@@ -71,7 +71,7 @@ enum SettingsWords {
     #else
     static let general = "Hidden amounts and the lock"
     #endif
-    static let files = "Export, or go back to an earlier day"
+    static let backups = "Export, or go back to an earlier day"
 
     /// "Alex Example · Italy · EUR", or that the birth date is missing, which
     /// a plan can't do without.
@@ -82,12 +82,7 @@ enum SettingsWords {
         return parts.compactMap(\.self).joined(separator: " · ")
     }
 
-    /// "Prices fetched, old after 45 days".
-    static func checkIns(fetchesPrices: Bool, staleAfter days: Int) -> String {
-        let age = StalenessChoice.name(days)
-        let after = age.prefix(1).lowercased() + age.dropFirst()
-        return (fetchesPrices ? "Prices fetched" : "Prices typed in") + ", old after \(after)"
-    }
+    static func prices(areFetched: Bool) -> String { areFetched ? "Fetched for you" : "Typed in by you" }
 
     /// What Plus adds, without it; else until when it's there.
     static func plus(_ access: PlusAccess, at now: Date = .now) -> String {
@@ -116,11 +111,10 @@ struct SettingsDetail<Row: View>: View {
         case .you: SettingsWords.you(library.settings, locale: locale)
         case .sync: sync.model.summary.title
         case .categories: CategoryCards(library.settings).summary
-        case .checkIns: SettingsWords.checkIns(fetchesPrices: preferences.fetchPricesOnCheckIn,
-                                               staleAfter: preferences.stalenessThreshold)
+        case .prices: SettingsWords.prices(areFetched: preferences.fetchesPrices)
         case .notifications: NotificationsScreen.summary(preferences.notes)
         case .plus: SettingsWords.plus(plus.access)
-        case .files: SettingsWords.files
+        case .backups: SettingsWords.backups
         case .about: "Version \(AppVersion.text)"
         }
     }

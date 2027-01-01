@@ -19,7 +19,6 @@ struct AccountDetailScreen: View {
     let accountID: AccountID
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppPreferences.self) private var preferences
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
@@ -30,7 +29,7 @@ struct AccountDetailScreen: View {
     var body: some View {
         if let account = library.account(accountID) {
             let data = AccountDetailData(account: account, library: library.library, valuator: library.valuator,
-                                         today: .today(), stalenessThreshold: preferences.stalenessThreshold)
+                                         today: .today())
             page(data)
                 .personalNavigationTitle(account.name, hidden: "Account")
                 #if os(macOS)
@@ -44,6 +43,7 @@ struct AccountDetailScreen: View {
                 }
                 .sheet(isPresented: $addsTrade) { AddTradeSheet(account: accountID) }
                 .accountEdits($edits, of: account)
+                .filesNotice()
         } else {
             ContentUnavailableView("This account no longer exists", systemImage: "questionmark.folder")
         }
@@ -157,11 +157,11 @@ struct AccountDetailScreen: View {
     }
 
     /// An open account that's held nothing for a while: offered to be
-    /// closed on the day it emptied, instead of being called stale.
+    /// closed on the day it emptied, to close it.
     private func emptyAccountBanner(_ since: CalendarDate) -> some View {
         StatusBanner(
             .info, "This account has been empty since \(AmountFormat.mediumDate(since, locale: locale)). Close it?",
-            message: "Closing keeps its history: it stays in every chart up to that day, and leaves check-ins.",
+            message: "Closing keeps its history: it stays in every chart up to that day, and leaves the files page.",
             personal: .title, actionTitle: library.canEdit ? "Close Account…" : nil,
             action: { edits.action = AccountAction(.close, accountID, date: since) })
     }
@@ -176,7 +176,7 @@ private struct AccountMenu: View {
     @Binding var addsTrade: Bool
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppNavigation.self) private var navigation
+    @Environment(FilesStore.self) private var files
 
     var body: some View {
         let id = data.account.id
@@ -192,7 +192,7 @@ private struct AccountMenu: View {
                             edits.action = AccountAction(.updateValue, id)
                         }
                     }
-                    Button("Add Files…", systemImage: AppSymbol.importData) { navigation.startImport() }
+                    Button("Add Files…", systemImage: AppSymbol.files) { files.pick() }
                 }
             }
             Section {

@@ -12,7 +12,7 @@ import SwiftUI
 struct FirmerDateCard: View {
     /// What makes the date firmer, in this order.
     enum Step: Hashable {
-        case bankFile, brokerFile, retiredSpending, home, note
+        case bankFile, brokerFile, retiredSpending, home
     }
 
     /// A step that applies, and whether it's done.
@@ -26,10 +26,8 @@ struct FirmerDateCard: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppPreferences.self) private var preferences
-    @Environment(NoteStore.self) private var notes
-    @Environment(AppNavigation.self) private var navigation
+    @Environment(FilesStore.self) private var files
     @State private var opened: OpenedSheet?
-    @State private var notesNotAllowed = false
 
     private enum OpenedSheet: Hashable, Identifiable {
         case retiredSpending(PlanID), home
@@ -37,7 +35,7 @@ struct FirmerDateCard: View {
     }
 
     var body: some View {
-        let steps = Self.steps(library: library.library, plan: plan, sendsNote: preferences.notes.monthly)
+        let steps = Self.steps(library: library.library, plan: plan)
         let next = steps.first { !$0.isDone }?.step
         if Self.isShown(library: library.library, preferences: preferences) {
             Card("Make your date firmer") {
@@ -68,14 +66,14 @@ struct FirmerDateCard: View {
     /// something on it is left to do.
     static func isShown(library: Library, preferences: AppPreferences) -> Bool {
         guard preferences.showsFirmerDate ?? !library.openStartingEstimates.isEmpty else { return false }
-        return steps(library: library, plan: library.settings.mainPlan.flatMap { library.plans[$0] },
-                     sendsNote: preferences.notes.monthly).contains { !$0.isDone && $0.step != .home }
+        return steps(library: library, plan: library.settings.mainPlan.flatMap { library.plans[$0] })
+            .contains { !$0.isDone && $0.step != .home }
     }
 
     /// The steps that apply to `library`, each with whether it's done. The
     /// broker's file comes once the bank's is in, while the investments or
     /// the pension are still rough.
-    static func steps(library: Library, plan: PlanDocument?, sendsNote: Bool) -> [Item] {
+    static func steps(library: Library, plan: PlanDocument?) -> [Item] {
         let hasBankFile = library.months.values.contains { !$0.lines.isEmpty }
         let roughKinds = Set(library.openStartingEstimates.map(\.kind))
         let homeKinds: Set<AccountKind> = [.property, .mortgage, .loan]
@@ -89,17 +87,15 @@ struct FirmerDateCard: View {
         }
         let hasHome = library.accounts.values.contains { homeKinds.contains($0.kind) && !$0.isClosed }
         items.append(Item(step: .home, isDone: hasHome))
-        items.append(Item(step: .note, isDone: sendsNote))
         return items
     }
 
     static func title(_ step: Step) -> String {
         switch step {
-        case .bankFile: "Bring in a bank statement"
-        case .brokerFile: "Bring in your broker's file"
+        case .bankFile: "Add a file from your bank"
+        case .brokerFile: "Add a file from your broker"
         case .retiredSpending: "Spending once you stop"
         case .home: "Home, mortgage and debts"
-        case .note: "A note each month"
         }
     }
 
@@ -109,7 +105,6 @@ struct FirmerDateCard: View {
         case .brokerFile: "It replaces the rough amount for your investments with what you hold."
         case .retiredSpending: "Often it isn't what you spend today."
         case .home: "They count in your net worth. The date stays."
-        case .note: "It says when it's time for your check-in."
         }
     }
 
@@ -129,11 +124,6 @@ struct FirmerDateCard: View {
                     Text(verbatim: Self.detail(step))
                         .font(.app(.subheadline))
                         .foregroundStyle(Palette.secondaryInk)
-                    if step == .note, notesNotAllowed {
-                        Text("Notifications are off for this app. Turn them on in the system's settings first.")
-                            .font(.app(.footnote))
-                            .foregroundStyle(Palette.warning)
-                    }
                     button(step, isNext: isNext)
                         .padding(.top, Metrics.xs)
                 }
@@ -146,7 +136,7 @@ struct FirmerDateCard: View {
     @ViewBuilder
     private func button(_ step: Step, isNext: Bool) -> some View {
         let button = Button(Self.action(step)) { start(step) }
-            .disabled(step != .note && !library.canEdit)
+            .disabled(!library.canEdit)
         if isNext {
             button.buttonStyle(.borderedProminent)
         } else {
@@ -156,24 +146,17 @@ struct FirmerDateCard: View {
 
     static func action(_ step: Step) -> String {
         switch step {
-        case .bankFile, .brokerFile: "Choose File…"
+        case .bankFile, .brokerFile: "Add Files…"
         case .retiredSpending: "Set It"
         case .home: "Add Them"
-        case .note: "Turn On"
         }
     }
 
     private func start(_ step: Step) {
         switch step {
-        case .bankFile, .brokerFile: navigation.startImport()
+        case .bankFile, .brokerFile: files.pick()
         case .retiredSpending: if let plan { opened = .retiredSpending(plan.id) }
         case .home: opened = .home
-        case .note:
-            Task {
-                var settings = preferences.notes
-                settings.monthly = true
-                notesNotAllowed = await !notes.apply(settings)
-            }
         }
     }
 }

@@ -227,9 +227,9 @@ enum SoFarWords {
 
     /// "of what you planned in January, with 51% of your pay saved".
     static func line(_ year: PlanProgressYear?, locale: Locale = .current) -> AmountSentence {
-        guard let year else { return "It starts with your first check-in." }
+        guard let year else { return "It starts with your first files." }
         let rate = year.pay?.rate.map { "\(AmountFormat.percent($0.doubleValue, digits: 0, locale: locale)) of your pay saved" }
-        guard let position = year.position else { return AmountSentence(rate ?? "Measured from your next check-in") }
+        guard let position = year.position else { return AmountSentence(rate ?? "Measured from now on") }
         let isOn = position.gap.rounded(scale: 0) == 0
         let planned = "\(isOn ? "as" : position.gap > 0 ? "of what" : "what") you planned in \(year.plannedIn(locale: locale))"
         return AmountSentence([planned, rate].compactMap { $0 }.joined(separator: ", with "))
@@ -383,7 +383,6 @@ private struct AccountsGlance: View {
     let today: CalendarDate
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppPreferences.self) private var preferences
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
 
@@ -392,7 +391,6 @@ private struct AccountsGlance: View {
         let netWorth = NetWorthGlance(valuator: valuator, asOf: today, historyFrom: today.adding(years: -1))
         let inPlan = InPlan(library: library.library, valuator: valuator, on: today)
         let sections = AccountList(library: library.library, valuator: valuator, today: today,
-                                   stalenessThreshold: preferences.stalenessThreshold,
                                    includesSparklines: false).sections
         GlanceCard(title: "Accounts", systemImage: AppSymbol.accounts) {
             navigation.showAccounts()

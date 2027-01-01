@@ -2,11 +2,10 @@
 import SwiftUI
 
 /// iPhone (and iPad in compact width): five tabs (UI.md, "Navigation").
-/// While a check-in is due or under way, Today's tab has a badge and its
-/// first card opens it. Settings opens from the gear in Today's toolbar.
+/// The files are a page over Today. Settings opens from the gear in Today's
+/// toolbar.
 struct TabRoot: View {
     @Environment(AppNavigation.self) private var navigation
-    @Environment(CheckInStore.self) private var checkIn
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -18,7 +17,6 @@ struct TabRoot: View {
                         .appDestinations()
                 }
             }
-            .badge(checkIn.status.needsYou ? 1 : 0)
             Tab("Budget", systemImage: AppSymbol.budget, value: AppTab.budget) {
                 NavigationStack {
                     BudgetScreen()

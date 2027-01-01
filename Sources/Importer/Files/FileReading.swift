@@ -29,6 +29,9 @@ public struct ReadFile: Sendable {
     /// The days the file covers in each of its accounts: its first line's to its last one's.
     public var covers: [AccountID: ClosedRange<CalendarDate>] = [:]
     public var lines: [BankLine] = []
+    /// The lines whose suggestion is sure: a rule of yours has their words,
+    /// or they name the account the money went to.
+    public var settled: Set<BankLineID> = []
     public var trades: [Trade] = []
     /// What the accounts were worth or held, where the file says. A bank's
     /// file gives two: before its first line, on the day before, and after its last.
@@ -80,6 +83,11 @@ public struct UnreadFile: Hashable, Sendable {
 
     public var name: String
     public var reason: Reason
+
+    public init(name: String, reason: Reason) {
+        self.name = name
+        self.reason = reason
+    }
 }
 
 /// What came of reading a file.

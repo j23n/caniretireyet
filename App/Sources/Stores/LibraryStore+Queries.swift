@@ -29,6 +29,16 @@ extension LibraryStore {
     /// Whether the library has no accounts yet (a new library).
     var hasNoAccounts: Bool { library.accounts.isEmpty }
 
+    /// The day files were last added, or a value was last typed.
+    var lastAddedDay: CalendarDate? { records.lastAdded }
+
+    /// Whether you can say what an account is worth, in place of adding its
+    /// files: not for a wallet, whose cash is counted, nor for one whose
+    /// trades say what it holds.
+    func takesTypedValue(_ account: Account) -> Bool {
+        account.kind != .wallet && !account.isClosed && (!account.recordsTrades || library.trades(for: account.id).isEmpty)
+    }
+
     /// The date of the most recent check-in, if any.
     var latestCheckIn: CalendarDate? { library.latestCheckInDate }
 

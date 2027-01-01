@@ -74,7 +74,7 @@ struct InstrumentPriceUpdateBanner: View {
                     let progress = run.progress
                     ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
                 } else if let finishedAt = run.finishedAt {
-                    Text(verbatim: "Saved at " + CheckInPriceList.time(finishedAt, locale: locale))
+                    Text(verbatim: "Saved at " + PriceWords.time(finishedAt, locale: locale))
                         .font(.app(.caption))
                         .foregroundStyle(Palette.secondaryInk)
                         .privacySensitiveInFeedback()

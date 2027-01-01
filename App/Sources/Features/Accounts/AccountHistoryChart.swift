@@ -235,8 +235,7 @@ private struct AccountHistoryPreview: View {
     var body: some View {
         let valuator = Tracker.Valuator(library: library)
         if let account = library.accounts[id] {
-            let detail = AccountDetailData(account: account, library: library, valuator: valuator, today: today,
-                                           stalenessThreshold: 45)
+            let detail = AccountDetailData(account: account, library: library, valuator: valuator, today: today)
             Card(title) {
                 AccountHistoryChart(data: chart(detail, valuator), savedTicks: detail.savedTicks,
                                     currency: detail.currency)

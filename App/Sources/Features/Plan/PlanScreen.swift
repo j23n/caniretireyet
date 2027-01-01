@@ -49,7 +49,7 @@ struct PlanEmptyView: View {
         ContentUnavailableView {
             Label("No plans yet", systemImage: AppSymbol.plan)
         } description: {
-            Text(error ?? "A plan starts from your latest check-in and answers: can I retire yet?")
+            Text(error ?? "A plan starts from what you have and answers: can I retire yet?")
                 .privacySensitiveInFeedback(error != nil)
         } actions: {
             Button("Create your first plan") { create() }
@@ -139,7 +139,7 @@ struct PlanContentView: View {
             .confirmationDialog("Delete “\(name)”?", isPresented: $isDeleting, titleVisibility: .visible) {
                 Button("Delete Plan", role: .destructive) { delete() }
             } message: {
-                Text("The dates it worked out at your check-ins stay in the library.")
+                Text("The dates it worked out stay in the library.")
             }
             .sheet(item: $calculations) { export in
                 PlanCalculationsSheet(export: export)

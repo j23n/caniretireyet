@@ -40,7 +40,7 @@ struct ChartCallout<Content: View>: View {
 
 /// A callout's first line: the date, "Mar 2034" over a projection, "31 Mar
 /// 2026" over history, and after it what else says where the point is
-/// ("Mar 2034 · 48", "31 Mar 2026 · check-in").
+/// ("Mar 2034 · 48", "31 Mar 2026 · recorded").
 struct ChartCalloutDate: View {
     enum Precision {
         /// "Mar 2034": a projected date.

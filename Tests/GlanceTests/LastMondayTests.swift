@@ -53,7 +53,7 @@ struct LastMondayMoveTests {
     @Test func comparesWithTheAnswerBeforeTheLatest() throws {
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03")
         // September recorded no age, so August is the one before.
-        let move = try #require(LastMondayMove(answer: answer, history: history, latestCheckIn: "2026-10-21"))
+        let move = try #require(LastMondayMove(answer: answer, history: history, before: "2026-10-21"))
         #expect(move == LastMondayMove(since: "2026-08-31", years: -1))
         #expect(move.isSooner)
         #expect(GlanceText.move(move, relativeTo: "2026-10-23", locale: english) == "A year sooner since 31 Aug")
@@ -71,7 +71,7 @@ struct LastMondayMoveTests {
         let before = AnswerPoint(date: "2026-09-30", earliestAge: 63, earliestMonday: "2051-04-10")
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03",
                                       earliestMonday: "2051-03-27")
-        let move = try #require(LastMondayMove(answer: answer, history: [before], latestCheckIn: "2026-10-31"))
+        let move = try #require(LastMondayMove(answer: answer, history: [before], before: "2026-10-31"))
         #expect(move.weeks == -2)
         #expect(move.isSooner && !move.isSame)
         #expect(GlanceText.move(move, relativeTo: "2026-10-31", locale: english) == "2 weeks sooner since 30 Sep")
@@ -85,8 +85,8 @@ struct LastMondayMoveTests {
 
     @Test func noneWithoutAnEarlierAge() {
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03")
-        #expect(LastMondayMove(answer: answer, history: Array(history.suffix(2)), latestCheckIn: "2026-10-21") == nil)
+        #expect(LastMondayMove(answer: answer, history: Array(history.suffix(2)), before: "2026-10-21") == nil)
         #expect(LastMondayMove(answer: RetirementAnswer(confidence: 0.9), history: history,
-                               latestCheckIn: "2026-10-21") == nil)
+                               before: "2026-10-21") == nil)
     }
 }

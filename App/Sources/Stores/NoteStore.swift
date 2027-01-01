@@ -55,13 +55,12 @@ final class NoteStore {
         guard schedules else { return }
         let settings = preferences.notes
         guard settings.isAnyOn else {
-            await NoteScheduler.schedule([], chart: nil)
+            await NoteScheduler.schedule([])
             return
         }
         guard let snapshot = widgets.snapshot() else { return }
         let notes = NotePlanner.notes(for: snapshot, settings: settings, now: .now())
-        let chart = notes.contains(where: \.showsChart) ? NoteChartView.png(for: snapshot) : nil
-        await NoteScheduler.schedule(notes, chart: chart)
+        await NoteScheduler.schedule(notes)
         #endif
     }
 }

@@ -58,7 +58,6 @@ struct SyncChoiceBanner: View {
         let values: [ValueConflict]
         switch question {
         case .value(let value): values = [value]
-        case .checkIn(let checkIn): values = checkIn.values
         case .payment(let payment): return [payment.account]
         }
         return values.map { if case .value(let key, _) = $0.subject { key.account } else { nil } }
@@ -151,7 +150,7 @@ struct SyncSettledRow: View {
     @ViewBuilder private func action(_ title: String) -> some View {
         switch change.kind {
         case .imported(let month):
-            Button("See Lines") { navigation.showMonth(MonthRoute(account: month.account, through: month.through)) }
+            Button("See Lines") { navigation.showTransactions(of: month.account) }
         case .kept(let conflict, let subject):
             Button("Remove", role: .destructive) {
                 if conflict.location.isEmpty { confirmsRemoval = true } else { settle(conflict, .delete) }

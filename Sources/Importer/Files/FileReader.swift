@@ -164,7 +164,7 @@ public struct FileReader: Sendable {
         if let chosen, let account = library.accounts[chosen] {
             return .read(statement(name, session, of: account, source: .chosen))
         }
-        let candidates = StatementBatch.statementAccounts(in: library)
+        let candidates = StatementBatch.statementAccounts(in: library).filter { !$0.isStartingEstimate }
         let balances = Balances(lines)
         let suggestion = suggestedAccount(name, session, kind: lines.looksLikeCard ? .creditCard : .cash, opened: first)
         var likely: [AccountID] = []
@@ -175,8 +175,8 @@ public struct FileReader: Sendable {
            let account = library.accounts[found.account], !disagrees(account.id, with: balances, source: found.source) {
             return .read(statement(name, session, of: account, source: found.source))
         }
-        if startsAccounts, candidates.isEmpty || !candidates.contains(where: { $0.kind == suggestion.account.kind }),
-           suggestion.isTelling {
+        if startsAccounts, candidates.isEmpty
+            || suggestion.isTelling && !candidates.contains(where: { $0.kind == suggestion.account.kind }) {
             var file = statement(name, session, of: suggestion.account, source: .started)
             file.newAccounts.append(suggestion.account)
             return .read(file)
@@ -207,6 +207,7 @@ public struct FileReader: Sendable {
         var file = ReadFile(name: name, session: session, source: source)
         file.problems = problems
         file.lines = lines.map { $0.bankLine(account: account.id) }
+        file.settled = Set(zip(lines, file.lines).filter { $0.0.source.isSure }.map { $0.1.id })
         if let first = lines.first, let last = lines.last {
             file.covers[account.id] = first.date...last.date
             let balances = Balances(lines)
@@ -225,8 +226,10 @@ public struct FileReader: Sendable {
 
     private func readTrades(_ name: String, _ session: ImportSession, profiles: [ImportProfile],
                             account chosen: AccountID?) -> FileReading {
-        let candidates = library.accounts.values.filter { !$0.isClosed && ($0.recordsTrades || $0.kind.isInvestment) }
-            .sorted { $0.id < $1.id }
+        let candidates = library.accounts.values.filter {
+            !$0.isClosed && !$0.isStartingEstimate && ($0.recordsTrades || $0.kind.isInvestment)
+        }
+        .sorted { $0.id < $1.id }
         var unnamed = Account(id: "trades", name: "Trades", kind: .brokerage,
                               currency: library.settings.baseCurrency, opened: PreviewBuilder.earliestDate)
         if let chosen, let account = library.accounts[chosen] {

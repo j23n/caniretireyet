@@ -7,26 +7,26 @@ import Tracker
 /// Mac and iPad (regular width): a sidebar with a content area (UI.md,
 /// "Navigation"):
 ///
-///     Today                         •     ← while a check-in is due
+///     Today
 ///     Budget
 ///     So far
-///     Check-in                            ← only while one is under way
+///     Files
 ///
 ///     Ahead                               ← the main plan, or "create a plan"
 ///       Base case                2040     ← the year of its last Monday
 ///       Compare plans                     ← with more than one plan
 ///
 ///     Accounts                 97.330     ← the total of the open accounts
-///       ● Cash          ◷      12.990     ← a group's dot and subtotal; ◷ when
-///       ● Investments          71.300       one of its values is stale
+///       ● Cash                 12.990     ← a group's dot and subtotal
+///       ● Investments          71.300
 ///
-///     ✓ Up to date                  🗂    ← Sync, and Files & backups
+///     ✓ Up to date                  🗂    ← Sync, and Backups
 ///       Synced just now
 ///
 /// - *Accounts* is the list with the net-worth chart and what's to do
 ///   (`SidebarItem.accounts`); a group's row is that group's accounts, open
-///   and closed (`SidebarItem.accountGroup`). An account's detail, *Import*,
-///   *Month by month* and *Prices* are pushed over either
+///   and closed (`SidebarItem.accountGroup`). An account's detail and
+///   *Prices* are pushed over either
 ///   (`navigation.accountsPath`).
 /// - *Ahead* opens the main plan (`SidebarItem.plans`), which then selects
 ///   that plan's row under it.
@@ -38,23 +38,20 @@ import Tracker
 struct SidebarRoot: View {
     @Environment(AppNavigation.self) private var navigation
     @Environment(LibraryStore.self) private var library
-    @Environment(CheckInStore.self) private var checkIn
     @Environment(PlanStore.self) private var plans
 
     var body: some View {
         NavigationSplitView {
             List(selection: selection) {
                 Section {
-                    todayRow
+                    Label("Today", systemImage: AppSymbol.today)
                         .tag(SidebarItem.today)
                     Label("Budget", systemImage: AppSymbol.budget)
                         .tag(SidebarItem.budget)
                     Label("So far", systemImage: AppSymbol.soFar)
                         .tag(SidebarItem.soFar)
-                    if checkIn.status.isOpen || navigation.sidebarSelection == .checkIn {
-                        Label("Check-in", systemImage: AppSymbol.checkIn)
-                            .tag(SidebarItem.checkIn)
-                    }
+                    Label("Files", systemImage: AppSymbol.files)
+                        .tag(SidebarItem.files)
                 }
                 Section {
                     Label("Ahead", systemImage: AppSymbol.ahead)
@@ -113,21 +110,6 @@ struct SidebarRoot: View {
               let plan = library.mainPlan ?? library.sortedPlans.first else { return }
         navigation.sidebarSelection = .plan(plan.id)
     }
-
-    /// Today, with a dot while a check-in is due.
-    private var todayRow: some View {
-        HStack {
-            Label("Today", systemImage: AppSymbol.today)
-            Spacer()
-            if checkIn.status.needsYou {
-                Circle()
-                    .fill(Palette.accent)
-                    .frame(width: 8, height: 8)
-                    .accessibilityLabel("Check-in due")
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
 }
 
 /// A row under *Ahead* or *Accounts*, which lines up with their words. A
@@ -152,16 +134,15 @@ private struct SidebarChild<Content: View>: View {
 
 /// The sidebar's *Accounts*, with the total of the open accounts, then a
 /// row per group that has open accounts, with its color dot and its
-/// subtotal. The values and staleness are the Accounts list's
+/// subtotal. The values are the Accounts list's
 /// (`AccountList`, without sparklines); amounts are left out while they're
 /// hidden.
 private struct SidebarAccountsSection: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(AppPreferences.self) private var preferences
 
     var body: some View {
         let accounts = AccountList(library: library.library, valuator: library.valuator, today: .today(),
-                                   stalenessThreshold: preferences.stalenessThreshold, includesSparklines: false)
+                                   includesSparklines: false)
         Section {
             HStack(spacing: Metrics.s) {
                 Label("Accounts", systemImage: AppSymbol.accounts)
@@ -221,9 +202,8 @@ private struct SidebarPlanRow: View {
     }
 }
 
-/// A group's row: its color dot, its name, a clock when one of its
-/// accounts is stale, and its subtotal on the right; a long name wraps
-/// rather than being cut short.
+/// A group's row: its color dot, its name, and its subtotal on the right; a
+/// long name wraps rather than being cut short.
 private struct SidebarGroupRow: View {
     let section: AccountListSection
 
@@ -233,13 +213,6 @@ private struct SidebarGroupRow: View {
                 Text(section.group.description)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Metrics.xs)
-                if section.isStale {
-                    Image(systemName: "clock")
-                        .font(.caption)
-                        .foregroundStyle(Palette.warning)
-                        .help("Stale: an account's latest value is too old")
-                        .accessibilityLabel("Stale")
-                }
                 SidebarAmount(amount: section.subtotal)
             }
         }
@@ -248,8 +221,7 @@ private struct SidebarGroupRow: View {
     }
 }
 
-/// Under the list: how sync is doing, which opens *Sync*, and *Files &
-/// backups*.
+/// Under the list: how sync is doing, which opens *Sync*, and *Backups*.
 private struct SidebarFooter: View {
     @Environment(EncryptedSyncStore.self) private var sync
     @Environment(AppNavigation.self) private var navigation
@@ -267,15 +239,15 @@ private struct SidebarFooter: View {
                 }
                 .help("Sync")
                 Button {
-                    navigation.show(.files)
+                    navigation.show(.backups)
                 } label: {
-                    Label("Files & Backups", systemImage: "folder")
+                    Label("Backups", systemImage: "externaldrive")
                         .labelStyle(.iconOnly)
                         .frame(minWidth: 28, minHeight: 28)
                         .contentShape(Rectangle())
                 }
                 .foregroundStyle(.secondary)
-                .help("Files & backups")
+                .help("Backups")
             }
             .buttonStyle(.plain)
             .font(.callout)
@@ -323,10 +295,6 @@ struct SidebarDetail: View {
                 AccountsScreen()
                     .appDestinations()
             }
-        case .checkIn:
-            NavigationStack {
-                CheckInScreen()
-            }
         case .accountGroup(let group):
             NavigationStack(path: $navigation.accountsPath) {
                 AccountsScreen(group: group)
@@ -352,6 +320,11 @@ struct SidebarDetail: View {
             }
         case .files:
             NavigationStack {
+                FilesScreen()
+                    .appDestinations()
+            }
+        case .backups:
+            NavigationStack {
                 BackupsScreen()
             }
         }
@@ -362,7 +335,7 @@ extension View {
     /// Registers the pages any screen can push: account details (push an
     /// `AccountID`), the pages over them (``AccountsPage``) and a line of the
     /// bank's (a `BankLineKey`), plans (push a `PlanID`) and theirs
-    /// (``PlanPage``).
+    /// (``PlanPage``), and the files over Today (``TodayPage``).
     func appDestinations() -> some View {
         navigationDestination(for: AccountID.self) { id in
             AccountDetailScreen(accountID: id)
@@ -378,11 +351,14 @@ extension View {
             case .comparePlans: ComparePlansScreen()
             }
         }
+        .navigationDestination(for: TodayPage.self) { page in
+            switch page {
+            case .files: FilesScreen()
+            }
+        }
         .navigationDestination(for: AccountsPage.self) { page in
             switch page {
-            case .statements: MonthsScreen()
             case .prices: InstrumentsScreen()
-            case .importData: ImportPage()
             case .transactions(let id): AccountTransactionsScreen(id: id)
             case .values(let id): AccountValuesScreen(id: id)
             case .trades(let id): AccountTradesScreen(id: id)
@@ -423,16 +399,6 @@ struct HideAmountsButton: View {
                   systemImage: preferences.hidesAmounts ? AppSymbol.hideAmounts : AppSymbol.showAmounts)
         }
         .help(preferences.hidesAmounts ? "Show amounts" : "Hide amounts")
-    }
-}
-
-/// The import as a page over the accounts, with the file that's waiting
-/// for it.
-private struct ImportPage: View {
-    @Environment(AppNavigation.self) private var navigation
-
-    var body: some View {
-        ImportScreen(file: navigation.pendingImport)
     }
 }
 

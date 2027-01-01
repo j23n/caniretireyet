@@ -99,7 +99,7 @@ extension SectionHeader where Accessory == EmptyView {
 #Preview("Cards") {
     ScrollView {
         VStack(spacing: Metrics.l) {
-            Card("Since last check-in", systemImage: "arrow.left.arrow.right") {
+            Card("What changed", systemImage: "arrow.left.arrow.right") {
                 Text("Markets, saved and other.")
             }
             Card {

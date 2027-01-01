@@ -58,12 +58,12 @@ public struct LastMondayMove: Hashable, Sendable {
         self.weeks = weeks
     }
 
-    /// The move of `answer` against the Monday or the age recorded at the last check-in
-    /// in `history` before `latestCheckIn`. `nil` when the answer has no
-    /// age (or you could stop today), or no earlier check-in recorded one.
-    public init?(answer: RetirementAnswer, history: [AnswerPoint], latestCheckIn: CalendarDate) {
+    /// The move of `answer` against the Monday or the age last recorded
+    /// in `history` before `day`, such as the day you last added files. `nil` when the answer has no
+    /// age (or you could stop today), or none was recorded earlier.
+    public init?(answer: RetirementAnswer, history: [AnswerPoint], before day: CalendarDate) {
         guard !answer.canRetireNow, let now = answer.earliestAge,
-              let previous = history.last(where: { $0.date < latestCheckIn && $0.earliestAge != nil }),
+              let previous = history.last(where: { $0.date < day && $0.earliestAge != nil }),
               let then = previous.earliestAge
         else { return nil }
         let weeks = answer.earliestMonday.flatMap { monday in

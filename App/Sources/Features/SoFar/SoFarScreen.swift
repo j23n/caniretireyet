@@ -135,21 +135,20 @@ struct SoFarView: View {
             }
             .id(Self.yearCard)
             SoFarTiles(card: card, current: plans.latestAnswer(of: session.planID)?.answer, isRow: isBeside)
-            let months = SoFarMonthsCard(card: card, history: history,
-                                         headlines: library.library.headlines(for: session.planID))
+            let moves = SoFarMovesCard(card: card, headlines: library.library.headlines(for: session.planID))
                 .id(card.year.year)
             if isBeside {
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
                     inAndOut(card, years: Set(cards.map(\.year.year)), select: selectYear)
-                    months
+                    moves
                 }
             } else {
                 inAndOut(card, years: Set(cards.map(\.year.year)), select: selectYear)
-                months
+                moves
             }
         } else {
             Card {
-                Text("Your year shows here from your first check-in.")
+                Text("Your year shows here once you add files.")
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
