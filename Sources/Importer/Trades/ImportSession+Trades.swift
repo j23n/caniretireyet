@@ -71,6 +71,70 @@ extension ImportSession {
         if let type { profile.tradeTypes[value] = type }
     }
 
+    /// A row with a value of the type column, as the file says it, for
+    /// asking what the value means.
+    public struct TradeTypeRow: Hashable, Sendable {
+        public var date: CalendarDate?
+        public var quantity: Decimal?
+        /// The instrument as the file names it: its shortest name, a ticker when it gives one.
+        public var instrument: String?
+        /// The cash it moved.
+        public var amount: Decimal?
+    }
+
+    /// The rows whose type is `value`, in the file's order.
+    public func rows(ofTradeType value: String) -> [TradeTypeRow] {
+        guard let typeColumn = tradeTypeColumn else { return [] }
+        let folded = TextTools.fold(value)
+        let columns = bindings.columns.sorted { $0.key < $1.key }
+        func column(_ field: ImportField) -> Int? {
+            columns.first { profile.columns[$0.value].field == field }?.key
+        }
+        func number(_ field: ImportField, in row: ImportRow) -> Decimal? {
+            guard let column = column(field), !row[column].isEmpty else { return nil }
+            let parser = NumberParser(format: effectiveFormat(forColumn: column).number ?? ImportNumberFormat())
+            return try? parser.parse(row[column]).get().value
+        }
+        let dates = dateColumn.map { DateParser(format: effectiveFormat(forColumn: $0).date ?? ImportDateFormat()) }
+        let instruments = columns.filter { profile.columns[$0.value].field == .instrument }.map(\.key)
+        return table.rows.filter { TextTools.fold($0[typeColumn]) == folded }.map { row in
+            TradeTypeRow(date: dateColumn.flatMap { try? dates?.parse(row[$0]).get() },
+                         quantity: number(.quantity, in: row),
+                         instrument: instruments.map { row[$0] }.filter { !$0.isEmpty }.min { $0.count < $1.count },
+                         amount: number(.amount, in: row) ?? number(.gross, in: row))
+        }
+    }
+
+    // MARK: - The account
+
+    /// The names in the account column, each once.
+    private var accountNames: [String] {
+        guard let column = bindings.columns.sorted(by: { $0.key < $1.key })
+            .first(where: { profile.columns[$0.value].field == .account })?.key else { return [] }
+        var seen = Set<String>()
+        return table.values(inColumn: column).map(\.text).filter { seen.insert(TextTools.fold($0)).inserted }
+    }
+
+    /// The library's account that the account column names, when every row
+    /// with a name has the same one.
+    func onlyNamedAccount(in library: Library) -> AccountID? {
+        let names = accountNames
+        guard names.count == 1, let name = names.first,
+              let (id, _) = NameMatcher(library: library, matches: profile.matches).existingAccount(named: name),
+              library.accounts[id] != nil else { return nil }
+        return id
+    }
+
+    /// Makes the one name the account column has `account`'s, so a file of
+    /// one account goes to the account chosen for it, whatever the broker
+    /// calls it. A file that names several accounts is left as it is.
+    mutating func nameOnlyAccount(_ account: AccountID, in library: Library) {
+        let names = accountNames
+        guard names.count == 1, let name = names.first, onlyNamedAccount(in: library) != account else { return }
+        forget(account: name)
+        match(account: name, to: account)
+    }
+
     // MARK: - Detecting a transactions file
 
     /// Whether the file looks like a broker's transactions export: a text

@@ -34,7 +34,7 @@ extension StatementBatch {
     /// - Every other file gets a new profile, one per account, named after
     ///   the account's bank and the account ("Fineco, Conto corrente"), or
     ///   after the file without its extension when its bank isn't known.
-    /// - Every profile gets the rules of every file: its own first, then the
+    /// - Every statement's profile gets the rules of every file: its own first, then the
     ///   others' for words it has no rule for. A rule that moves money to or
     ///   from the profile's own account is left out of it.
     /// - Every profile remembers the classes chosen for single lines of its
@@ -45,7 +45,7 @@ extension StatementBatch {
         var owners: [ImportProfileID: File] = [:]
         for file in read {
             let id = file.session.profile.id
-            guard let saved = library.importProfiles[id], saved.layout == .statement else { continue }
+            guard let saved = library.importProfiles[id], saved.layout == file.session.profile.layout else { continue }
             if let owner = owners[id] {
                 if owner.account != saved.constants.account, file.account == saved.constants.account {
                     owners[id] = file
@@ -79,7 +79,7 @@ extension StatementBatch {
             remembered.append(RememberedProfile(profile: profile, files: [file.id], isNew: true))
         }
         let rules = read.flatMap(\.session.profile.rules)
-        for index in remembered.indices {
+        for index in remembered.indices where remembered[index].profile.layout == .statement {
             remembered[index].profile.rules = Self.rules(rules, addedTo: remembered[index].profile)
             if remembered[index].isNew { remembered[index].profile.answers = [] }
             for id in remembered[index].files {

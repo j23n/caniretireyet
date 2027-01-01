@@ -4,8 +4,8 @@ import Model
 import Testing
 import TestSupport
 
-/// Several statements imported at once (IMPORT.md, "Several statements at
-/// once"): each file's account found, transfers between them paired, and
+/// Several statements imported at once (IMPORT.md, "Banks and brokers
+/// together"): each file's account found, transfers between them paired, and
 /// files of one account applied in order. Made-up accounts and files.
 struct StatementBatchTests {
     static let today: CalendarDate = "2026-04-12"
