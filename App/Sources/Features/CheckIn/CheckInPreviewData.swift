@@ -111,6 +111,29 @@ enum CheckInPreviewData {
             ])
     }
 
+    /// December's numbers for the US library, as typed: the pay with what
+    /// was spent and moved, the savings' interest, three months of the
+    /// 401(k), and the deposit in the brokerage.
+    static let usNumbers: [AccountID: TypedNumber] = [
+        "checking": TypedNumber(worth: PreviewLibrary.d("14683.15"), cameIn: 6100, movedOut: 1400),
+        "savings": TypedNumber(worth: PreviewLibrary.d("31378.23"), paidIn: 400),
+        "401k": TypedNumber(worth: PreviewLibrary.d("162290.4"), paidIn: 5850),
+        "brokerage": TypedNumber(worth: 0, paidIn: 1000),
+        "roth-ira": TypedNumber(worth: 0),
+    ]
+
+    /// Records each number the open US check-in misses (``usNumbers``), so
+    /// it's ready to save.
+    @MainActor
+    static func fillNumbers(_ model: AppModel) {
+        let missing = model.checkIn.missing ?? []
+        try? model.library.update { library in
+            for missing in missing {
+                if let number = usNumbers[missing.account] { library.record(number, for: missing) }
+            }
+        }
+    }
+
     /// What saving the October check-in could produce, for the confirmation.
     static var saved: CheckInSaveResult {
         CheckInSaveResult(

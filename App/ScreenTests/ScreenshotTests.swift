@@ -295,17 +295,23 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .checkIn])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .checkIn, .checkInReady])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
         let name = switch screen {
         case .checkIn: "check-in"
+        case .checkInReady: "check-in-ready"
         default: screen.rawValue
         }
-        // On the Mac the ideas beside the chart are worked out one after the other.
+        // On the Mac the ideas beside the chart are worked out one after the
+        // other, and a check-in's date once its numbers are in.
         #if os(macOS)
-        let settle: Duration = screen == .ahead || screen == .trying ? .seconds(60) : .seconds(2)
+        let settle: Duration = switch screen {
+        case .ahead, .trying: .seconds(60)
+        case .checkInReady: .seconds(20)
+        default: .seconds(2)
+        }
         #else
-        let settle: Duration = .seconds(2)
+        let settle: Duration = .seconds(screen == .checkInReady ? 20 : 2)
         #endif
         try await keep("us-" + name, .us, screen, settle: settle)
     }
