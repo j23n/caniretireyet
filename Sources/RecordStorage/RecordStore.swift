@@ -9,9 +9,11 @@ import SyncKit
 ///
 /// It works in every build, with or without a place to sync through.
 public actor RecordStore {
-    /// The bundle ID, which SyncKit's codes and keyring are tied to. Never
-    /// change it.
-    public static let appID = "com.j23n.caniretireyet"
+    /// What SyncKit's vaults, codes and keyring are tied to. It isn't the
+    /// bundle ID, which a vault of the earlier version's files has: no device
+    /// may join that one (docs/SYNC.md, "The vault of the earlier version").
+    /// Never change it.
+    public static let appID = "com.j23n.caniretireyet.records"
 
     /// The name under which an import's entity has its original file.
     static let originalFile = "original"
@@ -65,11 +67,12 @@ public actor RecordStore {
         let ids = try await engine.entities()
         let parts = try await Self.read(ids, in: engine)
         var all = Records()
-        var unreadable: Set<String> = [], hasLibrary = false
+        var unreadable: Set<String> = []
+        // Settings that this version can't read are a library too.
+        let hasLibrary = ids.contains { $0.kind == RecordEntities.Kind.settings.rawValue }
         for part in parts {
             all.apply(RecordChanges(from: Records(), to: part.records))
             unreadable.formUnion(part.unreadable)
-            hasLibrary = hasLibrary || part.hasSettings
         }
         (records, self.unreadable, self.hasLibrary) = (all, unreadable, hasLibrary)
         try await handled(report)
@@ -110,8 +113,8 @@ public actor RecordStore {
 
     // MARK: Writing
 
-    /// Saves changes: all of them, or nothing when it throws. `files` are the
-    /// originals of imports that the changes add. Returns whether another
+    /// Saves changes, all of them or none, then `files`, the originals of
+    /// imports that the changes add. Returns whether another
     /// device changed the same records meanwhile, so that ``records`` has more
     /// than these changes.
     @discardableResult
@@ -183,9 +186,12 @@ public actor RecordStore {
         let fields = try await engine.read(id) { try Self.fields(of: $0) }
         let part = fields.map { RecordEntities.read(id, $0) } ?? RecordEntities.Part()
         unreadable = unreadable.filter { $0 != id.description && !$0.hasPrefix(id.description + "|") }.union(part.unreadable)
-        // Settings are never deleted.
-        if id.kind == RecordEntities.Kind.settings.rawValue, !part.hasSettings { return }
-        hasLibrary = hasLibrary || part.hasSettings
+        if id.kind == RecordEntities.Kind.settings.rawValue {
+            // They're never deleted.
+            guard fields != nil else { return }
+            hasLibrary = true
+            guard part.unreadable.isEmpty else { return }
+        }
         records.apply(RecordChanges(from: RecordEntities.part(id, of: records), to: part.records))
     }
 

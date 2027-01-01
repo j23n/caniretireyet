@@ -55,7 +55,7 @@ bootstrap: tools project
 build-package:
 	$(SWIFT) build
 
-# DeviceSync's Automerge on Linux: its Rust core, built once into .deps/ (tools/automerge-linux).
+# RecordStorage's Automerge on Linux: its Rust core, built once into .deps/ (tools/automerge-linux).
 # Macs use the prebuilt framework that automerge-swift ships.
 automerge-linux:
 	SWIFT="$(SWIFT)" tools/automerge-linux/setup.sh
@@ -131,11 +131,10 @@ try-sync-pause try-sync-resume try-sync-clean: try-sync-%:
 
 ci-linux: build-package test oracle
 
-# The Mac's run on main and by hand: the app for the iOS Simulator and the Mac, its unit tests, whether
-# the Mac app opens, and CloudSync's tests, the only package tests with Apple-only code. Linux builds and
-# tests the whole package on every push, and building the app builds every package module it links.
+# The Mac's run on main and by hand: the app for the iOS Simulator and the Mac, its unit tests, and
+# whether the Mac app opens. Linux builds and tests the whole package on every push, and building the
+# app builds every package module it links.
 ci-macos: build test-app open-mac-app
-	$(SWIFT) test --filter CloudSyncTests
 
 # A pull request's Mac run (ci.yml): the app for the Mac and its unit tests. The iOS Simulator's
 # build, whose iPhone-only code is a few hundred lines, waits for main, or a ci:ios label.

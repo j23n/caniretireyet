@@ -2,7 +2,7 @@
 
 What the app saves, and how the library follows from it. The types are in `Sources/Model/Records`.
 
-The app doesn't save records yet: its library is the JSON folder that [schema/README.md](schema/README.md) defines. `Records(converting:)` makes records from such a library.
+This is what the app keeps, in an encrypted store ([In the store](#in-the-store)). Earlier versions kept the library in a folder of JSON files, which [schema/README.md](schema/README.md) defines. `Records(converting:)` makes records from such a library. The `retire` command line still works on such a folder.
 
 ## The idea
 
@@ -72,8 +72,16 @@ A save writes only the keys that changed (`RecordChanges`), all of them or none.
 
 SyncKit's store isn't in the device's own backups, and only this device has its key. So the app writes `RecordBackups`: one readable JSON file a day, in a folder that the device's backups include. It keeps the last seven, and the last seven made before something replaced the library.
 
-The file is the `Codable` form of `Records`: one object with sorted lists and a `version`.
+The file is the `Codable` form of `Records`: one object with sorted lists and a `version`. Model's types define it, so it has no JSON Schema of its own. A later version has to open the copies that an earlier one wrote.
+
+Settings, *Backups* lists them. Restoring one replaces the library, after a copy of how it is. When the store isn't there, as on a device restored from its own backup, the library comes back from the newest copy by itself.
 
 ## From the folder of files
 
 `LibraryConversion` reads the folder of an earlier version, from a copy, so the folder is never changed. It compares the library it gets with the old one: each account's worth and holdings on each day it had a value or traded, its transactions, its money in and out, the prices, and everything that was set up. What isn't the same is in `differences`.
+
+The app does this by itself the first time it opens without a library in its store. When something differs, it lists it and waits for *Use It Anyway*. *Bring In a Folder…* in Settings, *Backups*, does it again, or with another folder, and replaces the library after a copy of how it is.
+
+## In the app
+
+`LibraryStore` holds the `records` and the `reading` worked out from them. A screen changes the library with `update(_:)` or `commit(_:)`, or the records with `updateRecords(files:_:)`. The last two return a `LibraryChange`, and `undo(_:)` takes back what nobody has changed since.

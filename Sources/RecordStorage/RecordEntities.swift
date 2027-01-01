@@ -136,7 +136,6 @@ enum RecordEntities {
         /// What couldn't be read: fields that a newer version wrote, or the
         /// whole entity.
         var unreadable: Set<String> = []
-        var hasSettings = false
     }
 
     static func read(_ id: EntityID, _ fields: EntityFields) -> Part {
@@ -145,9 +144,7 @@ enum RecordEntities {
         guard let kind = Kind(rawValue: id.kind) else { return part }
         do {
             switch kind {
-            case .settings:
-                part.records.settings = try RecordFields.record(from: fields)
-                part.hasSettings = true
+            case .settings: part.records.settings = try RecordFields.record(from: fields)
             case .account: part.records.accounts[AccountID(rawValue: id.name)] = try RecordFields.record(from: fields)
             case .instrument: part.records.instruments[InstrumentID(rawValue: id.name)] = try RecordFields.record(from: fields)
             case .plan: part.records.plans[PlanID(rawValue: id.name)] = try RecordFields.record(from: fields)

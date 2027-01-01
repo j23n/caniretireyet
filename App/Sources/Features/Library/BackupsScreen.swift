@@ -20,6 +20,17 @@ struct BackupsScreen: View {
     /// What the last restore did, or why it failed.
     @State private var note: (text: String, failed: Bool)?
     @State private var csvExport: LibraryCSVExport?
+    /// An earlier version's folder that *Bring It In* asks about.
+    @State private var bringing: URL?
+    @State private var choosesFolder = false
+    /// What came out different in the folder, until it's used anyway or left.
+    @State private var differing: Differing?
+
+    private struct Differing: Identifiable {
+        let id = UUID()
+        var folder: URL
+        var differences: [LibraryConversion.Difference]
+    }
 
     /// A backup, or a copy of one that's kept elsewhere.
     private struct RestoreFrom {
@@ -64,10 +75,43 @@ struct BackupsScreen: View {
             } footer: {
                 Text("Everything in your library, as files a spreadsheet opens.")
             }
+
+            Section {
+                if let folder = library.formerLibrary {
+                    Button("Bring In This Device’s Old Files…") { bringing = folder }
+                        .disabled(isRestoring || !library.canEdit)
+                }
+                Button("Bring In a Folder…") { choosesFolder = true }
+                    .disabled(isRestoring || !library.canEdit)
+                    .fileImporter(isPresented: $choosesFolder, allowedContentTypes: [.folder]) { result in
+                        if case .success(let folder) = result { bringing = folder }
+                    }
+                    .confirmationDialog("Replace your library with these files?", isPresented: asksToBringIn, titleVisibility: .visible,
+                                        presenting: bringing) { folder in
+                        Button("Replace", role: .destructive) {
+                            Task { await bringIn(folder, accepting: false) }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: { _ in
+                        Text("A backup of how it is now is kept first. The files stay as they are.")
+                    }
+            } header: {
+                Text("From an earlier version")
+            } footer: {
+                Text("Earlier versions kept your library as a folder of files.")
+            }
         }
         .formStyle(.grouped)
         .navigationTitle("Backups")
         .sheet(item: $csvExport) { LibraryCSVExportSheet(export: $0) }
+        .sheet(item: $differing) { found in
+            ConversionDifferencesView(differences: found.differences) {
+                differing = nil
+            } accept: {
+                differing = nil
+                await bringIn(found.folder, accepting: true)
+            }
+        }
         .task { backups = await library.backups() }
         .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.json]) { result in
             if case .success(let file) = result { restoring = RestoreFrom(file: file, name: file.lastPathComponent) }
@@ -112,6 +156,26 @@ struct BackupsScreen: View {
 
     private var asks: Binding<Bool> {
         Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } })
+    }
+
+    private var asksToBringIn: Binding<Bool> {
+        Binding(get: { bringing != nil }, set: { if !$0 { bringing = nil } })
+    }
+
+    private func bringIn(_ folder: URL, accepting: Bool) async {
+        isRestoring = true
+        defer { isRestoring = false }
+        do {
+            let differences = try await library.bringIn(folder: folder, accepting: accepting)
+            if differences.isEmpty || accepting {
+                note = ("Your library is the one from the folder now.", false)
+            } else {
+                differing = Differing(folder: folder, differences: differences)
+            }
+        } catch {
+            note = ("The folder couldn’t be brought in. \(LibraryStore.describe(error))", true)
+        }
+        backups = await library.backups()
     }
 
     private func restore(_ from: RestoreFrom) async {

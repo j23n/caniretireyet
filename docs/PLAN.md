@@ -16,14 +16,15 @@ A private app for iPhone and Mac with two halves:
 
    The result answers one question: **can I retire yet, and if not, at what age, and how confident is that?**
 
-All data lives in a folder of plain JSON files on each device. With sync on, the devices keep their folders in step through iCloud or another place the person chooses, end-to-end encrypted ([SYNC.md](SYNC.md)).
+All data is on each device, in an encrypted store ([RECORDS.md](RECORDS.md)). With sync on, the devices keep each other up to date through iCloud or another place the person chooses, end-to-end encrypted ([SYNC.md](SYNC.md)).
 
 ### Principles
 
-- **Files are the source of truth.** The data outlives the app. You can read it, back it up, put it in git, or edit it by hand.
+- **Only facts are saved.** What the person's files say, and what the person says about them. Everything else is worked out, so files can come in any order, at any time.
+- **The data outlives the app.** A readable copy is written every day, and everything can be exported as CSV files.
 - **Offline-first and private.** There is no server, no analytics and no third-party SDKs. Of your data, only instrument symbols ever leave the device, when prices are fetched, and an instrument's ISIN, ticker or name when you search for its symbol. The app also asks Apple's App Store what Plus costs and whether you've bought it ([UI.md](UI.md#plus)); none of the library's data goes with it. (Debug builds can also send feedback you write, with a screenshot whose amounts, names, dates and notes are hidden, to the developer's private GitHub inbox; release builds can't: [App/README.md](../App/README.md#feedback).)
 - **Adding files should take under a minute.** You pick them and look; prices are fetched for you. There's no check-in: nothing is due, and no day is special. Accounts without files, such as a home or a pension fund, have a value typed; current accounts can't. A typed value after an account's first records what was paid in too, so Trends keeps counting it.
-- **Files stay free.** The app is a free download with a paid tier, Plus ([UI.md](UI.md#plus)). Nothing in the library's files depends on it, a plan made with it stays when it ends, and the CLI has every feature.
+- **Files stay free.** The app is a free download with a paid tier, Plus ([UI.md](UI.md#plus)). Nothing in the library depends on it, a plan made with it stays when it ends, and the CLI has every feature.
 - **History is never lost.** Closing an account removes it from today's totals, but not from the charts.
 - **Plans start from real data.** The planner's starting portfolio is your latest values, not a number you type in.
 - **Honest numbers.** Results show ranges and a confidence level, and every assumption is visible and editable. They are estimates, not tax advice.
@@ -104,8 +105,8 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 | Topic | Decision | Why |
 | --- | --- | --- |
 | Platform | One SwiftUI app target for iPhone, iPad and Mac. Minimum iOS 26 and macOS 26. | One codebase with a native feel on both platforms and first-class iCloud APIs. A personal app doesn't need to support old OS versions. |
-| Source of truth | A folder of small JSON files, called "the library". | Human-readable, diffable and easy to back up. The data is tiny (thousands of records), so no database is needed. |
-| Sync | Optional and end-to-end encrypted: the folder is on each device, and the devices sync through sealed objects in the person's private CloudKit database, or in a folder or a Nextcloud account that they choose, merged with Automerge ([SYNC.md](SYNC.md)). The screens are SyncKit's, the same in every j23n app. | No server, it works offline, and nobody but the person's devices can read the data, Apple included. |
+| Source of truth | Records of facts ([RECORDS.md](RECORDS.md)), in [SyncKit](https://github.com/j23n/synckit)'s encrypted database on each device. | The same store with and without sync, so there's one way to save, merge and undo. Readable copies every day and the CSV export keep the data open. |
+| Sync | Optional and end-to-end encrypted: the store is on each device, and the devices sync through sealed objects in the person's private CloudKit database, or in a folder or a Nextcloud account that they choose, merged with Automerge ([SYNC.md](SYNC.md)). The screens are SyncKit's, the same in every j23n app. | No server, it works offline, and nobody but the person's devices can read the data, Apple included. |
 | History model | Point-in-time valuations (balances and quantities) by default. An investment account can opt in to trades (`"valuation": "trades"`): its holdings, average cost, cash and realised gains are worked out from buys, sells, deposits and the like, and its imports record the trades and the cash a broker statement shows ([TRADES.md](TRADES.md)). | Valuations match the monthly workflow, and closing an account never touches its history. Trades give an exact purchase cost (*costo medio ponderato*), realised gains, dividends and exact flows for a broker account, which the tax on sales needs. Both styles work for a trades account: record every deposit, or import the cash from statements. |
 | Money | `Decimal` for every recorded amount, stored as strings in JSON. | No floating-point rounding errors in the tracker. |
 | Currencies | Each account has its own currency; the base currency is EUR. The prices and FX rates used are stored. | Past net worth can always be recomputed, even if a price source goes away. |
@@ -113,7 +114,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 | Taxes | No tax law. Income from work and pensions is entered after tax; investments pay one rate on gains and income, and an optional wealth tax, both set by hand. | An earlier version modelled the Italian, Swiss and German systems in detail. They were hard to get right, harder to check, and still estimates; a few rates you can see beat rules you can't. The research is kept in [research/tax](research/tax/). |
 | Code layout | A Swift package of platform-independent modules, plus a thin app target. | Most of the logic can be built and tested on Linux, in CI and in cloud sessions. Only the UI needs Xcode. |
 | Xcode project | Generated from `project.yml` at the root with XcodeGen. | The project definition is readable text, there are no `.pbxproj` merge conflicts, and it can be edited without Xcode. |
-| Dependencies | None in the core modules (Foundation only). The CLI uses Swift Argument Parser. | Fewer moving parts, and the core builds on Linux. |
+| Dependencies | None in the core modules (Foundation only). `RecordStorage` uses SyncKit and Automerge, the CLI Swift Argument Parser. | Fewer moving parts, and the core builds on Linux. |
 
 ## 4. Architecture
 
@@ -125,12 +126,11 @@ caniretireyet/
 ├── Sources/
 │   ├── Model/        the library's data model: every file type, decimals, dates, IDs
 │   ├── Tracker/      net-worth math: values, series, breakdowns, flows
-│   ├── Storage/      library folder ⇄ model: JSON codec, validation, migrations, merging
+│   ├── Storage/      a folder of files ⇄ model, for the CLI and earlier versions: JSON codec, validation, migrations, merging
 │   ├── Importer/     CSV reading, format detection, column mapping, import profiles
 │   ├── Planner/      simulation engine and return model
 │   ├── Prices/       price and FX providers
-│   ├── CloudSync/    the library's folder on the device, coordinated file access, change watching
-│   ├── DeviceSync/   end-to-end encrypted sync between devices, with Automerge (docs/SYNC.md)
+│   ├── RecordStorage/ the app's library in SyncKit's encrypted store, its sync and its backups (docs/RECORDS.md)
 │   ├── RetireCLI/    the `retire` commands, a library so they can be tested
 │   └── retire/       command-line tool: validate, import, net worth, prices, run a plan
 ├── Tests/            one test target per module; fixtures are a fake example library
@@ -147,33 +147,25 @@ Module dependencies:
 - `Model` depends on nothing.
 - `Tracker`, `Storage`, `Importer` and `Prices` depend on `Model`.
 - `Planner` depends on `Model` and `Tracker`.
-- `CloudSync` depends on `Storage`.
+- `RecordStorage` depends on `Model`, `Storage` and `Tracker`.
 - The `retire` CLI and the app sit on top.
 
-Only `CloudSync` and the app need Apple frameworks.
+Only the app needs Apple frameworks.
 
 ### How the app works at runtime
 
-1. **Load.** The library is a folder on the device, which `CloudSync` finds at launch. `Storage` loads the whole library into memory, which takes milliseconds because it's small.
-2. **Edit.** The UI reads from an `@Observable` `LibraryStore`. An edit changes the in-memory model first. `Storage` then writes only the files that changed. Writes are atomic and go through `NSFileCoordinator`. Each write is merged with the file on disk, so a change that sync (or a text editor) made and hasn't been reloaded yet is never overwritten unseen ([Merging, saving and undo](#merging-saving-and-undo)); the store then reloads what was merged in.
-3. **Watch.** `CloudSync` watches the folder by comparing modification dates. When sync, or you in a text editor, changes a file, the store reloads that file and the UI updates.
+1. **Load.** `LibraryStore` opens the store on the device and reads all records into memory. `Records.reading()` works out the library from them, away from the main thread.
+2. **Edit.** The UI reads from the `@Observable` `LibraryStore`. An edit changes the library in memory first. What changed is then saved as records, in one transaction, and the library is worked out again.
+3. **Sync.** When another device's changes arrive, the records that changed are read again, and the library is worked out again. The UI updates.
 4. **Plan.** The planner runs in a background task on an immutable snapshot of the library and the plan. It recomputes after changes (debounced), so the results stay live while you edit a plan.
 
-### Files that change outside the app
+### Saving, backups and undo
 
-- **One file per thing.** There is one file per account, instrument and plan. History is grouped by month, so an edit touches few files and past months are rarely edited. Unchanged files are never rewritten.
-- **Saving over a newer file.** A file can change on disk between the app reading it and writing an edit to it. The write merges with it ([Merging, saving and undo](#merging-saving-and-undo)), and *Files & backups* lists it.
-- **Not missing changes.** The store records every file's modification date when it loads the library, and the watcher's first look is compared with them, so a change that lands while the library loads is reloaded too. When the app comes back to the foreground it compares modification dates again.
-- **Schema guard.** Every library records a `schemaVersion`. An app that finds a newer version than it understands opens the library read-only and asks to be updated. That way an old app on one device can't damage data written by a newer app on the other. A `library.json` that exists but can't be read makes the library read-only too, also when it breaks while the library is open, until it's fixed or restored from a backup: the app would otherwise save default settings over yours ([schema/README.md](schema/README.md#reading-hand-edited-files)).
-
-### Merging, saving and undo
-
-How the app treats a file that changed on disk since it was read. Edits on two devices meet in sync ([SYNC.md](SYNC.md)). History and headline files merge **record by record**, matched by their keys: account + date (valuations), account + date + trade ID (trades), account + date + line ID (bank lines), instrument + date (prices), currency pair + date (FX rates), index + date (inflation values), and date (headlines). Other files are taken whole.
-
-- **Saving over a file changed on disk.** The app writes only the files an edit changed, and each write compares the file on disk with the version the app last read, so a change it hasn't seen yet (sync's, or one made in a text editor) is never lost. History and headline files: a three-way merge record by record, with the version the app read as the common base. A record changed only on disk keeps the disk's version; one changed only in the app gets the app's; one changed on both sides gets the app's version, unless the app deleted it, when the changed record is kept. Records added on disk, keys the app doesn't know, and records it can't read are kept; when records changed on both sides, the file is first copied to `backups/<timestamp>-conflict/`. Other files: the app's version is written, after the file on disk is copied to `backups/<timestamp>-conflict/`; a file the app deletes is kept instead. Reading, merging and writing a file is one coordinated operation, so a change made meanwhile is merged as well; *Files & backups* lists what happened, and the app reloads the merged file.
-- **Unreadable files.** A file that couldn't be read when the library loaded is copied to `backups/<timestamp>-unreadable/` before the app replaces or deletes it; unless it's a history or headline file, the app's version doesn't keep its unknown keys, which the copy has. `library.json` is never replaced: the settings the app would write are only defaults ([schema/README.md](schema/README.md#reading-hand-edited-files)).
-- **Backups.** `backups/<yyyy-MM-dd-HHmmss>-<label>/` (in the device's local time), with the label `import`, `undo-import` (the files as they were before an undo), `fill-history` (*Fill In Past Prices*), `delete-account`, `delete-baseline`, `typed-value` (a balance typed by hand), `starting-estimates` (first launch's round amounts and plan), `replace-estimates` (replacing them after an import), `prices` or `settings` (the CLI), `restore` (the files as they were before a backup was restored over them), `conflict` or `unreadable`, and `backups/<yyyy-MM-dd>-v<old>/` for a migration; a second backup with the same name gets `-2`, `-3`, …. Each mirrors the library's layout, with a `backup.json` ([backup.schema.json](schema/backup.schema.json)). After an edit that backs up the files it changes (all of these but `undo-import`, `restore`, `conflict`, `unreadable` and a migration), the files as the edit wrote them are copied to the backup's `result/`. The newest 50 backups are kept, by the timestamp in their names: each new one deletes the older ones, except the backup being restored or undone when it's that backup's `restore` or `undo-import` copy. Migration backups don't count toward the 50 and are never deleted. Folders in `backups/` without a `backup.json` are left alone.
-- **Undo import** (the app, `retire import --undo`) compares each file now with the import's `result` and with the copy from before the import. A file unchanged since the import is put back as it was before it, and a file the import created is deleted. In a history or headline file changed since, records unchanged since the import go back to how they were before it (records it added are removed), and records changed since keep their new values. Any other file changed since is left as it is. What was left in place is listed. A backup without `result` is restored as it is, and a backup is only restored into a library with the same `schemaVersion`.
+- **Two devices.** Changes to different things come together. Of two changes to the same thing, every device picks the same one ([RECORDS.md](RECORDS.md#in-the-store)).
+- **Newer versions.** What this version can't read stays in the store, and a banner says so.
+- **Undo.** An edit returns what it changed (`LibraryChange`), and undoing it takes back only what nobody has changed since.
+- **Backups.** One readable copy a day, for seven days, and one before something replaces the library or deletes an account ([RECORDS.md](RECORDS.md#backups)).
+- **The command line** still works on a folder of files, as earlier versions of the app did. How it merges and backs up is in [schema/README.md](schema/README.md).
 
 ### App structure
 
@@ -248,8 +240,8 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 
 ### Security and privacy
 
-- The files are deliberately plain text: anyone with access to your unlocked Mac can read them. That is the price of a file-based design. An optional lock with Face ID, Touch ID or the passcode covers the app itself (UI.md, "The app's lock").
-- The files stay on each device, and with sync on, what goes through iCloud or another place is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost ([SYNC.md](SYNC.md)).
+- The library is encrypted on the device, with a key in the Keychain. The daily copies aren't: anyone with access to your unlocked Mac can read them. That's the price of a copy that opens without the app. An optional lock with Face ID, Touch ID or the passcode covers the app itself (UI.md, "The app's lock").
+- The library stays on each device, and with sync on, what goes through iCloud or another place is sealed on the device with keys that never leave the person's devices. A recovery code, which only the person keeps, opens it when every device is lost ([SYNC.md](SYNC.md)).
 - Your real financial data never goes into this repository. The tests use a made-up example library.
 
 ## 5. Development workflow

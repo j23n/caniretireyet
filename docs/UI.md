@@ -41,7 +41,7 @@ Each place answers one question, and each number has one home. Other places show
 
 - **Files** are in a card on Today under the answer, with *Add Files…*; the card opens their page over Today ([Files](#files)).
 - **Accounts** has the accounts, what you hold, the latest transactions, and *Files* and *Prices* ([Accounts](#accounts)). An account opened from elsewhere in the app opens there.
-- **Settings** opens from a gear button in Today's toolbar. It's rarely needed, so it doesn't take a tab. *Sync* and *Files & backups* are in it: the library's banners (a sync conflict, a file that couldn't be read) open them there with *Review* or *Show details*.
+- **Settings** opens from a gear button in Today's toolbar. It's rarely needed, so it doesn't take a tab. *Sync* and *Backups* are in it: the library's banners (sync that needs you, something that couldn't be read) open them there with *Review* or *Show details*.
 
 **Mac and iPad:** a sidebar with a content area.
 
@@ -62,7 +62,7 @@ Accounts                  97.330     ← the total of the open accounts
   ● Crypto & gold         13.040
   ● Pension · Property · Debts
 ───────────────────────────────
-✓ Up to date                   🗂    ← opens Sync; the folder, Files & backups
+✓ Up to date                   🗂    ← opens Sync; the folder, Backups
   Synced just now
 ```
 
@@ -74,7 +74,7 @@ Accounts                  97.330     ← the total of the open accounts
   - Selecting a group shows its accounts alone, open and closed. Selecting an account shows its detail over it. Opening an account from elsewhere in the app shows its detail over *Accounts*.
   - The sidebar follows the library, also when it changes on the other device: a group appears once it has an open account, and a selected group left without open accounts gives way to *Accounts*. An account's detail open over it stays.
 - **Prices** is a page over *Accounts*, from its page.
-- **At the bottom** is how sync is doing, SyncKit's `SyncStatusRow`, the same in every j23n app: "Up to date" and "Synced just now", "Sync is off" and "Only on this Mac", or what it's doing, and "Sync needs you" when it has a question. It opens Sync, and the folder beside it *Files & backups*.
+- **At the bottom** is how sync is doing, SyncKit's `SyncStatusRow`, the same in every j23n app: "Up to date" and "Synced just now", "Sync is off" and "Only on this Mac", or what it's doing, and "Sync needs you" when it has a question. It opens Sync, and the folder beside it *Backups*.
 - **Settings** is the standard Settings window (⌘,).
 - **Menu commands:**
 
@@ -956,7 +956,7 @@ When an answer looks wrong ("I need 2 million to withdraw 20,000 a year?"), *Exp
 
 Each page of Settings has a row: its emoji, its name, and what's set there now ("34 categories in 9 groups", "Monthly and yearly"), so most visits end there (`SettingsPage`, `SettingsWords`). Sync's row is SyncKit's `SyncStatusRow`, as at the bottom of the sidebar.
 
-- **iPhone** (the layout with tabs): one short page. First a card with the switches of *General*, then a card with *You*, *Sync*, *Categories*, *Prices* and *Notifications*, and one with *Plus*, *Files & backups* and *About*. Sync's row says "Sync needs you" when something there does.
+- **iPhone** (the layout with tabs): one short page. First a card with the switches of *General*, then a card with *You*, *Sync*, *Categories*, *Prices* and *Notifications*, and one with *Plus*, *Backups* and *About*. Sync's row says "Sync needs you" when something there does.
 - **Mac and iPad** (the layout with a sidebar, which a large iPhone on its side has too): the same rows in a sidebar, *General* first, and the chosen page beside it: the Settings window on the Mac, a sheet on iPad.
 
 | Page | Contents |
@@ -968,7 +968,7 @@ Each page of Settings has a row: its emoji, its name, and what's set there now (
 | Prices | This device only. *Fetch prices*, and what leaves the device for it. Then where prices come from: *Yahoo Finance (unofficial)* (so named wherever a price source is chosen or shown with an instrument; the footer says it has no official interface for apps and may stop working), also for crypto, gold-api.com, ECB via Frankfurter, and for inflation *Eurostat HICP, BLS (US), ONS (UK)*. |
 | Notifications | See [Notifications](#notifications). Its row says "Monthly and yearly", "Monthly", "Yearly" or "Off". |
 | Plus | Whether you have [Plus](#plus) and until when ("Lifetime", "Yearly, renews 3 Oct 2027", "Free month, until 3 Nov 2026", "Yearly, renewal pending", "Not yet"; the dates are hidden in feedback screenshots), *Get Plus…* (the paywall) without it, *Restore Purchases*, and what Plus adds. |
-| Files & backups | First what went wrong, when something did: files with problems, and files that a save found changed elsewhere. The newest 5 backups (*Show All N Backups* lists the rest; each with *Restore…*: after a confirmation that says how many files go back and to which day, the files as they are now are copied to a `restore` backup, then the backup's files are put back as they were, over any later changes, and the files it didn't have are deleted; a backup with a copy of an unreadable `library.json` can be restored while the library is read-only, which fixes it). *Export as CSV…*: a sheet that writes the library as CSV files ([schema/README.md](schema/README.md#csv-export)), zipped as *Last Monday CSV 2026-09-30.zip*, with *Share…* and on the Mac *Save…*. Then the library: its location, *Show in Finder* on the Mac (the library folder, `library.json` selected; on iPhone and iPad, a line that Files can't show it), whether it's saved, and the file format docs. |
+| Backups | The readable copies of the library: one a day for the last seven days, and the last seven made before something replaced it, each with *Share* and *Restore…* (asks first, and keeps a copy of how it is now). *Restore from a File…* takes a copy that's kept elsewhere. *Show in Finder* on the Mac. *Export as CSV…*: a sheet that writes the library as CSV files ([schema/README.md](schema/README.md#csv-export)), zipped as *Last Monday CSV 2026-09-30.zip*, with *Share…* and on the Mac *Save…*. **From an earlier version**: *Bring In This Device’s Old Files…*, while they're there, and *Bring In a Folder…* replace the library with the one in a folder of files that an earlier version kept. Both ask first and keep a copy; what comes out different is listed before anything is replaced ([RECORDS.md](RECORDS.md#from-the-folder-of-files)). |
 | About | The version, the library's format and *Acknowledgments* (the licenses of the libraries that encrypted sync uses), and under them: "Results are estimates from a simplified model with the returns, taxes and pensions you enter. Plans take your income and pensions after tax, and tax your investments at the rates you set. They aren't financial, tax or legal advice: check important decisions with a professional." Debug builds also have Feedback here. |
 
 **Test profiles** are on *About*, in Debug and TestFlight builds only, after tapping the version seven times, and while a profile is open: *Your library* and each test profile, the one open ticked (tapping one opens it), *New Profile…* (a name, then it opens at first launch), *Start “name” Over…* for the profile that's open (after a confirmation, its library and settings are deleted and it opens at first launch), *Delete* in a profile's context menu, and *Hide This Section*. A profile's library is on this device only, and its settings are its own; the widgets and notes stay the real library's. While one is open, a strip along the window's top (its bottom on the Mac) says "Test profile “name”" with *Leave*. See [App/README.md](../App/README.md#test-profiles).
@@ -990,24 +990,9 @@ In Settings, and from *Edit* on [Budget](#budget).
 - **Hidden** ones are listed apart. Hiding a category hides what's inside it too. What's in them stays there.
 - **What sorting remembers**: what *Remember it for the next file* made, by the words it looks for ([IMPORT.md](IMPORT.md#bank-statements)). The same rule of several accounts is one. A rule's page sorts the next transactions into another category, or forgets the rule. The transactions you have stay as they are.
 
-### Changed on two devices
-
-Two devices can change the same thing before they sync. What needs no answer is settled ([SYNC.md](SYNC.md#what-the-app-asks)). The rest is asked where the number shows, and nothing waits for the answer: the value that counts until then is used everywhere.
-
-- **Today** lists each question first under what's to do: "Fondo pensione, Two balances for 30 September (Choose)", "Conto Fineco, Two imports, off by 42,90 € (Check)".
-- **An account's page** shows the other value beside the one that counts, "also 18.775,12 € on your MacBook", with *Choose*.
-
-Each opens a sheet, and *Decide Later* closes it without an answer. A sheet that's open closes when another device's answer arrives:
-
-- **Which balance is right?** The account and the date, the values with their device and time, the one that counts marked "Counts until you choose", *Type Another Amount…*, the balance before to compare with, and *Net worth with this*. For a plan's amount or age, each option says the last Monday it leads to.
-- **You checked in on two devices.** The accounts that differ, a column for each device; *Use All* (on iPhone *All From MacBook*) or one by one. On the Mac the difference is a column too.
-- **Is this the same payment?** The two lines, their dates and imports, and that the month adds up with one of them. *Same Payment, Count It Once* or *Two Payments, See All Lines*, which isn't asked again unless it's undone.
-
-After an answer a banner says what counts, with *Undo*, until it's dismissed or the app closes. An answer or an *Undo* that comes after another device answered, or after the value changed, changes nothing, and the banner says so, without *Undo*. A sheet that stays open says it too: when the value changed, or when a check-in still has two accounts or more to choose for.
-
 ### The Sync page
 
-*Settings*, *Sync*: SyncKit's shared page, the same in every j23n app. While sync is off it says what sync does, with *Turn On Sync*, *Join Another Device* and *Use Recovery Code*, and below them a way to sync through another place than iCloud: a folder that you pick, or your Nextcloud account. Once it's on: whether everything is where it should be, the devices with *Add a Device…*, the recovery code, and *Turn Off Sync…*, which leaves the library on the device. **Storage** says how much room the library takes on this device, whether sync is on or not: *Library*, *Backups* and *Sync’s copy*. Whatever needs you is a card at the top, counted on the gear and on the way here. The app adds its own sections ([SYNC.md](SYNC.md#setting-up)): **For you to choose** (the questions above) and **Settled for you**. A settled row says what happened and offers a way out: *See Lines* for a file added on two devices, *Use Other* for the value that didn't count, *See Both* for a note, *Remove* for what was deleted on one device and changed on another ("Deleted on your MacBook, but changed on your iPhone. It stays."; an account stays "without what was deleted with it"). For an account, a plan or an instrument, *Remove* asks first, by its name, and deletes it as its own screen does. They're listed for 30 days. The footer says "None of these change your net worth or your plan" when that's so.
+*Settings*, *Sync*: SyncKit's shared page, the same in every j23n app. While sync is off it says what sync does, with *Turn On Sync*, *Join Another Device* and *Use Recovery Code*, and below them a way to sync through another place than iCloud: a folder that you pick, or your Nextcloud account. Once it's on: whether everything is where it should be, the devices with *Add a Device…*, the recovery code, and *Turn Off Sync…*, which leaves the library on the device. **Storage** says how much room the library takes on this device, whether sync is on or not: *Library*, *Backups* and *Sync’s copy*. Whatever needs you is a card at the top, counted on the gear and on the way here. Changes made on two devices come together without a question ([RECORDS.md](RECORDS.md#in-the-store)).
 
 ## Plus
 
