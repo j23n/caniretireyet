@@ -110,16 +110,14 @@ struct FilesScreen: View {
     private func questions(_ overview: FilesOverview, _ words: FilesWords) -> some View {
         ForEach(overview.unfiled) { file in
             FileAskCard(title: "Which account is this?",
-                        detail: [file.file, words.contents(file, of: nil)].compactMap { $0 }.joined(separator: " · ")) {
-                navigation.show(.filing(file.id))
-            }
+                        detail: [file.file, words.contents(file, of: nil)].compactMap { $0 }.joined(separator: " · "),
+                        open: { navigation.show(.filing(file.id)) })
         }
         ForEach(files.unread) { unread in
             let detail = "\(unread.file.name) · \(FilesWords.problem(unread.file.reason))"
             if unread.asksForColumns {
-                FileAskCard(title: "What's in this file?", detail: detail, close: { files.forget(unread) }) {
-                    navigation.show(.columns(unread.id))
-                }
+                FileAskCard(title: "What's in this file?", detail: detail, close: { files.forget(unread) },
+                            open: { navigation.show(.columns(unread.id)) })
             } else {
                 FileAskCard(title: "This file can't be read", detail: detail, close: { files.forget(unread) })
             }
