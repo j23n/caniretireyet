@@ -72,11 +72,11 @@ extension ImportFlow {
         guard let batch else { return [] }
         var words: [ImportAskedWord] = []
         for file in batch.files where file.hasTrades && file.account != nil {
-            let known = Set((library.importProfiles[file.session.profile.id]?.tradeTypes ?? [:]).keys.map(Self.folded))
+            let known = library.importProfiles[file.session.profile.id]?.tradeTypes.keys.map(\.self) ?? []
             for value in file.session.tradeTypeValues
-            where value.suggestion == nil && !known.contains(Self.folded(value.value)) {
+            where value.suggestion == nil && !known.contains(where: { TradeTypeWords.areSame($0, value.value) }) {
                 let rows = file.session.rows(ofTradeType: value.value)
-                if let index = words.firstIndex(where: { Self.folded($0.word) == Self.folded(value.value) }) {
+                if let index = words.firstIndex(where: { TradeTypeWords.areSame($0.word, value.value) }) {
                     words[index].files.append(file.name)
                     words[index].rows += rows
                     if value.type == nil { words[index].type = nil }
@@ -88,19 +88,12 @@ extension ImportFlow {
         return words
     }
 
-    /// Spellings that differ only in case and accents are one word, as in
-    /// the importer.
-    private static func folded(_ word: String) -> String {
-        word.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     /// Says what a word's rows are, in every file that has it;
     /// ``TradeTypeWords/ignore`` leaves them out. Remembered with the
     /// broker, like the rest of how its file is read.
     mutating func answer(word: String, with type: TradeType) {
         let files = Set((batch?.files ?? []).filter { file in
-            file.hasTrades && file.session.tradeTypeValues.contains { Self.folded($0.value) == Self.folded(word) }
+            file.hasTrades && file.session.tradeTypeValues.contains { TradeTypeWords.areSame($0.value, word) }
         }.map(\.id))
         editBatchSessions { id, session in
             if files.contains(id) { session.setTradeType(type, for: word) }

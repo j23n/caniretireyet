@@ -476,8 +476,8 @@ A credit card's statement is read like a bank's, with these differences:
 
 Several files can be imported together (`StatementBatch`), such as every account's files for a month or a year. Each file is one account's: a bank's statement, read as above, or, when the batch takes them (`takesTrades`, which the app does and the command line doesn't), a broker's transactions ([Broker transactions](#broker-transactions)):
 
-- **The account decides how a file is read.** A file is read as it looks (a saved profile that fits, or a column of trade types), and read again as the other when its account says so: as trades for an account that records them, or one that holds investments (`StatementBatch.takesTrades(_:)`), as a statement for any other.
-- **A broker's file's account** is its profile's, else the only name its account column has, else the one account that takes trades whose name or institution the file's name has. Choosing another account makes the one name in the account column that account's.
+- **The account decides how a file is read.** A file is read as it looks (a saved profile that fits, or a column of trade types), and read again as the other when its account says so: as trades for an account that records them, as a statement for any other. An investment account that keeps a balance instead isn't a broker's file's account: its trades would be left out.
+- **A broker's file's account** is its profile's, else the only name its account column has, else the one account that records trades whose name or institution the file's name has. Choosing another account makes the one name in the account column that account's. In a file that names several accounts, each trade goes to the account its row names, and Review counts it there.
 - **Broker files are previewed and applied first**, so a statement's line that paid a deposit, or got a withdrawal, is found among the trades (`StatementLine.Source.trade`) and is money moved: the deposit counts once.
 - **A word the app doesn't know** in a broker's file is asked before Review ([Types](#types)).
 

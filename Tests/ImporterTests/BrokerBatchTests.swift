@@ -87,6 +87,17 @@ struct BrokerBatchTests {
         #expect(Set(batch.accounts(in: library).map(\.id)) == ["checking", "savings", "broker"])
     }
 
+    /// A brokerage kept as a balance would leave every trade out, so a
+    /// broker's file isn't its, however plainly the file's name says so.
+    @Test func aBrokerageKeptAsABalanceTakesNoTrades() {
+        var library = Self.library()
+        library.accounts["broker"]?.valuation = .balance
+        let batch = Self.batch([("example-brokerage.csv", Self.trades)], library: library)
+        #expect(batch.files.map(\.hasTrades) == [true])
+        #expect(batch.files.map(\.account) == [nil])
+        #expect(batch.accounts(in: library).map(\.id) == ["checking", "savings"])
+    }
+
     /// Without `takesTrades` every file is a statement.
     @Test func aStatementsBatchReadsEveryFileAsAStatement() {
         let batch = StatementBatch(files: [(name: "export.csv", data: Data(Self.trades.utf8))],

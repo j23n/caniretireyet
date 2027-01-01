@@ -280,13 +280,18 @@ extension ImportFlow {
     var reviewAccounts: [ImportReviewAccount] {
         guard let planned, let day = reviewDay else { return [] }
         let order = fileAccounts
-        let brokers = Set((batch?.files ?? []).filter(\.hasTrades).compactMap(\.account))
         var byAccount: [AccountID: [ImportRecordPreview]] = [:]
         for record in previews.flatMap(\.preview.records) where record.imported.key.isValuation {
             if let account = record.imported.key.account { byAccount[account, default: []].append(record) }
         }
         let after = planned.library
-        let others = byAccount.keys.filter { !order.contains($0) }
+        // A broker's file can name several accounts: each trade counts on its own.
+        let brokerFiles = Set((batch?.files ?? []).filter(\.hasTrades).map(\.id))
+        let trades = previews.filter { brokerFiles.contains($0.file) }
+            .flatMap(\.preview.records).compactMap(\.imported.trade?.account)
+            .filter { after.accounts[$0]?.recordsTrades == true }
+            .reduce(into: [AccountID: Int]()) { $0[$1, default: 0] += 1 }
+        let others = Set(byAccount.keys).union(trades.keys).subtracting(order)
             .sorted { (after.accounts[$0]?.name ?? $0.rawValue, $0) < (after.accounts[$1]?.name ?? $1.rawValue, $1) }
         let yearEnd = CalendarDate.firstDay(ofYear: day.year).adding(days: -1)
         let valuator = Tracker.Valuator(library: after)
@@ -295,19 +300,16 @@ extension ImportFlow {
             return value?.status == .valued ? value?.value : nil
         }
         return (order + others).compactMap { account -> ImportReviewAccount? in
-            let lines = previews.filter { statementAccount(ofFile: $0.file) == account }.reduce(0) { sum, entry in
-                sum + (brokers.contains(account) ? entry.preview.records.count { $0.imported.trade != nil }
-                    : entry.preview.statementLines.count)
-            }
-            if brokers.contains(account) {
-                guard lines > 0, after.accounts[account] != nil else { return nil }
+            if let count = trades[account] {
                 let value = worth(account, day)
                 let start = worth(account, yearEnd)
                 return ImportReviewAccount(
                     account: account, name: accountName(account), isNew: library.trades(for: account).isEmpty,
-                    lines: lines, hasTrades: true, kept: 0, fromTransfers: false, balance: value,
+                    lines: count, hasTrades: true, kept: 0, fromTransfers: false, balance: value,
                     change: value.flatMap { value in start.map { value - $0 } }, currency: currency(of: account))
             }
+            let lines = previews.filter { statementAccount(ofFile: $0.file) == account }
+                .reduce(0) { $0 + $1.preview.statementLines.count }
             let records = byAccount[account] ?? []
             let written = records.filter { record in
                 record.status == .new || record.status == .updated

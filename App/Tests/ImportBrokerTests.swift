@@ -120,6 +120,25 @@ struct ImportBrokerTests {
         #expect(trades.matches.map(\.title.text) == ["Checking's $1,000 on Jan 15 is this deposit"])
     }
 
+    /// A broker's file that names two accounts: each has its own trades.
+    @Test func aFileOfTwoAccountsIsCountedOnEach() throws {
+        var library = Self.library
+        library.accounts["broker"]?.name = "Individual"
+        library.accounts["ira"] = Account(id: "ira", name: "Retirement", kind: .brokerage, currency: .usd,
+                                          opened: "2020-01-01")
+        var flow = ImportFlow(library: library)
+        flow.open(files: [(name: "export.csv", data: Data("""
+            Date,Account,Type,Symbol,Quantity,Price,Amount
+            01/16/2026,Individual,Deposit,,,,1000.00
+            01/22/2026,Individual,Buy,VTI,2,300.00,-600.00
+            01/23/2026,Retirement,Deposit,,,,500.00
+            """.utf8))])
+        flow.setBatchAccount("broker", forFile: 0)
+        #expect(flow.reviewAccounts.map(\.account) == ["broker", "ira"])
+        #expect(flow.reviewAccounts.map(\.linesText) == ["2 trades", "1 trade"])
+        #expect(flow.reviewTrades(of: "ira", today: Self.today, locale: Self.locale)?.items.count == 1)
+    }
+
     /// A broker's file alone has a Review too, over its trades' days.
     @Test func aBrokersFileAloneIsReviewed() throws {
         var flow = ImportFlow(library: Self.library)
