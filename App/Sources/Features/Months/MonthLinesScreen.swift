@@ -71,7 +71,7 @@ struct MonthLinesScreen: View {
             if let month {
                 NavigationStack {
                     SortScreen(months: calendarMonths(month), only: Set(month.lines.map(\.key)),
-                               within: month.from.map { SortDays(after: $0, through: month.through) })
+                               within: days(month))
                 }
                 #if os(macOS)
                 .frame(minWidth: 480, minHeight: 620)
@@ -281,6 +281,13 @@ struct MonthLinesScreen: View {
             .padding(.vertical, Metrics.s)
             .cardSurface()
         }
+    }
+
+    /// The month's days, from its first line's calendar month for the
+    /// account's first, which starts nowhere.
+    private func days(_ month: AccountMonth) -> SortDays? {
+        (month.from ?? calendarMonths(month).first?.previous.lastDay)
+            .map { SortDays(after: $0, through: month.through) }
     }
 
     /// The calendar months its lines are in, which Budget sorts by.
