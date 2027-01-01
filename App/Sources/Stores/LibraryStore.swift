@@ -511,7 +511,7 @@ final class LibraryStore {
     }
 
     /// Takes new records, and has ``reading`` and ``library`` follow. It
-    /// doesn't save them.
+    /// doesn't save them, so only tests call it from outside.
     func setRecords(_ new: Records) {
         records = new
         recordsRevision += 1
