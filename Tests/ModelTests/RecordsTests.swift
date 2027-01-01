@@ -231,7 +231,7 @@ struct RecordsTests {
         let reading = records.reading()
         #expect(reading.gaps.isEmpty)
         let spent = reading.library.valuations(for: Self.checking).reduce(Decimal(0)) { $0 + ($1.moneyOut ?? 0) }
-        #expect(spent == Decimal(700), "\(spent) \(spent.exponent) \(spent.significand)")
+        #expect(spent == Decimal(700))
     }
 
     @Test("Without balances, only a break longer than the account is ever quiet is a gap")

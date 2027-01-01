@@ -97,10 +97,13 @@ struct AccountBook {
     /// both files cover. Each once, the nearest first.
     private func place(_ new: [BankLine], of file: ImportRecord, covering days: [CoveredDays], among entries: [Entry],
                        in number: Int) -> [Int: Int] {
-        guard !new.isEmpty, !entries.isEmpty else { return [:] }
-        let byAmount = Dictionary(grouping: entries.indices.filter { !entries[$0].files.contains(number) }) {
-            entries[$0].line.amount
-        }
+        guard let first = new.map(\.date).min(), let last = new.map(\.date).max() else { return [:] }
+        let earliest = first.adding(days: -Self.daysApart), latest = last.adding(days: Self.daysApart)
+        let byAmount = Dictionary(grouping: entries.indices.filter {
+            let date = entries[$0].line.date
+            return date >= earliest && date <= latest && !entries[$0].files.contains(number)
+        }) { entries[$0].line.amount }
+        guard !byAmount.isEmpty else { return [:] }
         var pairs: [(new: Int, old: Int, days: Int)] = []
         for (position, line) in new.enumerated() {
             for old in byAmount[line.amount] ?? [] {
@@ -145,22 +148,28 @@ struct AccountBook {
         }
         var ins: [Decimal: [Side]] = [:]
         var outs: [Decimal: [Side]] = [:]
-        for account in entries.keys.sorted() {
-            for (place, entry) in (entries[account] ?? []).enumerated() {
-                let line = entry.line
-                guard line.amount != 0, !line.isRemoved, canPair(entry) else { continue }
-                let side = Side(account: account, place: place, date: line.date)
-                if line.amount > 0 { ins[line.amount, default: []].append(side) }
-                if line.amount < 0 { outs[-line.amount, default: []].append(side) }
-            }
-        }
-        guard !ins.isEmpty || !outs.isEmpty else { return }
         for trade in files.lazy.filter({ !$0.isConverted }).flatMap(\.trades) + records.typedTrades.values.sortedByKey() {
-            guard let amount = trade.amount, amount != 0, trade.type == .deposit || trade.type == .withdrawal else { continue }
+            guard let amount = trade.amount, trade.type == .deposit || trade.type == .withdrawal else { continue }
             let side = Side(account: trade.account, place: nil, date: trade.date)
             // A deposit is money that the bank sent.
-            if amount > 0, outs[amount] != nil { ins[amount, default: []].append(side) }
-            if amount < 0, ins[-amount] != nil { outs[-amount, default: []].append(side) }
+            if amount > 0 { ins[amount, default: []].append(side) }
+            if amount < 0 { outs[-amount, default: []].append(side) }
+        }
+        // Money in first: there's much less of it, and only its amounts matter for money out.
+        let accounts = entries.keys.sorted()
+        for isIn in [true, false] {
+            for account in accounts {
+                for (place, entry) in (entries[account] ?? []).enumerated() {
+                    let amount = entry.line.amount
+                    guard isIn ? amount > 0 : amount < 0, !entry.line.isRemoved, canPair(entry) else { continue }
+                    let side = Side(account: account, place: place, date: entry.line.date)
+                    if isIn {
+                        ins[amount, default: []].append(side)
+                    } else if ins[-amount] != nil {
+                        outs[-amount, default: []].append(side)
+                    }
+                }
+            }
         }
         for amount in ins.keys.sorted() {
             guard let arriving = ins[amount], let leaving = outs[amount] else { continue }
