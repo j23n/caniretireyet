@@ -5,7 +5,7 @@ import Model
 import Storage
 
 /// `retire import statements <file>…`: several bank statements at once
-/// (IMPORT.md, "Several statements at once"), each file's account found,
+/// (IMPORT.md, "Banks and brokers together"), each file's account found,
 /// the transfers between them paired, and the files applied in order.
 struct ImportStatementsCommand: RetireSubcommand {
     static let configuration = CommandConfiguration(

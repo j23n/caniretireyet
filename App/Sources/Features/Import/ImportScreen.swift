@@ -5,21 +5,20 @@ import Model
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Importing a spreadsheet or CSV export (UI.md, "Import"; IMPORT.md, "Steps"),
-/// or a broker's transactions (IMPORT.md, "Broker transactions": a Types step
-/// after Columns), or bank statements (IMPORT.md, "Bank statements": Files,
-/// then Review, with how a file is read in a sheet).
+/// Importing banks' and brokers' files together (UI.md, "Import";
+/// IMPORT.md, "Banks and brokers together": Files, then Review, with how a
+/// file is read in a sheet), or a spreadsheet (IMPORT.md, "Steps").
 ///
 /// - **Mac and iPad:** a page. The steps are a capsule in the toolbar's
 ///   middle, with *Add Files…* on the Files step; the window's subtitle
-///   says what's open ("3 statements"). A bar at the bottom says why
+///   says what's open ("3 files"). A bar at the bottom says why
 ///   Continue waits, with *Cancel* (which starts over) on the first step
 ///   and *Back* on the others. The page keeps its import while you visit
 ///   other pages.
-/// - **iPhone:** a sheet. The navigation bar has *Cancel* (or *Back* to the
-///   step before), "Step 1 of 3" and *Next*, under it the step's large
-///   title; Review imports with a button at the bottom. The steps are the
-///   Mac's.
+/// - **iPhone:** a sheet. The navigation bar has *Cancel*, "Step 1 of 2",
+///   *Back* after the first step and *Next* (a spreadsheet's steps have the
+///   step before in *Cancel*'s place), under it the step's large title;
+///   Review imports with a button at the bottom. The steps are the Mac's.
 ///
 /// ⌘⇧I, the sidebar's Import… and dropping a CSV on the window create it,
 /// with the file if there is one; the sidebar's file is taken from
@@ -41,9 +40,6 @@ struct ImportScreen: View {
     /// Mac and iPad page use ``ImportController/page``.
     @State private var sheetModel = ImportController()
     @State private var isChoosingFile = false
-    /// What the files are before any is read: the Files step's switch, and
-    /// the steps along the top until a file says.
-    @State private var kindBeforeFiles: ImportFilesKind = .statements
     /// The file ``take(_:)`` read last. Its task runs again whenever the
     /// screen reappears, e.g. from *Files & backups* pushed over it, and
     /// mustn't read the file again: that would start the import over.
@@ -100,14 +96,14 @@ struct ImportScreen: View {
             .background(Palette.page)
             .safeAreaInset(edge: .top, spacing: 0) {
                 if showsStepStrip, model.flow.showsImportBars {
-                    ImportStepBar(model: model, kindBeforeFiles: kindBeforeFiles)
+                    ImportStepBar(model: model)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, Metrics.s)
                         .background(.bar)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if model.flow.step == .preview, model.flow.layout == .statement {
+                if model.flow.step == .preview, model.flow.isBatch {
                     ImportReviewBottomBar(model: model)
                 } else if model.flow.showsImportBars {
                     ImportBottomBar(model: model, cancel: cancel)
@@ -121,7 +117,7 @@ struct ImportScreen: View {
                 switch result {
                 case .success(let urls):
                     guard !urls.isEmpty else { return }
-                    Task { await model.add(urls, as: kindBeforeFiles) }
+                    Task { await model.add(urls) }
                 case .failure(let error):
                     model.errorMessage = error.localizedDescription
                 }
@@ -150,7 +146,7 @@ struct ImportScreen: View {
                 }
             } else {
                 ToolbarItem(placement: .cancellationAction) {
-                    if let previous = flow.previousStep {
+                    if !flow.isBatch, let previous = flow.previousStep {
                         Button {
                             model.flow.goBack()
                         } label: {
@@ -162,11 +158,17 @@ struct ImportScreen: View {
                         Button("Cancel", action: cancel)
                     }
                 }
-                if let text = flow.stepText(beforeFiles: kindBeforeFiles) {
+                if let text = flow.stepText {
                     ToolbarItem(placement: .principal) {
                         Text(text)
                             .font(.app(.footnote))
                             .foregroundStyle(Palette.secondaryInk)
+                    }
+                }
+                if flow.isBatch, flow.previousStep != nil {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Back") { model.flow.goBack() }
+                            .disabled(model.isWorking)
                     }
                 }
                 if flow.step < .preview {
@@ -182,7 +184,7 @@ struct ImportScreen: View {
         } else {
             if flow.step != .done, !showsStepStrip {
                 ToolbarItem(placement: .principal) {
-                    ImportStepBar(model: model, kindBeforeFiles: kindBeforeFiles)
+                    ImportStepBar(model: model)
                 }
             }
             if flow.step == .file {
@@ -203,8 +205,7 @@ struct ImportScreen: View {
 
     private var stepContent: some View {
         ImportStepContent(model: model, chooseFile: { isChoosingFile = true },
-                          openFiles: { urls in Task { await model.add(urls, as: kindBeforeFiles) } },
-                          kindBeforeFiles: $kindBeforeFiles)
+                          openFiles: { urls in Task { await model.add(urls) } })
     }
 
     /// Closes the screen when it has an import of its own; `nil` for the page.
@@ -246,7 +247,7 @@ struct ImportScreen: View {
     }
 }
 
-/// The screen's title: on iPhone the step's name, large; on the Mac and
+/// The screen's title: on iPhone the step's question, large; on the Mac and
 /// iPad "Import", with what's open as the Mac window's subtitle.
 private struct ImportTitle: ViewModifier {
     let flow: ImportFlow
@@ -258,7 +259,7 @@ private struct ImportTitle: ViewModifier {
         #if os(iOS)
         if isCompact {
             content
-                .navigationTitle(flow.step == .done ? "" : flow.step.title)
+                .personalNavigationTitle(flow.compactTitle, hidden: LocalizedStringKey(flow.step.title))
                 .navigationBarTitleDisplayMode(.large)
                 .navigationBarBackButtonHidden()
         } else {
@@ -280,20 +281,17 @@ struct ImportStepContent: View {
     let chooseFile: () -> Void
     /// Adds the files dropped on the Files step.
     let openFiles: ([URL]) -> Void
-    /// What the files are before any is read: the Files step's switch.
-    var kindBeforeFiles: Binding<ImportFilesKind> = .constant(.statements)
 
     var body: some View {
         switch model.flow.step {
         case .file:
-            ImportFileStep(model: model, chooseFile: chooseFile, addFiles: openFiles,
-                           kindBeforeFiles: kindBeforeFiles)
+            ImportFileStep(model: model, chooseFile: chooseFile, addFiles: openFiles)
         case .format:
             ImportFormatStep(model: model)
         case .columns:
             ImportColumnsStep(model: model)
         case .types:
-            ImportTypesStep(model: model)
+            ImportWordsStep(model: model)
         case .accounts:
             ImportAccountsStep(model: model)
         case .preview:
@@ -311,13 +309,11 @@ struct ImportStepContent: View {
 /// once a file is read). Done isn't one of them.
 struct ImportStepBar: View {
     let model: ImportController
-    /// What the files are before any is read, which says the steps.
-    var kindBeforeFiles: ImportFilesKind = .statements
 
     var body: some View {
         let flow = model.flow
         HStack(spacing: 0) {
-            ForEach(Array(flow.barSteps(beforeFiles: kindBeforeFiles).enumerated()), id: \.element) { index, step in
+            ForEach(Array(flow.stepsShown.enumerated()), id: \.element) { index, step in
                 Button {
                     model.flow.show(step)
                 } label: {

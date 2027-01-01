@@ -32,6 +32,12 @@ public enum TradeTypeWords {
     /// The value of a `tradeTypes` entry that leaves the rows of that type out.
     public static let ignore: TradeType = "ignore"
 
+    /// Whether two values of a type column are one word, which a profile's
+    /// `tradeTypes` answers once: they differ only in case, accents and spaces.
+    public static func areSame(_ value: String, _ other: String) -> Bool {
+        TextTools.fold(value) == TextTools.fold(other)
+    }
+
     /// The default words for each type, folded (lowercase, no accents),
     /// words separated by single spaces.
     public static let defaults: [(type: TradeType, phrases: [String])] = [

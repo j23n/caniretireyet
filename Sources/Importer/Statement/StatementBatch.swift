@@ -4,7 +4,9 @@ import Model
 /// Several bank statements imported at once (docs/IMPORT.md, "Several
 /// statements at once"): one ``ImportSession`` per file, each with its
 /// account, previewed and applied one after another, with the transfers
-/// between the files' accounts paired.
+/// between the files' accounts paired. With ``takesTrades`` a broker's files
+/// are in it too, each read by its account (docs/IMPORT.md, "Banks and
+/// brokers together").
 public struct StatementBatch: Sendable {
     /// How a file's account was found.
     public enum AccountSource: Hashable, Sendable {
@@ -35,6 +37,9 @@ public struct StatementBatch: Sendable {
 
         /// The account the file is a statement of, once known.
         public var account: AccountID? { session.profile.constants.account }
+
+        /// Whether it's read as a broker's transactions rather than as a statement.
+        public var hasTrades: Bool { session.profile.layout == .trades }
     }
 
     /// A file that couldn't be read at all.
@@ -50,29 +55,35 @@ public struct StatementBatch: Sendable {
     /// in every file (``ImportSession/statementCheckIns``); every month end
     /// when `nil`.
     public private(set) var checkIns: StatementCheckIns?
+    /// Whether a broker's transactions are read too; otherwise every file is
+    /// read as a statement.
+    public let takesTrades: Bool
     /// How many files were given, read or not: the next file's ID.
     private var given = 0
     /// Each file's first day, from the previews ``pairTransfers(in:today:)``
     /// makes after every change to the files, for ``order(against:today:)``.
     private var firstDates: [Int: CalendarDate?] = [:]
 
-    /// Reads each file as a statement: with the first saved statement
+    /// Reads each file as a statement, or with `takesTrades` also as a
+    /// broker's transactions when it looks like them: with the first saved
     /// profile (by name) that reads every column, else with a proposed
     /// mapping. Then finds each file's account (``recognizeAccounts(in:today:)``)
     /// and pairs the transfers between them (``pairTransfers(in:today:)``).
     /// `checkIn` is the date of the check-in the files are imported for
     /// (``ImportSession/statementCheckIn``).
     public init(files: [(name: String, data: Data)], library: Library, checkIn: CalendarDate? = nil,
-                today: CalendarDate = .today()) {
+                takesTrades: Bool = false, today: CalendarDate = .today()) {
+        self.takesTrades = takesTrades
         add(files: files, library: library, checkIn: checkIn, today: today)
     }
 
     /// Takes files already read, each its own ``ImportSession`` (a file read
     /// with a profile chosen for it, or with options given for it), and
     /// finds their accounts and pairs their transfers as
-    /// ``init(files:library:checkIn:today:)`` does.
+    /// ``init(files:library:checkIn:takesTrades:today:)`` does.
     public init(sessions: [(name: String, session: ImportSession)], library: Library,
-                today: CalendarDate = .today()) {
+                takesTrades: Bool = false, today: CalendarDate = .today()) {
+        self.takesTrades = takesTrades
         var added = Set<Int>()
         for file in sessions {
             added.insert(append(file.name, file.session))
@@ -81,17 +92,16 @@ public struct StatementBatch: Sendable {
         pairTransfers(in: library, today: today)
     }
 
-    /// Adds files to the batch, read as ``init(files:library:checkIn:today:)``
+    /// Adds files to the batch, read as ``init(files:library:checkIn:takesTrades:today:)``
     /// reads them, after the files it has: the files already read keep
     /// their accounts and edits. Then pairs the transfers again.
     public mutating func add(files new: [(name: String, data: Data)], library: Library,
                              checkIn: CalendarDate? = nil, today: CalendarDate = .today()) {
-        let profiles = library.importProfiles.values.filter { $0.layout == .statement }
-            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        let profiles = Self.profiles(in: library, for: takesTrades ? [.statement, .trades] : [.statement])
         var added = Set<Int>()
         for file in new {
             do {
-                var session = try Self.read(file.data, profiles: profiles)
+                var session = try Self.read(file.data, profiles: profiles, layout: takesTrades ? nil : .statement)
                 session.statementCheckIn = checkIn
                 session.statementCheckIns = checkIns
                 added.insert(append(file.name, session))
@@ -118,9 +128,17 @@ public struct StatementBatch: Sendable {
         pairTransfers(in: library, today: today)
     }
 
-    /// A file read with the first saved statement profile (by name) that
-    /// reads every column, else with a proposed mapping.
-    private static func read(_ data: Data, profiles: [ImportProfile]) throws(ImportError) -> ImportSession {
+    /// The saved profiles with one of `layouts`, by name.
+    private static func profiles(in library: Library, for layouts: Set<ImportLayout>) -> [ImportProfile] {
+        library.importProfiles.values.filter { layouts.contains($0.layout) }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+    }
+
+    /// A file read with the first of `profiles` that reads every column,
+    /// else with a mapping proposed for `layout`; without one, a broker's
+    /// transactions when it looks like them, else a statement.
+    private static func read(_ data: Data, profiles: [ImportProfile], layout: ImportLayout?) throws(ImportError)
+        -> ImportSession {
         let fitting = profiles.lazy.compactMap { profile -> ImportSession? in
             guard let session = try? ImportSession(data: data, profile: profile),
                   session.dateColumn != nil,
@@ -130,7 +148,7 @@ public struct StatementBatch: Sendable {
         }.first
         if let fitting { return fitting }
         var session = try ImportSession(data: data)
-        session.proposeMapping(layout: .statement)
+        session.proposeMapping(layout: layout ?? (session.looksLikeTransactions ? .trades : .statement))
         return session
     }
 
@@ -143,14 +161,51 @@ public struct StatementBatch: Sendable {
             .sorted { $0.id < $1.id }
     }
 
+    /// The accounts a file of this batch can be of: a statement's
+    /// (``statementAccounts(in:)``), and with ``takesTrades`` a broker's:
+    /// the open accounts that record trades.
+    public func accounts(in library: Library) -> [Account] {
+        let statements = Self.statementAccounts(in: library)
+        guard takesTrades else { return statements }
+        return statements + library.accounts.values.filter { $0.recordsTrades && !$0.isClosed }
+            .sorted { $0.id < $1.id }
+    }
+
     /// Makes `account` the account of the file `id`, or takes it away, and
-    /// pairs the transfers again.
+    /// pairs the transfers again. The account decides how the file is read:
+    /// as a broker's transactions for one that records trades, else as a
+    /// statement. A file read the other way is read again.
     public mutating func setAccount(_ account: AccountID?, forFile id: Int, library: Library,
                                     today: CalendarDate = .today()) {
         guard let index = files.firstIndex(where: { $0.id == id }) else { return }
+        if takesTrades, let chosen = account.flatMap({ library.accounts[$0] }) {
+            read(index, as: chosen.recordsTrades ? .trades : .statement, library: library)
+        }
         files[index].session.profile.constants.account = account
+        if files[index].hasTrades, let account { files[index].session.nameOnlyAccount(account, in: library) }
         files[index].accountSource = account == nil ? nil : .chosen
         pairTransfers(in: library, today: today)
+    }
+
+    /// Reads the file `id` as a statement or as a broker's transactions,
+    /// whatever it looks like.
+    public mutating func setLayout(_ layout: ImportLayout, forFile id: Int, library: Library,
+                                   today: CalendarDate = .today()) {
+        guard let index = files.firstIndex(where: { $0.id == id }) else { return }
+        read(index, as: layout, library: library)
+        recognizeAccounts(in: library, today: today, only: [id])
+        pairTransfers(in: library, today: today)
+    }
+
+    /// Reads the file at `index` again as `layout`, unless it is already.
+    private mutating func read(_ index: Int, as layout: ImportLayout, library: Library) {
+        let old = files[index].session
+        guard old.profile.layout != layout,
+              var session = try? Self.read(old.data, profiles: Self.profiles(in: library, for: [layout]),
+                                           layout: layout) else { return }
+        session.statementCheckIn = old.statementCheckIn
+        session.statementCheckIns = checkIns
+        files[index].session = session
     }
 
     /// Sets which month ends before the library's first check-in get a
@@ -190,9 +245,12 @@ public struct StatementBatch: Sendable {
     /// rows name.
     /// Only the files `only` names are looked at, when it's given.
     mutating func recognizeAccounts(in library: Library, today: CalendarDate, only: Set<Int>? = nil) {
-        let candidates = Self.statementAccounts(in: library)
+        let statements = Self.statementAccounts(in: library)
+        let brokers = library.accounts.values.filter { $0.recordsTrades && !$0.isClosed }.sorted { $0.id < $1.id }
         for index in files.indices where only?.contains(files[index].id) ?? true {
             let session = files[index].session
+            let hasTrades = files[index].hasTrades
+            let candidates = hasTrades ? brokers : statements
             if let id = session.profile.constants.account {
                 if candidates.contains(where: { $0.id == id }) {
                     files[index].accountSource = .profile
@@ -202,13 +260,19 @@ public struct StatementBatch: Sendable {
                 // file waits for another way, or for a choice.
                 files[index].session.profile.constants.account = nil
             }
-            if let found = Self.followsOn(session, from: candidates, library: library, today: today) {
+            if hasTrades, let account = session.onlyNamedAccount(in: library),
+               candidates.contains(where: { $0.id == account }) {
+                files[index].session.profile.constants.account = account
+                files[index].accountSource = .named
+            } else if !hasTrades,
+                      let found = Self.followsOn(session, from: candidates, library: library, today: today) {
                 files[index].session.profile.constants.account = found.account
                 files[index].accountSource = .balance(found.date)
             } else if let named = Self.named(in: files[index].name + "\n" + session.table.titleText,
                                              from: candidates) {
                 files[index].session.profile.constants.account = named
                 files[index].accountSource = .named
+                if hasTrades { files[index].session.nameOnlyAccount(named, in: library) }
             }
         }
     }
@@ -281,20 +345,30 @@ public struct StatementBatch: Sendable {
     /// the nearest in date first, each line once: both are transfers
     /// (``File/pairs``). Only lines that nothing surer
     /// than the usual words classified, and that have no answer, are paired.
-    /// On a card's statement, only the payments it received are.
+    /// On a card's statement, only the payments it received are. A line
+    /// that is a deposit or a withdrawal of a broker's file is that trade's
+    /// (``StatementLine/Source/trade(_:)``), so it isn't paired.
     mutating func pairTransfers(in library: Library, today: CalendarDate) {
         for index in files.indices {
             files[index].pairs = [:]
         }
         var open: [(file: Int, account: AccountID, line: StatementLine)] = []
         firstDates = [:]
-        for index in files.indices {
+        // The broker's trades come first, so the lines that move their money find them.
+        var traded = library
+        for file in files where file.hasTrades && file.account != nil {
+            let preview = self.preview(of: file, against: traded, today: today)
+            firstDates[file.id] = .some(preview.firstDate)
+            traded = preview.apply(to: traded).library
+        }
+        for index in files.indices where !files[index].hasTrades {
             guard let account = files[index].account else { continue }
-            let preview = self.preview(of: files[index], against: library, today: today)
+            let preview = self.preview(of: files[index], against: traded, today: today)
             firstDates[files[index].id] = .some(preview.firstDate)
             // A line answered as a move, a purchase or a sale is never a transfer to pair.
             for line in preview.statementLines
-            where Self.canPair(line, of: library.accounts[account], in: library) && files[index].session.statementAssets[line.row] == nil {
+            where Self.canPair(line, of: library.accounts[account], in: library)
+                && files[index].session.statementAssets[line.row] == nil {
                 open.append((index, account, line))
             }
         }
@@ -346,7 +420,9 @@ public struct StatementBatch: Sendable {
     // MARK: - Previews
 
     /// The files with an account, in the order they're previewed and
-    /// applied: by account, then by their first line's day. An account
+    /// applied: a broker's first, so the deposits in them are found when
+    /// the lines that paid them are read; then by account, then by their
+    /// first line's day. An account
     /// whose files sell an account `library` doesn't have comes after the
     /// others, so the purchase that starts it, in another account's file,
     /// is applied first.
@@ -363,7 +439,8 @@ public struct StatementBatch: Sendable {
             .sorted { lhs, rhs in
                 func key(_ entry: (file: File, first: CalendarDate?)) -> (Int, String, CalendarDate, Int) {
                     let account = entry.file.account
-                    return (account.map(sellsNew.contains) == true ? 1 : 0, account?.rawValue ?? "",
+                    return (entry.file.hasTrades ? -1 : account.map(sellsNew.contains) == true ? 1 : 0,
+                            account?.rawValue ?? "",
                             entry.first ?? PreviewBuilder.earliestDate, entry.file.id)
                 }
                 return key(lhs) < key(rhs)

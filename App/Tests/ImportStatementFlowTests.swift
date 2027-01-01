@@ -35,33 +35,46 @@ struct ImportStatementFlowTests {
         #expect(flow.layout == .statement)
         #expect(flow.steps == [.file, .preview, .done])
         #expect(ColumnUse.options(for: .statement).contains(.field(.credit)))
-        let choices = flow.statementAccountChoices.map(\.id)
+        let choices = flow.fileAccountChoices.map(\.id)
         #expect(choices.contains("conto-fineco"))
         #expect(choices.contains("conto-deposito"))
-        #expect(!choices.contains("directa"))
+        // A file of an account that records trades is a broker's.
+        #expect(choices.contains("directa"))
+        #expect(!choices.contains("casa"))
     }
 
     @Test func aStatementWaitsForItsAccountOnTheFileStep() {
         var flow = ImportFlow(library: PreviewLibrary.library)
         flow.open(Data(Self.csv.utf8), fileName: "settembre.csv")
-        #expect(flow.needsStatementAccount)
+        #expect(flow.needsAccount)
         #expect(flow.nextStep == nil)
         #expect(!flow.canShow(.preview))
         #expect(flow.isBatch)
         #expect(flow.continueHint != nil)
         flow.setConstants { $0.account = "conto-fineco" }
-        #expect(!flow.needsStatementAccount)
+        #expect(!flow.needsAccount)
         #expect(flow.nextStep == .preview)
         #expect(flow.continueHint == nil)
     }
 
-    @Test func anAccountThatCantBeTheStatementsWaitsToo() {
+    @Test func anAccountThatCantHaveAFileWaitsToo() {
         var flow = flow()
-        flow.setConstants { $0.account = "directa" }
-        #expect(flow.needsStatementAccount)
-        #expect(!flow.canShow(.preview))
         flow.setConstants { $0.account = "no-such-account" }
-        #expect(flow.needsStatementAccount)
+        #expect(flow.needsAccount)
+        #expect(!flow.canShow(.preview))
+    }
+
+    /// The account says how a file is read: as a broker's for one that
+    /// records trades, and back as a statement for a bank's.
+    @Test func theAccountSaysHowTheFileIsRead() {
+        var flow = flow()
+        flow.setBatchAccount("directa", forFile: 0)
+        #expect(flow.layout == .trades)
+        #expect(flow.hasTrades)
+        #expect(!flow.needsAccount)
+        flow.setBatchAccount("conto-fineco", forFile: 0)
+        #expect(flow.layout == .statement)
+        #expect(flow.statementLines.count == 5)
     }
 
     @Test func anAccountOpenedLaterAddsTheAccountsStepUntilItsGone() throws {
@@ -150,8 +163,8 @@ struct ImportStatementFlowTests {
         return library
     }
 
-    /// Several statements at once (IMPORT.md, "Several statements at
-    /// once"): each file's account found, the transfer between them paired,
+    /// Several statements at once (IMPORT.md, "Banks and brokers
+    /// together"): each file's account found, the transfer between them paired,
     /// one file shown at a time, and the import waiting for a file's
     /// account until it's chosen.
     @Test func severalStatementsAreImportedTogether() throws {
@@ -159,7 +172,7 @@ struct ImportStatementFlowTests {
         flow.open(files: Self.twoStatements)
         #expect(flow.isBatch)
         #expect(flow.batchFiles.map(\.account) == ["conto-deposito", "conto-fineco"])
-        #expect(!flow.needsStatementAccount)
+        #expect(!flow.needsAccount)
         #expect(flow.steps == [.file, .preview, .done])
         #expect(flow.batchPairedTransfers == 1)
         #expect(flow.previews.count == 2)
@@ -177,11 +190,11 @@ struct ImportStatementFlowTests {
         var unknown = ImportFlow(library: PreviewLibrary.library)
         unknown.open(files: [(name: "fineco-settembre.csv", data: Data(Self.csv.utf8)),
                              (name: "export.csv", data: Data(Self.csv.utf8))])
-        #expect(unknown.needsStatementAccount)
+        #expect(unknown.needsAccount)
         #expect(unknown.continueHint != nil)
         #expect(!unknown.canShow(.preview))
         unknown.setBatchAccount("conto-deposito", forFile: 1)
-        #expect(!unknown.needsStatementAccount)
+        #expect(!unknown.needsAccount)
         #expect(unknown.batchFiles.first { $0.id == 1 }?.accountSource == .chosen)
     }
 
@@ -208,9 +221,9 @@ struct ImportStatementFlowTests {
     @Test func aStatementReadAsAnotherLayoutLeavesTheBatch() {
         var flow = ImportFlow(library: PreviewLibrary.library)
         flow.open(files: Self.twoStatements)
-        flow.setLayout(.trades)
+        flow.setLayout(.long)
         #expect(!flow.isBatch)
-        #expect(flow.layout == .trades)
+        #expect(flow.layout == .long)
         flow.setLayout(.statement)
         #expect(flow.batchFiles.count == 2)
     }

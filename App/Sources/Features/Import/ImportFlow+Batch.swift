@@ -3,18 +3,18 @@ import Importer
 import Model
 import Tracker
 
-/// Several bank statements opened at once (IMPORT.md, "Several statements
-/// at once"; UI.md, "Import"): the files in the order they're imported,
-/// the file picker of Review, and what stops the import. The
+/// Bank and broker files opened together (IMPORT.md, "Banks and brokers
+/// together"; UI.md, "Import"): the files in the order they're imported,
+/// the file picker of Accounts, and what stops the import. The
 /// Files step's rows are ``ImportFileRow``s (`ImportFlow+Files`).
 extension ImportFlow {
-    /// Whether several statements are open.
+    /// Whether bank or broker files are open, one or more.
     var isBatch: Bool { batch != nil }
 
-    /// "3 statements", or the one file's name.
+    /// "3 files", or the one file's name.
     var displayName: String? {
-        guard let batch else { return fileName }
-        return Wording.count(batch.files.count, "statement")
+        guard let batch, batch.files.count > 1 else { return fileName }
+        return Wording.count(batch.files.count, "file")
     }
 
     /// The batch's files in the order they're imported (by account, then
@@ -37,11 +37,18 @@ extension ImportFlow {
         file.name + " · " + (file.account.map(accountName) ?? "No account yet")
     }
 
-    /// How many lines of the files are transfers paired with a line of
-    /// another file, counted once per pair.
+    /// How many transfers between the files' accounts were found in both
+    /// files, counted once each: lines paired with a line of another file,
+    /// and those that are a deposit or a withdrawal of a broker's.
     var batchPairedTransfers: Int {
-        let lines = previews.flatMap(\.preview.statementLines)
-        return lines.filter { if case .paired = $0.source { $0.amount < 0 } else { false } }.count
+        let brokers = Set((batch?.files ?? []).filter(\.hasTrades).compactMap(\.account))
+        return previews.flatMap(\.preview.statementLines).count { line in
+            switch line.source {
+            case .paired: line.amount < 0
+            case .trade(let key): brokers.contains(key.account)
+            default: false
+            }
+        }
     }
 
     /// Days one account's files leave out or cover twice.
@@ -197,7 +204,7 @@ extension ImportFlow {
     /// date, whose lines lead to it.
     func checkInChecks(on dates: [CalendarDate]) -> [ImportCheckInCheck] {
         guard let batch, let after = planned?.library else { return [] }
-        let accounts = Set(batch.files.compactMap(\.account)).sorted()
+        let accounts = Set(batch.files.filter { !$0.hasTrades }.compactMap(\.account)).sorted()
         return dates.map { date in
             var check = ImportCheckInCheck(date: date)
             var checked = false

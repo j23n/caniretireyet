@@ -35,6 +35,18 @@ struct ImportFormatStep: View {
             numbersSection(flow)
             datesSection(flow)
             emptyCellsSection(flow)
+            if flow.hasTrades {
+                ImportTypeSections(model: model)
+            }
+            if flow.isBatch, flow.batch?.files.count == 1 {
+                Section {
+                    ImportLayoutPicker(model: model)
+                } header: {
+                    Text("Layout")
+                } footer: {
+                    Text("How its rows are laid out, when it isn't a bank's or a broker's file.")
+                }
+            }
         }
         .formStyle(.grouped)
         .onAppear {

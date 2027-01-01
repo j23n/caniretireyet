@@ -21,13 +21,13 @@ struct ImportAccountsStep: View {
                 Section {
                     ImportBatchFilePicker(model: model)
                 } footer: {
-                    Text("Each statement's openings and closings are answered on their own.")
+                    Text("Each file's names, openings and closings are answered on their own.")
                 }
             }
 
             if names.isEmpty && newAccounts.isEmpty && newInstruments.isEmpty && changes.isEmpty {
                 Section {
-                    Text(flow.isBatch ? "This statement opens and closes no account."
+                    Text(flow.isBatch ? "This file has nothing to ask."
                          : "No accounts or instruments are named yet: say what the columns hold in Columns.")
                         .foregroundStyle(Palette.secondaryInk)
                 }

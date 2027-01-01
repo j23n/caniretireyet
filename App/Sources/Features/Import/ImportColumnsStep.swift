@@ -178,7 +178,7 @@ private struct ImportColumnsSettings: View {
 
 /// Wide (a row per date), long (a row per record), trades (a row per
 /// trade) or a bank statement (a row per line).
-private struct ImportLayoutPicker: View {
+struct ImportLayoutPicker: View {
     let model: ImportController
 
     var body: some View {
@@ -225,7 +225,7 @@ struct ImportStatementAccountPicker: View {
             model.flow.setConstants { $0.account = account }
         })) {
             Text("Choose…").tag(AccountID?.none)
-            ForEach(model.flow.statementAccountChoices) { account in
+            ForEach(model.flow.fileAccountChoices) { account in
                 Text(account.name).tag(AccountID?.some(account.id))
             }
         }

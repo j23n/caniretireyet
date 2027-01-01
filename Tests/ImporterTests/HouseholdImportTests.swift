@@ -6,7 +6,7 @@ import TestSupport
 import Tracker
 
 /// A simulated household's bank statements imported the way a person
-/// would (`StatementBatch`, IMPORT.md, "Several statements at once"): a
+/// would (`StatementBatch`, IMPORT.md, "Banks and brokers together"): a
 /// year's file for each of the current and savings accounts, into a
 /// library with every other record (`Household.library(statementValues:)`).
 struct HouseholdImportTests {
