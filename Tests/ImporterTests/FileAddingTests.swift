@@ -97,6 +97,17 @@ import Model
         #expect(records.library().countsOfNew(since: library) == ["savings": 2])
     }
 
+    @Test func theOrderFilesAreGivenInDoesntMatter() {
+        let plain = file("export-2.csv", "12/05/2026,From checking,400.00,31276.35", "12/31/2026,Interest,101.88,31378.23")
+        for files in [[december, plain], [plain, december]] {
+            var records = records([])
+            let added = add(files, to: &records)
+            #expect(records.accounts.values.map(\.name) == ["Checking"])
+            #expect(added.unknown.values.map(\.name) == ["export-2.csv"])
+            #expect(records.library().valuations(for: "checking").last?.balance == 2900)
+        }
+    }
+
     @Test func takingABatchBackLeavesTheOthers() {
         var records = records([])
         _ = add([december], to: &records)
