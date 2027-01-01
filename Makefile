@@ -109,7 +109,7 @@ taps-mac: project
 	@mkdir -p $(RESULTS) $(SCREENSHOTS)
 	TEST_RUNNER_SCREENSHOTS_DIR='$(SCREENSHOTS)' $(TAPS) -destination 'platform=macOS' \
 	  -resultBundlePath $(RESULTS)/taps-mac-$$(date +%Y%m%d-%H%M%S).xcresult \
-	  $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS= ENABLE_HARDENED_RUNTIME=NO
+	  $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS='$$(TAP_TESTS_ENTITLEMENTS)' ENABLE_HARDENED_RUNTIME=NO
 
 taps-iphone: project
 	@mkdir -p $(RESULTS) $(SCREENSHOTS)
