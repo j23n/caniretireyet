@@ -77,6 +77,7 @@ struct SplitDraft: Hashable, Sendable {
 
     /// What keeps it from being split, if anything needs saying.
     var problem: String? {
+        if typed.contains(where: { ($0.amount ?? 1) <= 0 }) { return "Each part needs an amount above zero." }
         if rest < 0 { return "The parts come to more than the payment." }
         if rest == 0 { return "Nothing is left for the last part." }
         return isDoubled ? "Two parts are for the same category." : nil

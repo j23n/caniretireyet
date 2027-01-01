@@ -65,8 +65,10 @@ struct SplitTests {
         #expect(draft.rest == -7 && draft.parts == nil && draft.problem == "The parts come to more than the payment.")
         draft.typed[0].amount = 23
         #expect(draft.parts == nil && draft.problem != nil)
-        draft.typed[0].amount = 0
-        #expect(draft.parts == nil)
+        for amount: Decimal in [0, -5] {
+            draft.typed[0].amount = amount
+            #expect(draft.parts == nil && draft.problem == "Each part needs an amount above zero.")
+        }
         draft.typed[0].amount = 1
         #expect(draft.parts != nil && draft.problem == nil)
         draft.restCategory = "shopping"
