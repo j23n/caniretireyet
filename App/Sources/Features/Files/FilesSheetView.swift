@@ -203,7 +203,7 @@ private struct FilingSheet: View {
     /// Those the file fits first, then the others that are open.
     private var accounts: [Account] {
         let likely = files.unknown[file]?.accounts ?? []
-        let open = library.library.accounts.values.filter { $0.isOpen(on: .today()) && $0.kind != .wallet }
+        let open = library.library.accounts.values.filter { $0.isOpen(on: .today()) && $0.kind != .wallet && !$0.isStartingEstimate }
         return likely.compactMap { library.library.accounts[$0] }
             + open.filter { !likely.contains($0.id) }.sorted { ($0.group, $0.name, $0.id) < ($1.group, $1.name, $1.id) }
     }

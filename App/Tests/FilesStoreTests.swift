@@ -29,9 +29,8 @@ struct FilesStoreTests {
         await model.files.settle()
     }
 
-    @Test func filesFindTheirAccountsAndUndoTakesThemBack() async throws {
+    @Test func filesFindTheirAccounts() async throws {
         let model = await model()
-        let before = model.library.library
         try await add(PreviewFiles.all, to: model)
         #expect(model.navigation.todayPath.count == 1 || model.navigation.sidebarSelection == .files)
         #expect(model.files.notice?.text.text == "3 files added")
@@ -41,6 +40,20 @@ struct FilesStoreTests {
         #expect(model.files.overview().unfiled.map(\.file) == ["brokerage-trades.csv"])
         #expect(model.files.unread.map(\.file.name) == ["notes.csv"])
 
+        // A file taken back has nothing new any more.
+        let savings = try #require(model.library.records.imports(of: "savings").first { $0.file == "export-2.csv" })
+        model.files.remove(savings.id)
+        await model.files.settle()
+        #expect(model.files.newCounts == ["checking": 10])
+        model.files.undo()
+        await model.files.settle()
+        #expect(model.files.newCounts == ["checking": 10, "savings": 2])
+    }
+
+    @Test func undoTakesTheFilesBack() async throws {
+        let model = await model()
+        let before = model.library.library
+        try await add(PreviewFiles.all, to: model)
         model.files.undo()
         await model.files.settle()
         #expect(model.library.library.valuations(for: "checking") == before.valuations(for: "checking"))
