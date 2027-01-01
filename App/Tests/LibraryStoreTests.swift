@@ -115,9 +115,12 @@ struct LibraryStoreTests {
         try FileManager.default.copyItem(at: example, to: old)
         try Data("{".utf8).write(to: old.appendingPathComponent("accounts/directa.json"))
         let store = await device.open()
-        guard case .differs(let differences) = store.phase else { return #expect(Bool(false), "\(store.phase)") }
+        guard case .differs(let differences, let names) = store.phase else { return #expect(Bool(false), "\(store.phase)") }
         #expect(differences.contains(.unreadable(["accounts/directa.json"])))
-        #expect(ConversionWords().line(.unreadable(["a.json"])) == "Files that can’t be read: a.json")
+        #expect(names["conto-fineco"] == "Conto Fineco")
+        let worth = ConversionWords(names: names).line(.worth("conto-fineco", "2026-09-30", before: 10, after: 9))
+        #expect(worth.text.hasPrefix("Conto Fineco on ") && worth.hasAmounts)
+        #expect(ConversionWords().line(.unreadable(["a.json"])).text == "Files that can’t be read: a.json")
         #expect(!store.canEdit)
         await store.acceptConversion()
         #expect(store.phase == .ready && store.library.accounts["conto-fineco"] != nil)
@@ -148,6 +151,24 @@ struct LibraryStoreTests {
         await lost.startAgainFromBackup()
         #expect(lost.phase == .ready && lost.library == shown)
         await lost.close()
+    }
+
+    /// The library trails the records for a moment. An edit made then starts
+    /// from the old library, and must not put back what just changed.
+    @Test func anEditKeepsWhatTheLibraryDoesntShowYet() async throws {
+        let device = try Device()
+        defer { device.end() }
+        let store = await device.open()
+        try await store.createLibrary(settings: LibrarySettings())
+        try await store.commit { $0.accounts["checking"] = Self.checking }
+        var renamed = store.records
+        renamed.accounts["checking"]?.name = "Main"
+        store.setRecords(renamed)
+        try store.update { $0.settings.taxResidence = "CH" }
+        #expect(store.library.accounts["checking"]?.name == "Checking" && store.records.accounts["checking"]?.name == "Main")
+        try await store.updateRecords { $0.settings.taxResidence = "IT" }
+        #expect(store.library.accounts["checking"]?.name == "Main" && store.library.settings.taxResidence == "IT")
+        await store.close()
     }
 
     @Test func restoringABackupKeepsHowItWas() async throws {

@@ -491,17 +491,7 @@ enum ImportFileReader {
     static let contentTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .delimitedText, .plainText]
 
     static func read(_ url: URL) async throws -> Data {
-        try await Task.detached(priority: .userInitiated) {
-            try readNow(url)
-        }.value
-    }
-
-    private static func readNow(_ url: URL) throws -> Data {
-        let isScoped = url.startAccessingSecurityScopedResource()
-        defer {
-            if isScoped { url.stopAccessingSecurityScopedResource() }
-        }
-        return try CoordinatedFileAccess().readData(at: url)
+        try await PickedFile.read(url)
     }
 }
 

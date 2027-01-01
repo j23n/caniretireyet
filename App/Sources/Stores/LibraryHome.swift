@@ -26,6 +26,8 @@ struct LibraryHome: Sendable {
     /// The `UserDefaults` suite that keeps which place the library syncs
     /// through; `nil` for the app's own settings.
     let defaultsSuite: String?
+    /// Whether the device's keys are in the Secure Enclave: only the real app's.
+    let usesEnclave: Bool
 
     /// SyncKit's encrypted store: the library.
     var storeFolder: URL { folder.appendingPathComponent("Store", isDirectory: true) }
@@ -44,13 +46,13 @@ struct LibraryHome: Sendable {
         return LibraryHome(
             folder: support.appendingPathComponent(Bundle.main.bundleIdentifier ?? "CanIRetireYet", isDirectory: true),
             secrets: KeychainSecretStore(service: CloudAccess.keychainService, fallsBackToLoginKeychain: true),
-            place: CloudAccess.isInThisBuild ? .cloud : .none, defaultsSuite: nil)
+            place: CloudAccess.isInThisBuild ? .cloud : .none, defaultsSuite: nil, usesEnclave: true)
     }
 
     /// A test profile's, or a test's: its keys are files next to the library.
     static func apart(in folder: URL, trial: SyncTrial? = nil, defaultsSuite: String? = nil) -> LibraryHome {
         LibraryHome(folder: folder, secrets: FileSecrets(folder: folder.appendingPathComponent("Keys", isDirectory: true)),
-                    place: trial.map(Place.trial) ?? .none, defaultsSuite: defaultsSuite)
+                    place: trial.map(Place.trial) ?? .none, defaultsSuite: defaultsSuite, usesEnclave: false)
     }
 
     // MARK: Opening
@@ -68,14 +70,13 @@ struct LibraryHome: Sendable {
         try await Task.detached(priority: .userInitiated) {
             var cloud: CloudKitObjectStore?
             let inCloud: (any ObjectStore)?
-            let usesEnclave: Bool
             switch place {
-            case .none: (inCloud, usesEnclave) = (nil, defaultsSuite == nil)
-            case .trial(let trial): (inCloud, usesEnclave) = (trial.store, false)
+            case .none: inCloud = nil
+            case .trial(let trial): inCloud = trial.store
             case .cloud:
                 let store = CloudKitObjectStore(container: CloudAccess.container, folder: storeFolder, secrets: secrets)
                 cloud = store
-                (inCloud, usesEnclave) = (store, true)
+                inCloud = store
             }
             let places = inCloud.map { inCloud in
                 // Google Drive and OneDrive appear once the app has a client ID

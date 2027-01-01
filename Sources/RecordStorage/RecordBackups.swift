@@ -10,6 +10,7 @@ public struct RecordBackup: Hashable, Sendable, Identifiable {
     /// Why it was made, when it isn't the day's, such as `before restoring`.
     public var reason: String?
     public var bytes: Int
+    var writtenAt: Date
 
     public var id: URL { url }
 }
@@ -54,8 +55,9 @@ public struct RecordBackups: Sendable {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return names.compactMap { Self.backup(at: folder.appendingPathComponent($0)) }
             .sorted { one, other in
-                one.date != other.date ? one.date > other.date
-                    : (one.reason ?? "").compare(other.reason ?? "", options: .numeric) == .orderedDescending
+                if one.date != other.date { return one.date > other.date }
+                if one.writtenAt != other.writtenAt { return one.writtenAt > other.writtenAt }
+                return (one.reason ?? "").compare(other.reason ?? "", options: .numeric) == .orderedDescending
             }
     }
 
@@ -72,8 +74,9 @@ public struct RecordBackups: Sendable {
         let text = String(file.dropFirst(name.count).dropLast(ending.count))
         guard let date = CalendarDate(String(text.prefix(10))) else { return nil }
         let reason = text.dropFirst(11)
-        let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? nil
-        return RecordBackup(url: url, date: date, reason: reason.isEmpty ? nil : String(reason), bytes: bytes ?? 0)
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return RecordBackup(url: url, date: date, reason: reason.isEmpty ? nil : String(reason), bytes: attributes?[.size] as? Int ?? 0,
+                            writtenAt: attributes?[.modificationDate] as? Date ?? .distantPast)
     }
 
     // MARK: The file

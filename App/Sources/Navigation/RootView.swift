@@ -107,8 +107,8 @@ struct RootView: View {
             switch library.phase {
             case .starting, .needsSetup:
                 LibraryOpeningView()
-            case .differs(let differences):
-                ConversionDifferencesView(differences: differences)
+            case .differs(let differences, let names):
+                ConversionDifferencesView(differences: differences, names: names)
             case .failed(let message):
                 LibraryUnavailableView(message: message)
             case .ready:

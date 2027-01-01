@@ -31,7 +31,8 @@ final class LibraryStore {
         case ready
         /// An earlier version's library came out different in the store, so it
         /// isn't used until the person says so (``acceptConversion()``).
-        case differs([LibraryConversion.Difference])
+        /// `names` are its accounts'.
+        case differs([LibraryConversion.Difference], names: [AccountID: String])
         /// The library couldn't be read; the message says why.
         case failed(String)
     }
@@ -92,6 +93,9 @@ final class LibraryStore {
     @ObservationIgnored private var tail: Task<Void, Never>?
     /// What was changed in memory and isn't in the store yet, in order.
     @ObservationIgnored private var unsaved: [RecordChanges] = []
+    /// The records that ``library`` follows from. They trail ``records`` while
+    /// what just arrived is being worked out.
+    @ObservationIgnored private var libraryRecords = Records()
     /// Goes up with every change to ``records``.
     @ObservationIgnored private var recordsRevision = 0
     /// The ``recordsRevision`` that ``reading`` is of.
@@ -119,6 +123,7 @@ final class LibraryStore {
         records = Records(converting: library)
         reading = records.reading()
         self.library = library
+        libraryRecords = records
         phase = .ready
     }
 
@@ -233,7 +238,7 @@ final class LibraryStore {
                 let conversion = try await Task.detached(priority: .userInitiated) { try LibraryConversion(folder: folder) }.value
                 LibraryLog.notice("Opening: converted an earlier version's library, \(conversion.differences.count) differences")
                 guard conversion.differences.isEmpty || accepting else {
-                    phase = .differs(conversion.differences)
+                    phase = .differs(conversion.differences, names: conversion.before.accounts.mapValues(\.name))
                     return
                 }
                 try await store.replace(with: conversion.records)
@@ -426,10 +431,14 @@ final class LibraryStore {
         // What was spent from a wallet follows from its lines, the bank's and what was counted.
         next.countWallets()
         guard next != library else { return nil }
+        // Other changes may have arrived that the library doesn't have yet. So
+        // only what the edit changed goes into the records.
+        var follows = libraryRecords
+        follows.record(next, over: library)
+        let changes = RecordChanges(from: libraryRecords, to: follows)
         var recorded = records
-        recorded.record(next, over: library)
-        let changes = RecordChanges(from: records, to: recorded)
-        setLibrary(next)
+        recorded.apply(changes)
+        setLibrary(next, from: follows)
         setRecords(recorded)
         return changes
     }
@@ -495,13 +504,15 @@ final class LibraryStore {
 
     // MARK: Working it out
 
-    private func setLibrary(_ library: Library) {
+    private func setLibrary(_ library: Library, from records: Records) {
         self.library = library
+        libraryRecords = records
         revision += 1
     }
 
-    /// Takes new records, and has ``reading`` and ``library`` follow.
-    private func setRecords(_ new: Records) {
+    /// Takes new records, and has ``reading`` and ``library`` follow. It
+    /// doesn't save them.
+    func setRecords(_ new: Records) {
         records = new
         recordsRevision += 1
         if home == nil {
@@ -527,13 +538,13 @@ final class LibraryStore {
         guard revision == recordsRevision else { return }
         readRevision = revision
         self.reading = reading
-        if !isSame { setLibrary(reading.library) }
+        if isSame { libraryRecords = records } else { setLibrary(reading.library, from: records) }
     }
 
     /// Waits until ``library`` is what ``records`` lead to.
     private func workedOut() async {
         if home == nil {
-            if library != reading.library { setLibrary(reading.library) }
+            if library != reading.library { setLibrary(reading.library, from: records) } else { libraryRecords = records }
             return
         }
         while let readingAgain { await readingAgain.value }
@@ -580,11 +591,8 @@ final class LibraryStore {
     /// after a backup of how it is now.
     func restore(from file: URL) async throws {
         try checkCanEdit()
-        let isOutside = file.startAccessingSecurityScopedResource()
-        defer { if isOutside { file.stopAccessingSecurityScopedResource() } }
-        let restored = try await Task.detached(priority: .userInitiated) {
-            try RecordBackups.records(from: Data(contentsOf: file))
-        }.value
+        let data = try await PickedFile.read(file)
+        let restored = try await Task.detached(priority: .userInitiated) { try RecordBackups.records(from: data) }.value
         do { try await keepBackup(reason: "before restoring") } catch { throw LibraryStoreError.saveFailed(Self.describe(error)) }
         try await updateRecords { $0 = restored }
     }
