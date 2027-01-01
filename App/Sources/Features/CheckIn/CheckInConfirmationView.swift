@@ -7,9 +7,8 @@ import Tracker
 /// The monthly moment (UI.md, "After saving"): the check-in ends on your
 /// date, moved, as Today shows it (``TodayHero``, ``TodayLatest``): the
 /// answer as the hero, what changed and the next milestone, and on the Mac
-/// and iPad what lost value and where what you saved went. A line
-/// under the title says the date, how many accounts are done, and that the
-/// date menu changes it later; *Done* is pinned to the bottom.
+/// and iPad what lost value and where what you saved went. *Done*
+/// is pinned to the bottom.
 ///
 /// It shows as soon as the check-in is written. The main plan then runs to
 /// record the month's answer (`PlanStore.checkInAnswer`): its progress shows
@@ -45,11 +44,6 @@ struct CheckInConfirmationView: View {
         let groups = library.valuator.checkInGroups(on: result.date, in: library.library)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
-                Text(verbatim: CheckInWording.savedLine(on: result.date, groups: groups, locale: locale))
-                    .font(.app(.subheadline))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
                 if result.isPast {
                     Card {
                         pastCheckIn

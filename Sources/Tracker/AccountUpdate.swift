@@ -37,8 +37,6 @@ public struct AccountUpdate: Hashable, Sendable, Identifiable {
     public var worthBefore: Decimal?
     /// What it's worth on ``date`` with nothing new.
     public var worth: Decimal?
-    /// What it's usually paid in since its last value.
-    public var usuallyPaidIn: Decimal
     /// Whether it has bank lines since its last value, which a total typed
     /// for the same days would count twice.
     public var hasLines: Bool
@@ -85,7 +83,6 @@ extension Valuator {
             before: found.recordsTrades ? nil : latestValuation(for: account, onOrBefore: date.adding(days: -1)),
             current: valuations(for: account).first { $0.date == date },
             worthBefore: last.flatMap(worth), worth: last == nil ? nil : worth(on: date),
-            usuallyPaidIn: found.typedValuesRecordSaved ? usualPaidIn(of: account, through: date) : 0,
             hasLines: lines.contains { !$0.isRemoved })
     }
 }

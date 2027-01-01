@@ -10,67 +10,25 @@ import Tracker
 
 /// The words the check-in shows, formatted for the locale.
 enum CheckInWording {
-    /// The line under a saved check-in's title: "31 Oct 2026 · all 8
-    /// accounts done · change it later from the check-in's date menu";
-    /// "1 account done" with one.
-    static func savedLine(on date: CalendarDate, groups: CheckInGroups, locale: Locale = .current) -> String {
-        var parts = [AmountFormat.mediumDate(date, locale: locale)]
-        let accounts = Wording.count(groups.count, "account")
-        if groups.count == 1, groups.doneCount == 1 {
-            parts.append("1 account done")
-        } else if groups.count > 0, groups.doneCount == groups.count {
-            parts.append("all \(accounts) done")
-        } else if groups.count > 0 {
-            parts.append("\(groups.doneCount) of \(accounts) done")
-        }
-        parts.append("change it later from the check-in\u{2019}s date menu")
-        return parts.joined(separator: " · ")
-    }
-
-    /// Over the accounts: "All 5 accounts are estimated", "2 of 5 accounts
-    /// are still estimated", "Every number is in".
-    static func left(_ estimates: CheckInEstimates?, of count: Int) -> String {
-        let left = estimates?.count ?? 0
+    /// Over the accounts while some have no number: "5 accounts to go", "2
+    /// of 5 accounts to go".
+    static func toGo(_ left: Int, of count: Int) -> String {
         let accounts = Wording.count(count, "account")
         if left == 0 { return "Every number is in" }
-        if left == count { return count == 1 ? "Your account is estimated" : "All \(accounts) are estimated" }
-        return "\(left) of \(accounts) \(left == 1 ? "is" : "are") still estimated"
+        return left == count ? "\(accounts) to go" : "\(left) of \(accounts) to go"
     }
 
-    /// Over the month's amounts: "December as usual" while numbers are
-    /// estimated, then "December".
-    static func monthTitle(_ month: String, left: Int) -> String {
-        left > 0 ? "\(month) as usual" : month
-    }
-
-    /// What an estimate stands on: "You usually spend about 2.140 €",
-    /// "Its latest prices and 500 € paid in", "From 38 lines, without the
-    /// bank's balance", "Your last value, from 30 Sep".
-    static func why(_ estimate: AccountEstimate, account: Account, locale: Locale = .current) -> AmountSentence {
-        func amount(_ value: Decimal) -> String {
-            AmountFormat.amount(abs(value), currency: account.currency, locale: locale)
+    /// An account's last number: "$13,852 on Nov 30", "$123,837 at Dec 31
+    /// prices" for one whose holdings are known, "About $45,000, from setup"
+    /// for a starting estimate, and "42 lines, without the bank's balance".
+    static func last(_ missing: MissingNumber, account: Account, locale: Locale = .current) -> AmountSentence {
+        let amount = AmountFormat.amount(missing.worth, currency: account.currency, locale: locale)
+        if missing.lines > 0 { return "\(Wording.count(missing.lines, "line")), without the bank's balance" }
+        if account.isStartingEstimate { return "About \(amount: amount), from setup" }
+        if missing.asks == .holdings {
+            return "\(amount: amount) at \(AmountFormat.shortDate(missing.date, locale: locale)) prices"
         }
-        let last = AmountFormat.shortDate(estimate.last, locale: locale)
-        switch estimate.basis {
-        case .lines(let count):
-            return "From \(Wording.count(count, "line")), without the bank's balance"
-        case .prices:
-            guard estimate.paidIn.rounded(scale: 0) != 0 else { return "What it holds at its latest prices" }
-            return estimate.paidIn > 0 ? "Its latest prices and \(amount: amount(estimate.paidIn)) paid in"
-                : "Its latest prices, less \(amount: amount(estimate.paidIn)) taken out"
-        case .lastValue:
-            return "Your last value, from \(last)"
-        case .usualMonth:
-            let months = estimate.months == 1 ? "" : " over \(estimate.months) months"
-            if account.kind.isLiability {
-                return "Your last value and the usual payment\(estimate.months == 1 ? "" : "s")"
-            }
-            if estimate.moves == .paidIn {
-                return "Your last value and \(amount: amount(estimate.paidIn)) paid in\(months)"
-            }
-            guard estimate.spent.rounded(scale: 0) != 0 else { return "Your last value and a usual month" }
-            return "You usually spend about \(amount: amount(estimate.spent))\(months)"
-        }
+        return "\(amount: amount) on \(AmountFormat.shortDate(missing.last, locale: locale))"
     }
 
     /// Under the savings rate, for an account whose value pays in more
@@ -154,11 +112,11 @@ enum CheckInAnswer {
 /// How far an account's number in a check-in is, and what it stands on.
 struct CheckInRowWords: Hashable, Sendable {
     enum Standing: Hashable, Sendable {
-        /// Its number is still to confirm.
-        case estimated
+        /// It has no number yet.
+        case missing
         /// It has this month's number.
         case done
-        /// Its numbers don't add up yet, or it has none and no estimate.
+        /// Its numbers don't add up yet, or it never had one.
         case toFix
         /// It keeps its last value: a home, or an account that holds nothing.
         case kept
@@ -167,17 +125,20 @@ struct CheckInRowWords: Hashable, Sendable {
     var standing: Standing
     var detail: AmountSentence
 
-    init(_ account: Account, groups: CheckInGroups, estimate: AccountEstimate?, valuator: Valuator,
+    init(_ account: Account, groups: CheckInGroups, missing: MissingNumber?, valuator: Valuator,
          locale: Locale = .current) {
-        if let estimate {
-            standing = .estimated
-            detail = CheckInWording.why(estimate, account: account, locale: locale)
+        if let missing {
+            standing = .missing
+            detail = CheckInWording.last(missing, account: account, locale: locale)
         } else if let month = groups.month(of: account.id) {
             standing = month.status.isDone ? .done : .toFix
-            detail = MonthText.status(month, currency: account.currency, checkIn: groups.date, locale: locale)
+            let isTyped = month.through == groups.date && (month.status == .typed || month.status == .balanceOnly)
+            detail = isTyped ? "\(Self.source(month.value))"
+                : MonthText.status(month, currency: account.currency, checkIn: groups.date, locale: locale)
         } else if let month = groups.investments.first(where: { $0.account == account.id }) {
             standing = month.status.isDone ? .done : .toFix
-            detail = BrokerageText.status(month, currency: account.currency, locale: locale)
+            detail = month.status == .checked && month.trades.isEmpty ? "Confirmed"
+                : BrokerageText.status(month, currency: account.currency, locale: locale)
         } else {
             let typed = groups.typed.first { $0.account == account.id }
             let last = valuator.latestValuation(for: account.id, onOrBefore: groups.date)
@@ -186,13 +147,19 @@ struct CheckInRowWords: Hashable, Sendable {
             if let loses = Self.loses(typed, account: account, locale: locale) {
                 detail = loses
             } else if let last {
-                let date = AmountFormat.shortDate(last.date, locale: locale)
-                detail = isNew ? "\(last.source == .manual ? "Typed" : "From its file"), \(date)"
-                    : "Your last value, from \(date)"
+                detail = isNew ? "\(Self.source(last))"
+                    : "Your last value, from \(AmountFormat.shortDate(last.date, locale: locale))"
             } else {
                 detail = "No value yet"
             }
         }
+    }
+
+    /// Where a value came from: "Typed", "Confirmed" for holdings you said
+    /// are still the same, or "From its file".
+    private static func source(_ value: Valuation?) -> String {
+        guard let value, value.source == .manual else { return "From its file" }
+        return value.positions.isEmpty ? "Typed" : "Confirmed"
     }
 
     /// "Loses 15% a year · was 20.000,00 €", for an account that does and

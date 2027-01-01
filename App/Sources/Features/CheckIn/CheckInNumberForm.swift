@@ -2,115 +2,77 @@ import Foundation
 import Model
 import Tracker
 
-/// An account's estimated number as you confirm it or type over it (UI.md,
-/// "Check-in"): the fields of ``CheckInNumberSheet``, and the number they
-/// make.
+/// An account's number as you type it in a check-in (UI.md, "Check-in"):
+/// the fields of ``CheckInNumberSheet``, and the number they make.
 struct CheckInNumberForm: Hashable, Sendable {
     /// One of its amounts.
     enum Field: Hashable, Sendable, CaseIterable {
-        case worth, cameIn, spent, tax, interest, paidIn
+        case worth, cameIn, movedOut, paidIn
     }
 
-    let estimate: AccountEstimate
+    let missing: MissingNumber
     let isLiability: Bool
+    private let locale: Locale
     /// What each field holds.
-    private(set) var texts: [Field: String] = [:]
-    /// The fields typed in, which no longer follow the balance.
-    private(set) var typed: Set<Field> = []
+    private var texts: [Field: String] = [:]
+    /// What was paid in as the sheet opened: what other accounts moved to it.
+    private let startingPaidIn: String
 
-    init(_ estimate: AccountEstimate, of account: Account, locale: Locale = .current) {
-        self.estimate = estimate
+    init(_ missing: MissingNumber, of account: Account, locale: Locale = .current) {
+        self.missing = missing
+        self.locale = locale
         isLiability = account.kind.isLiability
-        for field in fields { texts[field] = text(estimate.amount(field), in: field, locale: locale) }
+        startingPaidIn = missing.movedIn == 0 ? "" : AmountInput.text(for: missing.movedIn, locale: locale)
+        texts[.paidIn] = startingPaidIn
     }
 
-    /// The fields it has, in the sheet's order. What an account that
-    /// records trades is worth follows from them, so only what was paid in
-    /// is typed.
+    /// The fields it has, in the sheet's order. Every amount but what it's
+    /// worth may be left empty, which is 0.
     var fields: [Field] {
-        if estimate.recordsTrades { return [.paidIn] }
-        return switch estimate.moves {
-        case .none: [.worth]
-        case .moneyInOut: [.worth, .cameIn, .spent, .tax]
-        case .moneyInOutAndInterest: [.worth, .cameIn, .spent, .interest]
-        case .paidIn: [.worth, .paidIn]
+        switch missing.asks {
+        case .worth: [.worth]
+        case .spending: [.worth, .cameIn, .movedOut]
+        case .interest, .markets: [.worth, .paidIn]
+        case .holdings: [.paidIn]
         }
     }
 
-    /// Types `text` into `field`. A current account's spending follows its
-    /// balance until it's typed itself: 100 less than estimated was most
-    /// likely spent.
-    mutating func type(_ text: String, in field: Field, locale: Locale = .current) {
-        guard texts[field] != text else { return }
-        texts[field] = text
-        typed.insert(field)
-        guard estimate.moves == .moneyInOut, !typed.contains(.spent), field != .spent,
-              let worth = amount(.worth, locale: locale), let cameIn = amount(.cameIn, locale: locale),
-              let tax = amount(.tax, locale: locale) else { return }
-        let spent = estimate.spent - (worth - estimate.worth) + (cameIn - estimate.cameIn) - (tax - estimate.tax)
-        texts[.spent] = self.text(max(0, spent), in: .spent, locale: locale)
+    subscript(field: Field) -> String {
+        get { texts[field] ?? "" }
+        set { texts[field] = newValue }
     }
 
-    /// Whether nothing was typed over.
-    var isAsEstimated: Bool { typed.isEmpty }
+    /// Whether what it holds is confirmed as it is, with nothing typed.
+    var isConfirmed: Bool { missing.asks == .holdings && self[.paidIn] == startingPaidIn }
 
-    /// The number the fields make; `nil` while one can't be read. A field
-    /// left empty is 0, except what the account is worth.
-    func number(locale: Locale = .current) -> AccountEstimate? {
-        guard !isAsEstimated else { return estimate }
-        var number = estimate
-        for field in fields {
-            guard let amount = amount(field, locale: locale) else { return nil }
-            number.set(field, to: amount)
+    /// The number the fields make; `nil` while one can't be read or the
+    /// account's worth is missing.
+    var number: TypedNumber? {
+        guard let paidIn = amount(.paidIn), let cameIn = amount(.cameIn), let movedOut = amount(.movedOut) else {
+            return nil
         }
-        // Money paid in is worth what was paid.
-        if estimate.recordsTrades { number.worth = estimate.worth + number.paidIn - estimate.paidIn }
-        return number
+        if missing.asks == .holdings { return TypedNumber(worth: missing.worth + paidIn, paidIn: paidIn) }
+        guard let worth = AmountInput.balance(from: self[.worth], isLiability: isLiability, locale: locale) else {
+            return nil
+        }
+        return TypedNumber(worth: worth, cameIn: cameIn, movedOut: movedOut, paidIn: paidIn)
     }
 
-    /// What the amounts leave: moved between your own accounts. `nil` for
-    /// an account that doesn't record money in and out.
-    func moved(locale: Locale = .current) -> Decimal? { number(locale: locale)?.moved }
+    /// What the typed amounts leave: what was spent, the interest, or what
+    /// markets did (``Tracker/MissingNumber/rest(_:)``).
+    var rest: Decimal? { number.flatMap { missing.rest($0) } }
 
-    private func amount(_ field: Field, locale: Locale) -> Decimal? {
-        guard fields.contains(field) else { return estimate.amount(field) }
-        let text = texts[field] ?? ""
-        if field == .worth { return AmountInput.balance(from: text, isLiability: isLiability, locale: locale) }
-        return switch AmountInput.parse(text, locale: locale) {
+    /// Whether the number can be saved: nothing less than zero was spent.
+    var isReady: Bool {
+        guard let number else { return false }
+        return missing.asks != .spending || number.cameIn >= 0 && (missing.rest(number) ?? 0) >= 0
+    }
+
+    private func amount(_ field: Field) -> Decimal? {
+        switch AmountInput.parse(self[field], locale: locale) {
         case .empty: 0
         case .value(let value): value
         case .unreadable: nil
-        }
-    }
-
-    private func text(_ amount: Decimal, in field: Field, locale: Locale) -> String {
-        if field == .worth {
-            return AmountInput.balanceText(for: amount.rounded(scale: 2), isLiability: isLiability, locale: locale)
-        }
-        return AmountInput.text(for: amount.rounded(scale: 2), locale: locale)
-    }
-}
-
-extension AccountEstimate {
-    fileprivate func amount(_ field: CheckInNumberForm.Field) -> Decimal {
-        switch field {
-        case .worth: worth
-        case .cameIn: cameIn
-        case .spent: spent
-        case .tax: tax
-        case .interest: interest
-        case .paidIn: paidIn
-        }
-    }
-
-    fileprivate mutating func set(_ field: CheckInNumberForm.Field, to amount: Decimal) {
-        switch field {
-        case .worth: worth = amount
-        case .cameIn: cameIn = amount
-        case .spent: spent = amount
-        case .tax: tax = amount
-        case .interest: interest = amount
-        case .paidIn: paidIn = amount
         }
     }
 }

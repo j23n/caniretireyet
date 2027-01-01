@@ -30,12 +30,13 @@ struct CheckInStatus: Hashable, Sendable {
 
 extension CheckInStatus {
     /// Among the things to do: "December check-in" and "Due in 3 days, about
-    /// 5 minutes", "Ready, about 5 minutes" once its day has come, or "Under
-    /// way" while one is open.
-    func toDoWords(locale: Locale = .current) -> (title: String, detail: String) {
+    /// 5 minutes", "Due today, about 5 minutes", "Ready, about 5 minutes"
+    /// once its day has passed, or while one is open how many accounts have
+    /// no number yet: "2 of 5 accounts to go".
+    func toDoWords(toGo: (left: Int, of: Int)? = nil, locale: Locale = .current) -> (title: String, detail: String) {
         let title = "\(AmountFormat.monthName(openDate ?? nextCheckIn, locale: locale)) check-in"
-        if isOpen { return (title, "Under way") }
-        let when = daysUntilDue > 0 ? "Due in \(Wording.count(daysUntilDue, "day"))" : "Ready"
+        if isOpen { return (title, toGo.map { CheckInWording.toGo($0.left, of: $0.of) } ?? "Under way") }
+        let when = daysUntilDue > 0 ? "Due in \(Wording.count(daysUntilDue, "day"))" : daysUntilDue == 0 ? "Due today" : "Ready"
         return (title, "\(when), about 5 minutes")
     }
 

@@ -3,7 +3,7 @@ import Model
 import SwiftUI
 import Tracker
 
-// Pieces of the check-in page: the price status icon, the date panel and the
+// Pieces of the check-in page: the prices' status, the date panel and the
 // page while saving.
 
 // MARK: - Prices
@@ -31,6 +31,31 @@ struct CheckInPriceStatusIcon: View {
                 .foregroundStyle(Palette.mutedInk)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+extension View {
+    /// Says "Prices updated" in passing once a fetch brought every price of
+    /// the open check-in (UI.md, "Check-in").
+    func pricesUpdatedNotice() -> some View {
+        modifier(PricesUpdatedNotice())
+    }
+}
+
+private struct PricesUpdatedNotice: ViewModifier {
+    @Environment(CheckInStore.self) private var checkIn
+    @Environment(LibraryStore.self) private var library
+    /// How many times it was said.
+    @State private var count = 0
+
+    func body(content: Content) -> some View {
+        content
+            .passingNotice("Prices updated", count: count)
+            .onChange(of: checkIn.isFetchingPrices) { wasFetching, isFetching in
+                guard wasFetching, !isFetching, let date = checkIn.date else { return }
+                let list = CheckInPriceList.make(date: date, fetched: checkIn.priceList, library: library.library)
+                if CheckInPriceStatus.make(list, isFetching: false)?.kind == .updated { count += 1 }
+            }
     }
 }
 

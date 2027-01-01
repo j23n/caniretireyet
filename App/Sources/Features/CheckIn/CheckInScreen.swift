@@ -3,11 +3,11 @@ import Prices
 import SwiftUI
 import Tracker
 
-/// The monthly check-in (UI.md, "Check-in"). It opens with the date you'd
-/// get if the month went as usual, and every account's estimate. This
-/// month's files, each written with its own backup, and the numbers you
-/// confirm or type take the estimates' place, and once none is left *Save*
-/// writes the prices fetched for the date and records this month's answer.
+/// The monthly check-in (UI.md, "Check-in"). It opens with the accounts
+/// that have no number yet. This month's files, each written with its own
+/// backup, and the numbers you type or confirm bring them in. Then it shows
+/// your last Monday, and *Save* writes the prices fetched for the date and
+/// records this month's answer.
 ///
 /// - **iPhone** a full-screen cover, in a NavigationStack, with the price
 ///   list pushed on top.
@@ -146,7 +146,7 @@ struct CheckInScreen: View {
     }
 
     /// Closes the check-in. What its imports wrote and the numbers
-    /// confirmed stay; only the fetched prices are dropped.
+    /// typed stay; only the fetched prices are dropped.
     private func cancel() {
         if saved == nil { checkIn.cancel() }
         navigation.finishCheckIn()
@@ -289,8 +289,7 @@ struct CheckInStartView: View {
             return "Bring in each account's number for this month, then save."
         }
         if status.isDue {
-            return "It's time for this month's check-in: see what a usual month does to your date, then bring in "
-                + "the real numbers."
+            return "It's time for this month's check-in: bring in each account's number and see your date move."
         }
         return "The next one is on \(AmountFormat.longDate(status.nextCheckIn, locale: locale)). "
             + "Start one now if something changed, or update the last one."

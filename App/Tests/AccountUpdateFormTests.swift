@@ -20,10 +20,9 @@ struct AccountUpdateFormTests {
         return library
     }
 
-    private func form(_ account: Account, before: Decimal, usuallyPaidIn: Decimal = 0) throws -> UpdateForm {
+    private func form(_ account: Account, before: Decimal) throws -> UpdateForm {
         let library = library(account, balance: before)
-        var update = try #require(Valuator(library: library).accountUpdate(of: "a", on: today, in: library))
-        update.usuallyPaidIn = usuallyPaidIn
+        let update = try #require(Valuator(library: library).accountUpdate(of: "a", on: today, in: library))
         return UpdateForm(update, of: account, locale: locale)
     }
 
@@ -44,13 +43,11 @@ struct AccountUpdateFormTests {
         #expect(words.moved(200, of: form.account) == "You paid off")
     }
 
-    @Test func whatIsPaidInIsNeverMoreThanTheGain() throws {
-        var form = try form(account(.pensionFund, values: .typed), before: 10000, usuallyPaidIn: 1200)
+    @Test func whatIsPaidInStartsEmpty() throws {
+        var form = try form(account(.pensionFund, values: .typed), before: 10000)
         #expect(form.balance.isEmpty && !form.isReady)
-        form.balance = "11,500"
-        #expect(form.paidInAmount == 1200 && form.rest == 300)
         form.balance = "10,400"
-        #expect(form.paidInAmount == 400 && form.rest == 0)
+        #expect(form.paidIn.isEmpty && form.paidInAmount == 0 && form.rest == 400)
         form.paidIn = "1000"
         #expect(form.paidInAmount == 1000 && form.rest == -600)
     }

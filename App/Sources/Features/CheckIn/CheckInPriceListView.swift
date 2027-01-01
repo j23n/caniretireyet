@@ -34,14 +34,14 @@ struct CheckInPriceListView: View {
                 ContentUnavailableView("No check-in in progress", systemImage: "tag")
             }
         }
-        .navigationTitle("Prices and FX")
+        .navigationTitle("Prices")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .pricesUpdatedNotice()
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button {
-                    checkIn.fetchPrices(refresh: true)
-                } label: {
-                    Label("Fetch again", systemImage: "arrow.clockwise")
-                }
+                Button("Fetch Again") { checkIn.fetchPrices(refresh: true) }
                 .disabled(!prices.canFetch || checkIn.isFetchingPrices || checkIn.date == nil)
                 .help("Fetch every price again")
             }
@@ -74,22 +74,18 @@ struct CheckInPriceListContent: View {
 
     var body: some View {
         Form {
-            Section {
-                statusLine
-            } footer: {
-                Text("Only symbols, currencies and dates leave this device. Where a price couldn't be fetched, the latest known one is used.")
-            }
+            if showsStatus { Section { statusLine } }
             if !model.instruments.isEmpty {
-                Section("Instruments") {
+                Section {
                     ForEach(model.instruments) { line in
-                        PriceListRow(line: line)
+                        PriceListRow(line: line, date: model.date)
                     }
                 }
             }
             if !model.rates.isEmpty {
                 Section {
                     ForEach(model.rates) { line in
-                        PriceListRow(line: line)
+                        PriceListRow(line: line, date: model.date)
                     }
                 } header: {
                     Text("Exchange rates")
@@ -100,12 +96,12 @@ struct CheckInPriceListContent: View {
             if !model.indices.isEmpty {
                 Section {
                     ForEach(model.indices) { line in
-                        PriceListRow(line: line)
+                        PriceListRow(line: line, date: model.date)
                     }
                 } header: {
                     Text("Inflation")
                 } footer: {
-                    Text("Used by plans to show amounts in today's money. If it can't be fetched, it's tried again at the next check-in.")
+                    Text("Plans use it to show amounts in today's money.")
                 }
             }
             if model.isEmpty {
@@ -118,6 +114,10 @@ struct CheckInPriceListContent: View {
         .formStyle(.grouped)
     }
 
+    /// Whether there's something to say besides the prices: once they're
+    /// fetched, each says its day and source.
+    private var showsStatus: Bool { isFetching || !canFetch || model.fetchedAt == nil && !model.isEmpty }
+
     @ViewBuilder
     private var statusLine: some View {
         if isFetching {
@@ -128,113 +128,60 @@ struct CheckInPriceListContent: View {
             }
         } else if !canFetch {
             Label("Prices aren't fetched here. The latest known ones are used.", systemImage: "info.circle")
-        } else if let fetchedAt = model.fetchedAt {
-            Label {
-                Text(verbatim: "Fetched at " + CheckInPriceList.time(fetchedAt, locale: locale))
-            } icon: {
-                Image(systemName: "checkmark.circle")
-                    .foregroundStyle(Palette.good)
-            }
         } else if !fetchesOnCheckIn {
-            Label("Fetching when a check-in opens is off in Settings. Use Fetch again.", systemImage: "info.circle")
+            Label("Fetching when a check-in opens is off in Settings. Use Fetch Again.", systemImage: "info.circle")
         } else {
             Label("Not fetched yet. The latest known prices are used.", systemImage: "clock")
         }
     }
 }
 
-/// One price, rate or index: its value, where it's from, and why it failed.
+/// One price, rate or index: its name over its day and source, its value,
+/// and why it couldn't be fetched.
 private struct PriceListRow: View {
     let line: CheckInPriceLine
+    /// The check-in's date.
+    let date: CalendarDate
 
     @Environment(\.locale) private var locale
 
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.xs) {
-            HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                statusIcon
+            HStack(alignment: .center, spacing: Metrics.s) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: line.title)
-                        .fontWeight(.medium)
-                        .privacySensitiveInFeedback()
-                    if let subtitle = line.subtitle {
-                        Text(verbatim: subtitle)
+                        .font(.app(.body).weight(.semibold))
+                    if let detail = line.detail(on: date, locale: locale) {
+                        Text(verbatim: detail)
                             .font(.app(.footnote))
                             .foregroundStyle(Palette.secondaryInk)
-                            .privacySensitiveInFeedback()
                     }
                 }
+                .privacySensitiveInFeedback()
                 Spacer(minLength: Metrics.s)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(verbatim: valueText)
-                        .monospacedDigit()
-                        .privacySensitiveInFeedback()
-                    if let per = line.per {
-                        Text(verbatim: per)
-                            .font(.app(.caption))
-                            .foregroundStyle(Palette.secondaryInk)
-                    }
-                }
+                Text(verbatim: valueText)
+                    .monospacedDigit()
+                    .privacySensitiveInFeedback()
             }
-            details
+            if let problem {
+                Label {
+                    Text(verbatim: problem)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .privacySensitiveInFeedback()
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(Palette.warning)
+                }
+                .font(.app(.footnote))
+            }
         }
         .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
     }
 
-    @ViewBuilder
-    private var statusIcon: some View {
-        switch line.status {
-        case .fetched:
-            Image(systemName: "checkmark.circle")
-                .foregroundStyle(Palette.good)
-                .accessibilityLabel("Fetched")
-        case .failed:
-            Image(systemName: "exclamationmark.triangle")
-                .foregroundStyle(Palette.warning)
-                .accessibilityLabel("Couldn't be fetched")
-        case .manual:
-            Image(systemName: "pencil.circle")
-                .foregroundStyle(Palette.secondaryInk)
-                .accessibilityLabel("No price source")
-        case .notFetched:
-            Image(systemName: "clock")
-                .foregroundStyle(Palette.mutedInk)
-                .accessibilityLabel("Not fetched")
-        }
-    }
-
-    @ViewBuilder
-    private var details: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            if let source = line.source {
-                Text(verbatim: source)
-                    .privacySensitiveInFeedback()
-            }
-            if let observed = line.observed {
-                Text(verbatim: observed)
-                    .privacySensitiveInFeedback()
-            }
-            if let stale = line.staleDate {
-                Text(verbatim: "Using the value from " + AmountFormat.shortDate(stale, locale: locale))
-                    .privacySensitiveInFeedback()
-            }
-            if line.status == .manual && line.needsAttention {
-                Text("No price source: set its price under Prices.")
-            }
-        }
-        .font(.app(.footnote))
-        .foregroundStyle(Palette.secondaryInk)
-        if let failure = line.failure {
-            Label {
-                Text(verbatim: failure)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
-            } icon: {
-                Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(Palette.warning)
-            }
-            .font(.app(.footnote))
-        }
+    private var problem: String? {
+        line.failure ?? (line.status == .manual && line.needsAttention
+            ? "No price source: set its price under Prices." : nil)
     }
 
     private var valueText: String {
@@ -253,7 +200,7 @@ private struct PriceListRow: View {
             model: CheckInPriceList.make(date: CheckInPreviewData.date, fetched: CheckInPreviewData.prices,
                                          library: model.library.library),
             isFetching: false, canFetch: true, fetchesOnCheckIn: true)
-            .navigationTitle("Prices and FX")
+            .navigationTitle("Prices")
     }
     .appEnvironment(model)
 }

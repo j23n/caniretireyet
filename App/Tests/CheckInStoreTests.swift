@@ -5,7 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// A check-in from its estimates to its save (UI.md, "Check-in"), on the
+/// A check-in from its missing numbers to its save (UI.md, "Check-in"), on the
 /// example library.
 @MainActor
 struct CheckInStoreTests {
@@ -19,26 +19,34 @@ struct CheckInStoreTests {
 
     private var nextDate: CalendarDate { PreviewLibrary.latestCheckIn.adding(days: 1).endOfMonth }
 
-    @Test func itOpensOnTheMonthAsUsual() throws {
-        let (_, store) = app("opens")
-        store.begin(on: nextDate)
-        let estimates = try #require(store.estimates)
-        #expect(!estimates.isEmpty)
-        #expect(!store.canSave)
-        #expect(store.summary != nil)
+    /// The example library's numbers, each as it was.
+    private func record(_ missing: MissingNumber, in store: CheckInStore) async throws {
+        try await store.record(TypedNumber(worth: missing.worth), for: missing)
     }
 
-    /// A check-in is saved only once every number in it is real.
-    @Test func itSavesOnlyOnceNothingIsEstimated() async throws {
+    @Test func itOpensWithTheNumbersThatAreMissing() throws {
+        let (_, store) = app("opens")
+        store.begin(on: nextDate)
+        let missing = try #require(store.missing)
+        #expect(!missing.isEmpty)
+        #expect(!store.canSave)
+        #expect(store.toGo?.left == missing.count)
+        // Your date isn't worked out from half of them.
+        store.updateOutlook()
+        #expect(store.outlook == .none)
+    }
+
+    /// A check-in is saved only once every number is in.
+    @Test func itSavesOnlyOnceNothingIsMissing() async throws {
         let (model, store) = app("saves")
         store.begin(on: nextDate)
-        let count = try #require(store.estimates?.count)
-        await #expect(throws: CheckInStoreError.estimatesLeft(count)) { try await store.save() }
+        let count = try #require(store.missing?.count)
+        await #expect(throws: CheckInStoreError.numbersMissing(count)) { try await store.save() }
         #expect(store.date == nextDate)
         for _ in 0..<count {
-            let next = try #require(store.estimates?.accounts.first)
-            try await store.confirm(next)
-            #expect(store.estimates?[next.account] == nil)
+            let next = try #require(store.missing?.first)
+            try await record(next, in: store)
+            #expect(store.missing?.contains { $0.account == next.account } == false)
         }
         #expect(store.canSave)
         let result = try await store.save()
@@ -52,14 +60,14 @@ struct CheckInStoreTests {
     @Test func aClosedCheckInGoesOnWhereItWas() async throws {
         let (_, store) = app("goes-on")
         store.begin(on: nextDate)
-        let first = try #require(store.estimates?.accounts.first)
-        let count = try #require(store.estimates?.count)
-        try await store.confirm(first)
+        let first = try #require(store.missing?.first)
+        let count = try #require(store.missing?.count)
+        try await record(first, in: store)
         store.cancel()
         #expect(store.unfinished == nextDate)
         store.begin()
         #expect(store.date == nextDate)
-        #expect(store.estimates?.count == count - 1)
+        #expect(store.missing?.count == count - 1)
     }
 
     /// A check-in closed on another device isn't saved either: no answer is
@@ -68,29 +76,30 @@ struct CheckInStoreTests {
         let (model, store) = app("elsewhere")
         #expect(!store.latestIsMissingNumbers)
         store.begin(on: nextDate)
-        let first = try #require(store.estimates?.accounts.first)
-        let count = try #require(store.estimates?.count)
-        try await store.confirm(first)
+        let first = try #require(store.missing?.first)
+        let count = try #require(store.missing?.count)
+        try await record(first, in: store)
         store.cancel()
         model.preferences.unfinishedCheckIn = nil
         #expect(store.unfinished == nil)
         #expect(store.latestIsMissingNumbers)
         store.begin(on: nextDate)
-        #expect(store.estimates?.count == count - 1)
+        #expect(store.missing?.count == count - 1)
         #expect(!store.canSave)
     }
 
     /// A saved check-in keeps what it has.
-    @Test func aSavedCheckInHasNoEstimates() {
+    @Test func aSavedCheckInMissesNothing() {
         let (_, store) = app("saved")
         store.begin(on: PreviewLibrary.latestCheckIn)
-        #expect(store.estimates?.isEmpty == true)
+        #expect(store.missing?.isEmpty == true)
         #expect(store.canSave)
     }
 
     @Test func theOutlookIsYourLastMondayAsItWouldBeSaved() async throws {
         let (_, store) = app("outlook")
         store.begin(on: nextDate)
+        for missing in try #require(store.missing) { try await record(missing, in: store) }
         store.updateOutlook()
         #expect(store.outlook.isWorking)
         let deadline = Date().addingTimeInterval(10)

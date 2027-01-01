@@ -61,10 +61,8 @@ struct AccountUpdateTests {
         #expect(update.pricesChange == 100)
     }
 
-    @Test func aPensionIsUsuallyPaidInByTheMonth() throws {
-        let update = try Self.update("pension", in: Self.library())
-        #expect(update.balance == 10_000)
-        #expect(update.usuallyPaidIn == 1200)
+    @Test func aPensionHasItsLastBalance() throws {
+        #expect(try Self.update("pension", in: Self.library()).balance == 10_000)
     }
 
     // MARK: No transactions
@@ -100,17 +98,16 @@ struct AccountUpdateTests {
 
     @Test func aCheckInDoesNotAskAgainForNoTransactions() {
         var library = Self.library()
-        func estimated(_ library: Library, on date: CalendarDate) -> [AccountID] {
+        func missing(_ library: Library, on date: CalendarDate) -> [AccountID] {
             let valuator = Valuator(library: library)
-            return valuator.checkInEstimates(valuator.checkInGroups(on: date, in: library), in: library)
-                .accounts.map(\.account)
+            return valuator.missingNumbers(valuator.checkInGroups(on: date, in: library)).map(\.account)
         }
-        #expect(estimated(library, on: Self.today).contains("broker"))
+        #expect(missing(library, on: Self.today).contains("broker"))
         library.recordNoTransactions(of: "broker", on: Self.today)
-        #expect(!estimated(library, on: Self.today).contains("broker"))
-        #expect(estimated(library, on: "2026-12-31").contains("broker"))
+        #expect(!missing(library, on: Self.today).contains("broker"))
+        #expect(missing(library, on: "2026-12-31").contains("broker"))
         library.askAgain(about: "pension", on: Self.today)
-        #expect(!estimated(library, on: "2026-12-31").contains("pension"))
+        #expect(!missing(library, on: "2026-12-31").contains("pension"))
     }
 
     @Test func anAccountWithListedHoldingsKeepsThem() throws {
@@ -230,21 +227,6 @@ struct AccountUpdateTests {
         library.recordNoTransactions(of: "savings", on: Self.today)
         library.makeCheckIn(on: Self.today)
         #expect(library.latestCheckInDate == Self.today)
-    }
-
-    /// Two parts of a month say as much as one: the usual month stays.
-    @Test func aMonthInTwoPartsIsOneUsualMonth() throws {
-        func usual(_ library: Library) throws -> AccountEstimate {
-            let valuator = Valuator(library: library)
-            let estimates = valuator.checkInEstimates(valuator.checkInGroups(on: "2027-01-31", in: library), in: library)
-            return try #require(estimates["bank"])
-        }
-        var whole = Self.library()
-        whole.upsert(Valuation(account: "bank", date: "2026-12-31", balance: 1300, moneyIn: 2300, moneyOut: 2000))
-        var parts = Self.library()
-        parts.recordTotals(balance: 500, cameIn: 1000, spent: 1500, of: "bank", on: "2026-12-18")
-        parts.upsert(Valuation(account: "bank", date: "2026-12-31", balance: 1300, moneyIn: 1300, moneyOut: 500))
-        #expect(try usual(parts) == usual(whole))
     }
 
     @Test func theLinesBeforeAnUpdateStayInTheirMonth() throws {

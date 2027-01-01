@@ -4,8 +4,7 @@ import Tracker
 
 /// What a check-in's month did (UI.md, "Check-in"): what came in, the tax,
 /// what was spent, the one-offs and what was saved, the savings rate, the
-/// lost value, and where what was saved went. The open check-in's counts
-/// the estimates still standing.
+/// lost value, and where what was saved went.
 struct CheckInSoFar: Hashable, Sendable {
     /// An account and what it saved: money moved in when positive.
     struct Share: Hashable, Sendable, Identifiable {
@@ -100,8 +99,6 @@ struct CheckInSoFarCard: View {
 
     let soFar: CheckInSoFar
     let title: String
-    /// Whether some of it is still estimated.
-    let isEstimated: Bool
     var budget: Budget?
     var showsDetails = true
 
@@ -141,12 +138,6 @@ struct CheckInSoFarCard: View {
                             .foregroundStyle(Palette.ink)
                         AmountSentenceText(budget.line)
                             .font(.app(.subheadline))
-                            .foregroundStyle(Palette.secondaryInk)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if isEstimated {
-                        Text("Counts the estimates until the real numbers are in.")
-                            .font(.app(.footnote))
                             .foregroundStyle(Palette.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -192,7 +183,7 @@ struct CheckInSoFarCard: View {
                 .lineLimit(1)
                 .privacySensitiveInFeedback(personal)
             Spacer(minLength: Metrics.s)
-            AmountText(amount, currency: library.baseCurrency, precision: isEstimated ? .whole : .cents, signed: signed)
+            AmountText(amount, currency: library.baseCurrency, precision: .cents, signed: signed)
                 .fontWeight(bold ? .semibold : .regular)
                 .lineLimit(1)
                 .fixedSize()
