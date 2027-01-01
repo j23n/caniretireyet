@@ -96,7 +96,7 @@ For a binding, `@Bindable var navigation = navigation` inside `body`.
 
   The helpers for single edits are in `LibraryStore+Editing.swift`, and what screens ask of the library in `LibraryStore+Queries.swift`.
 - **Backups:** `backups()`, `restore(from:)` and `backUp()`. `commit(backingUp:_:)` writes one before the edit, named after its reason. A while after a save, the day's is written again.
-- **Opening:** `start()` at launch opens the store. Without a library in it, the library comes back from the newest backup, or from an earlier version's folder (`LibraryConversion`). `.differs` waits for `acceptConversion()`, and `.needsSetup` shows onboarding, whose `createLibrary(settings:)` makes one. `bringIn(folder:accepting:)` converts a folder by hand.
+- **Opening:** `start()` at launch opens the store. Without a library in it, the library comes back from the newest backup, or from an earlier version's folder (`LibraryConversion`). `.differs` waits for `acceptConversion()`, and `.needsSetup` shows onboarding, whose `createLibrary(settings:)` makes one.
   - **Log:** each step goes to `LibraryLog` (`os.Logger`, subsystem: the bundle id, category `library`). In Console, filter on the category `library`.
 - **Sync:** `takeOverStored(opens:)` takes over what other devices changed.
 - `LibraryStore.inMemory(library)` holds a library without a store (previews, tests), with the same API. `LibraryStore.needingSetup(in:)` has no library yet, so onboarding shows (first launch's screen tests).

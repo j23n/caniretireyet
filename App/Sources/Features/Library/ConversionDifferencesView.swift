@@ -2,20 +2,18 @@ import Model
 import RecordStorage
 import SwiftUI
 
-/// What a launch, or *Bring In a Folder…*, shows when an earlier version's
-/// library came out different in the new store (`LibraryConversion`): each
-/// difference, and *Use It Anyway*.
+/// What a launch shows when an earlier version's library came out different in
+/// the new store (`LibraryConversion`): each difference, and *Use It Anyway*.
 struct ConversionDifferencesView: View {
     let differences: [LibraryConversion.Difference]
-    /// Closes it without using the library. Without it, there's no other way on.
-    var cancel: (() -> Void)?
-    let accept: () async -> Void
+    let names: [AccountID: String]
 
+    @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
     @State private var isConfirming = false
 
     var body: some View {
-        let words = ConversionWords(locale: locale)
+        let words = ConversionWords(names: names, locale: locale)
         let lines = differences.map(words.line)
         VStack(spacing: Metrics.l) {
             VStack(spacing: Metrics.s) {
@@ -29,18 +27,16 @@ struct ConversionDifferencesView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.s) {
                     ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
-                        Text(verbatim: line)
+                        AmountSentenceText(line)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .privacySensitive()
                 .textSelection(.enabled)
                 .padding(Metrics.m)
             }
             .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
             HStack(spacing: Metrics.m) {
-                if let cancel { Button("Cancel", role: .cancel, action: cancel) }
-                ShareLink("Share the List", item: lines.joined(separator: "\n"))
+                ShareLink("Share the List", item: lines.map(\.text).joined(separator: "\n"))
                 Button("Use It Anyway") { isConfirming = true }
                     .buttonStyle(.borderedProminent)
             }
@@ -51,7 +47,7 @@ struct ConversionDifferencesView: View {
         .background(Palette.page)
         .confirmationDialog("Use your library with these differences?", isPresented: $isConfirming, titleVisibility: .visible) {
             Button("Use It Anyway") {
-                Task { await accept() }
+                Task { await library.acceptConversion() }
             }
         } message: {
             Text("The old files stay on this device.")
@@ -61,21 +57,24 @@ struct ConversionDifferencesView: View {
 
 /// The differences in words.
 struct ConversionWords {
+    var names: [AccountID: String] = [:]
     var locale = Locale.current
 
-    func line(_ difference: LibraryConversion.Difference) -> String {
+    func line(_ difference: LibraryConversion.Difference) -> AmountSentence {
         switch difference {
         case .unreadable(let paths): "Files that can’t be read: \(paths.joined(separator: ", "))"
         case .setup: "Settings, accounts or plans"
-        case .transactions(let account): "\(account): its transactions or trades"
+        case .transactions(let account): "\(name(account)): its transactions or trades"
         case .prices: "Prices or exchange rates"
         case .worth(let account, let date, let before, let after):
-            "\(account) on \(day(date)): \(number(before)) before, \(number(after)) now"
-        case .holdings(let account, let date): "\(account) on \(day(date)): what it held"
+            "\(name(account)) on \(day(date)): \(amount: number(before)) before, \(amount: number(after)) now"
+        case .holdings(let account, let date): "\(name(account)) on \(day(date)): what it held"
         case .moneyInOut(let account, let money, let before, let after):
-            "\(account), \(name(money)): \(number(before)) before, \(number(after)) now"
+            "\(name(account)), \(name(money)): \(amount: number(before)) before, \(amount: number(after)) now"
         }
     }
+
+    private func name(_ account: AccountID) -> String { names[account] ?? account.rawValue }
 
     private func name(_ money: LibraryConversion.Money) -> String {
         switch money {
@@ -94,6 +93,6 @@ struct ConversionWords {
 #Preview("Differences") {
     ConversionDifferencesView(differences: [
         .setup, .worth("conto-fineco", "2026-09-30", before: 4210.55, after: 4200.55), .holdings("directa", "2026-08-31"),
-    ]) {}
+    ], names: ["conto-fineco": "Conto Fineco", "directa": "Directa"])
     .previewEnvironment()
 }

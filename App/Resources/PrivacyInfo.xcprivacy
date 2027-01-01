@@ -22,7 +22,7 @@
 			</array>
 		</dict>
 		<!-- Modification dates of an earlier version's library files in the app's container (Storage's
-		     FileAccessing), read when they're brought into the store. -->
+		     FileAccessing), and of the app's backups (RecordStorage's RecordBackups). -->
 		<dict>
 			<key>NSPrivacyAccessedAPIType</key>
 			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>

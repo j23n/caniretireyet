@@ -40,7 +40,7 @@ private struct FilePage<Content: View, Confirm: View>: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(Palette.page)
-            .personalNavigationTitle(title, hidden: LocalizedStringKey(isPersonal ? "Account" : title))
+            .personalNavigationTitle(title, hidden: isPersonal ? "Account" : LocalizedStringKey(title))
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
