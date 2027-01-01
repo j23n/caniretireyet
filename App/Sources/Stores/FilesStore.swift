@@ -87,6 +87,14 @@ final class FilesStore {
         return overview
     }
 
+    /// How many transactions and trades the files added last brought to each
+    /// account, as long as they're there.
+    var newCounts: [AccountID: Int] {
+        guard let latest else { return [:] }
+        let accounts = Set(library.records.imports.values.filter { $0.batch == latest.batch }.flatMap(\.accounts))
+        return latest.counts.filter { accounts.contains($0.key) }
+    }
+
     // MARK: Adding
 
     /// Opens the system's file picker, once a sheet that's open has closed.
@@ -332,6 +340,7 @@ final class FilesStore {
         pricing = Task { [weak self] in
             await self?.findPriceSources()
             await self?.fetchPrices(on: today)
+            await self?.fillPastPrices()
         }
     }
 
@@ -351,6 +360,15 @@ final class FilesStore {
         }
         guard !Task.isCancelled, !sources.isEmpty else { return }
         try? library.setPriceSources(sources)
+    }
+
+    /// Fetches the prices of the past days that files brought. What can't be
+    /// fetched is among what's to do on Today.
+    private func fillPastPrices() async {
+        guard !Task.isCancelled else { return }
+        let filler = PastPriceFiller()
+        filler.prepare(library: library, prices: prices)
+        await filler.run(library: library, prices: prices)
     }
 
     private func fetchPrices(on date: CalendarDate) async {

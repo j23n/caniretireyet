@@ -30,7 +30,7 @@ struct FilesScreen: View {
                     FilesHero(answer: answer, plan: plan, isWide: isWide)
                 }
                 if !overview.rows.isEmpty {
-                    LanesCard(overview: overview, words: words, counts: files.latest?.counts ?? [:], isWide: isWide)
+                    LanesCard(overview: overview, words: words, counts: files.newCounts, isWide: isWide)
                 }
                 toSort
                 if overview.isFirst {
@@ -64,7 +64,8 @@ struct FilesScreen: View {
     }
 
     private func title(_ overview: FilesOverview) -> String {
-        overview.isFirst && !overview.rows.isEmpty ? "\(Wording.count(overview.rows.count, "account")) found" : "Files"
+        let found = overview.rows.count(where: \.hasFiles)
+        return overview.isFirst && found > 0 ? "\(Wording.count(found, "account")) found" : "Files"
     }
 
     private var empty: some View {

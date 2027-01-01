@@ -171,14 +171,20 @@ private struct LaneMonths: View {
 
     @Environment(\.locale) private var locale
 
+    /// As wide as a month's name gets.
+    private static let name: CGFloat = 40
+
     var body: some View {
         GeometryReader { proxy in
             ForEach(lanes.months.filter(\.isNamed)) { month in
+                // One that just began ends where the lanes do.
+                let start = month.at * proxy.size.width, last = proxy.size.width - Self.name
                 Text(verbatim: month.month.firstDay.dateValue.formatted(.dateTime.month(.abbreviated).locale(locale)))
                     .font(.app(.caption))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize()
-                    .offset(x: month.at * proxy.size.width)
+                    .frame(width: Self.name, alignment: start > last ? .trailing : .leading)
+                    .offset(x: min(start, last))
             }
         }
         .frame(height: 16)
