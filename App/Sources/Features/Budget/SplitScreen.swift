@@ -160,11 +160,12 @@ private struct SplitEditor: View {
             Spacer(minLength: 0)
             AmountText(draft.rest, currency: currency, precision: .cents)
                 .foregroundStyle(draft.rest > 0 ? Palette.ink : Palette.critical)
-                .padding(.horizontal, Metrics.m)
+                // As high as the fields above it (`typedFieldOutline`).
+                .padding(.horizontal, Metrics.s)
+                .padding(.vertical, 6)
                 .frame(width: PartAmountField.width, alignment: .trailing)
-                .frame(minHeight: Metrics.touchTarget)
                 .background(Palette.gridline.opacity(0.5),
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            in: RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .accessibilityLabel("The rest")
             if draft.typed.count > 1 {
                 Color.clear.frame(width: PartAmountField.removeWidth, height: 1).accessibilityHidden(true)

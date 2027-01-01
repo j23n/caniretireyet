@@ -154,7 +154,7 @@ struct CashPaymentScreen: View {
         } header: {
             VStack(alignment: .leading, spacing: 2) {
                 SectionHeader("What was it for?")
-                Text("Tap one and it’s saved.")
+                Text(verbatim: "\(InputWords.tap) one and it’s saved.")
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
             }

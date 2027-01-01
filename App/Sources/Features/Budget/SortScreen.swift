@@ -44,7 +44,7 @@ struct SortScreen: View {
                     .foregroundStyle(Palette.ink)
                     .accessibilityAddTraits(.isHeader)
                 if !unsorted.isEmpty {
-                    note("Tap the check to say yes, or the row to choose something else.")
+                    note("\(InputWords.tap) the check to say yes, or the row to choose something else.")
                 }
                 if !rows.isEmpty {
                     LazyVStack(spacing: 0) {

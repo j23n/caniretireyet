@@ -102,7 +102,7 @@ struct CashFlowCard: View {
                 }
                 .foregroundStyle(Palette.ink)
             } else {
-                Text("Tap an amount on the right to see its name.")
+                Text(verbatim: "\(InputWords.tap) an amount on the right to see its name.")
                     .foregroundStyle(Palette.secondaryInk)
             }
         }
