@@ -295,7 +295,7 @@ private struct RuleScreen: View {
                 Section("Category") {
                     CategoryChoice(selection: Binding { rule.category } set: { category in
                         if let category { sort(into: category) }
-                    }, keeping: rule.category, allowsNone: false)
+                    }, keeping: rule.category, allowsNone: false, margin: 0)
                 }
             }
             Section {

@@ -29,6 +29,22 @@ struct TransactionWords {
         Wording.list(parts.sorted { abs($1.amount) < abs($0.amount) }.map { settings.category($0.category).name })
     }
 
+    /// What a transaction is once it's sorted: its category, or what else it
+    /// is, with its emoji and the group whose color it has.
+    func what(_ line: BankLine) -> (emoji: String, words: String, group: SpendingCategory?) {
+        let parts = line.countedParts
+        if parts.count > 1 { return ("✂️", names(parts), nil) }
+        let kind: BudgetLine.Kind = switch line.statementClass {
+        case .spending: .spent(line.category)
+        case .income, .interest: .cameIn
+        case .tax: .tax
+        case .transfer: .moved(line.otherAccount)
+        case .oneOff: .oneOff
+        default: .notCounted
+        }
+        return (emoji(kind), detail(kind, of: line), group(kind))
+    }
+
     func detail(_ kind: BudgetLine.Kind, of line: BankLine) -> String {
         switch kind {
         case .spent(let category?): settings.category(category).name

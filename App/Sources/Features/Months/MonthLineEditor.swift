@@ -8,9 +8,9 @@ import Tracker
 /// to which of your accounts: it's saved at once, not spent. The same can
 /// go to the month's other lines with the same words and be remembered for
 /// the next statement. Spending can be sorted into a category
-/// (``CategoryChoice``) or split over two. A note, *Remove
-/// Line* for a line listed twice (or *Restore Line*), and *Confirm*, which
-/// checks it.
+/// (``CategoryChoice``) or split over several
+/// (``SplitScreen``). A note, *Remove Line* for a line listed twice (or
+/// *Restore Line*), and *Confirm*, which checks it.
 struct MonthLineEditor: View {
     let line: BankLine
     let account: Account
@@ -44,9 +44,11 @@ struct MonthLineEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.l) {
             header
-            classButtons
+            StatementClassButtons(selection: Binding { edit.statementClass } set: { kind in
+                if let kind { edit.statementClass = kind }
+            }, classes: MonthText.classes(recordsInterest: account.kind.recordsInterest))
             if edit.statementClass == .transfer {
-                otherAccountPicker
+                OtherAccountPicker(other: $edit.other, line: line)
             }
             if edit.statementClass == .spending {
                 categoryPicker
@@ -79,8 +81,15 @@ struct MonthLineEditor: View {
         }
         .newCategoryAlert($newCategory) { edit.category = $0 }
         .sheet(isPresented: $isSplitting) {
-            NavigationStack { SplitScreen(key: line.key) }
-                .fullHeightSheet()
+            NavigationStack {
+                SplitScreen(key: line.key)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { isSplitting = false }
+                        }
+                    }
+            }
+            .fullHeightSheet()
         }
         .onChange(of: line) { old, line in
             guard line.countedParts != old.countedParts else { return }
@@ -111,58 +120,6 @@ struct MonthLineEditor: View {
                     .font(.app(.caption))
                     .foregroundStyle(Palette.secondaryInk)
             }
-        }
-    }
-
-    private var classButtons: some View {
-        VStack(alignment: .leading, spacing: Metrics.s) {
-            Text("What is it?")
-                .font(.app(.subheadline).weight(.semibold))
-                .foregroundStyle(Palette.secondaryInk)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.s), count: 3),
-                      spacing: Metrics.s) {
-                ForEach(MonthText.classes(recordsInterest: account.kind.recordsInterest), id: \.self) { kind in
-                    classButton(kind)
-                }
-            }
-        }
-    }
-
-    private func classButton(_ kind: StatementClass) -> some View {
-        let isChosen = edit.statementClass == kind
-        return Button {
-            edit.statementClass = kind
-        } label: {
-            Text(MonthText.kind(kind, other: nil))
-                .font(.app(.subheadline).weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(maxWidth: .infinity, minHeight: 36)
-                .foregroundStyle(isChosen ? Palette.accentDeep : Palette.ink)
-                .background(isChosen ? Palette.accent.opacity(0.15) : Palette.card,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .strokeBorder(isChosen ? Palette.accent : Palette.border, lineWidth: 1)
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isChosen ? .isSelected : [])
-    }
-
-    private var otherAccountPicker: some View {
-        VStack(alignment: .leading, spacing: Metrics.s) {
-            PillPicker("To", selection: $edit.other, value: otherName, isPersonal: true) {
-                Text("Not one of mine").tag(AccountID?.none)
-                ForEach(otherAccounts) { other in
-                    Text(other.name).tag(AccountID?.some(other.id))
-                }
-            }
-            .personalControl()
-            Text(movedNote)
-                .font(.app(.caption))
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -209,25 +166,6 @@ struct MonthLineEditor: View {
                 .buttonStyle(.bordered)
                 .disabled(!library.canEdit)
         }
-    }
-
-    /// What the account's pill says: its name, or "Not one of mine".
-    private var otherName: String {
-        edit.other.flatMap { library.library.accounts[$0]?.name } ?? "Not one of mine"
-    }
-
-    private var movedNote: String {
-        guard let other = edit.other, let name = library.library.accounts[other]?.name else {
-            return "Moved between your own accounts: neither came in nor spent."
-        }
-        return "Not spent. This counts as saved right away, even before \(name) shows the money."
-    }
-
-    /// Every other open account money can move to, by name.
-    private var otherAccounts: [Account] {
-        library.library.accounts.values
-            .filter { $0.id != account.id && ($0.isOpen(on: line.date) || $0.id == line.otherAccount) }
-            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 
     @ViewBuilder
@@ -282,6 +220,92 @@ struct MonthLineEditor: View {
         } catch {
             errorMessage = LibraryStore.describe(error)
         }
+    }
+}
+
+/// What a line is, to choose from buttons: "Income", "Spending", "Tax".
+struct StatementClassButtons: View {
+    @Binding var selection: StatementClass?
+    let classes: [StatementClass]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.s) {
+            Text("What is it?")
+                .font(.app(.subheadline).weight(.semibold))
+                .foregroundStyle(Palette.secondaryInk)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Metrics.s), count: 3),
+                      spacing: Metrics.s) {
+                ForEach(classes, id: \.self) { button($0) }
+            }
+        }
+    }
+
+    private func button(_ kind: StatementClass) -> some View {
+        let isChosen = selection == kind
+        return Button {
+            selection = kind
+        } label: {
+            Text(MonthText.kind(kind, other: nil))
+                .font(.app(.subheadline).weight(.semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: Self.height)
+                .foregroundStyle(isChosen ? Palette.accentDeep : Palette.ink)
+                .background(isChosen ? Palette.accent.opacity(0.15) : Palette.card,
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .strokeBorder(isChosen ? Palette.accent : Palette.border, lineWidth: 1)
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
+    }
+
+    #if os(macOS)
+    private static let height: CGFloat = 32
+    #else
+    private static let height: CGFloat = Metrics.touchTarget
+    #endif
+}
+
+/// Where money moved went, or came from: one of the person's other
+/// accounts, or none of them.
+struct OtherAccountPicker: View {
+    @Binding var other: AccountID?
+    let line: BankLine
+
+    @Environment(LibraryStore.self) private var library
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Metrics.s) {
+            PillPicker("To", selection: $other, value: name ?? "Not one of mine", isPersonal: true) {
+                Text("Not one of mine").tag(AccountID?.none)
+                ForEach(accounts) { account in
+                    Text(account.name).tag(AccountID?.some(account.id))
+                }
+            }
+            .personalControl()
+            Text(verbatim: note)
+                .font(.app(.caption))
+                .foregroundStyle(Palette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .privacySensitiveInFeedback(name != nil)
+        }
+    }
+
+    private var name: String? { other.flatMap { library.library.accounts[$0]?.name } }
+
+    private var note: String {
+        guard let name else { return "Moved between your own accounts: neither came in nor spent." }
+        return "Not spent. This counts as saved right away, even before \(name) shows the money."
+    }
+
+    /// Every other open account money can move to, by name.
+    private var accounts: [Account] {
+        library.library.accounts.values
+            .filter { $0.id != line.account && ($0.isOpen(on: line.date) || $0.id == line.otherAccount) }
+            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
     }
 }
 

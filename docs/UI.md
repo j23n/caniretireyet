@@ -224,7 +224,7 @@ In Budget's *Year*, under the categories, when the year has money in and out rec
 
 ### Spending categories
 
-Categories belong to groups ([IMPORT.md](IMPORT.md#categories)), and these screens show the groups: *Spending by category*, a line's badge, the badges its editor offers and Settings › Categories. When a line has a category inside a group, its editor offers that one too, chosen.
+Categories belong to groups ([IMPORT.md](IMPORT.md#categories)), and these screens show the groups: *Spending by category*, a line's badge, the tiles its editor offers and Settings › Categories. When a line has a category inside a group, its editor offers that one too, chosen.
 
 A badge shows a group's emoji and name on its pastel color, with its own ink, as a tile's tint is (`CategoryTint`, `CategoryBadge`). A suggestion's badge is dashed with a question mark until the line is checked. A name longer than 16 characters is cut with "…" on badges and in *Spending by category*. The app's nine groups each have a color; one of your own gets one picked from its ID until you choose one.
 
@@ -263,24 +263,32 @@ This is the one place that counts in Mondays. Everywhere else a change is said a
 
 ### Sorting
 
-What *Sort 5* opens: the spending without a category in the months shown, one transaction at a time ([IMPORT.md](IMPORT.md#categories)). "1 of 16" is in the bar. After an import that brought some, its last page offers it too.
+What *Sort 5* opens: the spending without a category in the months shown, all of it on one page ([IMPORT.md](IMPORT.md#categories)), on the Mac in a sheet. Budget, a check-in, an import that brought some and a month's lines offer it.
 
-- **On top** who it's from, the amount, the day and the account.
-- **Category**: the suggestion is chosen already, with what it goes by, "3 of 4 from SUMUP went here". Any other is a tap away, and *New…* adds one.
-- **The same for the 3 others from Luca**, and **Remember it for the next import**, two switches. They start on, but off when another with the same words isn't spending, such as money moved to someone you also paid.
-- *Save and Next*, *Skip*, *Split…* and *It wasn't spending…*, which opens the transaction's editor.
-- **Undo** takes the last one back, with the others it changed and what it remembered.
-- **At the end** "All sorted", or "2 skipped" with *Sort Them Now*. The skipped ones count under *Everything else*.
+- **On top** how many are left, "5 transactions to sort", then "All sorted".
+- **A row for each**, the newest first: who it's from and the amount, under them the suggested category with a question mark, "Eating out?", and the day. A tap on the check at its end says yes. Where nothing is suggested, the row says *Choose* instead. One that's sorted stays in the list, with a filled check.
+- *Accept 4 Suggestions*, at the bottom, says yes to all of them. Saying yes remembers nothing for the next import; choosing in the sheet can.
+- **Undo.** The last step floats over the page, "Sorted to Eating out", with *Undo*, until the next one replaces it ([Floating lines](#design-system)). It takes back the others that went along and what was remembered too, and then offers the step before.
+- The transactions you leave count under *Everything else*.
 
 What no transaction says, such as a typed total, can't be sorted here.
 
+**A tap on a row** opens *Category*, a sheet:
+
+- **The transaction**, with its account and what the suggestion goes by, "3 of 4 went here", while it's the one chosen.
+- **The categories** (`CategoryChoice`), as tall whatever is chosen: two rows of tiles that scroll sideways, *New…* at their end, and one row with what's inside the category chosen. A month's line and a rule in Settings have the same.
+- **The same for the 2 others from Luca.** It starts on only where every earlier payment to the same sender went to the category chosen.
+- **Remember it for the next import.** It starts on, but off when another with the same words isn't spending, such as money moved to someone you also paid.
+- *Split* divides it ([Splitting a transaction](#splitting-a-transaction)).
+- *Not Spending* asks what it was: income, tax, moved and to which of your accounts, a one-off, or not counted, such as money you paid for someone who paid you back. It takes a note, and is remembered only when you say so.
+
 ### Splitting a transaction
 
-For a shop that sells more than one thing. The bank's amount stays; only what it was for is divided.
+For a shop that sells more than one thing. The bank's amount stays; only what it was for is divided, over as many categories as it takes.
 
-- **The first part** is typed, or moved with the slider in round steps. The rest is the second part's.
-- **What each is for** is any category, or one inside it.
-- *Split It* saves it. *Don't Split It* puts all of it in the larger part's category. A file can have a line with more than two parts; the page says that all but the first go to the second part.
+- **Each part** has its category, or one inside it, and an amount you type. *Add a Part* adds one, and the minus takes one away.
+- **The last one takes the rest**, so the parts always add up. A strip on top shows them in their colors.
+- *Split 3 Ways* saves it, once every part has something and no two are for the same. *Don't Split It* puts all of it in the largest part's category.
 - In a list it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
 
 ### Giving pay a job
@@ -716,12 +724,12 @@ The bank's CSV for one account's month, read as a statement of that account thro
 
 ### A month's lines
 
-One account's month: its lines in date order, each with the bank's text and its amount, then its date and what it is (a chip: Income, Spending, Tax, Moved to *account*, One-off, Interest for an account that records it, Not counted): "3 Oct · Moved to Directa?". A suggestion's chip is dashed, with a question mark, until it's checked. A spending line with a category has its badge beside the chip ([Spending categories](#spending-categories)). Filters: All, To Check, Not Sorted (spending without a category), Spending, Moved, Removed.
+One account's month: its lines in date order, each with the bank's text and its amount, then its date and what it is (a chip: Income, Spending, Tax, Moved to *account*, One-off, Interest for an account that records it, Not counted): "3 Oct · Moved to Directa?". A suggestion's chip is dashed, with a question mark, until it's checked. A spending line with a category has its badge beside the chip ([Spending categories](#spending-categories)). Filters: All, To Check, Spending, Moved, Removed. Above the lines, "5 have no category yet." with *Sort 5* ([Sorting](#sorting)).
 
-On iPhone the screen is one column: a banner saying whether it adds up, the filters *All*, *To Check* and *Not Sorted*, the lines (two lines each, without notes), then *Does it add up?* with the bank's balance and the months after it. *Add Line* is the + in the toolbar and *Import CSV…* is in its menu; the one button at the bottom is *Accept N Suggestions*, while there are any. A month whose totals were typed shows them instead of lines, with *Change Totals…*.
+On iPhone the screen is one column: a banner saying whether it adds up, the filters *All* and *To Check*, the lines (two lines each, without notes), then *Does it add up?* with the bank's balance and the months after it. *Add Line* is the + in the toolbar and *Import CSV…* is in its menu; the one button at the bottom is *Accept N Suggestions*, while there are any. A month whose totals were typed shows them instead of lines, with *Change Totals…*.
 
 - **Does it add up?** The opening balance, plus money in, less money out, is the closing balance the lines lead to; beside it the bank's balance on the check-in's date, which can be typed. A month that doesn't add up says by how much: a line is missing, listed twice, or a balance was typed wrong. When it's off by exactly one payment that two imports may have written differently, it offers *Check a Payment That May Be in Twice…* ([Changed on two devices](#changed-on-two-devices)).
-- **A line** opens its editor, beside the lines on the Mac and iPad and as a sheet on iPhone: buttons for what it is; for money moved, to which of your accounts (it's saved right away, not spent); for spending, its category, chosen from the badges of the visible categories (the line's own too, even when hidden; tapping the chosen one again clears it), or *New…*, which asks for a name and an emoji, adds the category to the library at once and chooses it; *The same for the other N lines* from the same words this month, and *Remember it* for the next statements (a rule in the account's import profile, when it has one); a note; *Remove Line* for one listed twice, or *Restore Line*; and *Confirm*, which checks it.
+- **A line** opens its editor, beside the lines on the Mac and iPad and as a sheet on iPhone: buttons for what it is; for money moved, to which of your accounts (it's saved right away, not spent); for spending, its category, chosen from tiles as on [Sort's sheet](#sorting) (the line's own too, even when hidden; tapping the chosen one again clears it), or *New…*, which asks for a name and an emoji, adds the category to the library at once and chooses it; *The same for the other N lines* from the same words this month, and *Remember it* for the next statements (a rule in the account's import profile, when it has one); a note; *Remove Line* for one listed twice, or *Restore Line*; and *Confirm*, which checks it.
 - **Add Line** types in one the bank's export left out: its day in the month, money in or out, the amount, the bank's text and what it is. It's confirmed.
 - The side shows the month's totals (came in, interest, one-offs, tax, spent, moved, saved, the one-offs with it, and the savings rate, which leaves them out) and, for a past month, the months after it, which follow a change.
 

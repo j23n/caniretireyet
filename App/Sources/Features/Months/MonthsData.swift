@@ -106,7 +106,6 @@ enum MonthText {
 enum MonthLineFilter: String, Hashable, Sendable, CaseIterable, Identifiable {
     case all
     case toCheck
-    case notSorted
     case spending
     case moved
     case removed
@@ -117,7 +116,6 @@ enum MonthLineFilter: String, Hashable, Sendable, CaseIterable, Identifiable {
         switch self {
         case .all: "All"
         case .toCheck: "To Check"
-        case .notSorted: "Not Sorted"
         case .spending: "Spending"
         case .moved: "Moved"
         case .removed: "Removed"
@@ -130,7 +128,6 @@ enum MonthLineFilter: String, Hashable, Sendable, CaseIterable, Identifiable {
         switch self {
         case .all: true
         case .toCheck: !line.isRemoved && !line.isConfirmed
-        case .notSorted: !line.isRemoved && line.statementClass == .spending && line.category == nil
         case .spending: !line.isRemoved && line.statementClass == .spending
         case .moved: !line.isRemoved && line.statementClass == .transfer
         case .removed: line.isRemoved

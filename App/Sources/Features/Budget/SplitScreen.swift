@@ -2,14 +2,17 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Splitting a transaction over two categories (UI.md, "Splitting a
+/// Splitting a transaction over several categories (UI.md, "Splitting a
 /// transaction"), for a shop that sells more than one thing.
 struct SplitScreen: View {
     let key: BankLineKey
+    /// What the first part is for at first, when it isn't the line's own.
+    var category: CategoryID?
+    /// Saves the split and leaves the page; without one, it's saved here.
+    var save: ((MonthLineEdit) throws -> Void)?
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         ScrollView {
@@ -17,8 +20,9 @@ struct SplitScreen: View {
                 if let line = library.library.line(key), let account = library.library.accounts[key.account],
                    line.amount != 0, !line.isRemoved {
                     SplitEditor(line: line, currency: account.currency,
-                                draft: SplitDraft(line, month: budgets.month(key.date.yearMonth),
-                                                  settings: library.settings))
+                                draft: SplitDraft(line, category: category, month: budgets.month(key.date.yearMonth),
+                                                  settings: library.settings),
+                                save: save)
                 } else {
                     Card { Text("This transaction isn’t here anymore.").foregroundStyle(Palette.secondaryInk) }
                 }
@@ -31,122 +35,148 @@ struct SplitScreen: View {
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         #endif
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button("Cancel") { dismiss() }
-            }
-        }
     }
 }
 
 private struct SplitEditor: View {
     let line: BankLine
     let currency: CurrencyCode
+    let save: ((MonthLineEdit) throws -> Void)?
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
-    @FocusState private var isFocused: Bool
+    @FocusState private var focused: SplitDraft.Part.ID?
     @State private var draft: SplitDraft
-    @State private var text = ""
+    /// What's typed for each part.
+    @State private var texts: [SplitDraft.Part.ID: String] = [:]
     @State private var error: String?
 
-    init(line: BankLine, currency: CurrencyCode, draft: SplitDraft) {
+    init(line: BankLine, currency: CurrencyCode, draft: SplitDraft, save: ((MonthLineEdit) throws -> Void)?) {
         self.line = line
         self.currency = currency
+        self.save = save
         _draft = State(initialValue: draft)
     }
 
-    private var dial: SplitDial { SplitDial(total: draft.total) }
-
     var body: some View {
+        title
+        BudgetStrip(pieces: pieces, whole: abs(draft.total))
         Card {
-            title
-            BudgetStrip(pieces: pieces, whole: draft.total)
-            part(draft.first, draft.amount)
-            Divider()
-            part(draft.second, draft.rest)
-        }
-        .onAppear { fill() }
-        .onChange(of: text) { _, text in draft.amount = AmountInput.parse(text, locale: locale).value }
-        Card {
-            VStack(alignment: .leading, spacing: Metrics.xs) {
-                LineOrStack(Text("First part").accessibilityHidden(true),
-                            OutlinedAmountField(title: "First part", text: $text, currency: currency,
-                                                isFocused: $isFocused),
-                            spread: true)
-                Slider(value: dragged, in: dial.range) { Text("First part") }
-                    .labelsHidden()
-                    .tint(Palette.accent)
-                    // The field above says and takes the same amount.
-                    .accessibilityHidden(true)
+            VStack(spacing: Metrics.s) {
+                ForEach($draft.typed) { $part in
+                    partRow($part)
+                    Divider()
+                }
+                restRow
             }
-            picker("First part is for", $draft.first)
-            Divider()
-            picker("The rest is for", $draft.second)
         }
         .foregroundStyle(Palette.ink)
         .disabled(!library.canEdit)
-        if let problem = error ?? draft.problem ?? draft.note {
+        .onAppear(perform: fill)
+        LineOrStack(
+            Button { draft.add(library.settings) } label: { Label("Add a Part", systemImage: "plus") }
+                .textButtonStyle()
+                .frame(minHeight: Metrics.touchTarget)
+                .disabled(!library.canEdit),
+            Text("The last one takes the rest.")
+                .font(.app(.footnote))
+                .foregroundStyle(Palette.secondaryInk),
+            spread: true)
+        if let problem = error ?? draft.problem {
             Text(verbatim: problem)
                 .font(.app(.footnote))
-                .foregroundStyle(error == nil ? Palette.secondaryInk : Palette.critical)
+                .foregroundStyle(Palette.critical)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, Metrics.l)
         }
         buttons
     }
 
     private var title: some View {
-        let amount = AmountFormat.amount(abs(line.amount), currency: currency, precision: .cents, locale: locale)
-        let name = TransactionWords.title(of: line, in: library.library.accounts)
-        return AmountSentenceText("\(name) was \(amount: amount)")
-            .font(.app(.headline))
+        LineOrStack(
+            Text(verbatim: TransactionWords.title(of: line, in: library.library.accounts))
+                .font(.app(.headline))
+                .fixedSize(horizontal: false, vertical: true),
+            AmountText(abs(line.amount), currency: currency, precision: .cents)
+                .font(.app(.title3).bold()),
+            spread: true)
             .foregroundStyle(Palette.ink)
-            .fixedSize(horizontal: false, vertical: true)
             .privacySensitiveInFeedback()
+            .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// Shows the amounts of a line that's split already.
     private func fill() {
-        guard text.isEmpty, let amount = draft.amount else { return }
-        text = AmountInput.text(for: amount, locale: locale)
+        for part in draft.typed where texts[part.id] == nil {
+            texts[part.id] = part.amount.map { AmountInput.text(for: $0, locale: locale) }
+        }
     }
 
-    // MARK: The two parts
+    // MARK: The parts
 
     private var pieces: [BudgetStrip.Piece] {
-        let first = tint(draft.first), second = tint(draft.second)
-        return [
-            BudgetStrip.Piece(id: "first", amount: draft.amount ?? 0, color: first.accent),
-            // Both can go into the same color.
-            BudgetStrip.Piece(id: "second", amount: draft.rest ?? 0,
-                              color: first == second ? second.accent.opacity(0.5) : second.accent),
-        ]
-    }
-
-    private func tint(_ id: CategoryID) -> CategoryTint {
-        CategoryTint(library.settings.category(library.settings.group(of: id)))
-    }
-
-    private func part(_ id: CategoryID, _ amount: Decimal?) -> some View {
-        let category = library.settings.category(id)
-        return HStack(spacing: Metrics.m) {
-            EmojiDisc(emoji: category.effectiveEmoji, tint: tint(id))
-            Text(verbatim: category.name)
-                .font(.app(.subheadline).weight(.semibold))
-                .privacySensitiveInFeedback(!category.isBuiltIn)
-            Spacer(minLength: Metrics.s)
-            AmountText(max(0, amount ?? 0), currency: currency, precision: .cents)
+        let parts = draft.typed.map { (category: $0.category, amount: $0.amount ?? 0) }
+            + [(category: draft.restCategory, amount: max(0, draft.rest))]
+        var used: Set<CategoryColor> = []
+        return parts.enumerated().map { index, part in
+            let group = library.settings.category(library.settings.group(of: part.category))
+            let accent = CategoryTint(group).accent
+            // Two parts can have the same color.
+            let isNew = used.insert(group.effectiveColor).inserted
+            return BudgetStrip.Piece(id: String(index), amount: part.amount,
+                                     color: isNew ? accent : accent.opacity(0.5))
         }
-        .foregroundStyle(Palette.ink)
-        .accessibilityElement(children: .combine)
     }
 
-    private var dragged: Binding<Double> {
-        Binding { dial.position(of: draft.amount) } set: {
-            isFocused = false
-            text = AmountInput.text(for: dial.amount(at: $0), locale: locale)
+    private func partRow(_ part: Binding<SplitDraft.Part>) -> some View {
+        let id = part.wrappedValue.id
+        let number = (draft.typed.firstIndex { $0.id == id } ?? 0) + 1
+        return HStack(spacing: Metrics.s) {
+            picker("Part \(number) is for", part.category)
+            Spacer(minLength: 0)
+            PartAmountField(title: "Amount of part \(number)", text: text(id), currency: currency, id: id,
+                            focused: $focused)
+            if draft.typed.count > 1 {
+                Button {
+                    draft.remove(id)
+                    texts[id] = nil
+                } label: {
+                    Image(systemName: "minus")
+                        .fontWeight(.bold)
+                        .foregroundStyle(Palette.critical)
+                        .frame(width: PartAmountField.removeWidth, height: Metrics.touchTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "Remove part \(number)"))
+            }
+        }
+    }
+
+    private var restRow: some View {
+        HStack(spacing: Metrics.s) {
+            picker("The rest is for", $draft.restCategory)
+            Spacer(minLength: 0)
+            AmountText(draft.rest, currency: currency, precision: .cents)
+                .foregroundStyle(draft.rest > 0 ? Palette.ink : Palette.critical)
+                .padding(.horizontal, Metrics.m)
+                .frame(width: PartAmountField.width, alignment: .trailing)
+                .frame(minHeight: Metrics.touchTarget)
+                .background(Palette.gridline.opacity(0.5),
+                            in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .accessibilityLabel("The rest")
+            if draft.typed.count > 1 {
+                Color.clear.frame(width: PartAmountField.removeWidth, height: 1).accessibilityHidden(true)
+            }
+        }
+    }
+
+    private func text(_ id: SplitDraft.Part.ID) -> Binding<String> {
+        Binding { texts[id] ?? "" } set: { text in
+            texts[id] = text
+            guard let index = draft.typed.firstIndex(where: { $0.id == id }) else { return }
+            draft.typed[index].amount = AmountInput.parse(text, locale: locale).value
         }
     }
 
@@ -154,7 +184,8 @@ private struct SplitEditor: View {
     private func picker(_ title: String, _ selection: Binding<CategoryID>) -> some View {
         let settings = library.settings
         let chosen = settings.category(selection.wrappedValue)
-        return PillPicker(title, selection: selection, value: chosen.name, isPersonal: !chosen.isBuiltIn) {
+        return PillPicker(title, selection: selection, value: "\(chosen.effectiveEmoji) \(chosen.name)",
+                          showsTitle: false, isPersonal: !chosen.isBuiltIn) {
             ForEach(MonthLineEdit.categories(settings, keeping: settings.group(of: chosen.id))) { group in
                 Section {
                     option(group)
@@ -164,6 +195,8 @@ private struct SplitEditor: View {
                 }
             }
         }
+        .accessibilityLabel(Text(verbatim: title))
+        .accessibilityValue(Text(verbatim: chosen.name))
         .frame(minHeight: Metrics.touchTarget)
     }
 
@@ -174,37 +207,74 @@ private struct SplitEditor: View {
     // MARK: Saving
 
     private var buttons: some View {
-        HStack(spacing: Metrics.s) {
-            if !line.countedParts.isEmpty {
-                Button { save([]) } label: { Text("Don’t Split It").frame(maxWidth: .infinity) }
-                    .buttonStyle(.bordered)
-            }
+        VStack(spacing: Metrics.s) {
             Button {
-                if let parts = draft.parts { save(parts) }
+                if let parts = draft.parts { split(into: parts) }
             } label: {
-                Text("Split It").frame(maxWidth: .infinity)
+                Text(verbatim: "Split \(draft.ways) Ways").frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .disabled(draft.parts == nil || draft.parts == line.countedParts)
+            if !line.countedParts.isEmpty {
+                Button { split(into: []) } label: { Text("Don’t Split It").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+            }
         }
         .controlSize(.large)
         .disabled(!library.canEdit)
     }
 
     /// Saves the parts, or none for the whole in its largest one's category.
-    private func save(_ parts: [LinePart]) {
+    private func split(into parts: [LinePart]) {
         var edit = MonthLineEdit(line)
         edit.statementClass = .spending
         edit.parts = parts
         let month = line.date.yearMonth
         do {
-            try library.update {
-                edit.apply(to: line, after: month.previous.lastDay, through: month.lastDay, library: &$0)
+            if let save {
+                try save(edit)
+            } else {
+                try library.update {
+                    edit.apply(to: line, after: month.previous.lastDay, through: month.lastDay, library: &$0)
+                }
+                dismiss()
             }
-            dismiss()
         } catch {
             self.error = LibraryStore.describe(error)
         }
+    }
+}
+
+/// The amount typed for one part.
+private struct PartAmountField: View {
+    let title: String
+    @Binding var text: String
+    let currency: CurrencyCode
+    let id: SplitDraft.Part.ID
+    var focused: FocusState<SplitDraft.Part.ID?>.Binding
+
+    @Environment(\.locale) private var locale
+
+    static let width: CGFloat = 116
+    static let removeWidth: CGFloat = 32
+
+    var body: some View {
+        HStack(spacing: Metrics.xs) {
+            Text(verbatim: AmountFormat.symbol(for: currency, locale: locale))
+                .foregroundStyle(Palette.secondaryInk)
+            TextField(title, text: $text, prompt: Text(verbatim: "0"))
+                .labelsHidden()
+                .textFieldStyle(.plain)
+                .multilineTextAlignment(.trailing)
+                .monospacedDigit()
+                .foregroundStyle(Palette.ink)
+                #if os(iOS)
+                .numberKeyboard(.decimalPad)
+                #endif
+                .focused(focused, equals: id)
+        }
+        .typedFieldOutline(isFocused: focused.wrappedValue == id)
+        .frame(width: Self.width)
     }
 }
 

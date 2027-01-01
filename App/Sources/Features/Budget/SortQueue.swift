@@ -3,12 +3,8 @@ import Importer
 import Model
 import Tracker
 
-/// The spending of some months that has no category, one at a time, as
-/// ``SortScreen`` goes through it.
-struct SortQueue: Hashable, Sendable {
-    /// What was put off, in the order it was.
-    private(set) var later: [BankLineKey] = []
-
+/// The spending of some months that has no category.
+enum SortQueue {
     /// What a month still has to sort, newest first: spending that no
     /// category explains. Money that left as a one-off or paid a debt off is
     /// what it says already.
@@ -31,61 +27,83 @@ struct SortQueue: Hashable, Sendable {
         }
         return nil
     }
-
-    /// The one to sort now; `nil` once only those put off are left.
-    func current(in months: [BudgetMonth]) -> BudgetLine? {
-        Self.unsorted(months).first { !later.contains($0.id) }
-    }
-
-    /// How many were put off and still aren't sorted.
-    func putOff(in months: [BudgetMonth]) -> Int {
-        Self.unsorted(months).filter { later.contains($0.id) }.count
-    }
-
-    mutating func putOff(_ key: BankLineKey) {
-        if !later.contains(key) { later.append(key) }
-    }
-
-    /// Goes through those put off again.
-    mutating func startAgain() { later = [] }
 }
 
-/// Sorting one transaction, and taking it back.
+/// The transactions ``SortScreen`` lists: those there were to sort when it
+/// opened, which stay in the list once they're sorted.
+struct SortList: Hashable, Sendable {
+    /// One transaction of the list.
+    struct Row: Hashable, Identifiable, Sendable {
+        let line: BankLine
+        /// The category to say yes to, while it isn't sorted.
+        let suggestion: CategoryHistory.Suggestion?
+        let isSorted: Bool
+
+        var id: BankLineKey { line.key }
+    }
+
+    private var keys: Set<BankLineKey> = []
+
+    /// Lists those of `unsorted` it doesn't have yet.
+    mutating func add(_ unsorted: [BudgetLine]) {
+        keys.formUnion(unsorted.map(\.id))
+    }
+
+    /// The list, the newest first. What `unsorted` doesn't have anymore is
+    /// sorted, and what `library` doesn't have is gone.
+    func rows(unsorted: [BudgetLine], library: Library, history: CategoryHistory?) -> [Row] {
+        let left = Set(unsorted.map(\.id))
+        return keys.union(left).compactMap { library.line($0) }
+            .filter { !$0.isRemoved }
+            .sorted { ($1.date, $0.key) < ($0.date, $1.key) }
+            .map { line in
+                let isSorted = !left.contains(line.key)
+                return Row(line: line, suggestion: isSorted ? nil : history?.suggestion(for: line), isSorted: isSorted)
+            }
+    }
+}
+
+/// One step on ``SortScreen``, and taking it back: sorting a transaction
+/// and those like it, saying yes to suggestions, splitting one, or saying
+/// that it wasn't spending.
 struct SortStep: Hashable, Sendable {
-    let category: CategoryID
+    /// What it did: "Sorted to Eating out".
+    let words: String
     /// The lines it changes, as they were and as it leaves them.
     let before: [BankLine]
     let after: [BankLine]
     /// The account's import profile as it was, when the step remembers a rule.
-    let profile: ImportProfile?
+    private let profile: ImportProfile?
     private let profileAfter: ImportProfile?
 
-    /// Sorts `line` into `category`; with `similar`, the others with the same
-    /// words after `from` through `through` that nobody checked too, and with
-    /// `remembers` the next ones.
-    init(_ line: BankLine, into category: CategoryID, similar: Bool, remembers: Bool, after from: CalendarDate,
-         through: CalendarDate, library: inout Library) {
-        var edit = MonthLineEdit(line)
-        edit.statementClass = .spending
-        edit.category = category
-        edit.appliesToSimilar = similar
-        edit.remembers = remembers
+    /// Saves `edit` of `line`, and of those like it after `from` through
+    /// `through` if it says so.
+    init(_ line: BankLine, _ edit: MonthLineEdit, after from: CalendarDate, through: CalendarDate,
+         library: inout Library) {
         let changed = edit.changedLines(line, after: from, through: through, library: library)
-        self.category = category
+        words = SortWords.did(edit, count: changed.count, library: library)
         before = changed.compactMap { library.line($0.key) }
-        profile = remembers ? library.statementProfile(for: line.account) : nil
+        profile = edit.remembers ? library.statementProfile(for: line.account) : nil
         edit.apply(to: line, after: from, through: through, library: &library)
         after = changed.compactMap { library.line($0.key) }
         profileAfter = profile.flatMap { library.importProfiles[$0.id] }
     }
 
-    /// Whether the others like `line` go along at first: unless one of the
-    /// account's lines with the same words is something else, such as money
-    /// moved to a person who was also paid.
-    static func startsWithAlways(_ line: BankLine, in library: Library) -> Bool {
-        library.lines(for: line.account).allSatisfy {
-            $0.statementClass == .spending || $0.isRemoved || !$0.has(phrase: line.suggestedPhrase)
+    /// Says yes to the suggestions of `rows`, and remembers nothing.
+    init(accepting rows: [SortList.Row], library: inout Library) {
+        let accepted = rows.compactMap { row in
+            row.suggestion.map { (line: row.line, edit: MonthLineEdit(row.line, sortedInto: $0.category)) }
         }
+        let changed = accepted.flatMap {
+            $0.edit.changedLines($0.line, after: nil, through: $0.line.date, library: library)
+        }
+        words = accepted.count == 1 ? SortWords.did(accepted[0].edit, count: 1, library: library)
+            : SortWords.accepted(accepted.count)
+        before = accepted.map(\.line)
+        library.save(changed)
+        after = changed.compactMap { library.line($0.key) }
+        profile = nil
+        profileAfter = nil
     }
 
     /// Whether nothing else has changed the lines or the profile since.
@@ -100,21 +118,74 @@ struct SortStep: Hashable, Sendable {
     }
 }
 
+extension MonthLineEdit {
+    /// All of `line` as spending in `category`.
+    init(_ line: BankLine, sortedInto category: CategoryID?) {
+        self.init(line)
+        statementClass = .spending
+        self.category = category
+        parts = []
+    }
+}
+
+/// How a transaction's sheet starts (UI.md, "Sorting").
+enum SortDefaults {
+    /// Whether it's remembered for the next import: unless one of the
+    /// account's lines with the same words is something else, such as money
+    /// moved to a person who was also paid.
+    static func remembers(_ line: BankLine, in library: Library) -> Bool {
+        library.lines(for: line.account).allSatisfy {
+            $0.statementClass == .spending || $0.isRemoved || !$0.has(phrase: line.suggestedPhrase)
+        }
+    }
+
+    /// Whether the others from the same sender go along with `category`:
+    /// only where every earlier payment to it went.
+    static func takesOthers(_ line: BankLine, into category: CategoryID?, suggestion: CategoryHistory.Suggestion?,
+                            in library: Library) -> Bool {
+        guard let suggestion, suggestion.category == category, suggestion.name == line.suggestedPhrase else {
+            return false
+        }
+        return suggestion.sorted == suggestion.lines && remembers(line, in: library)
+    }
+}
+
 /// The words of ``SortScreen``.
 enum SortWords {
-    /// Why a category is suggested.
-    static func reason(_ suggestion: CategoryHistory.Suggestion) -> String {
-        guard let name = suggestion.name else { return "It’s the usual one for a name like this" }
-        guard suggestion.lines > 1 else { return "Where the last one from \(name) went" }
-        return suggestion.sorted == suggestion.lines ? "All \(suggestion.lines) from \(name) went here"
-            : "\(suggestion.sorted) of \(suggestion.lines) from \(name) went here"
+    /// "5 transactions to sort".
+    static func title(left: Int) -> String {
+        left == 0 ? "All sorted" : "\(Wording.count(left, "transaction")) to sort"
     }
 
-    /// "1 of 16": where the one shown is, with `left` not sorted or skipped.
-    static func position(left: Int, of total: Int) -> String { "\(max(1, total - left + 1)) of \(total)" }
+    /// "Accept 4 Suggestions".
+    static func accept(_ count: Int) -> String { "Accept \(Wording.count(count, "Suggestion"))" }
 
-    /// Once there's nothing to show: whether all of them are sorted.
-    static func done(putOff: Int) -> String {
-        putOff == 0 ? "All sorted" : "\(putOff) skipped"
+    /// Why a category is suggested for `line`. The sender is named only
+    /// where it isn't the line's own, such as a card reader's brand.
+    static func reason(_ suggestion: CategoryHistory.Suggestion, for line: BankLine) -> String {
+        guard let name = suggestion.name else { return "Usual for a name like this" }
+        let sender = name == line.suggestedPhrase ? "" : " from \(name)"
+        guard suggestion.lines > 1 else { return "The last one\(sender) went here" }
+        return suggestion.sorted == suggestion.lines ? "All \(suggestion.lines)\(sender) went here"
+            : "\(suggestion.sorted) of \(suggestion.lines)\(sender) went here"
     }
+
+    /// "The same for the 2 others from Luca".
+    static func others(_ count: Int, from sender: String) -> String {
+        "The same for \(count == 1 ? "the other one" : "the \(count) others") from \(sender)"
+    }
+
+    /// What `edit` did to `count` transactions: "3 sorted to Eating out",
+    /// "Split 3 ways", "Moved to Savings", "Marked as income".
+    static func did(_ edit: MonthLineEdit, count: Int, library: Library) -> String {
+        if edit.isSplit { return "Split \(edit.parts.count) ways" }
+        guard edit.statementClass == .spending else {
+            let kind = MonthText.kind(edit.statementClass, other: edit.other.flatMap { library.accounts[$0]?.name })
+            return [.transfer, .ignore].contains(edit.statementClass) ? kind : "Marked as \(kind.lowercased())"
+        }
+        let category = edit.category.map { library.settings.category($0).name } ?? "nothing"
+        return count == 1 ? "Sorted to \(category)" : "\(count) sorted to \(category)"
+    }
+
+    static func accepted(_ count: Int) -> String { "\(count) sorted" }
 }
