@@ -4,8 +4,8 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// Splitting a transaction over two categories (UI.md, "Splitting a
-/// transaction"): the draft, the slider, and what's saved. A made-up
+/// Splitting a transaction over several categories (UI.md, "Splitting a
+/// transaction"): the draft, and what's saved. A made-up
 /// November.
 struct SplitTests {
     private static func line(_ id: BankLineID, _ amount: Decimal, _ text: String, _ category: CategoryID?,
@@ -24,33 +24,53 @@ struct SplitTests {
         return library
     }()
 
-    private static func draft(_ id: BankLineID, in library: Library = library) throws -> SplitDraft {
+    private static func draft(_ id: BankLineID, for category: CategoryID? = nil, in library: Library = library) throws
+        -> SplitDraft {
         let line = try #require(library.lines(for: "conto").first { $0.id == id })
-        return SplitDraft(line, month: Valuator(library: library).budgetMonth("2026-11", in: library),
+        return SplitDraft(line, category: category,
+                          month: Valuator(library: library).budgetMonth("2026-11", in: library),
                           settings: library.settings)
     }
 
-    @Test func itStartsAsHalves() throws {
+    @Test func itStartsWithAnEmptyPart() throws {
         let draft = try Self.draft("drugstore")
-        #expect(draft.first == "shopping" && draft.second == "health")
-        #expect(draft.amount == 12 && draft.rest == 11)
-        #expect(draft.parts?.map(\.amount) == [-12, -11])
-        // One that isn't sorted starts with what the month spent the most on.
+        #expect(draft.typed.map(\.category) == ["shopping"] && draft.restCategory == "health")
+        #expect(draft.ways == 2 && draft.rest == 23 && draft.parts == nil && draft.problem == nil)
+        // One that isn't sorted starts with what was chosen, or what the month spent the most on.
         let unknown = try Self.draft("what")
-        #expect(unknown.first == "health" && unknown.second == "shopping")
+        #expect(unknown.typed[0].category == "health" && unknown.restCategory == "shopping")
+        #expect(try Self.draft("what", for: "gifts").typed[0].category == "gifts")
+    }
+
+    @Test func severalWays() throws {
+        var draft = try Self.draft("drugstore")
+        draft.typed[0].amount = 8
+        #expect(draft.parts == [LinePart(amount: -8, category: "shopping"), LinePart(amount: -15, category: "health")])
+        draft.add(Self.library.settings)
+        // The next one is for something else, and needs an amount.
+        #expect(draft.ways == 3 && Set(draft.typed.map(\.category) + [draft.restCategory]).count == 3)
+        #expect(draft.parts == nil && draft.problem == nil)
+        draft.typed[1].amount = 5
+        #expect(draft.rest == 10 && draft.parts?.map(\.amount) == [-8, -5, -10])
+        draft.remove(draft.typed[0].id)
+        #expect(draft.ways == 2 && draft.parts?.map(\.amount) == [-5, -18])
+        // One always stays.
+        draft.remove(draft.typed[0].id)
+        #expect(draft.ways == 2)
     }
 
     @Test func whatKeepsItWhole() throws {
         var draft = try Self.draft("drugstore")
-        draft.second = "shopping"
+        draft.typed[0].amount = 30
+        #expect(draft.rest == -7 && draft.parts == nil && draft.problem == "The parts come to more than the payment.")
+        draft.typed[0].amount = 23
         #expect(draft.parts == nil && draft.problem != nil)
-        draft.second = "health"
-        draft.amount = 23
+        draft.typed[0].amount = 0
+        #expect(draft.parts == nil)
+        draft.typed[0].amount = 1
+        #expect(draft.parts != nil && draft.problem == nil)
+        draft.restCategory = "shopping"
         #expect(draft.parts == nil && draft.problem != nil)
-        draft.amount = nil
-        #expect(draft.parts == nil && draft.problem == nil && draft.share == 0.5)
-        draft.amount = 1
-        #expect(draft.parts != nil && draft.problem == nil && draft.share == 0.3)
     }
 
     /// Money back is split into parts above zero.
@@ -58,17 +78,22 @@ struct SplitTests {
         let back = Self.line("back", 40, "Drogerie Linden", "shopping")
         var library = Self.library
         library.upsert(back)
-        let draft = SplitDraft(back, month: Valuator(library: library).budgetMonth("2026-11", in: library),
+        var draft = SplitDraft(back, month: Valuator(library: library).budgetMonth("2026-11", in: library),
                                settings: library.settings)
-        #expect(draft.parts?.map(\.amount) == [20, 20])
+        draft.typed[0].amount = 15
+        #expect(draft.parts?.map(\.amount) == [15, 25])
     }
 
-    @Test func theSliderGoesToRoundAmounts() {
-        let small = SplitDial(total: Decimal(string: "-7.35")!), usual = SplitDial(total: -23)
-        #expect(small.amount(at: 3.52) == Decimal(string: "3.5"))
-        #expect(usual.amount(at: 14.8) == 15 && usual.range == 0...23)
-        #expect(SplitDial(total: -2_500).amount(at: 1_234) == 1_230)
-        #expect(usual.position(of: 40) == 23 && usual.position(of: nil) == 0)
+    /// One that's split already starts with its parts.
+    @Test func splitAlready() throws {
+        var library = Self.library
+        var line = try #require(library.lines(for: "conto").first { $0.id == "drugstore" })
+        let parts = [LinePart(amount: -10, category: "shopping"), LinePart(amount: -8, category: "drugstore"),
+                     LinePart(amount: -5, category: "gifts")]
+        line.split(into: parts)
+        library.save([line])
+        let draft = try Self.draft("drugstore", in: library)
+        #expect(draft.ways == 3 && draft.rest == 5 && draft.parts == parts)
     }
 
     /// A split line that turns out to be money moved: the others follow and
@@ -90,18 +115,6 @@ struct SplitTests {
         let moved = library.lines(for: "conto").filter { $0.statementClass == .transfer }
         #expect(Set(moved.map(\.id)) == ["drugstore", "again"] && moved.allSatisfy { $0.parts == nil })
         #expect(library.importProfiles["bank"]?.rules.map(\.statementClass) == [.transfer])
-    }
-
-    /// A file can have more parts than the page makes.
-    @Test func threeParts() throws {
-        var library = Self.library
-        var line = try #require(library.lines(for: "conto").first { $0.id == "drugstore" })
-        line.split(into: [LinePart(amount: -10, category: "shopping"), LinePart(amount: -8, category: "drugstore"),
-                          LinePart(amount: -5, category: "gifts")])
-        library.save([line])
-        let draft = try Self.draft("drugstore", in: library)
-        #expect(draft.note != nil && draft.parts?.map(\.amount) == [-10, -13])
-        #expect(try Self.draft("what").note == nil)
     }
 
     @Test func splittingItAndPuttingItBack() throws {

@@ -2,90 +2,83 @@ import Foundation
 import Model
 import Tracker
 
-/// Splitting a transaction over two categories, as ``SplitScreen`` edits
-/// it: the first part's amount, and the second is the rest.
+/// Splitting a transaction over two categories or more, as ``SplitScreen``
+/// edits it: each part's amount is typed, and the last one takes the rest.
 struct SplitDraft: Hashable, Sendable {
+    /// A part whose amount is typed.
+    struct Part: Hashable, Identifiable, Sendable {
+        let id: Int
+        var category: CategoryID
+        /// Without a sign; `nil` until an amount is typed.
+        var amount: Decimal?
+    }
+
     /// The bank's amount, with its sign.
     let total: Decimal
-    var first: CategoryID
-    var second: CategoryID
-    /// How many parts the line has now: a file can have more than the two
-    /// this page makes.
-    let count: Int
-    /// The first part, without a sign; `nil` for something that isn't an
-    /// amount.
-    var amount: Decimal?
+    /// All parts but the last; at least one.
+    var typed: [Part]
+    /// What the rest is for.
+    var restCategory: CategoryID
 
-    /// The first two of `line`'s parts, or half of it for each category:
-    /// its own first, and what `month` spent the most on in another group.
-    init(_ line: BankLine, month: BudgetMonth, settings: LibrarySettings) {
+    /// `line`'s parts, or for one that isn't split an empty part for
+    /// `category`, else its own or what `month` spent the most on, and the
+    /// rest for the next one in another group.
+    init(_ line: BankLine, category: CategoryID? = nil, month: BudgetMonth, settings: LibrarySettings) {
         total = line.amount
         let parts = line.countedParts
-        count = parts.count
-        if parts.count > 1 {
-            (first, second, amount) = (parts[0].category, parts[1].category, abs(parts[0].amount))
+        if let last = parts.last, parts.count > 1 {
+            typed = parts.dropLast().enumerated().map {
+                Part(id: $0.offset, category: $0.element.category, amount: abs($0.element.amount))
+            }
+            restCategory = last.category
         } else {
             let offered = month.spending.entries.map(\.category) + settings.visibleGroups.map(\.id)
-            let first = line.category ?? offered.first ?? "shopping"
-            let group = settings.group(of: first)
-            self.first = first
-            second = offered.first { settings.group(of: $0) != group } ?? "health"
-            let dial = SplitDial(total: total)
-            amount = dial.amount(at: abs(total).doubleValue / 2)
+            let first = category ?? line.category ?? offered.first ?? "shopping"
+            typed = [Part(id: 0, category: first)]
+            restCategory = Self.next(after: [first], offered: offered, settings: settings) ?? "health"
         }
     }
 
-    /// The second part, without a sign.
-    var rest: Decimal? { amount.map { abs(total) - $0 } }
-
-    /// The two parts; `nil` while they aren't both something, or are for
-    /// the same.
-    var parts: [LinePart]? {
-        guard let amount, let rest, amount > 0, rest > 0, first != second else { return nil }
-        let sign: Decimal = total < 0 ? -1 : 1
-        return [LinePart(amount: amount * sign, category: first), LinePart(amount: rest * sign, category: second)]
+    /// The first of `offered` in a group that `used` has nothing in.
+    private static func next(after used: [CategoryID], offered: [CategoryID], settings: LibrarySettings)
+        -> CategoryID? {
+        let groups = Set(used.map(settings.group(of:)))
+        return offered.first { !groups.contains(settings.group(of: $0)) }
     }
+
+    /// How many parts there are, the rest among them.
+    var ways: Int { typed.count + 1 }
+
+    /// What the parts typed leave, without a sign: below zero once they
+    /// come to more than the payment.
+    var rest: Decimal { typed.reduce(abs(total)) { $0 - ($1.amount ?? 0) } }
+
+    mutating func add(_ settings: LibrarySettings) {
+        let used = typed.map(\.category) + [restCategory]
+        let category = Self.next(after: used, offered: settings.visibleGroups.map(\.id), settings: settings)
+        typed.append(Part(id: (typed.map(\.id).max() ?? 0) + 1, category: category ?? used[0]))
+    }
+
+    /// Takes a part away, whose amount goes to the rest. One always stays.
+    mutating func remove(_ id: Part.ID) {
+        if typed.count > 1 { typed.removeAll { $0.id == id } }
+    }
+
+    /// The parts to save, the rest last; `nil` while one has nothing, or two
+    /// are for the same.
+    var parts: [LinePart]? {
+        guard rest > 0, !isDoubled, typed.allSatisfy({ ($0.amount ?? 0) > 0 }) else { return nil }
+        let sign: Decimal = total < 0 ? -1 : 1
+        return typed.map { LinePart(amount: ($0.amount ?? 0) * sign, category: $0.category) }
+            + [LinePart(amount: rest * sign, category: restCategory)]
+    }
+
+    private var isDoubled: Bool { Set(typed.map(\.category) + [restCategory]).count < ways }
 
     /// What keeps it from being split, if anything needs saying.
     var problem: String? {
-        guard let amount else { return nil }
-        if first == second { return "Both parts are for the same category." }
-        return amount <= 0 || amount >= abs(total) ? "Each part needs some of it." : nil
-    }
-
-    /// What becomes of the parts beyond two.
-    var note: String? {
-        count > 2 ? "It has \(count) parts now. This page makes two, so all but the first go to the second part." : nil
-    }
-
-    /// How much of the width the first part's block has: never so little
-    /// that its name has no room.
-    var share: Double {
-        guard let amount, total != 0 else { return 0.5 }
-        return min(max(amount.doubleValue / abs(total).doubleValue, 0.3), 0.7)
-    }
-}
-
-/// Where the split's slider goes: round amounts between the two parts. Any
-/// other is typed.
-struct SplitDial: Hashable, Sendable {
-    let total: Double
-    let step: Decimal
-
-    init(total: Decimal) {
-        let total = abs(total)
-        self.total = total.doubleValue
-        step = total < 10 ? Decimal(sign: .plus, exponent: -1, significand: 1) : total < 1_000 ? 1 : 10
-    }
-
-    var range: ClosedRange<Double> { 0...max(total, 0.01) }
-
-    func position(of amount: Decimal?) -> Double {
-        min(max(amount?.doubleValue ?? 0, 0), range.upperBound)
-    }
-
-    /// The round amount nearest to `position`.
-    func amount(at position: Double) -> Decimal {
-        step * Decimal(Int((position / step.doubleValue).rounded()))
+        if rest < 0 { return "The parts come to more than the payment." }
+        if rest == 0 { return "Nothing is left for the last part." }
+        return isDoubled ? "Two parts are for the same category." : nil
     }
 }

@@ -86,7 +86,7 @@ private struct CashCountEditor: View {
 
     private var counting: some View {
         // Up to what should be there, and at least to 100.
-        let dial = SplitDial(total: max(count.expected ?? 0, 100))
+        let dial = AmountDial(total: max(count.expected ?? 0, 100))
         return Card("How much cash is left?") {
             VStack(alignment: .leading, spacing: Metrics.xs) {
                 LineOrStack(Text("Left").accessibilityHidden(true),
@@ -171,7 +171,7 @@ private struct CashCountEditor: View {
                 .privacySensitiveInFeedback(!category.isBuiltIn)
             // Where a slider stands would say what's hidden.
             if !redactionReasons.hidesAmounts {
-                let dial = SplitDial(total: count.missing)
+                let dial = AmountDial(total: count.missing)
                 Slider(value: Binding { dial.position(of: part.amount) } set: {
                     set(dial.amount(at: $0), for: part.category)
                 }, in: dial.range) {
