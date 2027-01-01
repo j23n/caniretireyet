@@ -116,13 +116,7 @@ extension ImportSession {
     /// of a cash account without values, so nothing here depends on the
     /// account it turns out to be.
     public func statementSummary(today: CalendarDate = .today()) -> StatementSummary? {
-        let id = AccountID("statement")
-        var trial = self
-        trial.profile.constants.account = id
-        let library = Library(accounts: [
-            Account(id: id, name: "Statement", kind: .cash, currency: .eur, opened: PreviewBuilder.earliestDate),
-        ])
-        let preview = trial.preview(against: library, today: today)
+        let preview = previewWithoutAccount(today: today)
         let lines = preview.statementLines
         guard let first = lines.map(\.date).min(), let last = lines.map(\.date).max() else { return nil }
         let period = preview.statementPeriod ?? StatementPeriod(from: first.startOfMonth, through: last)
@@ -131,6 +125,22 @@ extension ImportSession {
         return StatementSummary(lines: lines.count, first: first, last: last, from: period.from,
                                 through: period.through, hasBalance: !balances.isEmpty, balanceBreaks: breaks,
                                 closingBalance: lines.last { $0.balance != nil }?.balance)
+    }
+
+    /// The first lines of the file as a statement, before it's an account's.
+    public func statementFirstLines(limit: Int, today: CalendarDate = .today()) -> [StatementLine] {
+        Array(previewWithoutAccount(today: today).statementLines.prefix(limit))
+    }
+
+    /// The file's preview as the statement of a cash account without values.
+    private func previewWithoutAccount(today: CalendarDate) -> ImportPreview {
+        let id = AccountID("statement")
+        var trial = self
+        trial.profile.constants.account = id
+        let library = Library(accounts: [
+            Account(id: id, name: "Statement", kind: .cash, currency: .eur, opened: PreviewBuilder.earliestDate),
+        ])
+        return trial.preview(against: library, today: today)
     }
 
     // MARK: - Detecting a statement
