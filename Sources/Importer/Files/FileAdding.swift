@@ -84,6 +84,14 @@ extension Records {
         return result
     }
 
+    /// What can be read of a file that waits for its account, such as after
+    /// the app opened again; `nil` when it can't be read.
+    public func unknownFile(_ file: AddedFile, library: Library, today: CalendarDate) -> UnknownFile? {
+        var reader = FileReader(library: library, earlier: [], today: today)
+        guard case .unknown(let unknown) = reader.read(file.name, file.data, account: nil) else { return nil }
+        return unknown
+    }
+
     private mutating func take(_ file: ReadFile, _ id: ImportID, library: Library, reader: FileReader, addedAt: Int,
                                into result: inout FilesAdded) {
         let record = file.record(id, in: result.batch, addedAt: addedAt)

@@ -140,42 +140,18 @@ struct SoFarTests {
         #expect(color(actual: 80_000, percentile: 15) == Palette.orangeStroke)
     }
 
-    // MARK: Month by month
+    // MARK: When your date moved
 
-    @Test func everyCheckInHasARowNewestFirst() throws {
-        let library = PreviewLibrary.library
-        let cards = PlanProgressTimeline(try progress(), text: PlanMilestoneText(currency: .eur, locale: english)).cards
-        for card in cards {
-            let rows = SoFarMonth.all(card, headlines: library.headlines(for: "base"),
-                                      birthDate: library.settings.person?.birthDate, valuator: PreviewLibrary.valuator,
-                                      locale: english)
-            #expect(rows.count == PlanYearCheckIn.rows(of: card.year, valuator: PreviewLibrary.valuator).count)
-            #expect(rows.map(\.date) == rows.map(\.date).sorted(by: >))
-            #expect(rows.allSatisfy { !$0.title.isEmpty })
-            // What the check-ins changed is what the year did.
-            if let last = rows.first, last.date == card.year.to {
-                #expect(rows.reduce(Decimal(0)) { $0 + $1.change } == card.year.change.change)
-            }
+    @Test func theDaysYourDateMovedAreListedNewestFirst() {
+        let history = [headline("2025-12-31", age: 51, monday: "2040-05-14"), headline("2026-06-30", age: 51, monday: "2040-05-14"),
+                       headline("2026-07-31", age: 51, monday: "2040-02-13"), headline("2026-08-31", age: nil)]
+        func moves(_ headlines: [Headline]) -> [SoFarMove] {
+            SoFarMove.all(in: 2026, headlines: headlines, files: ["2026-07-31": 2], birthDate: "1989-01-20", locale: english)
         }
-    }
-
-    @Test func aCheckInsRowSaysHowTheDateMoved() {
-        func title(_ now: Headline?, before: Headline? = nil, notes: [String] = []) -> String {
-            SoFarMonth.words(now, before: before, birthDate: "1989-01-20", notes: notes, locale: english).title
-        }
-        let june = headline("2026-06-30", age: 51, monday: "2040-05-14")
-        let sooner = headline("2026-07-31", age: 51, monday: "2040-02-13")
-        let same = headline("2026-07-31", age: 51, monday: "2040-05-14")
-        #expect(title(sooner, before: june) == "3 months sooner")
-        #expect(title(same, before: june) == "A quiet month")
-        #expect(title(same, before: june, notes: ["markets rose 5%"]) == "The same date")
-        #expect(title(june) == "Your first date")
-        #expect(title(headline("2026-07-31", age: nil), before: june) == "No date works out")
-        #expect(title(nil, before: june) == "Checked in")
-
-        let words = SoFarMonth.words(sooner, before: june, birthDate: "1989-01-20", notes: ["markets rose 5%"],
-                                     locale: english)
-        #expect(words.detail == "February 13, 2040 · markets rose 5%")
+        #expect(moves(history).map(\.title) == ["No date works out", "3 months sooner"])
+        #expect(moves(history).last?.detail == "February 13, 2040 · 2 files")
+        #expect(moves([history[1]]).map(\.title) == ["Your first date"])
+        #expect(moves([history[1], history[1]]).count == 1)
     }
 
     // MARK: Milestones

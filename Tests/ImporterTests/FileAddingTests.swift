@@ -112,7 +112,7 @@ import Model
     @Test func aFileOfAnUnreadableTableSaysSo() {
         var records = records()
         let added = add([AddedFile(name: "notes.csv", data: Data("hello\nworld".utf8))], to: &records)
-        #expect(added.unread.map(\.name) == ["notes.csv"])
+        #expect(added.unread == [UnreadFile(name: "notes.csv", reason: .noTable)])
         #expect(records.imports.isEmpty)
     }
 

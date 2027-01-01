@@ -15,7 +15,7 @@ struct AccountPageTests {
     private func detail(_ account: AccountID, in library: Library = PreviewLibrary.us,
                         on today: CalendarDate = "2026-11-30") throws -> AccountDetailData {
         AccountDetailData(account: try #require(library.accounts[account]), library: library,
-                          valuator: Valuator(library: library), today: today, stalenessThreshold: 45)
+                          valuator: Valuator(library: library), today: today)
     }
 
     private func words(_ today: CalendarDate = "2026-11-30") -> AccountPageWords {
@@ -33,8 +33,7 @@ struct AccountPageTests {
         #expect(words().status(try detail("checking")) == "Complete through November")
         #expect(words().status(try detail("savings")) == "Balance from today")
         let pension = try detail("401k")
-        #expect(pension.stale != nil)
-        #expect(words().status(pension) == "Last value in September")
+        #expect(words().status(pension) == "Value from Sep 30")
         #expect(words("2026-12-05").status(try detail("brokerage", on: "2026-12-05")) == "Prices from Nov 30")
         #expect(words().changed(try detail("savings")) == "in November")
     }
@@ -133,13 +132,11 @@ struct AccountPageTests {
 
     @Test func aRowSaysHowTheAccountChanged() throws {
         let us = PreviewLibrary.us
-        let list = AccountList(library: us, valuator: Valuator(library: us), today: today, stalenessThreshold: 45,
+        let list = AccountList(library: us, valuator: Valuator(library: us), today: today,
                                includesSparklines: false)
         let items = Dictionary(uniqueKeysWithValues: list.sections.flatMap(\.items).map { ($0.id, $0) })
         #expect(items["checking"]?.change == Decimal(string: "938.45"))
         #expect(items["savings"]?.change == Decimal(string: "500.24"))
-        // It needs a new value, which its row says in place of a change.
-        #expect(items["401k"]?.stale != nil)
         #expect(items["401k"]?.change == nil)
     }
 

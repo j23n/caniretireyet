@@ -193,7 +193,7 @@ import TestSupport
         await #expect(throws: SyncError.notReady) { try await phone.sync.settle([answer]) }
     }
 
-    @Test func aCheckInDoneTwiceIsOneQuestion() async throws {
+    @Test func valuesTypedTwiceAreAskedAboutOneByOne() async throws {
         let vault = try TestVault()
         let (mac, phone) = try await vault.pairOfDevices()
         try change(mac) {
@@ -210,13 +210,10 @@ import TestSupport
         }
         try await vault.settle(mac, phone)
         let review = try await review(on: mac, vault.clock)
-        guard case .checkIn(let checkIn)? = review.questions.first, review.questions.count == 1 else {
-            Issue.record("\(review.questions)")
-            return
+        let subjects = review.questions.compactMap { question in
+            if case .value(let value) = question { value.subject } else { nil }
         }
-        #expect(checkIn.date == october)
-        #expect(checkIn.devices.map(\.name) == ["Mac", "iPhone"])
-        #expect(checkIn.values.count == 2)
+        #expect(subjects.count == 2 && review.questions.count == 2)
     }
 
     @Test func aPlansAmountsAndAgesAreAskedAbout() async throws {

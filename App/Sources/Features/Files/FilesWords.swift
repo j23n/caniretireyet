@@ -83,7 +83,7 @@ struct FilesWords {
         case .file(.binaryFile(.pdf)): "It's a PDF. Download a CSV file instead."
         case .file(.binaryFile): "It's a spreadsheet. Save it as a CSV file first."
         case .file(.emptyFile): "There's nothing in it."
-        case .file: "It isn't a table. Download a CSV file instead."
+        case .file, .noTable: "It isn't a table. Download a CSV file instead."
         case .columns: "Say what's in its columns"
         case .rows: "No row has a date and an amount"
         }

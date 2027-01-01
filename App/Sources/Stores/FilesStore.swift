@@ -15,14 +15,8 @@ final class FilesStore {
     /// What just happened, in the line that floats over the page.
     struct Notice: Equatable {
         var text: AmountSentence
-        fileprivate var change: Change?
+        fileprivate var change: LibraryChange?
         var canUndo: Bool { change != nil }
-    }
-
-    /// The records before and after a change.
-    fileprivate struct Change: Equatable {
-        var before: Records
-        var after: Records
     }
 
     /// The files added last, until the app is closed.
@@ -59,8 +53,6 @@ final class FilesStore {
     private let plans: PlanStore
     private let navigation: AppNavigation
     private let preferences: AppPreferences
-    /// The files without an account, as they were picked.
-    @ObservationIgnored private var originals: [ImportID: AddedFile] = [:]
     /// What was opened before the library was ready.
     @ObservationIgnored private var early: [URL] = []
     /// One thing after the other.
@@ -130,13 +122,12 @@ final class FilesStore {
         let today = CalendarDate.today(), now = Int(Date().timeIntervalSince1970)
         let batch = ImportMark(on: today, device: EncryptedSyncStore.deviceName)
         let guess = preferences.guessedMonth
-        let result = await change { records, library in
+        let result = await change(files) { records, library in
             let result = records.add(files, in: batch, library: library, addedAt: now, today: today)
             if !result.added.isEmpty { records.replaceGuesses(month: guess) }
             return result
         }
         guard let result else { return }
-        for file in files where result.value.unknown[file.id] != nil { originals[file.id] = file }
         unknown.merge(result.value.unknown) { $1 }
         leftOut.merge(result.value.leftOut) { $1 }
         unknownTypes.merge(result.value.unknownTypes) { $1 }
@@ -158,7 +149,10 @@ final class FilesStore {
     func file(_ id: ImportID, to account: AccountID) {
         let name = library.records.accounts[account]?.name ?? ""
         enqueue { [self] in
-            guard let record = library.records.imports[id], let original = await original(of: id) else { return }
+            guard let record = library.records.imports[id], let original = await original(of: id) else {
+                library.reportError("The file couldn't be opened, so it wasn't added to \(name). Check your connection, then try again.")
+                return
+            }
             await add(original, record: record, to: account, session: nil, saying: "Added to \(name)")
         }
     }
@@ -177,7 +171,7 @@ final class FilesStore {
         let today = CalendarDate.today(), now = Int(Date().timeIntervalSince1970)
         let batch = record?.batch ?? ImportMark(on: today, device: EncryptedSyncStore.deviceName)
         let guess = preferences.guessedMonth
-        let result = await change { records, library in
+        let result = await change([file]) { records, library in
             let result = records.add(file, to: account, session: session, in: batch, library: library,
                                      addedAt: record?.addedAt ?? now, today: today)
             if !result.added.isEmpty { records.replaceGuesses(month: guess) }
@@ -185,7 +179,6 @@ final class FilesStore {
         }
         guard let result else { return }
         unknown[file.id] = result.value.unknown[file.id]
-        if unknown[file.id] != nil { originals[file.id] = file }
         leftOut.merge(result.value.leftOut) { $1 }
         unknownTypes.merge(result.value.unknownTypes) { $1 }
         unread += result.value.unread.map { Unread(file: $0, data: file) }
@@ -199,11 +192,22 @@ final class FilesStore {
         changed()
     }
 
-    /// The file as it was added; `nil` when this device doesn't have it.
-    private func original(of id: ImportID) async -> AddedFile? { originals[id] }
+    /// The file as it was added; `nil` when it can't be had now.
+    private func original(of id: ImportID) async -> AddedFile? {
+        guard let name = library.records.imports[id]?.file, let data = try? await library.originalFile(of: id) else { return nil }
+        return AddedFile(name: name, data: data)
+    }
 
-    /// Whether the file can be read again, to give it to an account.
-    func hasOriginal(of id: ImportID) -> Bool { originals[id] != nil }
+    /// Reads a file that waits for its account once more, to show some of
+    /// its rows after the app was opened again.
+    func look(at id: ImportID) async {
+        guard unknown[id] == nil, let file = await original(of: id) else { return }
+        let records = library.records, shown = library.library
+        let found = await Task.detached(priority: .userInitiated) {
+            records.unknownFile(file, library: shown, today: .today())
+        }.value
+        if let found, library.records.imports[id]?.unfiled != nil { unknown[id] = found }
+    }
 
     func forget(_ unread: Unread) {
         self.unread.removeAll { $0.id == unread.id }
@@ -248,12 +252,14 @@ final class FilesStore {
     func undo() {
         guard let change = notice?.change else { return }
         notice = nil
-        do {
-            try library.updateRecords { $0.takeBack(change.after, to: change.before) }
-            if let batch = latest?.batch, !library.records.imports.values.contains(where: { $0.batch == batch }) { latest = nil }
-            changed()
-        } catch {
-            library.reportError(LibraryStore.describe(error))
+        enqueue { [self] in
+            do {
+                try await library.undo(change)
+                if let batch = latest?.batch, !library.records.imports.values.contains(where: { $0.batch == batch }) { latest = nil }
+                changed()
+            } catch {
+                library.reportError(LibraryStore.describe(error))
+            }
         }
     }
 
@@ -261,22 +267,23 @@ final class FilesStore {
 
     // MARK: Changing the records
 
-    private func change(saying words: AmountSentence, _ edit: (inout Records) -> Void) {
-        let before = library.records
-        do {
-            try library.updateRecords { edit(&$0) }
-            notice = Notice(text: words, change: Change(before: before, after: library.records))
-            changed()
-        } catch {
-            library.reportError(LibraryStore.describe(error))
+    private func change(saying words: AmountSentence, _ edit: @escaping (inout Records) -> Void) {
+        enqueue { [self] in
+            do {
+                guard let change = try await library.updateRecords({ edit(&$0) }) else { return }
+                notice = Notice(text: words, change: change)
+                changed()
+            } catch {
+                library.reportError(LibraryStore.describe(error))
+            }
         }
     }
 
     /// Works a change out in the background, since a file can have
     /// thousands of rows, and again when something else changed meanwhile.
     private func change<Value: Sendable>(
-        _ edit: @escaping @Sendable (inout Records, Library) -> Value
-    ) async -> (value: Value, change: Change, counts: [AccountID: Int])? {
+        _ files: [AddedFile], _ edit: @escaping @Sendable (inout Records, Library) -> Value
+    ) async -> (value: Value, change: LibraryChange?, counts: [AccountID: Int])? {
         while !Task.isCancelled {
             guard library.canEdit else { return nil }
             let before = library.records, shown = library.library, revision = library.revision
@@ -287,12 +294,13 @@ final class FilesStore {
             }.value
             guard library.revision == revision else { continue }
             do {
-                if after != before { try library.updateRecords { $0 = after } }
+                let added = files.filter { after.imports[$0.id] != nil }.map { ($0.id, $0.data) }
+                let change = try await library.updateRecords(files: Dictionary(added) { $1 }) { $0 = after }
+                return (value, change, library.library.countsOfNew(since: shown))
             } catch {
                 library.reportError(LibraryStore.describe(error))
                 return nil
             }
-            return (value, Change(before: before, after: library.records), library.library.countsOfNew(since: shown))
         }
         return nil
     }

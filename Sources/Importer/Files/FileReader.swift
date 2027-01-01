@@ -70,6 +70,7 @@ public struct FileReader: Sendable {
 
     private mutating func read(_ name: String, _ session: ImportSession, profiles: [ImportProfile],
                                account: AccountID?) -> FileReading {
+        guard session.table.columnCount > 1 else { return .unread(UnreadFile(name: name, reason: .noTable)) }
         guard session.dateColumn != nil else { return .unread(UnreadFile(name: name, reason: .columns)) }
         let reading: FileReading = switch session.profile.layout {
         case .statement: readStatement(name, session, profiles: profiles, account: account)

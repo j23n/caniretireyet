@@ -153,28 +153,22 @@ private struct FilingSheet: View {
                 if !samples.isEmpty { FileSamples(samples: samples) }
             }
             .onCard()
-            if files.hasOriginal(of: file) {
-                CardRows {
-                    ForEach(accounts) { account in
-                        Button {
-                            choose(account.id)
-                        } label: {
-                            row(account.name)
-                                .privacySensitiveInFeedback()
-                        }
-                        .accessibilityIdentifier("files.account.\(account.id)")
+            CardRows {
+                ForEach(accounts) { account in
+                    Button {
+                        choose(account.id)
+                    } label: {
+                        row(account.name)
+                            .privacySensitiveInFeedback()
                     }
-                    Button { addsAccount = true } label: {
-                        row("New Account…").foregroundStyle(Palette.accent)
-                    }
+                    .accessibilityIdentifier("files.account.\(account.id)")
                 }
-                .buttonStyle(.plain)
-                .disabled(!library.canEdit)
-            } else {
-                Text("Add this file again on this device to say whose it is.")
-                    .foregroundStyle(Palette.secondaryInk)
-                    .onCard()
+                Button { addsAccount = true } label: {
+                    row("New Account…").foregroundStyle(Palette.accent)
+                }
             }
+            .buttonStyle(.plain)
+            .disabled(!library.canEdit)
             Button("Remove This File", role: .destructive) {
                 dismiss()
                 files.remove(file)
@@ -183,6 +177,7 @@ private struct FilingSheet: View {
             .padding(.horizontal, Metrics.xs)
             .disabled(!library.canEdit)
         }
+        .task { await files.look(at: file) }
         .sheet(isPresented: $addsAccount) {
             NavigationStack {
                 NewAccountScreen(suggestion: files.unknown[file]?.suggestion) { id in

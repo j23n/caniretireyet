@@ -51,16 +51,6 @@ struct SyncQuestionTextTests {
         #expect(text.outcome(SyncChoice(question: question, isOvertaken: true)) == SyncQuestionText.answeredAlready)
     }
 
-    @Test func aCheckInDoneTwice() throws {
-        let question = try #require(review([conflict("fondo-pensione", ["1", "2"]), conflict("conto-deposito", ["3", "4"])]).questions.first)
-        guard case .checkIn(let checkIn) = question else { Issue.record("\(question)"); return }
-        #expect(text.title(question) == "September check-in")
-        #expect(text.detail(question).text == "Done on two devices, 2 balances differ")
-        #expect(text.action(question) == "Compare")
-        #expect(text.explanation(checkIn) == "2 balances you typed differ. What you imported is together already.")
-        #expect(checkIn.devices.map(\.name) == ["iPhone", "MacBook"])
-    }
-
     @Test func aPlansAmountIsByTheMonth() throws {
         let plan = try #require(PreviewLibrary.library.settings.mainPlan)
         let conflict = SyncConflict(path: "plans/\(plan.rawValue).json", location: ["spending", "retired"],

@@ -75,6 +75,8 @@ public struct UnreadFile: Hashable, Sendable {
     public enum Reason: Hashable, Sendable {
         /// It isn't text, or it's empty.
         case file(ImportError)
+        /// It's text without columns.
+        case noTable
         /// It's a table, but nothing in it says what a row is.
         case columns
         /// Its columns are known, and no row could be read.
