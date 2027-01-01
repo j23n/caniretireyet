@@ -9,9 +9,11 @@ import SyncKit
 ///
 /// It works in every build, with or without a place to sync through.
 public actor RecordStore {
-    /// The bundle ID, which SyncKit's codes and keyring are tied to. Never
-    /// change it.
-    public static let appID = "com.j23n.caniretireyet"
+    /// What SyncKit's vaults, codes and keyring are tied to. It isn't the
+    /// bundle ID, which a vault of the earlier version's files has: no device
+    /// may join that one (docs/SYNC.md, "The vault of the earlier version").
+    /// Never change it.
+    public static let appID = "com.j23n.caniretireyet.records"
 
     /// The name under which an import's entity has its original file.
     static let originalFile = "original"
