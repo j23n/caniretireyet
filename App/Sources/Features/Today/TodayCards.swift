@@ -1,8 +1,6 @@
-import DeviceSync
 import Glance
 import Model
 import Prices
-import Storage
 import SwiftUI
 import Tracker
 
@@ -275,15 +273,15 @@ struct TodayPlanCard: View {
     }
 
     private var noPlanText: String {
-        if mainPlanIsUnreadable { return "Your main plan's file couldn't be read, so it has no answer." }
+        if mainPlanIsUnreadable { return "Your main plan was made with a newer version of Last Monday. Update the app to see its answer." }
         return library.sortedPlans.isEmpty ? "Make a plan to see when you could retire."
             : "Choose a main plan to see when you could retire."
     }
 
-    /// Whether a main plan is chosen but its file couldn't be read.
+    /// Whether a main plan is chosen that this version can't read.
     private var mainPlanIsUnreadable: Bool {
         guard let main = library.settings.mainPlan else { return false }
-        return library.library.plans[main] == nil && library.unloadedFiles.contains(.plan(main))
+        return library.library.plans[main] == nil && library.unreadable("plan").contains(main.rawValue)
     }
 
     /// "Base case can't be calculated: …", with *Try Again* and *Open Plan*.

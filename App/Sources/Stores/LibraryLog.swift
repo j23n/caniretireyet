@@ -8,16 +8,16 @@ import os
 /// (subsystem) and the category `library`.
 ///
 /// Messages hold counts, steps, paths relative to the library folder and
-/// error descriptions, never amounts, and are public so Console shows them.
+/// error descriptions, never amounts, and are so Console shows them.
 /// `notice` and `error` are kept on the device; `info` shows only while
-/// Console streams with info messages on. On Linux nothing is logged.
-public enum LibraryLog {
+/// Console streams with info messages on.
+enum LibraryLog {
     #if canImport(os)
     private static let logger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "CanIRetireYet", category: "library")
     #endif
 
     /// A detail.
-    public static func info(_ message: @autoclosure () -> String) {
+    static func info(_ message: @autoclosure () -> String) {
         #if canImport(os)
         let text = message()
         logger.info("\(text, privacy: .public)")
@@ -25,7 +25,7 @@ public enum LibraryLog {
     }
 
     /// A step, e.g. "found the library".
-    public static func notice(_ message: @autoclosure () -> String) {
+    static func notice(_ message: @autoclosure () -> String) {
         #if canImport(os)
         let text = message()
         logger.notice("\(text, privacy: .public)")
@@ -33,7 +33,7 @@ public enum LibraryLog {
     }
 
     /// Something that went wrong.
-    public static func error(_ message: @autoclosure () -> String) {
+    static func error(_ message: @autoclosure () -> String) {
         #if canImport(os)
         let text = message()
         logger.error("\(text, privacy: .public)")
@@ -41,7 +41,7 @@ public enum LibraryLog {
     }
 
     /// A duration in seconds with one decimal, e.g. "2.4 s".
-    public static func seconds(_ duration: Duration) -> String {
+    static func seconds(_ duration: Duration) -> String {
         let seconds = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
         return "\((seconds * 10).rounded() / 10) s"
     }

@@ -2,7 +2,6 @@ import Foundation
 import Model
 import Planner
 import Prices
-import Storage
 import Tracker
 
 /// Common edits, each one ``LibraryStore/update(_:)`` call. They throw what
@@ -45,16 +44,12 @@ extension LibraryStore {
         try update { $0.accounts[id]?.closed = nil }
     }
 
-    /// The backup label of deleting an account.
-    nonisolated static let deleteAccountBackupLabel = "delete-account"
-
     /// Deletes an account with all its valuations, trades and bank lines, and what
     /// refers to it (``Library/removeReferences(to:)``). For mistakes only.
-    /// The files it changes are backed up first (`delete-account`), so the
-    /// account can be restored from *Files & backups*, and it waits for the
-    /// write.
+    /// A backup is kept first, so the account can be restored from
+    /// *Backups*, and it waits for the save.
     func deleteAccount(_ id: AccountID) async throws {
-        _ = try await commit(backingUpAs: Self.deleteAccountBackupLabel) { library in
+        try await commit(backingUp: "before deleting an account") { library in
             library.accounts[id] = nil
             for valuation in library.valuations(for: id) {
                 library.removeValuation(valuation.key)
@@ -71,14 +66,10 @@ extension LibraryStore {
 
     // MARK: Starting estimates
 
-    /// The backup label of first launch's starting estimates.
-    nonisolated static let startingEstimatesBackupLabel = "starting-estimates"
-
     /// First launch's records (UI.md, "Empty states and first launch"): the
     /// starting estimates for `answers`, valued on `date`
     /// (`StarterSetup.addEstimates`), and `plan`, if any, as the main plan,
-    /// in one edit written as an import writes, with a backup, so the edit
-    /// can be undone. Their values can be corrected by hand until they're
+    /// in one edit. Their values can be corrected by hand until they're
     /// closed (`Account.acceptsTypedValues`). Returns
     /// the estimates' IDs.
     ///
@@ -90,11 +81,9 @@ extension LibraryStore {
     func addStartingEstimates(_ answers: StarterAnswers, plan: PlanDocument?, on date: CalendarDate,
                               replacing estimates: [AccountID] = [], replacingPlan: PlanID? = nil,
                               settings: LibrarySettings? = nil) async throws -> [AccountID] {
-        let taken = unloadedFiles.compactMap { file -> AccountID? in
-            if case .account(let id) = file { id } else { nil }
-        }
+        let taken = unreadable("account").map(AccountID.init(rawValue:))
         var added: [AccountID] = []
-        _ = try await commit(backingUpAs: Self.startingEstimatesBackupLabel) { library in
+        try await commit { library in
             for id in estimates {
                 library.accounts[id] = nil
                 for valuation in library.valuations(for: id) {
@@ -154,16 +143,12 @@ extension LibraryStore {
 
     // MARK: History
 
-    /// The backup label of saving a value typed by hand.
-    nonisolated static let typedValueBackupLabel = "typed-value"
-
     /// Saves a balance typed by hand (*Type a Value*, *Edit Value*), in
     /// place of the value at `old` when given (`Library.saveTypedValue(_:replacing:)`),
-    /// with the files it changes backed up first (`typed-value`), and waits
-    /// for the write. Throws ``LibraryEditError/valuesNotTyped(_:)`` for an
+    /// and waits for the save. Throws ``LibraryEditError/valuesNotTyped(_:)`` for an
     /// account that doesn't take typed values.
     func saveTypedValue(_ valuation: Valuation, replacing old: ValuationKey? = nil) async throws {
-        _ = try await commit(backingUpAs: Self.typedValueBackupLabel) { library in
+        try await commit { library in
             try library.saveTypedValue(valuation, replacing: old)
         }
     }
@@ -189,15 +174,14 @@ extension LibraryStore {
         }
     }
 
-    /// Saves what *Fill In Past Prices* fetched, in one edit, into each
-    /// record's month file, and waits for the write: only records the
+    /// Saves what *Fill In Past Prices* fetched, in one edit, and waits for
+    /// the save: only records the
     /// library doesn't have by then (`MergePolicy.keepExisting`), so
-    /// nothing typed in, imported or fetched before is replaced. The files
-    /// it changes are backed up first (`fill-history`).
+    /// nothing typed in, imported or fetched before is replaced.
     @discardableResult
     func insertMissing(_ fill: FetchedPrices) async throws -> PriceMerge {
         var inserted = PriceMerge()
-        _ = try await commit(backingUpAs: Backup.fillHistoryLabel) { library in
+        try await commit { library in
             inserted = fill.merge(into: &library, policy: .keepExisting)
         }
         return inserted
@@ -238,24 +222,18 @@ extension LibraryStore {
     /// (`2026-01-05`, or `2026-01-05-2` for a second one that day).
     @discardableResult
     func saveBaseline(_ baseline: Baseline, for plan: PlanID) throws -> BaselineID {
-        let unloaded = unloadedFiles.compactMap { file -> BaselineID? in
-            if case .baseline(plan, let id) = file { id } else { nil }
-        }
+        let unloaded = unreadable("baseline").filter { $0.hasPrefix("\(plan)/") }.map { BaselineID(rawValue: String($0.dropFirst("\(plan)/".count))) }
         let existing = (library.projections[plan]?.baselines.keys.map { $0 } ?? []) + unloaded
         let id = BaselineID.make(from: baseline.created.description, existing: existing)
         try update { $0.projections[plan, default: PlanProjections()].baselines[id] = baseline }
         return id
     }
 
-    /// The backup label of deleting a baseline.
-    nonisolated static let deleteBaselineBackupLabel = "delete-baseline"
-
-    /// Deletes one of `plan`'s baselines, which removes its file; the plan's
-    /// other baselines and its headlines stay. The file is backed up first
-    /// (`delete-baseline`), so the baseline can be restored from
-    /// *Files & backups*, and it waits for the write.
+    /// Deletes one of `plan`'s baselines; the plan's others and its headlines
+    /// stay. A backup is kept first, so the baseline can be restored from
+    /// *Backups*, and it waits for the save.
     func deleteBaseline(_ id: BaselineID, of plan: PlanID) async throws {
-        _ = try await commit(backingUpAs: Self.deleteBaselineBackupLabel) { library in
+        try await commit(backingUp: "before deleting a baseline") { library in
             library.projections[plan]?.baselines[id] = nil
         }
     }
@@ -267,7 +245,7 @@ extension LibraryStore {
 
     // MARK: Settings and imports
 
-    /// Changes `library.json`.
+    /// Changes the library's settings.
     func updateSettings(_ edit: (inout LibrarySettings) -> Void) throws {
         try update { edit(&$0.settings) }
     }

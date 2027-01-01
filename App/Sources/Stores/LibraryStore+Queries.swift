@@ -1,6 +1,5 @@
 import Foundation
 import Model
-import Storage
 import Tracker
 
 /// Read-only shortcuts that many screens need. Everything here is computed
@@ -57,24 +56,24 @@ extension LibraryStore {
     func account(_ id: AccountID) -> Account? { library.accounts[id] }
 
     /// A new account ID made from a display name, unique in the library and
-    /// among account files that couldn't be loaded.
+    /// among the accounts that couldn't be read.
     func newAccountID(for name: String) -> AccountID {
-        let unloaded = unloadedFiles.compactMap { if case .account(let id) = $0 { id } else { nil } }
+        let unloaded = unreadable("account").map(AccountID.init(rawValue:))
         return AccountID.make(from: name, existing: Array(library.accounts.keys) + unloaded)
     }
 
     /// A new instrument ID made from a display name, unique in the library
-    /// and among instrument files that couldn't be loaded.
+    /// and among the instruments that couldn't be read.
     func newInstrumentID(for name: String) -> InstrumentID {
-        let unloaded = unloadedFiles.compactMap { if case .instrument(let id) = $0 { id } else { nil } }
+        let unloaded = unreadable("instrument").map(InstrumentID.init(rawValue:))
         return InstrumentID.make(from: name, existing: Array(library.instruments.keys) + unloaded)
     }
 
-    /// Library files that exist but couldn't be loaded (they have an error
-    /// issue). New IDs avoid theirs, so a new entity never takes the place
-    /// of a file you're about to fix.
-    var unloadedFiles: [LibraryFile] {
-        loadIssues.filter { $0.severity == .error }.compactMap { LibraryFile(path: $0.path) }
+    /// The IDs of the accounts, plans and so on that a newer version of the app
+    /// wrote and this one can't read. New IDs avoid theirs, so a new one never
+    /// takes the place of something that an update of the app would show.
+    func unreadable(_ kind: String) -> [String] {
+        unreadable.filter { $0.hasPrefix(kind + ":") }.map { String($0.dropFirst(kind.count + 1).prefix { $0 != "|" }) }
     }
 
     // MARK: Plans
@@ -92,17 +91,17 @@ extension LibraryStore {
     }
 
     /// Whether a new plan should become the main plan: none is set, or the
-    /// one set is gone (its file deleted by hand or through sync). A main
-    /// plan whose file couldn't be loaded is kept: it may load once fixed.
+    /// one set is gone. A main plan that this version can't read is kept: an
+    /// update of the app shows it.
     var needsMainPlan: Bool {
         guard let main = library.settings.mainPlan else { return true }
-        return library.plans[main] == nil && !unloadedFiles.contains(.plan(main))
+        return library.plans[main] == nil && !unreadable("plan").contains(main.rawValue)
     }
 
     /// A new plan ID made from a display name, unique in the library and
-    /// among plan files that couldn't be loaded.
+    /// among the plans that couldn't be read.
     func newPlanID(for name: String) -> PlanID {
-        let unloaded = unloadedFiles.compactMap { if case .plan(let id) = $0 { id } else { nil } }
+        let unloaded = unreadable("plan").map(PlanID.init(rawValue:))
         return PlanID.make(from: name, existing: Array(library.plans.keys) + unloaded)
     }
 }

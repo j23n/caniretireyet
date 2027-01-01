@@ -99,16 +99,15 @@ final class AppSession {
         try profiles.erase(profile, keepsFolder: keepsFolder)
     }
 
-    /// Lets the model in use finish its saves and let go of its folder,
+    /// Lets the model in use finish its saves and let go of its store,
     /// runs `change`, then opens the profile in use (or the real library).
     /// A new model opens even when `change` fails.
     private func replaceModel(_ change: () throws -> Void) async throws {
         guard let profiles, !isSwitching else { return }
         isSwitching = true
         defer { isSwitching = false }
-        await model.library.waitForPendingWrites()
-        await model.encryptedSync.close()
-        model.library.close()
+        model.encryptedSync.close()
+        await model.library.close()
         var failure: (any Error)?
         do {
             try change()

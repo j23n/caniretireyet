@@ -148,31 +148,3 @@ extension Library {
         }
     }
 }
-
-extension Records {
-    /// Takes back one change, from `before` to `after`. What changed since in
-    /// something else stays, and so does something of the change that was
-    /// changed again. The plan's answers stay: they're history.
-    public mutating func takeBack(_ after: Records, to before: Records) {
-        func restore<Key, Value: Equatable>(_ path: WritableKeyPath<Records, [Key: Value]>) {
-            let old = before[keyPath: path], new = after[keyPath: path]
-            guard old != new else { return }
-            for key in Set(old.keys).union(new.keys) where old[key] != new[key] && self[keyPath: path][key] == new[key] {
-                self[keyPath: path][key] = old[key]
-            }
-        }
-        restore(\.accounts)
-        restore(\.instruments)
-        restore(\.plans)
-        restore(\.importProfiles)
-        restore(\.imports)
-        restore(\.choices)
-        restore(\.tradeChanges)
-        restore(\.typedLines)
-        restore(\.typedTrades)
-        restore(\.typedValues)
-        restore(\.paidIn)
-        restore(\.gapAnswers)
-        restore(\.paymentAnswers)
-    }
-}

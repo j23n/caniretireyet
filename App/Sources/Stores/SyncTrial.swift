@@ -1,5 +1,5 @@
-import DeviceSync
 import Foundation
+import RecordStorage
 
 /// Sync between copies of the app on one Mac: the Mac app and simulators, in
 /// a test profile, through a folder that stands in for the app's iCloud
@@ -9,12 +9,6 @@ import Foundation
 struct SyncTrial: Sendable {
     /// The folder in place of the iCloud container.
     let container: URL
-    /// The test profile's folder on this device.
-    let profileFolder: URL
-
-    var stateFolder: URL { profileFolder.appendingPathComponent("Sync", isDirectory: true) }
-    var servicesFolder: URL { profileFolder.appendingPathComponent("SyncService", isDirectory: true) }
-    var secrets: FileSecrets { FileSecrets(folder: profileFolder.appendingPathComponent("Keys", isDirectory: true)) }
 
     /// The folder in place of CloudKit, `Sync` in ``container``. It can't be
     /// reached while the container has a file named `paused`: as if every
@@ -34,19 +28,16 @@ struct SyncTrial: Sendable {
     }
 
     /// The trial of `profile`; `nil` when it has none.
-    init?(_ profile: TestProfile, root: URL) {
+    init?(_ profile: TestProfile) {
         guard let path = profile.defaults.string(forKey: Self.containerKey) else { return nil }
-        self.init(container: URL(fileURLWithPath: path, isDirectory: true), profileFolder: profile.folder(in: root))
+        self.init(container: URL(fileURLWithPath: path, isDirectory: true))
     }
     #endif
 
-    init(container: URL, profileFolder: URL) {
-        self.container = container
-        self.profileFolder = profileFolder
-    }
+    init(container: URL) { self.container = container }
 }
 
-/// A trial's keys, as files: a build that isn't signed has no Keychain.
+/// A test profile's keys, as files: a build that isn't signed has no Keychain.
 struct FileSecrets: SecretStore {
     let folder: URL
 

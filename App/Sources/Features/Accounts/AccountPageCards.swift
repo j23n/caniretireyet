@@ -1,4 +1,3 @@
-import DeviceSync
 import Glance
 import Model
 import SwiftUI
@@ -716,17 +715,16 @@ struct AccountLatestLinesCard: View {
 
 /// The latest values of an account that doesn't record trades, *Month by
 /// month* for savings and debts, and *See All*. A typed value opens *Edit
-/// Value*, and one that two devices typed asks which is right.
+/// Value*.
 struct AccountLatestValuesCard: View {
     let data: AccountDetailData
     @Binding var edits: AccountEdits
 
     @Environment(LibraryStore.self) private var library
-    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let rows = data.latestValues { sync.question(for: $0) != nil }
+        let rows = data.latestValues
         // Amounts end where the ones with a chevron do, or at the card's edge when none has one.
         let anyOpens = library.canEdit && rows.contains { data.isEditable($0) }
         Card {
@@ -759,10 +757,7 @@ struct AccountLatestValuesCard: View {
 
     @ViewBuilder
     private func row(_ row: AccountValuationRow, keepsRoom: Bool) -> some View {
-        if let asked = sync.question(for: row.id) {
-            Button { edits.question = asked.question } label: { label(row, conflict: asked.value) }
-                .buttonStyle(.plain)
-        } else if data.isEditable(row), library.canEdit {
+        if data.isEditable(row), library.canEdit {
             Button { edits.action = AccountAction(.editValue(row.id), data.account.id) } label: { label(row, opens: true) }
                 .buttonStyle(.plain)
                 .accessibilityHint("Changes this value")
@@ -771,8 +766,7 @@ struct AccountLatestValuesCard: View {
         }
     }
 
-    private func label(_ row: AccountValuationRow, conflict: ValueConflict? = nil, opens: Bool = false,
-                       keepsRoom: Bool = false) -> some View {
+    private func label(_ row: AccountValuationRow, opens: Bool = false, keepsRoom: Bool = false) -> some View {
         let words = AccountPageWords(today: .today(), locale: locale)
         return HStack(spacing: Metrics.s) {
             VStack(alignment: .leading, spacing: 2) {
@@ -781,9 +775,7 @@ struct AccountLatestValuesCard: View {
                     .foregroundStyle(Palette.ink)
                     .privacySensitiveInFeedback()
                 Group {
-                    if let conflict {
-                        SyncOtherValue(conflict: conflict)
-                    } else if let detail = words.detail(row, of: data) {
+                    if let detail = words.detail(row, of: data) {
                         AmountSentenceText(detail)
                     }
                     if let note = row.valuation.note {
@@ -808,11 +800,7 @@ struct AccountLatestValuesCard: View {
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
             }
-            if conflict != nil {
-                Text("Choose")
-                    .font(.app(.subheadline).weight(.semibold))
-                    .foregroundStyle(Palette.accent)
-            } else if opens || keepsRoom {
+            if opens || keepsRoom {
                 RowChevron().opacity(opens ? 1 : 0)
             }
         }

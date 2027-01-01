@@ -115,17 +115,4 @@ import Model
         #expect(added.unread == [UnreadFile(name: "notes.csv", reason: .noTable)])
         #expect(records.imports.isEmpty)
     }
-
-    @Test func undoingLeavesWhatCameAfter() {
-        var records = records([])
-        let before = records
-        _ = add([december], to: &records)
-        let after = records
-        records.accounts["savings"] = Self.savings
-        records.type(500, of: "savings", on: today)
-        records.takeBack(after, to: before)
-        #expect(records.accounts.keys.sorted() == ["savings"])
-        #expect(records.imports.isEmpty && records.importProfiles.isEmpty)
-        #expect(records.typedValues.count == 1)
-    }
 }

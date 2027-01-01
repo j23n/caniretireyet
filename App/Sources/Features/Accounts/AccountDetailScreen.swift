@@ -1,4 +1,3 @@
-import DeviceSync
 import Model
 import SwiftUI
 import Tracker
@@ -103,7 +102,6 @@ struct AccountDetailScreen: View {
     @ViewBuilder
     private func worth(_ data: AccountDetailData) -> some View {
         AccountValueCard(data: data, edits: $edits)
-        SyncChoiceBanner(account: accountID)
         if let since = data.emptySince { emptyAccountBanner(since) }
         if !data.tradeIssues.isEmpty {
             TradeIssueBanners(notes: data.tradeIssues) { action in

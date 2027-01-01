@@ -71,14 +71,17 @@ final class FilesStore {
 
     private struct OverviewKey: Equatable {
         var revision: Int
+        var reading: Int
         var batch: ImportMark?
         var today: CalendarDate
     }
 
     func overview(today: CalendarDate = .today()) -> FilesOverview {
-        let key = OverviewKey(revision: library.revision, batch: latest?.batch, today: today)
+        // It follows an edit a moment later, without another revision.
+        let reading = library.reading
+        let key = OverviewKey(revision: library.revision, reading: library.readRevision, batch: latest?.batch, today: today)
         if let shownOverview, shownOverview.key == key { return shownOverview.value }
-        let overview = FilesOverview(library.records, reading: library.reading, valuator: library.valuator,
+        let overview = FilesOverview(library.records, reading: reading, valuator: library.valuator,
                                      latest: latest?.batch, today: today)
         shownOverview = (key, overview)
         return overview
@@ -286,13 +289,13 @@ final class FilesStore {
     ) async -> (value: Value, change: LibraryChange?, counts: [AccountID: Int])? {
         while !Task.isCancelled {
             guard library.canEdit else { return nil }
-            let before = library.records, shown = library.library, revision = library.revision
+            let before = library.records, shown = library.library
             let (after, value) = await Task.detached(priority: .userInitiated) {
                 var records = before
                 let value = edit(&records, shown)
                 return (records, value)
             }.value
-            guard library.revision == revision else { continue }
+            guard library.records == before else { continue }
             do {
                 let added = files.filter { after.imports[$0.id] != nil }.map { ($0.id, $0.data) }
                 let change = try await library.updateRecords(files: Dictionary(added) { $1 }) { $0 = after }

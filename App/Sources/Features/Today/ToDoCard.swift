@@ -1,17 +1,15 @@
-import DeviceSync
 import Glance
 import Model
 import SwiftUI
 import Tracker
 
 /// What needs you (UI.md, "What's to do"): accounts with problems in their
-/// trades, and prices that are missing or old. On Today also the library's own
-/// state (save errors, unreadable files), what two devices changed and plan
-/// warnings.
+/// trades, and prices that are missing or couldn't be fetched. On Today also
+/// the library's own state (save errors, what sync needs) and plan warnings.
 @MainActor
 struct ToDo {
     let items: [TodayAttentionItem]
-    /// Whether the library's banners and the last answer about two devices show.
+    /// Whether the library's banners show.
     let showsBanners: Bool
 
     var count: Int { items.count }
@@ -24,12 +22,8 @@ struct ToDo {
     }
 
     /// Everything that's to do on `today`, as Today has it.
-    init(on today: CalendarDate, library: LibraryStore, plans: PlanStore, budgets: BudgetStore, sync: EncryptedSyncStore,
-         locale: Locale) {
-        let text = SyncQuestionText(library: library.library, locale: locale)
-        // First, since the numbers on Today depend on the answers.
-        var items = sync.review.questions.map { TodayAttentionItem($0, text) }
-        items += TodayAttention.items(library: library.library, valuator: library.valuator, on: today, locale: locale)
+    init(on today: CalendarDate, library: LibraryStore, plans: PlanStore, budgets: BudgetStore, locale: Locale) {
+        var items = TodayAttention.items(library: library.library, valuator: library.valuator, on: today, locale: locale)
         if let pay = budgets.payPlan, pay.isWaiting, let month = pay.payMonth {
             let words = PayJobWords(library: library, budgets: budgets, locale: locale)
             items.append(TodayAttentionItem(
@@ -46,7 +40,7 @@ struct ToDo {
             items.append(bridge)
         }
         self.items = items
-        showsBanners = LibraryStatusBanners.showsAny(for: library) || sync.lastChoice != nil
+        showsBanners = LibraryStatusBanners.showsAny(for: library)
     }
 }
 
@@ -57,10 +51,8 @@ struct ToDoCard: View {
     let toDo: ToDo
 
     @Environment(LibraryStore.self) private var library
-    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
-    @State private var question: SyncQuestion?
     @State private var fillsPastPrices = false
     @State private var showsAll = false
 
@@ -76,11 +68,8 @@ struct ToDoCard: View {
                     .padding(.bottom, Metrics.s)
             }
             if toDo.showsBanners {
-                VStack(spacing: Metrics.m) {
-                    if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners() }
-                    if sync.lastChoice != nil { SyncChoiceBanner() }
-                }
-                .padding(.vertical, Metrics.m)
+                LibraryStatusBanners()
+                    .padding(.vertical, Metrics.m)
             }
             ForEach(shown) { item in
                 row(for: item)
@@ -96,7 +85,6 @@ struct ToDoCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Things to do")
         .pastPricesSheet(isPresented: $fillsPastPrices)
-        .syncQuestionSheet($question)
     }
 
     @ViewBuilder
@@ -131,11 +119,6 @@ struct ToDoCard: View {
         case .giveJobs:
             Button {
                 navigation.showBudget(sheet: .giveJobs)
-            } label: { label }
-            .buttonStyle(.plain)
-        case .sync(let question):
-            Button {
-                self.question = question
             } label: { label }
             .buttonStyle(.plain)
         }

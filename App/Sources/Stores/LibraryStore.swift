@@ -1,26 +1,24 @@
-import CloudSync
 import Foundation
 import Model
 import Observation
-import Storage
+import RecordStorage
 import Tracker
 
 /// The library in memory, and everything about keeping it in step with its
-/// folder (PLAN.md, "How the app works at runtime").
+/// store on this device (docs/RECORDS.md).
 ///
-/// - **Load.** ``start()`` finds the library on this device and loads it.
-///   Without a library, ``phase`` is `.needsSetup` and the app shows
-///   onboarding, which calls ``createLibrary(settings:)``.
-/// - **Edit.** ``update(_:)`` changes ``library`` in memory first; the files
-///   that changed are then written in the background, one save at a time.
-///   Each write is merged with the file on disk (PLAN.md, "Merging, saving and undo"),
-///   and what it merged in from disk is reloaded.
-/// - **Watch.** Files changed by sync or a text editor are reloaded, and the
-///   UI updates. A reload never replaces a file that has an edit waiting to be
-///   saved: that save merges the file and reloads it.
-///
-/// Screens read ``library`` and the derived values (``valuator``, …) and
-/// edit through ``update(_:)`` or the helpers in `LibraryStore+Editing`.
+/// - **Facts and what follows.** ``records`` is what's saved: the files that
+///   were added and what the person said. ``reading``, and the ``library`` in
+///   it, are worked out from them, again after every change.
+/// - **Load.** ``start()`` opens the store. Without a library there, it brings
+///   back the newest backup, or converts the folder in which an earlier
+///   version kept it. Without those, ``phase`` is `.needsSetup` and the app
+///   shows onboarding, which calls ``createLibrary(settings:)``.
+/// - **Edit.** ``updateRecords(files:_:)`` changes the records. ``update(_:)``
+///   and ``commit(_:)`` change ``library``, and what's different is recorded.
+///   Either way memory changes first, and what changed is saved in the
+///   background, one save at a time.
+/// - **Sync.** ``takeOverStored()`` takes over what other devices changed.
 @Observable @MainActor
 final class LibraryStore {
     /// Where the store is in opening a library.
@@ -31,124 +29,115 @@ final class LibraryStore {
         case needsSetup
         /// The library is loaded.
         case ready
-        /// The library couldn't be found or read; the message says why.
+        /// An earlier version's library came out different in the store, so it
+        /// isn't used until the person says so (``acceptConversion()``).
+        case differs([LibraryConversion.Difference])
+        /// The library couldn't be read; the message says why.
         case failed(String)
     }
 
-    /// What the store is doing with the folder.
+    /// What the store is doing.
     enum Activity: Equatable, Sendable {
         case idle
         case loading
         case saving
     }
 
-    /// Something a save found on disk and couldn't simply write over: a file
-    /// changed elsewhere that it replaced (after a copy) or kept, or a file
-    /// that couldn't be read. For Files & backups and the banners.
-    struct SaveNotice: Hashable, Sendable, Identifiable {
-        var issue: SaveIssue
-        /// When the save happened.
-        var date: Date
-
-        var id: String { "\(issue.path)@\(date.timeIntervalSinceReferenceDate)@\(issue.kind.rawValue)" }
-        var path: String { issue.path }
-        /// What happened, and where the copy is.
-        var summary: String { issue.summary }
-    }
-
     // MARK: State
 
     private(set) var phase: Phase = .starting
+    /// What's saved. Change it with ``updateRecords(files:_:)``.
+    private(set) var records = Records()
+    /// What the records lead to: the library, and what's open in it. It
+    /// follows an ``update(_:)`` a moment later.
+    private(set) var reading = Records().reading()
     /// The whole library. Change it with ``update(_:)``.
     private(set) var library = Library()
     /// Goes up with every change to ``library``; cheap to compare.
     private(set) var revision = 0
-    /// What ``records`` last was, and the library it led to.
-    @ObservationIgnored var knownRecords: KnownRecords?
-    /// The library's folder; `nil` before one is opened, and for an in-memory store.
-    private(set) var folder: URL?
     private(set) var activity: Activity = .idle
-    /// When changes were last written.
+    /// When changes were last saved.
     private(set) var lastSavedAt: Date?
-    /// When a change made elsewhere (another device, a text editor) was last loaded.
+    /// When a change made on another device last arrived.
     private(set) var lastSyncedAt: Date?
-    /// The last thing that went wrong reading or writing the folder, for a banner.
+    /// The last thing that went wrong with the library, for a banner.
     private(set) var lastError: String?
-    /// Problems reading individual files, by path (docs/schema/README.md,
-    /// "Reading hand-edited files"). A reload replaces the issues of the
-    /// files it read.
-    private(set) var loadIssues: [LibraryIssue] = []
-    /// What's wrong with the library's files: ``loadIssues`` and the
-    /// checks across files (`Library.problems()`), worked out again for
-    /// each revision of ``library``, so they follow every edit and reload.
-    var issues: [LibraryIssue] {
-        (loadIssues + problems.value(for: revision) { library.problems(valuator: valuator) }).sortedByPath()
-    }
-    /// Files a save replaced after copying them to `backups/`, or kept,
-    /// since the library was opened, newest first.
-    private(set) var saveNotices: [SaveNotice] = []
-    /// What upgrading the library's format did as it opened, until
-    /// ``dismissUpgrade()``: a banner and its details say so once.
-    private(set) var upgrade: LibraryUpgrade?
-    /// Why the library is open read-only (`LoadReport.readOnlyReason`): a
-    /// newer app version wrote it, or its `library.json` can't be read. It's
-    /// shown, and every edit is refused with ``LibraryStoreError/readOnly(_:)``.
-    /// `nil` when it can be edited.
-    private(set) var readOnlyReason: LoadReport.ReadOnlyReason?
-    /// Whether the library is open read-only (``readOnlyReason``).
-    var isReadOnly: Bool { readOnlyReason != nil }
-    /// Whether the library is being opened: edits are refused.
-    private(set) var isOpening = false
+    /// The day of the backup that the library was brought back from as it
+    /// opened, until ``dismissBroughtBack()``.
+    private(set) var broughtBackFrom: CalendarDate?
+    /// What a newer version of the app wrote and this one can't read
+    /// (`RecordStore.unreadable`).
+    private(set) var unreadable: Set<String> = []
+    /// Whether the store can't ever be read again, so that
+    /// ``startAgainFromBackup()`` is what's left.
+    private(set) var isStoreLost = false
+    /// Whether this device joined a library that hasn't arrived yet: edits are
+    /// refused (``EncryptedSyncStore`` sets it).
+    private(set) var isGettingLibrary = false
     /// Whether edits wait on this device until the person does what the Sync
     /// page says, for the banners (``EncryptedSyncStore`` sets it).
     private(set) var syncNeedsYou = false
 
     // MARK: Plumbing
 
-    private let locator: LibraryLocator
-    @ObservationIgnored private var sync: LibrarySync?
-    @ObservationIgnored private var watcher: LibraryWatcher?
-    @ObservationIgnored private var watchTask: Task<Void, Never>?
-    /// The last queued file operation; every save and reload waits for the
-    /// one before it, so they reach the folder in order.
-    @ObservationIgnored private var ioTail: Task<Void, Never>?
-    /// The files with edits waiting to be saved, and how many. A reload
-    /// leaves them alone: the save merges them with the disk and reloads
-    /// them.
-    @ObservationIgnored private var pendingSaves: [LibraryFile: Int] = [:]
-    /// The files' modification dates when they were last compared, for
-    /// ``refreshFromDisk()``.
-    @ObservationIgnored private var diskSnapshot: FolderSnapshot?
+    /// `nil` for a library in memory only.
+    @ObservationIgnored let home: LibraryHome?
+    /// The open store, for ``EncryptedSyncStore``.
+    @ObservationIgnored private(set) var opened: LibraryHome.Opened?
+    /// Hears each time a store was opened, before it's read.
+    @ObservationIgnored var didOpenStore: (@MainActor (LibraryHome.Opened) async -> Void)?
+    @ObservationIgnored private var opening: Task<Void, Never>?
+    /// The last queued operation on the store. Each waits for the one before,
+    /// so they reach the store in order.
+    @ObservationIgnored private var tail: Task<Void, Never>?
+    /// What was changed in memory and isn't in the store yet, in order.
+    @ObservationIgnored private var unsaved: [RecordChanges] = []
+    /// Goes up with every change to ``records``.
+    @ObservationIgnored private var recordsRevision = 0
+    /// Goes up with every change to ``reading``: the ``recordsRevision`` it is of.
+    @ObservationIgnored private(set) var readRevision = 0
+    @ObservationIgnored private var readingAgain: Task<Void, Never>?
+    /// Whether something changed since the last backup.
+    @ObservationIgnored private var needsBackup = false
+    @ObservationIgnored private var nextBackup: Task<Void, Never>?
+    /// The files that imports were read from, for a library in memory only.
+    @ObservationIgnored private var filesInMemory: [ImportID: Data] = [:]
     @ObservationIgnored private let valuators = Memo<Int, Valuator>()
     @ObservationIgnored private let firstMoneyInOuts = Memo<Int, CalendarDate?>()
     @ObservationIgnored private let moneyInOutStarts = Memo<Int, CalendarDate?>()
-    @ObservationIgnored private let problems = Memo<Int, [LibraryIssue]>()
-    /// Counts the attempts at opening a library. An attempt that a newer one
-    /// overtook (Try Again, another `open`) drops its results.
-    @ObservationIgnored private var openingAttempt = 0
 
-    /// A store that finds its library with `locator`.
-    init(locator: LibraryLocator = LibraryLocator()) {
-        self.locator = locator
+    /// How long after a change its backup is written.
+    private static let backupDelay = Duration.seconds(30)
+
+    /// A store of the library in `home`.
+    init(home: LibraryHome = .standard()) {
+        self.home = home
+    }
+
+    private init(inMemory library: Library) {
+        home = nil
+        records = Records(converting: library)
+        reading = records.reading()
+        self.library = library
+        phase = .ready
     }
 
     /// A store holding `library` in memory only, for previews and tests:
-    /// edits change memory, and nothing is written.
-    static func inMemory(_ library: Library) -> LibraryStore {
-        let store = LibraryStore()
-        store.setLibrary(library)
-        store.phase = .ready
-        return store
-    }
+    /// edits change memory, and nothing is saved.
+    static func inMemory(_ library: Library) -> LibraryStore { LibraryStore(inMemory: library) }
 
     /// A store without a library, for first launch's screen tests
     /// (``ScreenLaunch``): onboarding shows at once, and *Continue*
     /// creates one in `folder`.
     static func needingSetup(in folder: URL) -> LibraryStore {
-        let store = LibraryStore(locator: LibraryLocator(localFolder: folder))
+        let store = LibraryStore(home: .apart(in: folder))
         store.phase = .needsSetup
         return store
     }
+
+    /// What names the library on this device, for the plans' kept results;
+    /// `nil` for one in memory.
+    var folder: URL? { home?.formerLibrary }
 
     // MARK: Derived values
 
@@ -172,9 +161,8 @@ final class LibraryStore {
         }
     }
 
-    /// Whether edits are possible: loaded, not read-only, and not being
-    /// opened.
-    var canEdit: Bool { phase == .ready && !isReadOnly && !isOpening }
+    /// Whether edits are possible.
+    var canEdit: Bool { phase == .ready && !isGettingLibrary }
 
     func setSyncNeedsYou(_ needsYou: Bool) {
         guard needsYou != syncNeedsYou else { return }
@@ -182,517 +170,469 @@ final class LibraryStore {
         LibraryLog.notice("Sync: \(needsYou ? "needs the person" : "nothing to say")")
     }
 
-    // MARK: Opening
-
-    /// Finds the library on this device and opens it (at launch). Without
-    /// one, ``phase`` becomes `.needsSetup`.
-    ///
-    /// Calling it again (Try again) starts over: the attempt in progress is
-    /// dropped.
-    func start() async {
-        let attempt = beginOpening()
-        phase = .starting
-        do {
-            await open(try locator.localLibraryURL())
-        } catch {
-            guard attempt == openingAttempt else { return }
-            fail(Self.describe(error))
-        }
-    }
-
-    /// Opens the library in `folder`, after the queued saves, stopping work
-    /// on the previous one and any opening in progress. Edits are refused
-    /// meanwhile. Without a library there, ``phase`` becomes `.needsSetup`.
-    private func open(_ folder: URL) async {
-        let attempt = beginOpening()
-        isOpening = true
-        defer {
-            if attempt == openingAttempt { isOpening = false }
-        }
-        stopWatching()
-        await ioTail?.value
-        guard attempt == openingAttempt else { return }
-        let sync = LibrarySync(root: folder)
-        self.sync = sync
-        self.folder = folder
-        pendingSaves = [:]
-        diskSnapshot = nil
-        saveNotices = []
-        lastError = nil
-        upgrade = nil
-        let found = await sync.containsLibrary
-        guard attempt == openingAttempt else { return }
-        guard found else {
-            LibraryLog.notice("Opening: no library on this device, so onboarding")
-            phase = .needsSetup
-            return
-        }
-        activity = .loading
-        let started = ContinuousClock.now
-        do {
-            let (result, snapshot) = try await sync.loadWithSnapshot()
-            let migration = await sync.takeMigration()
-            guard attempt == openingAttempt else { return }
-            let readOnly = result.report.readOnlyReason.map { ", read-only (\($0))" } ?? ""
-            LibraryLog.notice("Opening: read \(result.report.filesRead) files in \(LibraryLog.seconds(.now - started)), "
-                + "\(result.report.issues.count) issues\(readOnly)")
-            if let migration {
-                LibraryLog.notice("Opening: upgraded from format version \(migration.fromVersion) to "
-                    + "\(migration.toVersion), \(migration.notes.count) notes; backup in \(migration.backup.path)")
-            }
-            apply(result)
-            if let migration { upgrade = LibraryUpgrade(migration) }
-            diskSnapshot = snapshot
-            activity = .idle
-            phase = .ready
-            startWatching(folder, sync: sync, since: snapshot)
-            if !isReadOnly {
-                enqueue { _ = try? await sync.updateReadme() }
-            }
-        } catch {
-            guard attempt == openingAttempt else { return }
-            activity = .idle
-            fail(Self.describe(error))
-        }
-    }
-
-    /// Creates a new library on this device and opens it.
-    func createLibrary(settings: LibrarySettings) async throws {
-        let folder = try locator.localLibraryURL()
-        let sync = LibrarySync(root: folder)
-        // Sync may have brought one meanwhile.
-        if await !sync.containsLibrary { try await sync.createLibrary(settings: settings) }
-        await open(folder)
-        if case .failed(let message) = phase { throw LibraryStoreError.openFailed(message) }
-        // Overtaken by another attempt: that one opens it.
-        if phase == .starting { throw LibraryStoreError.busy }
-    }
-
-    /// Opens the library that sync brought to this device. What shows stays
-    /// until it's read.
-    func openSyncedLibrary() async {
-        guard let folder = try? locator.localLibraryURL() else { return }
-        await open(folder)
-    }
-
-    /// Reads the whole library again, e.g. for pull to refresh. Files with
-    /// edits waiting to be saved are left as they are in memory.
-    func reloadAll() async {
-        guard let sync, !isOpening else { return }
-        await enqueue { [weak self] in await self?.reloadEverything(using: sync) }.value
-    }
-
-    /// Reloads the files whose modification dates changed since the library
-    /// was loaded or last refreshed: what the watcher may have missed while
-    /// the app wasn't active. The root view calls it when the app becomes
-    /// active.
-    func refreshFromDisk() async {
-        guard phase == .ready, !isOpening, let sync else { return }
-        await enqueue { [weak self] in
-            guard let self, sync === self.sync, let previous = self.diskSnapshot else { return }
-            let (change, snapshot) = await sync.changes(since: previous)
-            self.diskSnapshot = snapshot
-            if !change.paths.isEmpty { await self.reload(change.paths, using: sync) }
-        }.value
-    }
-
-    /// Waits until every queued save and reload has finished.
-    func waitForPendingWrites() async {
-        await ioTail?.value
-    }
-
-    /// Lets go of the folder, for a model the app is replacing (switching
-    /// test profiles, ``AppSession``): an opening in progress is dropped,
-    /// and changes made elsewhere are no longer watched. Call it after
-    /// ``waitForPendingWrites()``.
-    func close() {
-        openingAttempt += 1
-        stopWatching()
-    }
-
-    // MARK: Backups
-
-    /// The backups in the library's `backups/` folder, oldest first.
-    func backups() async -> [Backup] {
-        guard let sync else { return [] }
-        return (try? await sync.backups()) ?? []
-    }
-
-    /// Puts a backup's files back as they were, over any later edits,
-    /// deletes the files it didn't have, and reloads them (*Restore…* in
-    /// *Files & backups*). The files as they are now are copied first to
-    /// `backups/<timestamp>-restore/`, so a restore can be restored away.
-    /// Runs after the saves already queued. Refused for a backup of another
-    /// format version, and while the library is read-only, except for a
-    /// backup with a copy of an unreadable `library.json`, which restoring
-    /// fixes. To undo an import, use ``undo(_:safetyLabel:)``. Does nothing
-    /// for a library without files.
-    func restore(_ backup: Backup) async throws {
-        guard phase == .ready else { throw LibraryStoreError.notLoaded }
-        if let readOnlyReason,
-           readOnlyReason != .unreadableSettings || !backup.files.contains(LibraryFile.settings.path) {
-            throw LibraryStoreError.readOnly(readOnlyReason)
-        }
-        // Refused before the copy of the files as they are, which it would leave behind.
-        let current = LibrarySettings.currentSchemaVersion
-        if let version = backup.schemaVersion, version != current {
-            throw StorageError.backupFromOtherVersion(name: backup.name, version: version, current: current)
-        }
-        guard let sync else { return }
-        try await enqueueThrowing { [weak self] in
-            _ = try await sync.backup(paths: backup.paths, label: Backup.restoreLabel, sparing: backup)
-            let report = try await sync.restore(backup)
-            await self?.reload(report.written + report.deleted, using: sync)
-        }
-    }
-
-    /// Undoes the change `backup` was taken for (an import made with
-    /// ``commit(backingUpAs:_:)``), leaving edits made since in place (see
-    /// `LibraryFolder.undo(_:dryRun:)`), after copying the files as they are
-    /// now to `backups/<timestamp>-<safetyLabel>/`. Reloads what changed.
-    /// Returns what was left in place; `nil` for a library without files.
-    func undo(_ backup: Backup, safetyLabel: String) async throws -> UndoReport? {
-        guard phase == .ready else { throw LibraryStoreError.notLoaded }
-        if let readOnlyReason { throw LibraryStoreError.readOnly(readOnlyReason) }
-        guard let sync else { return nil }
-        return try await enqueueThrowing { [weak self] in
-            _ = try await sync.backup(paths: backup.paths, label: safetyLabel, sparing: backup)
-            let report = try await sync.undo(backup)
-            await self?.reload(report.changedPaths, using: sync)
-            return report
-        }
+    func setGettingLibrary(_ isGetting: Bool) {
+        if isGetting != isGettingLibrary { isGettingLibrary = isGetting }
     }
 
     /// Clears the error banner.
-    func dismissError() {
-        lastError = nil
-    }
+    func dismissError() { lastError = nil }
 
-    /// Clears what upgrading the library's format did, once it's been seen.
-    func dismissUpgrade() {
-        upgrade = nil
-    }
+    /// Clears the note that the library came from a backup.
+    func dismissBroughtBack() { broughtBackFrom = nil }
 
     /// Shows `message` where a failed save shows (``lastError``): something
     /// that went wrong with the library outside an edit, e.g. a check-in's
     /// answer that couldn't be recorded.
-    func reportError(_ message: String) {
-        lastError = message
+    func reportError(_ message: String) { lastError = message }
+
+    // MARK: Opening
+
+    /// Opens the library on this device (at launch, and for *Try Again*).
+    /// Without one, ``phase`` becomes `.needsSetup`.
+    func start() async { await open(accepting: false) }
+
+    /// Uses an earlier version's library although it came out different.
+    func acceptConversion() async {
+        guard case .differs = phase else { return }
+        await open(accepting: true)
     }
 
-    /// Forgets the save notices shown with what's to do.
-    func dismissSaveNotices() {
-        saveNotices = []
+    /// Puts a store that can't be read aside and brings the library back from
+    /// the newest backup.
+    func startAgainFromBackup() async {
+        guard isStoreLost, let home else { return }
+        do { try home.setStoreAside() } catch { return fail(error) }
+        await start()
+    }
+
+    private func open(accepting: Bool) async {
+        if let opening { return await opening.value }
+        guard let home, phase != .ready else { return }
+        phase = .starting
+        activity = .loading
+        let task = Task {
+            do { try await load(from: home, accepting: accepting) } catch { fail(error) }
+            activity = .idle
+        }
+        opening = task
+        await task.value
+        opening = nil
+    }
+
+    private func load(from home: LibraryHome, accepting: Bool) async throws {
+        let started = ContinuousClock.now
+        let store = try await openedStore(in: home)
+        try await store.load()
+        if await !store.hasLibrary, await !store.isInVault {
+            if let backup = await Self.newestReadable(home.backups) {
+                try await store.replace(with: backup.records)
+                broughtBackFrom = backup.date
+                LibraryLog.notice("Opening: brought back from the backup of \(backup.date)")
+            } else if LibraryConversion.isLibrary(home.formerLibrary) {
+                let folder = home.formerLibrary
+                let conversion = try await Task.detached(priority: .userInitiated) { try LibraryConversion(folder: folder) }.value
+                LibraryLog.notice("Opening: converted an earlier version's library, \(conversion.differences.count) differences")
+                guard conversion.differences.isEmpty || accepting else {
+                    phase = .differs(conversion.differences)
+                    return
+                }
+                try await store.replace(with: conversion.records)
+            }
+        }
+        guard await store.hasLibrary else {
+            LibraryLog.notice("Opening: no library on this device, so onboarding")
+            phase = .needsSetup
+            return
+        }
+        await show(store)
+        LibraryLog.notice("Opening: ready after \(LibraryLog.seconds(.now - started))")
+    }
+
+    private func openedStore(in home: LibraryHome) async throws -> RecordStore {
+        if let opened { return opened.store }
+        do {
+            let new = try await home.open(deviceName: EncryptedSyncStore.deviceName, deviceKind: EncryptedSyncStore.deviceKind)
+            opened = new
+            isStoreLost = false
+            await didOpenStore?(new)
+            return new.store
+        } catch {
+            isStoreLost = error as? SyncError == .unreadableCopy
+            throw error
+        }
+    }
+
+    /// The newest backup of a day that can be read, or else one made before
+    /// something.
+    nonisolated private static func newestReadable(_ backups: RecordBackups) async -> (records: Records, date: CalendarDate)? {
+        await Task.detached(priority: .userInitiated) {
+            let all = backups.all()
+            for backup in all.filter({ $0.reason == nil }) + all.filter({ $0.reason != nil }) {
+                if let data = try? Data(contentsOf: backup.url), let records = try? RecordBackups.records(from: data) {
+                    return (records, backup.date)
+                }
+            }
+            return nil
+        }.value
+    }
+
+    /// Shows what's in the store once all of it is worked out.
+    private func show(_ store: RecordStore) async {
+        setRecords(await store.records)
+        unreadable = await store.unreadable
+        await workedOut()
+        phase = .ready
+        backUpSoon()
+    }
+
+    /// Creates a new library on this device and opens it.
+    func createLibrary(settings: LibrarySettings) async throws {
+        guard let home, phase != .ready else { return }
+        do {
+            let store = try await openedStore(in: home)
+            // Sync may have brought one meanwhile.
+            if await !store.hasLibrary { try await store.replace(with: Records(settings: settings)) }
+            await show(store)
+        } catch {
+            throw LibraryStoreError.openFailed(Self.describe(error))
+        }
+    }
+
+    private func fail(_ error: any Error) {
+        LibraryLog.error("Opening failed: \(Self.logged(error))")
+        phase = .failed(Self.describe(error))
+    }
+
+    /// Waits until everything changed so far is saved.
+    func waitForPendingWrites() async { await tail?.value }
+
+    /// Saves what's left and lets go of the store, for a model the app is
+    /// replacing (switching test profiles, ``AppSession``).
+    func close() async {
+        await opening?.value
+        await backUp()
+        nextBackup?.cancel()
+        await waitForPendingWrites()
+        await opened?.store.close()
+        opened = nil
+        phase = .starting
+    }
+
+    // MARK: Sync
+
+    /// Takes over what other devices changed, which is in the store already.
+    /// `opens` is whether a library that just arrived shows now.
+    func takeOverStored(opens: Bool) async {
+        guard let store = opened?.store else { return }
+        if phase == .ready {
+            await enqueue { [weak self] in
+                guard let self else { return }
+                if await self.takeStored(from: store) { self.lastSyncedAt = Date() }
+            }.value
+            await workedOut()
+        } else if opens, await store.hasLibrary {
+            await show(store)
+        }
+    }
+
+    /// What's in the store, with what isn't saved yet. Call it in the queue.
+    @discardableResult
+    private func takeStored(from store: RecordStore) async -> Bool {
+        var stored = await store.records
+        unreadable = await store.unreadable
+        for changes in unsaved { stored.apply(changes) }
+        guard stored != records else { return false }
+        setRecords(stored)
+        needsBackup = true
+        backUpSoon()
+        return true
     }
 
     // MARK: Editing
 
     /// Changes the library: `edit` runs on a copy, which replaces
-    /// ``library`` at once; the files that changed are written in the
+    /// ``library`` at once; what's different is recorded and saved in the
     /// background. Nothing happens if `edit` changes nothing.
     ///
-    /// Throws ``LibraryStoreError/readOnly(_:)`` while the library is open
-    /// read-only (``readOnlyReason``: a newer app wrote it, or its
-    /// `library.json` can't be read), ``LibraryStoreError/notLoaded`` before
-    /// one is open, and ``LibraryStoreError/busy`` while it's being opened.
-    /// A failed write shows in ``lastError`` and reloads what's on disk.
+    /// Throws ``LibraryStoreError/notLoaded`` before a library is open, and
+    /// ``LibraryStoreError/busy`` while another device's arrives. A failed
+    /// save shows in ``lastError``, and the edit is taken back.
     func update(_ edit: (inout Library) throws -> Void) throws {
-        guard let staged = try stage(edit), let sync else { return }
-        enqueue { [weak self] in _ = await self?.save(staged, using: sync) }
+        if let changes = try stage(edit) { save(changes) }
     }
 
-    /// Like ``update(_:)``, and waits until the change is written: throws
-    /// ``LibraryStoreError/saveFailed(_:)`` if it isn't (what's on disk is
-    /// then reloaded, as for ``update(_:)``). Use it where the caller must
-    /// know, e.g. before deleting the check-in draft. For a library without
-    /// files (previews), it returns once memory has changed.
-    func commit(_ edit: (inout Library) throws -> Void) async throws {
-        guard let staged = try stage(edit), let sync else { return }
-        try await enqueueThrowing { [weak self] in
-            guard let self else { throw LibraryStoreError.saveFailed("The library was closed.") }
-            if let failure = await self.save(staged, using: sync) {
-                throw LibraryStoreError.saveFailed(failure)
-            }
-        }
+    /// Like ``update(_:)``, and waits until the change is saved: throws
+    /// ``LibraryStoreError/saveFailed(_:)`` if it isn't. Returns what changed,
+    /// for ``undo(_:)``; `nil` when nothing did.
+    @discardableResult
+    func commit(_ edit: (inout Library) throws -> Void) async throws -> LibraryChange? {
+        guard let changes = try stage(edit) else { return nil }
+        try await saved(changes)
+        return LibraryChange(records: changes)
     }
 
-    /// Like ``commit(_:)``, with the files the edit changes copied into
-    /// `backups/<timestamp>-<label>/` first, in the same queued operation,
-    /// so the backup holds exactly what the save replaces; after the save,
-    /// the files as written are recorded in the backup, so
-    /// ``undo(_:safetyLabel:)`` can undo this edit and no later one. Used by
-    /// the import. Returns the backup; `nil` if `edit` changed nothing or
-    /// the library has no files (previews). If the backup can't be made,
-    /// nothing is written and the edit is undone in memory.
-    func commit(backingUpAs label: String, _ edit: (inout Library) throws -> Void) async throws -> Backup? {
-        guard let staged = try stage(edit), let sync else { return nil }
-        return try await enqueueThrowing { [weak self] in
-            guard let self else { throw LibraryStoreError.saveFailed("The library was closed.") }
-            let paths = staged.files.map(\.path).sorted()
-            let backup: Backup
-            do {
-                backup = try await sync.backup(paths: paths, label: label)
-            } catch {
-                self.finishSaving(staged)
-                await self.reload(paths, using: sync)
-                throw error
-            }
-            if let failure = await self.save(staged, using: sync) {
-                throw LibraryStoreError.saveFailed(failure)
-            }
-            do {
-                return try await sync.recordResult(of: backup)
-            } catch {
-                self.lastError = "The change was saved, but what it wrote couldn't be recorded in \(backup.path), so "
-                    + "undoing it would also undo later edits to the same files. \(Self.describe(error))"
-                return backup
-            }
-        }
+    /// Like ``commit(_:)``, with a backup of the whole library first, such as
+    /// one from "before deleting an account". Nothing changes when it can't be
+    /// written.
+    @discardableResult
+    func commit(backingUp reason: String, _ edit: (inout Library) throws -> Void) async throws -> LibraryChange? {
+        try checkCanEdit()
+        do { try await keepBackup(reason: reason) } catch { throw LibraryStoreError.saveFailed(Self.describe(error)) }
+        return try await commit(edit)
     }
 
-    // MARK: - Opening
-
-    /// Starts an attempt at opening a library and returns its number. The
-    /// attempt in progress, if any, is overtaken: its results are dropped
-    /// when they arrive.
-    private func beginOpening() -> Int {
-        openingAttempt += 1
-        isOpening = false
-        if activity == .loading { activity = .idle }
-        return openingAttempt
+    /// Changes the records, and waits until the change is saved and
+    /// ``reading`` and ``library`` follow. `files` are the originals of
+    /// imports that the edit adds (``originalFile(of:)``). Returns what
+    /// changed, for ``undo(_:)``; `nil` when nothing did.
+    @discardableResult
+    func updateRecords(files: [ImportID: Data] = [:], _ edit: (inout Records) throws -> Void) async throws -> LibraryChange? {
+        try checkCanEdit()
+        var next = records
+        try edit(&next)
+        let changes = RecordChanges(from: records, to: next)
+        guard !changes.isEmpty || !files.isEmpty else { return nil }
+        setRecords(next)
+        if home == nil { filesInMemory.merge(files) { $1 } }
+        try await saved(changes, files: files)
+        await workedOut()
+        return changes.isEmpty ? nil : LibraryChange(records: changes)
     }
 
-    private func fail(_ message: String) {
-        LibraryLog.error("Opening failed: \(message)")
-        phase = .failed(message)
+    /// Takes a change back, except where something changed again since.
+    func undo(_ change: LibraryChange) async throws {
+        try await updateRecords { $0.undo(change.records) }
     }
 
-    // MARK: - Internals
-
-    /// An edit made in memory, waiting to be written.
-    private struct Staged: Sendable {
-        var next: Library
-        var previous: Library
-        /// The files that differ between the two.
-        var files: Set<LibraryFile>
+    /// The file that an import was read from, `nil` when it has none. It's
+    /// fetched when another device added it.
+    func originalFile(of id: ImportID) async throws -> Data? {
+        guard let store = opened?.store else { return filesInMemory[id] }
+        await waitForPendingWrites()
+        return try await store.originalFile(of: id)
     }
 
-    /// Applies `edit` to a copy and makes it the library in memory; `nil`
-    /// when nothing changed. The files it changes count as having a
-    /// pending save until ``finishSaving(_:)``.
-    private func stage(_ edit: (inout Library) throws -> Void) throws -> Staged? {
+    private func checkCanEdit() throws {
         guard phase == .ready else { throw LibraryStoreError.notLoaded }
-        if let readOnlyReason { throw LibraryStoreError.readOnly(readOnlyReason) }
-        guard !isOpening else { throw LibraryStoreError.busy }
-        let previous = library
-        var next = previous
+        guard !isGettingLibrary else { throw LibraryStoreError.busy }
+    }
+
+    /// Applies `edit` to a copy, makes it the library in memory and records
+    /// what's different; `nil` when nothing is.
+    private func stage(_ edit: (inout Library) throws -> Void) throws -> RecordChanges? {
+        try checkCanEdit()
+        var next = library
         try edit(&next)
         // What was spent from a wallet follows from its lines, the bank's and what was counted.
         next.countWallets()
-        guard next != previous else { return nil }
+        guard next != library else { return nil }
+        var recorded = records
+        recorded.record(next, over: library)
+        let changes = RecordChanges(from: records, to: recorded)
         setLibrary(next)
-        let staged = Staged(next: next, previous: previous, files: sync == nil ? [] : next.files(changedFrom: previous))
-        for file in staged.files { pendingSaves[file, default: 0] += 1 }
-        return staged
+        setRecords(recorded)
+        return changes
     }
 
-    /// The staged edit's save is over (written or not).
-    private func finishSaving(_ staged: Staged) {
-        for file in staged.files {
-            let count = (pendingSaves[file] ?? 1) - 1
-            pendingSaves[file] = count > 0 ? count : nil
+    // MARK: Saving
+
+    /// Queues `operation` after the ones already queued.
+    @discardableResult
+    private func enqueue(_ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
+        let previous = tail
+        let task = Task { @MainActor in
+            await previous?.value
+            await operation()
+        }
+        tail = task
+        return task
+    }
+
+    /// Saves changes that are in memory already. The task has why it failed,
+    /// or `nil` once they're saved.
+    @discardableResult
+    private func save(_ changes: RecordChanges, files: [ImportID: Data] = [:]) -> Task<String?, Never> {
+        guard home != nil else { return Task { nil } }
+        unsaved.append(changes)
+        activity = .saving
+        let result = Task<String?, Never> { @MainActor [previous = tail] in
+            await previous?.value
+            return await self.write(changes, files: files)
+        }
+        tail = Task { _ = await result.value }
+        return result
+    }
+
+    private func write(_ changes: RecordChanges, files: [ImportID: Data]) async -> String? {
+        defer { if unsaved.isEmpty { activity = .idle } }
+        guard let store = opened?.store else {
+            unsaved.removeFirst()
+            return "The library was closed before the change was saved."
+        }
+        do {
+            let isMerged = try await store.save(changes, files: files)
+            unsaved.removeFirst()
+            lastSavedAt = Date()
+            lastError = nil
+            needsBackup = true
+            backUpSoon()
+            if isMerged { await takeStored(from: store) }
+            return nil
+        } catch {
+            unsaved.removeFirst()
+            LibraryLog.error("Saving failed: \(Self.logged(error))")
+            let message = Self.describe(error)
+            lastError = "Couldn't save your changes. \(message)"
+            await takeStored(from: store)
+            return message
         }
     }
+
+    /// Saves, and throws when that fails.
+    private func saved(_ changes: RecordChanges, files: [ImportID: Data] = [:]) async throws {
+        if let failure = await save(changes, files: files).value { throw LibraryStoreError.saveFailed(failure) }
+    }
+
+    // MARK: Working it out
 
     private func setLibrary(_ library: Library) {
         self.library = library
         revision += 1
     }
 
-    private func apply(_ result: LoadResult) {
-        setLibrary(result.library)
-        loadIssues = result.report.issues
-        readOnlyReason = result.report.readOnlyReason
+    /// Takes new records, and has ``reading`` and ``library`` follow.
+    private func setRecords(_ new: Records) {
+        records = new
+        recordsRevision += 1
+        if home == nil {
+            // Without files, everything happens at once, as previews and tests expect.
+            reading = new.reading()
+            readRevision = recordsRevision
+            return
+        }
+        guard readingAgain == nil else { return }
+        readingAgain = Task { [weak self] in
+            while let self, self.readRevision != self.recordsRevision { await self.read() }
+            self?.readingAgain = nil
+        }
     }
 
-    /// Queues a file operation after the ones already queued.
-    @discardableResult
-    private func enqueue(_ operation: @escaping @MainActor () async -> Void) -> Task<Void, Never> {
-        let previous = ioTail
-        let task = Task { @MainActor in
-            await previous?.value
-            await operation()
-        }
-        ioTail = task
-        return task
+    private func read() async {
+        let revision = recordsRevision, records = records, shown = library
+        let (reading, isSame) = await Task.detached(priority: .userInitiated) {
+            let reading = records.reading()
+            return (reading, reading.library == shown)
+        }.value
+        // Changed meanwhile: the next turn has it all.
+        guard revision == recordsRevision else { return }
+        readRevision = revision
+        self.reading = reading
+        if !isSame { setLibrary(reading.library) }
     }
 
-    /// Queues a file operation that returns a value or throws, after the
-    /// ones already queued, and waits for it.
-    private func enqueueThrowing<Value: Sendable>(
-        _ operation: @escaping @MainActor @Sendable () async throws -> Value
-    ) async throws -> Value {
-        let previous = ioTail
-        let task = Task { @MainActor in
-            await previous?.value
-            return try await operation()
+    /// Waits until ``library`` is what ``records`` lead to.
+    private func workedOut() async {
+        if home == nil {
+            if library != reading.library { setLibrary(reading.library) }
+            return
         }
-        ioTail = Task { @MainActor in _ = await task.result }
-        return try await task.value
+        while let readingAgain { await readingAgain.value }
     }
 
-    /// Writes a staged edit, merged with the disk, then reloads what the
-    /// merge brought in from disk. Returns why it failed, or `nil` once it's
-    /// written. A failure shows in ``lastError``.
-    private func save(_ staged: Staged, using sync: LibrarySync) async -> String? {
-        guard sync === self.sync else {
-            finishSaving(staged)
-            let message = "The library was closed before the change was written."
-            lastError = "Couldn't save your changes. \(message)"
-            return message
+    // MARK: Backups
+
+    /// The backups on this device, newest first.
+    func backups() async -> [RecordBackup] {
+        guard let backups = home?.backups else { return [] }
+        return await Task.detached { backups.all() }.value
+    }
+
+    /// Writes the day's backup, if anything changed since the last one.
+    func backUp() async {
+        guard needsBackup, phase == .ready else { return }
+        do { try await keepBackup() } catch { LibraryLog.error("The backup failed: \(Self.logged(error))") }
+    }
+
+    private func backUpSoon() {
+        needsBackup = true
+        nextBackup?.cancel()
+        nextBackup = Task { [weak self] in
+            guard (try? await Task.sleep(for: Self.backupDelay)) != nil else { return }
+            await self?.backUp()
         }
-        activity = .saving
-        defer { activity = .idle }
+    }
+
+    /// Writes a backup of the library as it is now: the day's, or with a
+    /// `reason`, such as "before syncing", one of its own.
+    func keepBackup(reason: String? = nil) async throws {
+        guard let backups = home?.backups else { return }
+        let records = records
+        if reason == nil { needsBackup = false }
         do {
-            let report = try await sync.save(staged.next, previous: staged.previous)
-            finishSaving(staged)
-            lastSavedAt = Date()
-            lastError = nil
-            let now = Date()
-            saveNotices.insert(contentsOf: report.issues.reversed().map { SaveNotice(issue: $0, date: now) }, at: 0)
-            if !report.reloadPaths.isEmpty {
-                await reload(report.reloadPaths, using: sync)
-            }
-            return nil
+            try await Task.detached(priority: .utility) { _ = try backups.write(records, on: .today(), reason: reason) }.value
         } catch {
-            finishSaving(staged)
-            let message = Self.describe(error)
-            lastError = "Couldn't save your changes. \(message)"
-            await reloadEverything(using: sync)
-            return message
+            needsBackup = true
+            throw error
         }
     }
 
-    /// Loads the whole library again. Files with edits waiting to be saved
-    /// keep their version in memory; their saves merge them with the disk.
-    private func reloadEverything(using sync: LibrarySync) async {
-        guard sync === self.sync else { return }
-        activity = .loading
-        defer { activity = .idle }
-        do {
-            let (result, snapshot) = try await sync.loadWithSnapshot()
-            guard sync === self.sync else { return }
-            // A library replaced by an older copy is upgraded again.
-            if let migration = await sync.takeMigration() { upgrade = LibraryUpgrade(migration) }
-            diskSnapshot = snapshot
-            let pending = Set(pendingSaves.keys)
-            guard !pending.isEmpty else {
-                apply(result)
-                return
-            }
-            var updated = library
-            updated.replaceEntities(of: result.library.libraryFiles.union(library.libraryFiles).subtracting(pending),
-                                    from: result.library)
-            let pendingPaths = Set(pending.map(\.path))
-            loadIssues = (loadIssues.filter { pendingPaths.contains($0.path) }
-                + result.report.issues.filter { !pendingPaths.contains($0.path) }).sorted { $0.path < $1.path }
-            readOnlyReason = result.report.readOnlyReason
-            if updated != library { setLibrary(updated) }
-        } catch {
-            lastError = Self.describe(error)
-        }
+    /// Puts the library back as it is in `file`, a backup or a copy of one,
+    /// after a backup of how it is now.
+    func restore(from file: URL) async throws {
+        try checkCanEdit()
+        let isOutside = file.startAccessingSecurityScopedResource()
+        defer { if isOutside { file.stopAccessingSecurityScopedResource() } }
+        let restored = try await Task.detached(priority: .userInitiated) {
+            try RecordBackups.records(from: Data(contentsOf: file))
+        }.value
+        do { try await keepBackup(reason: "before restoring") } catch { throw LibraryStoreError.saveFailed(Self.describe(error)) }
+        try await updateRecords { $0 = restored }
     }
 
-    // MARK: Watching
+    // MARK: Words
 
-    private func startWatching(_ folder: URL, sync: LibrarySync, since baseline: FolderSnapshot) {
-        stopWatching()
-        let watcher = LibraryWatcher(root: folder)
-        self.watcher = watcher
-        let changes = watcher.start(since: baseline)
-        watchTask = Task { [weak self] in
-            for await change in changes {
-                self?.receive(change, from: sync)
-            }
-        }
-    }
-
-    private func stopWatching() {
-        watcher?.stop()
-        watcher = nil
-        watchTask?.cancel()
-        watchTask = nil
-    }
-
-    private func receive(_ change: LibraryChange, from sync: LibrarySync) {
-        guard sync === self.sync else { return }
-        enqueue { [weak self] in await self?.reload(change.paths, using: sync) }
-    }
-
-    /// Reloads files changed on disk, taking over only those files'
-    /// entities. A file with an edit waiting to be saved is skipped, also
-    /// when the edit happens while the file is read: that save merges the
-    /// file with the disk and reloads it, so a reload never undoes an edit.
-    /// A reloaded `library.json` makes the library read-only, or editable
-    /// again, as loading it would (``readOnlyReason``).
-    private func reload(_ paths: [String], using sync: LibrarySync) async {
-        guard sync === self.sync else { return }
-        let wanted = Set(paths.compactMap(LibraryFile.init(path:))).filter { pendingSaves[$0] == nil }
-        guard !wanted.isEmpty else { return }
-        let result = await sync.reload(paths: wanted.map(\.path), in: library)
-        guard sync === self.sync else { return }
-        let files = result.files.filter { pendingSaves[$0] == nil }
-        guard !files.isEmpty else { return }
-        var updated = library
-        updated.replaceEntities(of: files, from: result.library)
-        let reloaded = Set(files.map(\.path))
-        loadIssues = (loadIssues.filter { !reloaded.contains($0.path) }
-            + result.issues.filter { reloaded.contains($0.path) }).sorted { $0.path < $1.path }
-        if files.contains(.settings) {
-            readOnlyReason = result.readOnlyReason
-        }
-        if updated != library {
-            setLibrary(updated)
-            lastSyncedAt = Date()
+    /// An error for the log, without the person's data.
+    static func logged(_ error: any Error) -> String {
+        switch error {
+        case is SyncError, is ObjectStoreError, is RecordStoreError: String(String(describing: error).prefix { $0 != "(" })
+        default: "\((error as NSError).domain) \((error as NSError).code)"
         }
     }
 
     static func describe(_ error: any Error) -> String {
-        if let error = error as? LibraryStoreError { return error.message }
-        if let error = error as? StorageError { return error.description }
-        return error.localizedDescription
+        switch error {
+        case let error as LibraryStoreError: error.message
+        case SyncError.unreadableCopy:
+            "The key to your library isn't on this device anymore, so it can't be read."
+        case SyncError.inUse: "Last Monday is open twice. Close the other one, then try again."
+        case is DecodingError: "This isn't a backup that Last Monday can read."
+        default: error.localizedDescription
+        }
     }
+}
+
+/// What an edit changed, for ``LibraryStore/undo(_:)``.
+struct LibraryChange: Hashable, Sendable {
+    var records: RecordChanges
 }
 
 /// Why the library store refused or failed to do something.
 enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
     /// No library is open yet.
     case notLoaded
-    /// The library is open read-only: a newer app version wrote it, or its
-    /// `library.json` can't be read.
-    case readOnly(LoadReport.ReadOnlyReason)
-    /// The library was created but couldn't be opened.
+    /// The library couldn't be created.
     case openFailed(String)
-    /// A change couldn't be written; what's on disk was reloaded.
+    /// A change couldn't be saved, and was taken back.
     case saveFailed(String)
-    /// The library is being opened.
+    /// Another device's library is arriving.
     case busy
 
     var message: String {
         switch self {
-        case .notLoaded:
-            "The library isn't open yet."
-        case .readOnly(.newerSchema):
-            "This library was written by a newer version of the app, so it's read-only here. Update the app to make changes."
-        case .readOnly(.unreadableSettings):
-            "This library's settings file, library.json, can't be read, so the library is read-only. Fix the file or "
-                + "restore it from a backup in backups/: you can make changes again as soon as the file can be read."
-        case .openFailed(let message):
-            message
-        case .saveFailed(let message):
-            "Couldn't save your changes. \(message)"
-        case .busy:
-            "The library is being opened. Try again in a moment."
+        case .notLoaded: "The library isn't open yet."
+        case .openFailed(let message): message
+        case .saveFailed(let message): "Couldn't save your changes. \(message)"
+        case .busy: "Your library is still arriving. Try again in a moment."
         }
     }
 

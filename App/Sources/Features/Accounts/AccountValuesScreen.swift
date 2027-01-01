@@ -1,4 +1,3 @@
-import DeviceSync
 import Model
 import SwiftUI
 import Tracker
@@ -11,7 +10,6 @@ struct AccountValuesScreen: View {
     let id: AccountID
 
     @Environment(LibraryStore.self) private var library
-    @Environment(EncryptedSyncStore.self) private var sync
     @State private var edits = AccountEdits()
 
     var body: some View {
@@ -55,8 +53,6 @@ struct AccountValuesScreen: View {
                         showsMoneyInOut: data.valuationsShowMoneyInOut,
                         showsInterest: data.valuationsShowInterest,
                         editable: library.canEdit ? Set(data.valuations.filter(data.isEditable).map(\.id)) : [],
-                        conflict: { sync.question(for: $0)?.value },
-                        choose: { edits.question = sync.question(for: $0)?.question },
                         edit: { edits.action = AccountAction(.editValue($0), id) },
                         delete: { edits.deletion = .valuation($0) })
                 }
@@ -112,16 +108,10 @@ struct AccountValuesScreen: View {
     }
 
     /// A typed value opens *Edit Value* when tapped; an imported one is
-    /// read-only. One that two devices typed asks which is right.
+    /// read-only.
     @ViewBuilder
     private func row(_ row: AccountValuationRow, _ data: AccountDetailData) -> some View {
-        if let asked = sync.question(for: row.id) {
-            Button {
-                edits.question = asked.question
-            } label: {
-                AccountValuationListRow(row: row, currency: data.currency, conflict: asked.value)
-            }
-        } else if data.isEditable(row) {
+        if data.isEditable(row) {
             Button {
                 edits.action = AccountAction(.editValue(row.id), id)
             } label: {
@@ -149,20 +139,6 @@ struct AccountValuationValue: View {
     }
 }
 
-/// "also 18.775,12 € on your MacBook", beside a value two devices typed.
-struct SyncOtherValue: View {
-    let conflict: ValueConflict
-
-    @Environment(LibraryStore.self) private var library
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        AmountSentenceText(SyncQuestionText(library: library.library, locale: locale).others(conflict))
-            .font(.app(.caption))
-            .foregroundStyle(Palette.warning)
-    }
-}
-
 #if os(iOS)
 /// One valuation in the iPhone list: date and note, value, and what was saved,
 /// or for a cash or savings value that records them, money in and out,
@@ -170,8 +146,6 @@ struct SyncOtherValue: View {
 private struct AccountValuationListRow: View {
     let row: AccountValuationRow
     let currency: CurrencyCode
-    /// Another value a device typed for the same day.
-    var conflict: ValueConflict?
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
@@ -186,17 +160,12 @@ private struct AccountValuationListRow: View {
                         .lineLimit(2)
                         .privacySensitiveInFeedback()
                 }
-                if let conflict { SyncOtherValue(conflict: conflict) }
             }
             Spacer(minLength: Metrics.s)
             VStack(alignment: .trailing, spacing: 2) {
                 AccountValuationValue(row: row, currency: currency)
                     .foregroundStyle(Palette.ink)
-                if conflict != nil {
-                    Text("Choose")
-                        .font(.app(.subheadline).weight(.semibold))
-                        .foregroundStyle(Palette.accent)
-                } else if row.recordsMoneyInOut {
+                if row.recordsMoneyInOut {
                     moneyInOut
                 } else {
                     savedText
@@ -271,10 +240,6 @@ private struct AccountValuationsTable: View {
     let showsInterest: Bool
     /// The values *Edit Value* can change: typed ones.
     let editable: Set<ValuationKey>
-    /// Another value a device typed for the same day.
-    let conflict: (ValuationKey) -> ValueConflict?
-    /// Asks which one is right.
-    let choose: (ValuationKey) -> Void
     let edit: (ValuationKey) -> Void
     let delete: (ValuationKey) -> Void
 
@@ -322,20 +287,10 @@ private struct AccountValuationsTable: View {
                 AccountValuationAmountCell(amount: row.moved, currency: currency, signed: true)
                     .pageTableColumn(Columns.amount)
             }
-            Group {
-                if let conflict = conflict(row.id) {
-                    HStack(spacing: Metrics.s) {
-                        SyncOtherValue(conflict: conflict)
-                        Button("Choose…") { choose(row.id) }
-                            .buttonStyle(.link)
-                    }
-                } else {
-                    Text(row.valuation.note ?? "")
-                        .foregroundStyle(Palette.secondaryInk)
-                        .privacySensitiveInFeedback()
-                }
-            }
-            .pageTableColumn(Columns.note)
+            Text(row.valuation.note ?? "")
+                .foregroundStyle(Palette.secondaryInk)
+                .privacySensitiveInFeedback()
+                .pageTableColumn(Columns.note)
         } menu: { row in
             if editable.contains(row.id) {
                 Button("Edit Value…") { edit(row.id) }

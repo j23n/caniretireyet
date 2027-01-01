@@ -66,9 +66,7 @@ struct AccountPageTests {
         #expect(words().period(growth, eachMonth: 400, currency: .usd).text == "this year, $400 a month")
         let latest = try #require(savings.valuations.first)
         #expect(words().detail(latest, of: savings)?.text == "$400 moved in, $100 interest")
-        #expect(savings.latestValues().count == 3)
-        let first = try #require(savings.valuations.last?.id)
-        #expect(savings.latestValues { $0 == first }.map(\.id).last == first)
+        #expect(savings.latestValues.count == 3)
     }
 
     @Test func aCurrentAccountListsItsMonthsInPlaceOfItsValues() throws {
