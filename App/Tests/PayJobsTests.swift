@@ -21,7 +21,7 @@ struct PayJobsTests {
 
     private func toDo(_ model: AppModel) -> [TodayAttentionItem] {
         ToDo(on: .today(), library: model.library, plans: model.plans, budgets: model.budgets,
-             sync: model.encryptedSync, locale: Self.locale).items
+             locale: Self.locale).items
     }
 
     @Test func itsOffUntilItsTurnedOn() throws {

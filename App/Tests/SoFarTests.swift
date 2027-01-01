@@ -151,7 +151,8 @@ struct SoFarTests {
         #expect(moves(history).map(\.title) == ["No date works out", "3 months sooner"])
         #expect(moves(history).last?.detail == "February 13, 2040 · 2 files")
         #expect(moves([history[1]]).map(\.title) == ["Your first date"])
-        #expect(moves([history[1], history[1]]).count == 1)
+        // The same answer on a later day isn't a move.
+        #expect(moves([history[1], headline("2026-07-31", age: 51, monday: "2040-05-14")]).count == 1)
     }
 
     // MARK: Milestones

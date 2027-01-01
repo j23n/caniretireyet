@@ -111,6 +111,7 @@ struct PlanChangeWordsTests {
         #expect(model.span(ofChapterAt: retired).contains(" · 2042 to "))
     }
 
+    @MainActor
     @Test func aPillSaysSameAsNowWhenTheRoundedValuesMatch() {
         let words = { (change: PlanChangeTile.Change) in
             PlanChangeTile.words(change, currency: .eur, locale: english)
