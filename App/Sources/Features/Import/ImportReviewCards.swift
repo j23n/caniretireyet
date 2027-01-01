@@ -461,7 +461,7 @@ private struct ImportReviewTradesPage: View {
     var body: some View {
         if let trades = flow.reviewTrades(of: account, locale: locale) {
             Form {
-                Section(trades.name) {
+                Section {
                     ForEach(trades.items) { item in
                         HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
                             VStack(alignment: .leading, spacing: 2) {
@@ -479,6 +479,9 @@ private struct ImportReviewTradesPage: View {
                         }
                         .accessibilityElement(children: .combine)
                     }
+                } header: {
+                    Text(verbatim: trades.name)
+                        .privacySensitiveInFeedback()
                 }
                 if !trades.matches.isEmpty {
                     Section {
