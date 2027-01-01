@@ -50,8 +50,13 @@ struct TodayWordsTests {
         #expect(status.needsYou)
         #expect(status.toDoWords(locale: english).title == "October check-in")
         #expect(status.toDoWords(locale: english).detail == "Due in 3 days, about 5 minutes")
+        status.daysUntilDue = 0
+        #expect(status.toDoWords(locale: english).detail == "Due today, about 5 minutes")
         status.openDate = "2026-10-31"
         #expect(status.toDoWords(locale: english).detail == "Under way")
+        #expect(status.toDoWords(toGo: (2, 5), locale: english).detail == "2 of 5 accounts to go")
+        #expect(status.toDoWords(toGo: (5, 5), locale: english).detail == "5 accounts to go")
+        #expect(status.toDoWords(toGo: (0, 5), locale: english).detail == "Every number is in")
         // The first one is the import's.
         #expect(!CheckInStatus(nextCheckIn: "2026-10-31", daysUntilDue: 0, isDue: true).needsYou)
     }

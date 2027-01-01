@@ -29,47 +29,28 @@ struct CheckInSoFarTests {
         #expect(!amounts.contains(0))
     }
 
-    @Test func theLineOverTheAccountsSaysHowManyAreEstimated() {
-        let one = AccountEstimate(account: "conto", date: "2026-10-31", last: "2026-09-30", basis: .usualMonth,
-                                  moves: .moneyInOut, worth: 4900)
-        var estimates = CheckInEstimates(date: "2026-10-31", accounts: [one])
-        #expect(CheckInWording.left(estimates, of: 5) == "1 of 5 accounts is still estimated")
-        #expect(CheckInWording.left(estimates, of: 1) == "Your account is estimated")
-        var other = one
-        other.account = "fondo"
-        estimates = CheckInEstimates(date: "2026-10-31", accounts: [one, other])
-        #expect(CheckInWording.left(estimates, of: 5) == "2 of 5 accounts are still estimated")
-        #expect(CheckInWording.left(estimates, of: 2) == "All 2 accounts are estimated")
-        #expect(CheckInWording.left(nil, of: 5) == "Every number is in")
-        #expect(CheckInWording.monthTitle("October", left: 2) == "October as usual")
-        #expect(CheckInWording.monthTitle("October", left: 0) == "October")
+    @Test func theLineOverTheAccountsSaysHowManyAreToGo() {
+        #expect(CheckInWording.toGo(5, of: 5) == "5 accounts to go")
+        #expect(CheckInWording.toGo(2, of: 5) == "2 of 5 accounts to go")
+        #expect(CheckInWording.toGo(1, of: 1) == "1 account to go")
     }
 
-    @Test func anEstimateSaysWhatItStandsOn() {
+    @Test func aMissingNumberSaysItsLastOne() {
         let locale = Locale(identifier: "en_US")
-        let conto = Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01")
-        let loan = Account(id: "loan", name: "Loan", kind: .loan, currency: .eur, opened: "2020-01-01")
-        var estimate = AccountEstimate(account: "conto", date: "2026-10-31", last: "2026-09-30", basis: .usualMonth,
-                                       moves: .moneyInOut, worth: 4900, cameIn: 3400, spent: 2140)
-        #expect(CheckInWording.why(estimate, account: conto, locale: locale).text
-            == "You usually spend about €2,140")
-        estimate.basis = .lines(38)
-        #expect(CheckInWording.why(estimate, account: conto, locale: locale).text
-            == "From 38 lines, without the bank's balance")
-        estimate.basis = .prices
-        estimate.paidIn = 500
-        #expect(CheckInWording.why(estimate, account: conto, locale: locale).text
-            == "Its latest prices and €500 paid in")
-        estimate.basis = .usualMonth
-        #expect(CheckInWording.why(estimate, account: loan, locale: locale).text
-            == "Your last value and the usual payment")
-        let fondo = Account(id: "fondo", name: "Fondo", kind: .pensionFund, currency: .eur, opened: "2020-01-01")
-        estimate.moves = .paidIn
-        estimate.months = 3
-        #expect(CheckInWording.why(estimate, account: fondo, locale: locale).text
-            == "Your last value and €500 paid in over 3 months")
-        #expect(CheckInWording.longer(LongerSaving(account: "fondo", amount: 500, months: 3), account: fondo,
-                                      locale: locale).text == "Counts 3 months of Fondo: €500.")
+        var account = Account(id: "a", name: "A", kind: .cash, currency: .usd, opened: "2020-01-01")
+        var missing = MissingNumber(account: "a", date: "2026-12-31", last: "2026-11-30", asks: .spending, worth: 13_852)
+        func last() -> String { CheckInWording.last(missing, account: account, locale: locale).text }
+        #expect(last() == "$13,852 on Nov 30")
+        missing.lines = 42
+        #expect(last() == "42 lines, without the bank's balance")
+        missing.lines = 0
+        missing.asks = .holdings
+        #expect(last() == "$13,852 at Dec 31 prices")
+        missing.asks = .worth
+        account.tags = ["estimate"]
+        #expect(last() == "About $13,852, from setup")
+        #expect(CheckInWording.longer(LongerSaving(account: "a", amount: 500, months: 3), account: account,
+                                      locale: locale).text == "Counts 3 months of A: $500.")
     }
 
     /// Whole units that add up to the rounded change, 1,001.
@@ -87,18 +68,5 @@ struct CheckInSoFarTests {
         #expect(soFar.wentTo.isEmpty)
         let split = soFar.split(currency: .eur, locale: Locale(identifier: "en_US"))
         #expect(split.parts.count > 1)
-    }
-
-    @Test func theSavedLineSaysHowManyAreDone() {
-        let locale = Locale(identifier: "en_US")
-        var groups = CheckInGroups(date: "2026-10-31", from: "2026-09-30", money: [], investments: [],
-                                   typed: [TypedCheckInAccount(account: "car", last: nil, estimate: 100,
-                                                               isUpdated: false)],
-                                   others: [])
-        let line = CheckInWording.savedLine(on: "2026-10-31", groups: groups, locale: locale)
-        #expect(line.hasSuffix(" · 1 account done · change it later from the check-in\u{2019}s date menu"))
-        groups.typed = [TypedCheckInAccount(account: "car", last: nil, estimate: nil, isUpdated: false)]
-        #expect(CheckInWording.savedLine(on: "2026-10-31", groups: groups, locale: locale)
-            .contains("0 of 1 account done"))
     }
 }

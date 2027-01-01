@@ -64,11 +64,4 @@ struct CheckInTypedValueTests {
         #expect(valuation.saved == 0)
         #expect(valuation.source == .manual)
     }
-
-    @Test func thePriceButtonSaysTheStatusInAFewWords() {
-        #expect(CheckInPriceStatus(kind: .updated, title: "Prices and FX updated (4)").shortTitle
-            == "Prices updated")
-        #expect(CheckInPriceStatus(kind: .needsAttention, title: "1 price couldn't be fetched").shortTitle
-            == "Check prices")
-    }
 }

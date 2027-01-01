@@ -12,9 +12,8 @@ struct UpdateForm: Hashable, Sendable {
     /// app can't price: what it was worth isn't what it's worth now.
     var balance: String
     var interest = ""
-    /// What was paid in; `nil` until it's typed, while it's the usual
-    /// (``AccountUpdate/usuallyPaidIn``).
-    var paidIn: String?
+    /// What was paid in.
+    var paidIn = ""
     /// A month's totals: what came in, and what moved to other accounts.
     var cameIn = ""
     var movedOut = ""
@@ -67,16 +66,7 @@ struct UpdateForm: Hashable, Sendable {
     /// Whether it asks what was paid in.
     var asksPaidIn: Bool { account.typedValuesRecordSaved && change != nil }
 
-    /// What was paid in as the field shows it: typed, or the usual, though
-    /// never more than a gain, since the rest is markets.
-    var paidInText: String {
-        if let paidIn { return paidIn }
-        guard let change, change != 0, update.usuallyPaidIn > 0 else { return "" }
-        let usual = change > 0 ? min(update.usuallyPaidIn, change) : update.usuallyPaidIn
-        return AmountInput.text(for: usual, locale: locale)
-    }
-
-    var paidInAmount: Decimal? { asksPaidIn ? optional(paidInText) : 0 }
+    var paidInAmount: Decimal? { asksPaidIn ? optional(paidIn) : 0 }
     var interestAmount: Decimal? { asksInterest ? optional(interest) : 0 }
 
     /// The part of the change that what was typed doesn't explain.

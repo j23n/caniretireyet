@@ -4,56 +4,74 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// Confirming an estimated number, or typing over it (UI.md, "Check-in").
+/// Typing an account's number in a check-in, or confirming what it holds
+/// (UI.md, "Check-in").
 struct CheckInNumberFormTests {
     private let locale = Locale(identifier: "en_US")
-    private let conto = Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01")
 
-    private var estimate: AccountEstimate {
-        AccountEstimate(account: "conto", date: "2026-10-31", last: "2026-09-30", basis: .usualMonth,
-                        moves: .moneyInOut, opening: 4000, worth: 4900, cameIn: 3000, spent: 2100)
+    private func form(_ kind: AccountKind, asks: MissingNumber.Asks, worth: Decimal = 4000,
+                      movedIn: Decimal = 0) -> CheckInNumberForm {
+        CheckInNumberForm(
+            MissingNumber(account: "a", date: "2026-10-31", last: "2026-09-30", asks: asks, worth: worth,
+                          movedIn: movedIn),
+            of: Account(id: "a", name: "A", kind: kind, currency: .eur, opened: "2020-01-01"), locale: locale)
     }
 
-    @Test func untouchedItIsTheEstimate() {
-        let form = CheckInNumberForm(estimate, of: conto, locale: locale)
-        #expect(form.fields == [.worth, .cameIn, .spent, .tax])
-        #expect(form.isAsEstimated)
-        #expect(form.number(locale: locale) == estimate)
+    /// Nothing is filled in, so nothing can be saved by mistake.
+    @Test func itStartsEmpty() {
+        let form = form(.cash, asks: .spending)
+        #expect(form.fields == [.worth, .cameIn, .movedOut])
+        #expect(form.fields.allSatisfy { form[$0].isEmpty })
+        #expect(form.number == nil)
+        #expect(!form.isReady && !form.isConfirmed)
     }
 
-    /// 200 less than estimated was most likely spent, until spending is
-    /// typed itself.
-    @Test func spendingFollowsTheBalanceUntilItsTyped() throws {
-        var form = CheckInNumberForm(estimate, of: conto, locale: locale)
-        form.type("4700", in: .worth, locale: locale)
-        var number = try #require(form.number(locale: locale))
-        #expect(number.worth == 4700)
-        #expect(number.spent == 2300)
-        #expect(number.moved == 0)
-        form.type("2000", in: .spent, locale: locale)
-        form.type("4600", in: .worth, locale: locale)
-        number = try #require(form.number(locale: locale))
-        #expect(number.spent == 2000)
-        #expect(number.moved == -400)
+    @Test func whatIsLeftOfACurrentAccountWasSpent() {
+        var form = form(.cash, asks: .spending)
+        form[.worth] = "4,700"
+        // More in it than before, and nothing said to have come in.
+        #expect(form.rest == -700 && !form.isReady)
+        form[.cameIn] = "3000"
+        form[.movedOut] = "500"
+        #expect(form.rest == 1800 && form.isReady)
+        #expect(form.number == TypedNumber(worth: 4700, cameIn: 3000, movedOut: 500))
+        form[.cameIn] = "abc"
+        #expect(form.number == nil && !form.isReady)
     }
 
-    @Test func whatCantBeReadIsNoNumber() {
-        var form = CheckInNumberForm(estimate, of: conto, locale: locale)
-        form.type("abc", in: .worth, locale: locale)
-        #expect(form.number(locale: locale) == nil)
+    @Test func whatIsLeftOfSavingsIsInterest() {
+        var form = form(.savings, asks: .interest)
+        #expect(form.fields == [.worth, .paidIn])
+        form[.worth] = "4520"
+        form[.paidIn] = "500"
+        #expect(form.rest == 20 && form.isReady)
     }
 
-    @Test func anAccountWithTradesAsksOnlyWhatWasPaidIn() throws {
-        var broker = estimate
-        broker.moves = .paidIn
-        broker.basis = .prices
-        broker.recordsTrades = true
-        broker.worth = 12_500
-        broker.paidIn = 500
-        var form = CheckInNumberForm(broker, of: Account(id: "broker", name: "Broker", kind: .brokerage,
-                                                         currency: .eur, opened: "2020-01-01"), locale: locale)
+    @Test func aDebtIsTypedAsWhatsOwed() {
+        var form = form(.loan, asks: .worth, worth: -7200)
+        #expect(form.fields == [.worth])
+        form[.worth] = "7000"
+        #expect(form.number == TypedNumber(worth: -7000))
+        #expect(form.rest == nil && form.isReady)
+    }
+
+    @Test func holdingsAreConfirmedUntilSomethingIsTyped() {
+        var form = form(.brokerage, asks: .holdings, worth: 12_000)
         #expect(form.fields == [.paidIn])
-        form.type("800", in: .paidIn, locale: locale)
-        #expect(try #require(form.number(locale: locale)).worth == 12_800)
+        #expect(form.isConfirmed && form.isReady)
+        #expect(form.number == TypedNumber(worth: 12_000))
+        form[.paidIn] = "800"
+        #expect(!form.isConfirmed)
+        #expect(form.number == TypedNumber(worth: 12_800, paidIn: 800))
+        form[.paidIn] = ""
+        #expect(form.isConfirmed)
+    }
+
+    /// Money other accounts moved to it is in their lines, so it's filled in.
+    @Test func whatOtherAccountsMovedIsPaidIn() {
+        let form = form(.brokerage, asks: .holdings, worth: 12_000, movedIn: 700)
+        #expect(form[.paidIn] == "700")
+        #expect(form.isConfirmed)
+        #expect(form.number == TypedNumber(worth: 12_700, paidIn: 700))
     }
 }

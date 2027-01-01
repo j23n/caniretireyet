@@ -5,13 +5,12 @@ import Planner
 import Prices
 import Tracker
 
-/// The check-in in progress (UI.md, "Check-in"). It opens as if the month
-/// went as usual: every account without a number yet has an estimate
-/// (``estimates``), and ``summary`` and ``outlook``, your last Monday, count
-/// them. This month's files, each written by its own import with a backup
-/// (the Import screen, opened for the check-in's date), and what you type
-/// or confirm (``confirm(_:)``) take their place, and once none is left it
-/// can be saved.
+/// The check-in in progress (UI.md, "Check-in"). It opens with the accounts
+/// that have no number yet (``missing``). This month's files, each written
+/// by its own import with a backup (the Import screen, opened for the
+/// check-in's date), and what you type or confirm (``record(_:for:)``) bring
+/// them in. Once none is missing it says what the month did (``summary``)
+/// and your last Monday (``outlook``), and can be saved.
 ///
 /// - ``begin(on:)`` opens a check-in on a date and fetches the prices and
 ///   FX rates it needs, unless that's turned off in Settings.
@@ -53,6 +52,7 @@ final class CheckInStore {
     @ObservationIgnored private var outlookKey: OpenKey?
     @ObservationIgnored private let pricedLibraries = Memo<PricedKey, PricedLibrary>()
     @ObservationIgnored private let openMonths = Memo<OpenKey, OpenMonth>()
+    @ObservationIgnored private let closedCounts = Memo<ClosedKey, (left: Int, of: Int)>()
 
     init(library: LibraryStore, prices: PriceStore, plans: PlanStore, preferences: AppPreferences,
          find: @escaping Finder = { plan, library, near, today in
@@ -96,7 +96,24 @@ final class CheckInStore {
     var latestIsMissingNumbers: Bool {
         guard let date = library.latestCheckIn, !hasAnswer(since: date) else { return false }
         let groups = library.valuator.checkInGroups(on: date, in: library.library)
-        return !library.valuator.checkInEstimates(groups, in: library.library).isEmpty
+        return !library.valuator.missingNumbers(groups).isEmpty
+    }
+
+    /// How many accounts of the check-in under way, open or closed with some
+    /// of its numbers in, have no number yet, and how many it lists.
+    var toGo: (left: Int, of: Int)? {
+        guard let date = date ?? unfinished else { return nil }
+        if let openMonth { return (openMonth.missing.count, openMonth.groups.accounts.count) }
+        return closedCounts.value(for: ClosedKey(date: date, revision: library.revision)) {
+            let groups = library.valuator.checkInGroups(on: date, in: library.library)
+            return (library.valuator.missingNumbers(groups).count, groups.accounts.count)
+        }
+    }
+
+    /// A closed check-in at a library revision (``toGo``).
+    private struct ClosedKey: Equatable {
+        var date: CalendarDate
+        var revision: Int
     }
 
     /// What a check-in on `date` is. One with values on its date is new all
@@ -114,39 +131,32 @@ final class CheckInStore {
         unfinished ?? CheckInDates.suggested(today: .today(), lastCheckIn: library.latestCheckIn)
     }
 
-    /// What the open check-in shows: net worth on its date with the prices
-    /// fetched for it and the estimates still standing, the change since the
-    /// previous check-in, and the accounts this month's imports updated and
-    /// those they didn't.
+    /// What the open check-in comes to: net worth on its date with the
+    /// prices fetched for it, the change since the previous check-in, and
+    /// the accounts this month's imports updated and those they didn't. It
+    /// says something once no number is ``missing``.
     var summary: CheckInSummary? { openMonth?.summary }
 
     /// The open check-in's accounts by what each needs.
     var groups: CheckInGroups? { openMonth?.groups }
 
-    /// The accounts without a number yet, each as it would be if the month
-    /// went as usual. Only a new check-in has them: one that was saved, or
-    /// that comes before a later one, keeps what it has.
-    var estimates: CheckInEstimates? { openMonth?.estimates }
+    /// The accounts without a number yet, in the page's order. Only a new
+    /// check-in has them: one that was saved, or that comes before a later
+    /// one, keeps what it has.
+    var missing: [MissingNumber]? { openMonth?.missing }
 
-    /// What the month looks like with the estimates: what came in, what was
-    /// spent and what was saved, and the budget count them.
-    var estimatedValuator: Valuator? { openMonth?.valuator }
-
-    /// The library with the estimates still standing in it, never saved.
-    var estimatedLibrary: Library? { openMonth?.library }
-
-    /// The month Budget would open on once it's saved, with the estimates.
+    /// The month Budget would open on once it's saved.
     var budgetMonth: BudgetMonth? { openMonth?.budget }
 
-    /// Whether the open check-in can be saved: every number in it is real.
-    var canSave: Bool { date != nil && library.canEdit && estimates?.isEmpty != false }
+    /// Whether the open check-in can be saved: every number is in.
+    var canSave: Bool { date != nil && library.canEdit && missing?.isEmpty != false }
 
     /// What a check-in's pages value with on `date`: on the open check-in's
     /// date, the library with the prices and rates fetched for it on top,
     /// so its groups and an investment's month show what markets did before
     /// it's saved. A price typed in by hand for the date stays, as
     /// ``save()`` keeps it. On any other date, or without a fetch, the
-    /// library's own valuator. It has none of the estimates.
+    /// library's own valuator.
     func valuator(on date: CalendarDate) -> Valuator {
         priced(on: date).valuator
     }
@@ -177,10 +187,9 @@ final class CheckInStore {
     /// The open check-in as it would be saved now.
     private struct OpenMonth {
         var groups: CheckInGroups
-        var estimates: CheckInEstimates
-        /// With the prices and the estimates.
+        var missing: [MissingNumber]
+        /// With the prices.
         var library: Library
-        var valuator: Valuator
         var summary: CheckInSummary
         var budget: BudgetMonth
     }
@@ -204,41 +213,39 @@ final class CheckInStore {
         return openMonths.value(for: key) {
             let priced = priced(on: key.date)
             let groups = priced.valuator.checkInGroups(on: key.date, in: priced.library)
-            let estimates = key.isNew ? priced.valuator.checkInEstimates(groups, in: priced.library)
-                : CheckInEstimates(date: key.date, accounts: [])
-            let estimated = estimates.isEmpty ? priced.library : priced.library.with(estimates)
-            let valuator = estimates.isEmpty ? priced.valuator : Valuator(library: estimated)
-            return OpenMonth(groups: groups, estimates: estimates, library: estimated, valuator: valuator,
-                             summary: CheckInSummary(date: key.date, library: estimated),
-                             budget: valuator.budgetMonth(estimated.latestBudgetMonth(today: key.date), in: estimated))
+            let latest = priced.library.latestBudgetMonth(today: key.date)
+            return OpenMonth(groups: groups, missing: key.isNew ? priced.valuator.missingNumbers(groups) : [],
+                             library: priced.library, summary: CheckInSummary(date: key.date, library: priced.library),
+                             budget: priced.valuator.budgetMonth(latest, in: priced.library))
         }
     }
 
-    // MARK: A number confirmed
+    // MARK: A number typed
 
-    /// The backup label of ``confirm(_:)``.
-    nonisolated static let confirmBackupLabel = "check-in-number"
+    /// The backup label of ``record(_:for:)``.
+    nonisolated static let numberBackupLabel = "check-in-number"
 
-    /// Records `estimate`, as it was or typed over, as its account's number
-    /// on the check-in's date (Tracker's `Library.record(_:)`), with the
-    /// files it changes backed up first. A starting estimate becomes an
-    /// account of your own.
-    func confirm(_ estimate: AccountEstimate) async throws {
-        _ = try await library.commit(backingUpAs: Self.confirmBackupLabel) { library in
-            if library.accounts[estimate.account]?.isStartingEstimate == true {
-                library.adoptStartingEstimates(only: [estimate.account])
+    /// Records what was typed for a missing number, or confirmed, as its
+    /// account's on the check-in's date (Tracker's `Library.record(_:for:)`),
+    /// with the files it changes backed up first. A starting estimate
+    /// becomes an account of your own.
+    func record(_ number: TypedNumber, for missing: MissingNumber) async throws {
+        _ = try await library.commit(backingUpAs: Self.numberBackupLabel) { library in
+            if library.accounts[missing.account]?.isStartingEstimate == true {
+                library.adoptStartingEstimates(only: [missing.account])
             }
-            library.record(estimate)
+            library.record(number, for: missing)
         }
     }
 
     // MARK: Your last Monday
 
     /// Works out your last Monday for the check-in as it is now, a moment
-    /// after its latest change. Nothing for a past check-in, whose answer
-    /// isn't recorded, or without a main plan and a birth date.
+    /// after its latest change. Nothing while a number is missing, for a
+    /// past check-in, whose answer isn't recorded, or without a main plan
+    /// and a birth date.
     func updateOutlook() {
-        guard let key = openKey, let month = openMonth, let plan = library.mainPlan,
+        guard let key = openKey, let month = openMonth, month.missing.isEmpty, let plan = library.mainPlan,
               let person = library.settings.person, person.birthDate != nil,
               Self.laterCheckIn(than: key.date, in: library.library) == nil else {
             outlookTask?.cancel()
@@ -286,7 +293,7 @@ final class CheckInStore {
     }
 
     /// Closes the check-in without saving. What its imports wrote and what
-    /// was confirmed stays, and the check-in goes on from there next time.
+    /// was typed stays, and the check-in goes on from there next time.
     func cancel() {
         fetchTask?.cancel()
         fetchTask = nil
@@ -346,7 +353,7 @@ final class CheckInStore {
     func save() async throws -> CheckInSaveResult {
         guard let date, let summary else { throw CheckInStoreError.noCheckIn }
         guard library.phase == .ready else { throw LibraryStoreError.notLoaded }
-        if let left = estimates?.count, left > 0 { throw CheckInStoreError.estimatesLeft(left) }
+        if let left = missing?.count, left > 0 { throw CheckInStoreError.numbersMissing(left) }
         let fetched = priceList?.date == date ? priceList : nil
         // Also the values of accounts brought up to date on its day before it began.
         let hasEarlier = library.library.allValuations.contains { $0.date == date && $0.betweenCheckIns }
@@ -390,14 +397,14 @@ struct CheckInSaveResult: Hashable, Sendable {
 
 enum CheckInStoreError: Error, Equatable, Sendable, LocalizedError {
     case noCheckIn
-    /// This many accounts are still estimated.
-    case estimatesLeft(Int)
+    /// This many accounts have no number yet.
+    case numbersMissing(Int)
 
     var errorDescription: String? {
         switch self {
         case .noCheckIn: "There's no check-in in progress."
-        case .estimatesLeft(let count):
-            "\(Wording.count(count, "account")) still \(count == 1 ? "needs" : "need") a real number."
+        case .numbersMissing(let count):
+            "\(Wording.count(count, "account")) still \(count == 1 ? "needs its" : "need their") number."
         }
     }
 }

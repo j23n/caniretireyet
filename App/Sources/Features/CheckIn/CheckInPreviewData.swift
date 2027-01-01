@@ -25,7 +25,7 @@ enum CheckInPreviewData {
     /// the dollar are fetched; bitcoin's fetch failed. The pension, the house
     /// and the rest weren't covered by a file. The screen tests' check-in
     /// (``ScreenLaunch``) too. On the US library, the only one in
-    /// dollars, it's December's, with every account still estimated and the
+    /// dollars, it's December's, with no account's number in yet and the
     /// fund's price fetched.
     @MainActor
     static func fill(_ model: AppModel) {

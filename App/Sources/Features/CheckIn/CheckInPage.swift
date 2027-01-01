@@ -3,11 +3,11 @@ import Model
 import SwiftUI
 import Tracker
 
-/// The open check-in (UI.md, "Check-in"), the result first: your last
-/// Monday and the month as they'd be saved now, with the estimates still
-/// standing; the files to add; then every account in one list, an estimate
-/// in a dashed outline until a file or you give it its number. *Save* waits
-/// until none is left. On the Mac and iPad the result is beside the list.
+/// The open check-in (UI.md, "Check-in"). While numbers are missing: the
+/// files to add, and every account in one list, those without a number
+/// first, each with its last one. Once all are in: your last Monday and the
+/// month as they'd be saved now, over the list, or beside it on the Mac and
+/// iPad, and *Save*.
 struct CheckInPage: View {
     let summary: CheckInSummary
     @Binding var saveError: String?
@@ -21,21 +21,14 @@ struct CheckInPage: View {
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
-    /// The estimate being confirmed or typed over.
-    @State private var confirming: AccountEstimate?
-    /// What its sheet opens once it's gone: a sheet can't open over one
-    /// that's closing.
-    @State private var opensNext: OpensNext?
+    /// The number being typed or confirmed.
+    @State private var typingNumber: MissingNumber?
+    /// Whether the import opens once its sheet is gone: a sheet can't open
+    /// over one that's closing.
+    @State private var opensImport = false
     /// *Type a Value* for an account that has its number.
     @State private var typing: AccountAction?
     @State private var sorting: SortingMonth?
-    /// A trades account's month, opened from its estimate.
-    @State private var openedTrades: BrokerageRoute?
-
-    private enum OpensNext {
-        case importing
-        case trades(BrokerageRoute)
-    }
 
     /// The month whose transactions are being sorted.
     private struct SortingMonth: Identifiable {
@@ -46,7 +39,10 @@ struct CheckInPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.l) {
                 banners
-                if layout.isWide {
+                if left > 0 {
+                    filesButton
+                    numbers
+                } else if layout.isWide {
                     HStack(alignment: .top, spacing: Metrics.xl) {
                         VStack(alignment: .leading, spacing: Metrics.l) {
                             result(showsWhereItWent: true)
@@ -63,21 +59,23 @@ struct CheckInPage: View {
                 }
             }
             .padding(Metrics.l)
-            .frame(maxWidth: layout.isWide ? Metrics.wideReadableWidth : Metrics.readableWidth)
+            .frame(maxWidth: layout.isWide && left == 0 ? Metrics.wideReadableWidth : Metrics.readableWidth)
             .frame(maxWidth: .infinity)
         }
         .background(Palette.page)
+        .pricesUpdatedNotice()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            netWorthBar
+            if left == 0 || before != nil { netWorthBar }
         }
         .onAppear { checkIn.updateOutlook() }
         .onChange(of: library.revision) { _, _ in checkIn.updateOutlook() }
         .onChange(of: checkIn.priceList) { _, _ in checkIn.updateOutlook() }
         .onChange(of: summary.date) { _, _ in checkIn.updateOutlook() }
-        .sheet(item: $confirming, onDismiss: openNext) { estimate in
-            if let account = library.library.accounts[estimate.account] {
-                CheckInNumberSheet(estimate: estimate, account: account,
-                                   addFile: { opensNext = .importing }, openTrades: { opensNext = .trades($0) })
+        .sheet(item: $typingNumber, onDismiss: openImport) { missing in
+            if let account = library.library.accounts[missing.account] {
+                CheckInNumberSheet(missing: missing, account: account, from: checkIn.groups?.from) {
+                    opensImport = true
+                }
             }
         }
         .sheet(item: $typing) { action in
@@ -97,18 +95,11 @@ struct CheckInPage: View {
         .navigationDestination(for: BrokerageRoute.self) { route in
             BrokerageMonthScreen(route: route)
         }
-        .navigationDestination(item: $openedTrades) { route in
-            BrokerageMonthScreen(route: route)
-        }
     }
 
-    private func openNext() {
-        defer { opensNext = nil }
-        switch opensNext {
-        case .importing: showsImport = true
-        case .trades(let route): openedTrades = route
-        case nil: break
-        }
+    private func openImport() {
+        if opensImport { showsImport = true }
+        opensImport = false
     }
 
     @ViewBuilder
@@ -137,7 +128,8 @@ struct CheckInPage: View {
 
     // MARK: The result
 
-    private var left: Int { checkIn.estimates?.count ?? 0 }
+    /// How many accounts have no number yet.
+    private var left: Int { checkIn.missing?.count ?? 0 }
     private var month: String { AmountFormat.monthName(summary.date, locale: locale) }
 
     /// Your last Monday, then the month.
@@ -145,15 +137,14 @@ struct CheckInPage: View {
     private func result(showsWhereItWent: Bool) -> some View {
         hero
         if let soFar {
-            CheckInSoFarCard(soFar: soFar, title: CheckInWording.monthTitle(month, left: left), isEstimated: left > 0,
-                             budget: budget, showsDetails: showsWhereItWent)
+            CheckInSoFarCard(soFar: soFar, title: month, budget: budget, showsDetails: showsWhereItWent)
         }
     }
 
     @ViewBuilder
     private var hero: some View {
         let outlook = checkIn.outlook
-        let title = left > 0 ? "If \(month) went as usual" : "If you save \(month) now"
+        let title = "If you save \(month) now"
         if let answer = outlook.answer {
             let words = CheckInAnswer.outlook(answer)
             DuskHero(title: title, date: LastMonday(answer)?.date, words: words.title,
@@ -177,10 +168,10 @@ struct CheckInPage: View {
         return LastMondayMove(answer: answer, history: [AnswerPoint(before)], latestCheckIn: summary.date)
     }
 
-    /// What the month did, estimates included: from the check-in before
-    /// through this one's date.
+    /// What the month did: from the check-in before through this one's date.
     private var soFar: CheckInSoFar? {
-        guard let from = checkIn.groups?.from, let valuator = checkIn.estimatedValuator else { return nil }
+        guard let from = checkIn.groups?.from else { return nil }
+        let valuator = checkIn.valuator(on: summary.date)
         return CheckInSoFar(rate: valuator.savingsRate(from: from.adding(days: 1), through: summary.date),
                             split: summary.change.map { valuator.savedSplit(of: $0) },
                             longer: valuator.longerSavings(after: from, through: summary.date))
@@ -197,25 +188,29 @@ struct CheckInPage: View {
 
     // MARK: Files and accounts
 
+    /// The accounts, those without a number first, under how many are left;
+    /// the prices, when one needs a look; and the transactions to sort.
     @ViewBuilder
     private var numbers: some View {
-        files
         if let groups = checkIn.groups, !groups.accounts.isEmpty {
+            let missing = (checkIn.missing ?? []).map(\.account)
             VStack(alignment: .leading, spacing: Metrics.s) {
-                Text(verbatim: CheckInWording.left(checkIn.estimates, of: groups.accounts.count))
-                    .font(.app(.headline))
-                    .foregroundStyle(left == 0 ? Palette.good : Palette.ink)
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal, Metrics.xs)
-                if left > 0 {
-                    Text(verbatim: "Save waits until each has its real number: from its file, typed, or confirmed.")
-                        .font(.app(.subheadline))
-                        .foregroundStyle(Palette.secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Metrics.xs)
+                HStack(alignment: .firstTextBaseline) {
+                    Text(verbatim: left > 0 ? CheckInWording.toGo(left, of: groups.accounts.count) : "Accounts")
+                        .font(.app(.headline))
+                        .foregroundStyle(Palette.ink)
+                        .accessibilityAddTraits(.isHeader)
+                    if left == 0 {
+                        Spacer(minLength: Metrics.s)
+                        Button("Add Files…") { showsImport = true }
+                            .textButtonStyle()
+                            .disabled(!library.canEdit)
+                            .accessibilityHint("Imports this month's statements and exports, each with a backup")
+                    }
                 }
+                .padding(.horizontal, Metrics.xs)
                 CardRows {
-                    ForEach(groups.accounts, id: \.self) { id in
+                    ForEach(missing + groups.accounts.filter { !missing.contains($0) }, id: \.self) { id in
                         if let account = library.library.accounts[id] {
                             row(account, groups)
                         }
@@ -223,64 +218,75 @@ struct CheckInPage: View {
                 }
             }
         }
+        pricesRow
         unsortedRow
     }
 
-    /// *Add December's Files…*, and the prices' status under it.
-    private var files: some View {
+    /// *Add December's Files…*, while numbers are missing.
+    private var filesButton: some View {
+        Button {
+            showsImport = true
+        } label: {
+            Label("Add \(month)'s Files…", systemImage: AppSymbol.importData)
+                .fontWeight(.semibold)
+                .frame(maxWidth: .infinity)
+                .privacySensitiveInFeedback()
+        }
+        .buttonStyle(.borderedProminent)
+        .controlSize(.large)
+        .disabled(!library.canEdit)
+        .accessibilityHint("Imports this month's statements and exports, each with a backup")
+    }
+
+    /// The prices, only when one couldn't be fetched or has no source. That
+    /// they're updated is said in passing (`pricesUpdatedNotice()`).
+    @ViewBuilder
+    private var pricesRow: some View {
         let list = CheckInPriceList.make(date: summary.date, fetched: checkIn.priceList, library: library.library,
                                          locale: locale)
-        let status = CheckInPriceStatus.make(list, isFetching: checkIn.isFetchingPrices, locale: locale)
-        return VStack(alignment: .leading, spacing: Metrics.s) {
-            Button {
-                showsImport = true
-            } label: {
-                Label("Add \(month)'s Files…", systemImage: AppSymbol.importData)
-                    .fontWeight(.semibold)
-                    .frame(maxWidth: .infinity)
-                    .privacySensitiveInFeedback()
-            }
-            .modifier(CheckInFilesButtonStyle(isProminent: left > 0))
-            .controlSize(.large)
-            .disabled(!library.canEdit)
-            .accessibilityHint("Imports this month's statements and exports, each with a backup")
-            if let status {
+        if let status = CheckInPriceStatus.make(list, isFetching: checkIn.isFetchingPrices),
+           status.kind == .needsAttention || status.kind == .notFetched {
+            CardRows {
                 Button {
                     showsPrices = true
                 } label: {
-                    Label {
-                        Text(verbatim: status.shortTitle)
-                            .foregroundStyle(status.kind == .updated ? Palette.good : Palette.ink)
-                    } icon: {
-                        CheckInPriceStatusIcon(kind: status.kind)
+                    CardRow(opens: true) {
+                        Label {
+                            Text(verbatim: status.title)
+                        } icon: {
+                            CheckInPriceStatusIcon(kind: status.kind)
+                        }
+                    } value: {
+                        EmptyView()
+                    } below: {
+                        Text(verbatim: status.subtitle ?? "")
+                            .font(.app(.subheadline))
+                            .foregroundStyle(Palette.secondaryInk)
                     }
-                    .font(.app(.subheadline))
                 }
                 .buttonStyle(.plain)
-                .padding(.horizontal, Metrics.xs)
-                .accessibilityLabel(Text(verbatim: status.title))
                 .accessibilityHint("Opens the prices and exchange rates")
             }
         }
     }
 
-    /// An account: its estimate to confirm, else its number, which opens
-    /// its month, its trades, or the value typed.
+    /// An account: its number to type or confirm, else the one it has, which
+    /// opens its month, its trades, or the value typed.
     @ViewBuilder
     private func row(_ account: Account, _ groups: CheckInGroups) -> some View {
-        let words = CheckInRowWords(account, groups: groups, estimate: checkIn.estimates?[account.id],
+        let missing = checkIn.missing?.first { $0.account == account.id }
+        let words = CheckInRowWords(account, groups: groups, missing: missing,
                                     valuator: library.valuator, locale: locale)
         let label = CheckInAccountRow(name: account.name, words: words, amount: worth(of: account),
-                                      currency: account.currency)
-        if let estimate = checkIn.estimates?[account.id] {
+                                      currency: account.currency, confirms: missing?.asks == .holdings)
+        if let missing {
             Button {
-                confirming = estimate
+                typingNumber = missing
             } label: {
                 label
             }
             .buttonStyle(.plain)
             .disabled(!library.canEdit)
-            .accessibilityHint("Confirms or changes the estimate")
         } else if let month = groups.month(of: account.id) {
             NavigationLink(value: MonthRoute(account: month.account, through: month.through)) { label }
                 .buttonStyle(.plain)
@@ -304,8 +310,7 @@ struct CheckInPage: View {
 
     /// What an account is worth on the date, in its own currency.
     private func worth(of account: Account) -> Decimal {
-        if let estimate = checkIn.estimates?[account.id] { return estimate.worth }
-        return checkIn.valuator(on: summary.date).value(of: account.id, on: summary.date, in: .account)?.knownValue ?? 0
+        checkIn.valuator(on: summary.date).value(of: account.id, on: summary.date, in: .account)?.knownValue ?? 0
     }
 
     /// The month's transactions without a category. They don't hold up *Save*.
@@ -320,7 +325,7 @@ struct CheckInPage: View {
                         sorting = SortingMonth(id: counted.month)
                     } label: {
                         CardRow(opens: true) {
-                            Text(verbatim: "\(Wording.count(unsorted.count, "transaction")) to look at")
+                            Text(verbatim: "\(Wording.count(unsorted.count, "transaction")) to sort")
                                 .privacySensitiveInFeedback()
                         } value: {
                             Text("Sort")
@@ -342,30 +347,40 @@ struct CheckInPage: View {
 
     // MARK: Net worth
 
-    /// "Net worth, estimated 336.850 € ▲ +4.395 €", and under it on the Mac
-    /// and iPad what moved it: "saved +984 € · markets +1.307 €".
-    /// Pinned to the bottom.
+    /// Net worth at the check-in before, while numbers are missing: "Net
+    /// worth on Nov 30". `nil` once they're in, or before the first check-in.
+    private var before: (title: String, amount: Decimal)? {
+        guard left > 0, let date = library.valuator.previousCheckIn(before: summary.date) else { return nil }
+        return ("Net worth on \(AmountFormat.shortDate(date, locale: locale))",
+                library.valuator.netWorth(on: date).total)
+    }
+
+    /// "Net worth 336.850 € ▲ +4.395 €", and under it on the Mac and iPad
+    /// what moved it: "saved +984 € · markets +1.307 €". While numbers are
+    /// missing, the net worth of the check-in before alone, and no bar at
+    /// the first check-in. Pinned to the bottom.
     private var netWorthBar: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        let before = before
+        return VStack(alignment: .leading, spacing: 2) {
             HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                Text(left > 0 ? "Net worth, estimated" : "Net worth")
+                Text(verbatim: before?.title ?? "Net worth")
                     .foregroundStyle(Palette.secondaryInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
                 Spacer(minLength: Metrics.s)
-                AmountText(summary.netWorth.total, tabular: false)
+                AmountText(before?.amount ?? summary.netWorth.total, tabular: false)
                     .font(.app(.headline))
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .fixedSize()
-                if let change = summary.change {
+                if left == 0, let change = summary.change {
                     DeltaText(change.total.change)
                         .font(.app(.subheadline))
                         .lineLimit(1)
                         .fixedSize()
                 }
             }
-            if let soFar, summary.change != nil, layout.isWide {
+            if left == 0, let soFar, summary.change != nil, layout.isWide {
                 AmountSentenceText(soFar.split(currency: library.baseCurrency, locale: locale))
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
@@ -385,28 +400,16 @@ struct CheckInPage: View {
     }
 }
 
-/// *Add December's Files…* is the page's one filled button while numbers
-/// are missing.
-private struct CheckInFilesButtonStyle: ViewModifier {
-    let isProminent: Bool
-
-    func body(content: Content) -> some View {
-        if isProminent {
-            content.buttonStyle(.borderedProminent)
-        } else {
-            content.buttonStyle(.bordered)
-        }
-    }
-}
-
-/// An account in the check-in: its name over what its number stands on,
-/// and the number on the right, in the accent and a dashed outline while
-/// it's an estimate.
+/// An account in the check-in: its name over where its number stands, and
+/// the number on the right with a check; without one yet, its last number
+/// under the name and *Enter* or *Confirm* on the right.
 private struct CheckInAccountRow: View {
     let name: String
     let words: CheckInRowWords
     let amount: Decimal
     let currency: CurrencyCode
+    /// Whether what it holds is known, so there's only something to confirm.
+    let confirms: Bool
 
     var body: some View {
         HStack(alignment: .center, spacing: Metrics.s) {
@@ -423,35 +426,35 @@ private struct CheckInAccountRow: View {
                     .privacySensitiveInFeedback()
             }
             Spacer(minLength: Metrics.s)
-            if words.standing == .estimated {
-                AmountText(amount, currency: currency)
+            if words.standing == .missing {
+                Text(confirms ? "Confirm" : "Enter")
+                    .font(.app(.subheadline).weight(.semibold))
                     .foregroundStyle(Palette.accent)
-                    .lineLimit(1)
+                    .padding(.horizontal, Metrics.m)
+                    .padding(.vertical, 6)
+                    .background(Palette.accent.opacity(0.12), in: Capsule())
                     .fixedSize()
-                    .typedFieldOutline(isFocused: false, isEstimate: true)
-                    .layoutPriority(1)
             } else {
                 AmountText(amount, currency: currency)
                     .foregroundStyle(Palette.ink)
                     .lineLimit(1)
                     .fixedSize()
                     .layoutPriority(1)
+                Image(systemName: words.standing == .done ? "checkmark.circle.fill" : "chevron.right")
+                    .font(.app(.footnote).weight(.semibold))
+                    .foregroundStyle(words.standing == .done ? Palette.good : Palette.mutedInk)
+                    .accessibilityHidden(true)
             }
-            Image(systemName: words.standing == .done ? "checkmark.circle.fill" : "chevron.right")
-                .font(.app(.footnote).weight(.semibold))
-                .foregroundStyle(words.standing == .done ? Palette.good : Palette.mutedInk)
-                .accessibilityHidden(true)
         }
         .padding(.vertical, Metrics.m)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
-        .accessibilityValue(words.standing == .estimated ? Text("Estimated") : Text(verbatim: ""))
     }
 
     private var color: Color {
         switch words.standing {
         case .toFix: Palette.warning
-        case .estimated, .done, .kept: Palette.secondaryInk
+        case .missing, .done, .kept: Palette.secondaryInk
         }
     }
 }

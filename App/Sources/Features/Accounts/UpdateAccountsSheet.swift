@@ -279,7 +279,7 @@ private struct AccountUpdatePage: View {
         amountField("Worth now", text: $form.balance)
         if form.asksPaidIn {
             CardRows {
-                row(words.paidIn(account), text: Binding(get: { form.paidInText }, set: { form.paidIn = $0 }))
+                row(words.paidIn(account), text: $form.paidIn)
                 if let rest = form.rest {
                     CardRow { Text(verbatim: words.rest(account)) } value: {
                         AmountText(rest, currency: account.currency, precision: .cents, signed: true)

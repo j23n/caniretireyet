@@ -13,6 +13,8 @@ import Tracker
 struct ToDo {
     /// The check-in, while it needs you.
     let checkIn: CheckInStatus?
+    /// How many accounts of the one under way have no number yet, of how many.
+    let toGo: (left: Int, of: Int)?
     let items: [TodayAttentionItem]
     /// Whether the library's banners and the last answer about two devices show.
     let showsBanners: Bool
@@ -30,6 +32,7 @@ struct ToDo {
     init(besideAccountsOn today: CalendarDate, library: LibraryStore, checkIn: CheckInStore,
          preferences: AppPreferences, locale: Locale) {
         self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
+        toGo = checkIn.toGo
         items = Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
             .filter { if case .update = $0.target { false } else { true } }
         showsBanners = false
@@ -39,6 +42,7 @@ struct ToDo {
     init(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore, plans: PlanStore, budgets: BudgetStore,
          sync: EncryptedSyncStore, preferences: AppPreferences, locale: Locale) {
         self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
+        toGo = checkIn.toGo
         let text = SyncQuestionText(library: library.library, locale: locale)
         // First, since the numbers on Today depend on the answers.
         var items = sync.review.questions.map { TodayAttentionItem($0, text) }
@@ -140,7 +144,7 @@ struct ToDoCard: View {
     }
 
     private func checkIn(_ status: CheckInStatus) -> some View {
-        let words = status.toDoWords(locale: locale)
+        let words = status.toDoWords(toGo: toDo.toGo, locale: locale)
         return HStack(spacing: Metrics.m) {
             EmojiDisc(emoji: "✅", tint: CategoryTint(.blue))
             ToDoWords(title: words.title, detail: Text(verbatim: words.detail))

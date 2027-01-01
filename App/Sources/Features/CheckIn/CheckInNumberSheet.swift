@@ -3,17 +3,17 @@ import Model
 import SwiftUI
 import Tracker
 
-/// One account's estimate in a check-in (UI.md, "Check-in"): what it stands
-/// on, and its amounts to type over. *That's Right* records it as it is,
-/// *Save* what was typed, on the check-in's date and with a backup
-/// (`CheckInStore.confirm(_:)`).
+/// One account's number in a check-in (UI.md, "Check-in"): what it's worth
+/// and what moved, typed, or for one whose holdings are known what was paid
+/// in, and *Confirm*. It's recorded on the check-in's date, with a backup
+/// (`CheckInStore.record(_:for:)`).
 struct CheckInNumberSheet: View {
-    let estimate: AccountEstimate
+    let missing: MissingNumber
     let account: Account
+    /// The check-in before.
+    let from: CalendarDate?
     /// Opens the import once the sheet is gone.
     let addFile: () -> Void
-    /// Opens the trades' month once the sheet is gone.
-    let openTrades: (BrokerageRoute) -> Void
 
     @Environment(CheckInStore.self) private var checkIn
     @Environment(LibraryStore.self) private var library
@@ -23,13 +23,12 @@ struct CheckInNumberSheet: View {
     @State private var isSaving = false
     @State private var problem: String?
 
-    init(estimate: AccountEstimate, account: Account, addFile: @escaping () -> Void,
-         openTrades: @escaping (BrokerageRoute) -> Void) {
-        self.estimate = estimate
+    init(missing: MissingNumber, account: Account, from: CalendarDate?, addFile: @escaping () -> Void) {
+        self.missing = missing
         self.account = account
+        self.from = from
         self.addFile = addFile
-        self.openTrades = openTrades
-        _form = State(initialValue: CheckInNumberForm(estimate, of: account))
+        _form = State(initialValue: CheckInNumberForm(missing, of: account))
     }
 
     var body: some View {
@@ -37,42 +36,25 @@ struct CheckInNumberSheet: View {
             Form {
                 Section {
                     ForEach(form.fields, id: \.self) { field in
-                        FormNumberField(title: title(of: field), text: binding(field), prompt: "0",
+                        FormNumberField(title: title(of: field), text: $form[field], prompt: field == .worth ? "" : "0",
                                         suffix: AmountFormat.symbol(for: account.currency, locale: locale),
                                         allowsNegative: field == .worth || field == .paidIn)
                     }
-                    if estimate.recordsTrades {
-                        amountRow(worthTitle, form.number(locale: locale)?.worth ?? estimate.worth)
-                    }
-                    if let moved = form.moved(locale: locale), moved.rounded(scale: 0) != 0 {
-                        amountRow("Moved between your accounts", moved, signed: true)
-                    }
-                } header: {
-                    AmountSentenceText(CheckInWording.why(estimate, account: account, locale: locale))
-                        .textCase(nil)
-                        .privacySensitiveInFeedback()
+                    result
                 } footer: {
                     if let problem {
                         Text(verbatim: problem)
                             .foregroundStyle(Palette.critical)
-                    } else if let footer {
-                        Text(verbatim: footer)
+                    } else if missing.asks != .holdings {
+                        AmountSentenceText(AmountSentence("Last: ") + CheckInWording.last(missing, account: account, locale: locale))
+                            .privacySensitiveInFeedback()
                     }
                 }
                 Section {
-                    Button("Add Its File…") {
+                    Button("Add Its File Instead…", systemImage: AppSymbol.importData) {
                         addFile()
                         dismiss()
                     }
-                    if estimate.recordsTrades {
-                        Button("Add Its Trades…") {
-                            openTrades(BrokerageRoute(account: account.id, from: checkIn.groups?.from,
-                                                      through: estimate.date))
-                            dismiss()
-                        }
-                    }
-                } footer: {
-                    Text("A file replaces the estimate too.")
                 }
             }
             .formStyle(.grouped)
@@ -86,63 +68,78 @@ struct CheckInNumberSheet: View {
                         .disabled(isSaving)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(form.isAsEstimated ? "That's Right" : "Save") { save() }
+                    Button(form.isConfirmed ? "Confirm" : "Save") { save() }
                         .fontWeight(.semibold)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(isSaving || !library.canEdit || form.number(locale: locale) == nil)
+                        .disabled(isSaving || !library.canEdit || !form.isReady)
                 }
             }
         }
         #if os(macOS)
-        .frame(minWidth: 420, minHeight: 440)
+        .frame(minWidth: 420, minHeight: 360)
         #else
         .presentationDetents([.medium, .large])
         #endif
     }
 
-    private var worthTitle: String {
-        let date = AmountFormat.shortDate(estimate.date, locale: locale)
-        return account.kind.isLiability ? "Owed on \(date)" : "Worth on \(date)"
+    /// What the amounts typed leave, or what it holds, which opens its prices.
+    @ViewBuilder
+    private var result: some View {
+        switch missing.asks {
+        case .worth:
+            EmptyView()
+        case .spending:
+            amountRow("Spent", form.rest)
+        case .interest:
+            amountRow("Interest", form.rest, signed: true)
+        case .markets:
+            amountRow("Markets", form.rest, signed: true)
+        case .holdings:
+            NavigationLink {
+                CheckInPriceListView()
+            } label: {
+                amountRow("What it holds on \(date)", form.number?.worth ?? missing.worth)
+            }
+            .accessibilityHint("Opens the prices")
+        }
     }
+
+    private var date: String { AmountFormat.shortDate(missing.date, locale: locale) }
 
     private func title(of field: CheckInNumberForm.Field) -> String {
         switch field {
-        case .worth: worthTitle
+        case .worth: account.kind.isLiability ? "Owed on \(date)" : "Worth on \(date)"
         case .cameIn: "Came in"
-        case .spent: "Spent"
-        case .tax: "Tax"
-        case .interest: "Interest"
-        case .paidIn: "Paid in"
+        case .movedOut: "Moved to your other accounts"
+        case .paidIn:
+            // A pension's statement can cover more than the check-in's month.
+            missing.asks != .holdings && from.map { missing.last < $0 } == true
+                ? "Paid in since \(AmountFormat.shortDate(missing.last, locale: locale))" : "Paid in"
         }
     }
 
-    private var footer: String? {
-        if estimate.moves == .moneyInOut, form.fields.contains(.spent), !form.typed.contains(.spent) {
-            return "What was spent follows the balance until you type it."
-        }
-        if estimate.recordsTrades { return "What it holds is worth its latest prices." }
-        return account.kind.isLiability ? AmountInput.debtBalanceFooter : nil
-    }
-
-    private func amountRow(_ title: String, _ amount: Decimal, signed: Bool = false) -> some View {
+    private func amountRow(_ title: String, _ amount: Decimal?, signed: Bool = false) -> some View {
         HStack {
             Text(verbatim: title)
-                .foregroundStyle(Palette.secondaryInk)
             Spacer(minLength: Metrics.s)
-            AmountText(amount, currency: account.currency, signed: signed)
+            if let amount {
+                AmountText(amount, currency: account.currency, signed: signed)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(form.isReady ? Palette.ink : Palette.critical)
+            } else {
+                Text(verbatim: "—")
+                    .foregroundStyle(Palette.secondaryInk)
+            }
         }
-    }
-
-    private func binding(_ field: CheckInNumberForm.Field) -> Binding<String> {
-        Binding { form.texts[field] ?? "" } set: { form.type($0, in: field, locale: locale) }
+        .foregroundStyle(Palette.ink)
     }
 
     private func save() {
-        guard let number = form.number(locale: locale), !isSaving else { return }
+        guard let number = form.number else { return }
         isSaving = true
         Task {
             do {
-                try await checkIn.confirm(number)
+                try await checkIn.record(number, for: missing)
                 dismiss()
             } catch {
                 problem = LibraryStore.describe(error)
@@ -152,13 +149,12 @@ struct CheckInNumberSheet: View {
     }
 }
 
-#Preview("An estimate") {
+#Preview("A number") {
     CheckInNumberSheet(
-        estimate: AccountEstimate(account: "conto-fineco", date: "2026-10-31", last: "2026-09-30", basis: .usualMonth,
-                                  moves: .moneyInOut, opening: 4790, worth: 4900, cameIn: 3400, spent: 2140,
-                                  tax: 0),
+        missing: MissingNumber(account: "conto-fineco", date: "2026-10-31", last: "2026-09-30", asks: .spending,
+                               worth: 4790),
         account: PreviewLibrary.library.accounts["conto-fineco"]
             ?? Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
-        addFile: {}, openTrades: { _ in })
+        from: "2026-09-30", addFile: {})
         .previewEnvironment()
 }
