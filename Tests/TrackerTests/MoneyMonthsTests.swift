@@ -73,6 +73,9 @@ struct MoneyMonthsTests {
         var library = Self.library()
         let january = try #require(library.accountMonth(of: "conto", through: "2026-01-31"))
         #expect(january.startsAfter == "2025-12-31")
+        // A value in the middle of a month starts the next one there.
+        library.upsert(Valuation(account: "conto", date: "2026-01-10", balance: 100))
+        #expect(library.accountMonth(of: "conto", through: "2026-01-31")?.startsAfter == "2026-01-10")
 
         library.accounts["new"] = Account(id: "new", name: "New", kind: .cash, currency: .eur, opened: "2026-01-01")
         for (date, id) in [("2026-01-05", "first"), ("2026-02-10", "second"), ("2026-02-20", "later")]
