@@ -149,7 +149,11 @@ extension ImportSession {
     /// counterparty column, and either a signed amount column (one with
     /// money in and out) or separate columns for money in and out; no
     /// quantities or prices.
-    public var looksLikeStatement: Bool {
+    public var looksLikeStatement: Bool { looksLikeStatement(withBothSigns: true) }
+
+    /// ``looksLikeStatement``, and without `withBothSigns` also a file whose
+    /// amounts are all money out or all money in: a short one, or a card's.
+    func looksLikeStatement(withBothSigns: Bool) -> Bool {
         let columns = detection.columns
         guard columns.contains(where: { $0.kind == .date }) else { return false }
         let numbers = columns.filter { $0.kind == .number }
@@ -167,7 +171,7 @@ extension ImportSession {
         let hasCredit = numbers.contains { Keywords.header($0.header, has: Keywords.statementCredit) }
         let hasDebit = numbers.contains { Keywords.header($0.header, has: Keywords.statementDebit) }
         if hasCredit, hasDebit { return true }
-        return numbers.contains { Keywords.header($0.header, has: Keywords.statementAmount) && hasBothSigns($0) }
+        return numbers.contains { Keywords.header($0.header, has: Keywords.statementAmount) && (!withBothSigns || hasBothSigns($0)) }
     }
 
     /// Whether a number column has negative and positive values.
