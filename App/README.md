@@ -293,6 +293,11 @@ Every view has a `#Preview`. `.previewEnvironment()` injects in-memory stores ho
 
 `make screenshots-us` takes only the US person's screens (Today, Ahead, Budget, the accounts, the ideas to try, and the Files page with files just added), for the website and the App Store, and zips them in `.build/us-screenshots`. The Mac's come from the screen tests. The iPhone's and iPad's are the simulators' own screenshots of the app opened with `-screenLibrary us -screen …`, so they have the status bar and the bars' glass, which a view drawn by a test doesn't. Both targets set the language and region to US English, whatever the Mac's are. The app shows the library as of the day you run it: when the latest values shown are months old, add months to `ExampleLibraryUS` first.
 
+
+## Tapping through
+
+`make taps` opens the running app on the Mac and an iPhone simulator, in a test profile of its own, and adds files as a person does (`App/TapTests`, XCUITest): first launch, *Add Files…* with the system's picker, which account a file is for, *Remove* and *Undo*, then the same library after the app was quit. The made-up files are `PreviewFiles`. Each step's picture goes to `.build/screenshots`. CI doesn't run it. Run it after a change to adding files, and look at the pictures.
+
 ## The menu bar item
 
 `MenuBarItem` (`App/MenuBarItem.swift`, the Mac only) is a `MenuBarExtra` with a window: its label is your last Monday from `WidgetStore`'s snapshot, and `MenuBarPanel` has the date on the dusk, the latest month against its budget (`BudgetTileFigures`, as on Today) and *Import…*. It's there while `AppPreferences.showsMenuBarItem` is on. `AppWindow` brings the main window forward; without one, `openWindow` opens the `WindowGroup` (`AppWindow.id`).
