@@ -164,7 +164,7 @@ private struct LibraryChecks {
         for problem in order {
             guard let affected = dates[problem], let first = affected.first, let last = affected.last else { continue }
             let when = affected.count == 1 ? "on \(first)"
-                : "on \(affected.count) check-ins, \(first) to \(last)"
+                : "on \(affected.count) days, \(first) to \(last)"
             warn(.month(first.yearMonth), "Net worth can't be fully computed \(when): \(problem).")
         }
     }

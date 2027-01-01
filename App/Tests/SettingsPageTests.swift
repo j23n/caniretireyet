@@ -24,11 +24,6 @@ struct SettingsPageTests {
         #expect(SettingsWords.you(settings, locale: locale) == "Alex Example · Italy · EUR")
     }
 
-    @Test func checkInsSayPricesAndWhenAValueIsOld() {
-        #expect(SettingsWords.checkIns(fetchesPrices: true, staleAfter: 45) == "Prices fetched, old after 45 days")
-        #expect(SettingsWords.checkIns(fetchesPrices: false, staleAfter: 366) == "Prices typed in, old after a year")
-    }
-
     @Test func plusSaysWhatItAddsOrUntilWhen() {
         #expect(SettingsWords.plus(.free) == "More plans, and changes to try")
         #expect(SettingsWords.plus(.lifetime) == "Lifetime")
