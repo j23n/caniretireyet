@@ -1,0 +1,30 @@
+name: Taps (scratch)
+on:
+  push:
+    branches: [add-files-tap]
+concurrency:
+  group: taps-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  taps:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iphone, mac]
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: brew install xcodegen
+      - run: sudo automationmodetool enable-automationmode-without-authentication || true
+      - run: make taps-${{ matrix.platform }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: taps-${{ matrix.platform }}
+          path: .build/screenshots
+          include-hidden-files: true
