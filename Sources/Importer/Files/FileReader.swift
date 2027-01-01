@@ -18,6 +18,8 @@ public struct FileReader: Sendable {
     /// Starts an account for a file when the library has none it could be
     /// of, if the file's name says what it is.
     public var startsAccounts = true
+    /// Whether only a file whose name says what its account is may start one.
+    private var startsOnlyNamed = false
 
     public init(library: Library, earlier: [EarlierFile] = [], today: CalendarDate = .today()) {
         self.library = library
@@ -27,15 +29,17 @@ public struct FileReader: Sendable {
 
     // MARK: - Reading
 
-    /// Reads files added together, in the order given. One whose account
-    /// isn't known is tried again once the others are read, since they may say.
+    /// Reads files added together. What comes of them doesn't depend on the
+    /// order they're given in. One whose account isn't known is tried again
+    /// once the others are read, since they may say.
     public mutating func read(_ files: [(name: String, data: Data)]) -> [FileReading] {
         var readings: [FileReading?] = files.map { _ in nil }
-        var open = Array(files.indices)
-        // Files with an account that's here first, then those that start one.
+        var open = files.indices.sorted { (files[$0].name, $0) < (files[$1].name, $1) }
+        // Files with an account that's here first, then those whose name says
+        // which one they start, then any.
         let starts = startsAccounts
-        for startsNow in starts ? [false, true] : [false] {
-            startsAccounts = startsNow
+        for step in starts ? [(false, false), (true, true), (true, false)] : [(false, false)] {
+            (startsAccounts, startsOnlyNamed) = step
             var found = true
             while found, !open.isEmpty {
                 found = false
@@ -48,7 +52,7 @@ public struct FileReader: Sendable {
                 }
             }
         }
-        startsAccounts = starts
+        (startsAccounts, startsOnlyNamed) = (starts, false)
         return readings.compactMap { $0 }
     }
 
@@ -177,7 +181,7 @@ public struct FileReader: Sendable {
            let account = library.accounts[found.account], !disagrees(account.id, with: balances, source: found.source) {
             return .read(statement(name, session, of: account, source: found.source))
         }
-        if startsAccounts, candidates.isEmpty
+        if startsAccounts, candidates.isEmpty && !startsOnlyNamed
             || suggestion.isTelling && !candidates.contains(where: { $0.kind == suggestion.account.kind }) {
             var file = statement(name, session, of: suggestion.account, source: .started)
             file.newAccounts.append(suggestion.account)
@@ -259,7 +263,7 @@ public struct FileReader: Sendable {
            let account = library.accounts[found.account] {
             return Self.filed(trades(name, session, of: account, source: found.source))
         }
-        if startsAccounts, candidates.isEmpty {
+        if startsAccounts, candidates.isEmpty, suggestion.isTelling || !startsOnlyNamed {
             var file = trades(name, session, of: suggestion.account, source: .started)
             file.newAccounts.append(suggestion.account)
             return .read(file)
