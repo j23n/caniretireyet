@@ -4,11 +4,10 @@ import Model
 import Testing
 @testable import CanIRetireYet
 
-/// The Files step of the import (UI.md, "Import"): each statement's bank,
-/// what it covers, its balance and account, its menu, the notes between the
-/// files, bank statements or a broker's transactions, and what *How It's
-/// Read* says, on made-up September statements of the example library's
-/// accounts.
+/// The Files step of the import (UI.md, "Import"): each file's account,
+/// what it covers, its bank and what was checked in it, the account sheet,
+/// the notes between the files, and what *How It's Read* says, on made-up
+/// September statements of the example library's accounts.
 struct ImportFilesTests {
     private let locale = Locale(identifier: "en_US")
     private let today: CalendarDate = "2026-10-14"
@@ -53,31 +52,43 @@ struct ImportFilesTests {
     @Test func eachStatementSaysItsBankWhatItCoversAndItsAccount() throws {
         let flow = threeStatements()
         let rows = flow.fileRows(today: today, locale: locale)
-        #expect(rows.map(\.name) == ["deposito-2026.csv", "fineco-2026.csv", "export (3).csv"])
-        #expect(rows.map(\.bank) == ["Banca Esempio", "Fineco", nil])
-        #expect(rows.map(\.lines) == [1, 3, 5])
-        #expect(rows.map(\.balance) == [.addsUp, .noColumn, .noColumn])
-        #expect(rows.map(\.account) == ["conto-deposito", "conto-fineco", nil])
+        #expect(rows.map(\.name) == ["export (3).csv", "deposito-2026.csv", "fineco-2026.csv"])
+        #expect(rows.map(\.bank) == [nil, "Banca Esempio", "Fineco"])
+        #expect(rows.map(\.linesText) == ["5 lines", "1 line", "3 lines"])
+        #expect(rows.map(\.check) == [.noColumn, .addsUp, .noColumn])
+        #expect(rows.map(\.account) == [nil, "conto-deposito", "conto-fineco"])
+        #expect(rows.map(\.covers) == ["Sep 1 – 30", "Sep 1 – 30", "Sep 1 – 30"])
         #expect(flow.batchFiles.map(\.accountSource) == [.balance("2026-08-31"), .profile, nil])
-        #expect(rows.map(\.showsReadingLink) == [false, false, true])
 
-        // Before it has an account, a file still says what it covers.
-        let export = rows[2]
+        // A file without an account comes first, and says what it covers.
+        let export = rows[0]
         #expect(export.needsAccount)
-        #expect(export.covers != nil)
-        #expect(export.accountSource == nil)
+        #expect(export.detail == "Bank not known · 5 lines")
         #expect(export.offersDays)
     }
 
-    @Test func aChosenAccountSaysNothingOfHowItWasFound() throws {
+    /// The account sheet: the file's first lines, and the accounts with
+    /// those that have a file.
+    @Test func theAccountSheetShowsTheFirstLinesAndTheAccounts() throws {
+        var flow = threeStatements()
+        let lines = flow.firstLines(ofFile: 2, today: today, locale: locale)
+        #expect(lines.map(\.text) == ["Sep 2 · Affitto", "Sep 10 · Stipendio", "Sep 14 · Spesa"])
+        #expect(lines.map(\.amount) == [-1200, 3400, Decimal(string: "-62.10")])
+        let choices = flow.accountChoices(forFile: 2)
+        #expect(choices.filter(\.hasAnotherFile).map(\.id).sorted() == ["conto-deposito", "conto-fineco"])
+        #expect(choices.contains { $0.id == "directa" })
+        #expect(!choices.contains { $0.isChosen })
+        flow.setBatchAccount("conto-deposito", forFile: 2)
+        #expect(flow.accountChoices(forFile: 2).filter(\.isChosen).map(\.id) == ["conto-deposito"])
+    }
+
+    @Test func aFilesAccountNamesItsBank() throws {
         var flow = threeStatements()
         flow.setBatchAccount("conto-deposito", forFile: 2)
         let row = try #require(flow.fileRow(2, today: today, locale: locale))
         #expect(row.account == "conto-deposito")
-        #expect(row.accountSource == nil)
         // Its account's institution names the bank.
         #expect(row.bank == "Banca Esempio")
-        #expect(!row.showsReadingLink)
     }
 
     @Test func aBanksNameIsItsProfilesUpToTheComma() throws {
@@ -99,21 +110,16 @@ struct ImportFilesTests {
         #expect(flow.shownFilePeriod(today: today)?.through == "2026-09-30")
         #expect(flow.shownFileLastDay(today: today) == "2026-09-25")
         flow.setStatementFrom("2026-09-02")
-        #expect(flow.fileRow(2, today: today, locale: locale)?.covers == "Sep 2 – Sep 30, 2026")
+        #expect(flow.fileRow(2, today: today, locale: locale)?.covers == "Sep 2 – 30")
     }
 
-    @Test func betweenTheFilesAreTheTransfersPairedAndNoGaps() throws {
-        let flow = threeStatements()
-        let notes = flow.betweenFilesNotes(locale: locale)
-        #expect(notes.map(\.kind) == [.transfers(1), .noGaps])
-
-        let transfers = flow.pairedTransfers()
-        #expect(transfers.count == 1)
-        let transfer = try #require(transfers.first)
-        #expect(transfer.date == "2026-09-25")
-        #expect(transfer.amount == 500)
-        #expect(transfer.from == "Conto Fineco")
-        #expect(transfer.to == "Conto deposito")
+    @Test func noGapsIsSaidOnceEveryFileHasItsAccount() {
+        var flow = threeStatements()
+        #expect(flow.betweenFilesNotes(locale: locale).isEmpty)
+        #expect(flow.continueHint == "One file still needs its account.")
+        flow.remove(file: 2)
+        #expect(flow.betweenFilesNotes(locale: locale).map(\.kind) == [.noGaps])
+        #expect(flow.batchPairedTransfers == 1)
     }
 
     @Test func oneFileHasNothingBetweenFiles() {
@@ -127,37 +133,10 @@ struct ImportFilesTests {
     @Test func filesAddedJoinTheOnesListed() {
         var flow = ImportFlow(library: PreviewLibrary.library)
         flow.open(files: [(name: "fineco-2026.csv", data: Data(Self.fineco.utf8))])
-        flow.add(files: [(name: "export (3).csv", data: Data(Self.export.utf8))], as: .statements)
-        #expect(flow.fileRows(today: today, locale: locale).map(\.name) == ["fineco-2026.csv", "export (3).csv"])
+        flow.add(files: [(name: "export (3).csv", data: Data(Self.export.utf8))])
+        #expect(flow.fileRows(today: today, locale: locale).map(\.name) == ["export (3).csv", "fineco-2026.csv"])
         flow.remove(file: 1)
         #expect(flow.fileRows(today: today, locale: locale).map(\.name) == ["fineco-2026.csv"])
-    }
-
-    @Test func brokerageTransactionsAreReadOneFileAtATime() {
-        var flow = threeStatements()
-        #expect(flow.filesKind == .statements)
-        flow.setFilesKind(.brokerage)
-        #expect(flow.filesKind == .brokerage)
-        #expect(!flow.isBatch)
-        #expect(flow.layout == .trades)
-        #expect(flow.givenFileNames == ["fineco-2026.csv", "deposito-2026.csv", "export (3).csv"])
-        let shown = flow.shownGivenFile
-        #expect(shown != nil)
-        flow.readGivenFile(2)
-        #expect(flow.shownGivenFile == 2)
-        #expect(flow.fileName == "export (3).csv")
-        #expect(flow.layout == .trades)
-        flow.setFilesKind(.statements)
-        #expect(flow.fileRows(today: today, locale: locale).count == 3)
-
-        // Added as a broker's transactions, the first new file is read.
-        var one = ImportFlow(library: PreviewLibrary.library)
-        one.open(files: [(name: "fineco-2026.csv", data: Data(Self.fineco.utf8))])
-        one.setFilesKind(.brokerage)
-        one.add(files: [(name: "export (3).csv", data: Data(Self.export.utf8))], as: .brokerage)
-        #expect(one.filesKind == .brokerage)
-        #expect(one.fileName == "export (3).csv")
-        #expect(one.givenFileNames == ["fineco-2026.csv", "export (3).csv"])
     }
 
     @Test func howItsReadShowsTheFilesRowsAndBank() {
@@ -189,7 +168,7 @@ struct ImportFilesTests {
     @Test func aDateGuessToConfirmOpensHowItsRead() {
         var flow = ImportFlow(library: PreviewLibrary.library)
         let csv = "Data;Importo;Descrizione\n01/02/2026;-10,00;Spesa\n01/03/2026;-20,00;Spesa\n"
-        flow.open(statements: [(name: "export.csv", data: Data(csv.utf8))])
+        flow.open(bankFiles: [(name: "export.csv", data: Data(csv.utf8))])
         #expect(flow.dateAmbiguity != nil)
         #expect(flow.readingNeedsChanges(today: today))
         flow.useDatePattern("dd/MM/yyyy")

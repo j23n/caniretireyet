@@ -104,7 +104,7 @@ struct ImportStatementCharts {
 }
 
 extension ImportFlow {
-    /// The account the batch's file `file` is a statement of.
+    /// The account the batch's file `file` is from.
     func statementAccount(ofFile file: Int) -> AccountID? {
         batch?.files.first { $0.id == file }?.account
     }
@@ -117,7 +117,7 @@ extension ImportFlow {
     /// month's last day when that check-in is in a later month, otherwise
     /// at it, when that's after the import's last day.
     func makeStatementCharts() -> ImportStatementCharts? {
-        guard layout == .statement, let period = statementsPeriod, let after = planned?.library else { return nil }
+        guard isBatch, let period = statementsPeriod, let after = planned?.library else { return nil }
         let year = period.through.year
         let start = CalendarDate.firstDay(ofYear: year)
         let balances = reviewBalances(from: start)
@@ -137,7 +137,7 @@ extension ImportFlow {
     /// its files cover, in the order the files are imported.
     private func reviewBalances(from start: CalendarDate) -> [ImportReviewBalance] {
         var accounts: [AccountID] = []
-        for (file, _) in previews {
+        for (file, preview) in previews where preview.statementPeriod != nil {
             if let account = statementAccount(ofFile: file), !accounts.contains(account) { accounts.append(account) }
         }
         return accounts.map { account in

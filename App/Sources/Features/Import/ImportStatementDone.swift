@@ -6,13 +6,13 @@ import Tracker
 extension EnvironmentValues {
     /// Closes the Import screen when it has an import of its own (a sheet,
     /// or pushed on another flow's stack); `nil` on the Mac and iPad page,
-    /// which keeps its import. Bank statements' Done calls it.
+    /// which keeps its import. Bank and broker files' Done calls it.
     @Entry var importClose: (@MainActor () -> Void)?
 }
 
 extension View {
     /// The Import screen's steps along the top and its bar at the bottom:
-    /// Review's own bar for bank statements, and neither on their Done,
+    /// Review's own bar for bank and broker files, and neither on their Done,
     /// which is a page of its own (``ImportFlow/showsImportBars``).
     func importBars(model: ImportController) -> some View {
         modifier(ImportBars(model: model))
@@ -30,7 +30,7 @@ private struct ImportBars: ViewModifier {
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if model.flow.step == .preview, model.flow.layout == .statement {
+                if model.flow.step == .preview, model.flow.isBatch {
                     ImportReviewBottomBar(model: model)
                 } else if model.flow.showsImportBars {
                     ImportBottomBar(model: model)
@@ -39,15 +39,21 @@ private struct ImportBars: ViewModifier {
     }
 }
 
-/// Bank statements' Done (UI.md, "Import"): a page of its own, centered,
-/// with no bars. "Imported 26 months for 3 accounts", what was saved this
-/// year, the starting estimates it can replace and the answer
-/// (``ImportAnswerFollowUp``), pay that waits for a job, what waits to be sorted, the accounts still to
-/// update (``StillToUpdateCard``), what was remembered for next time, then
-/// *Undo Import*, *Open So Far* and *Done*. Undone with later changes kept, it says what stayed.
+/// Bank and broker files' Done (UI.md, "Import"): a page of its own,
+/// centered, with no bars. "Imported 26 months for 3 accounts", the starting
+/// estimates it can replace and the answer (``ImportAnswerFollowUp``), pay
+/// that waits for a job, what waits to be sorted, new investments without
+/// prices, the accounts still to update (``StillToUpdateCard``), what was
+/// remembered for next time, then *Undo Import*, *Open So Far* and *Done*.
+/// Undone with later changes kept, it says what stayed.
 struct ImportStatementDone: View {
     let model: ImportController
     let receipt: ImportReceipt
+    /// Finds sources for the new investments without one, and prices for
+    /// past values without one; `nil` when there are none. The Done step
+    /// holds their sheets.
+    var findPriceSources: (() -> Void)?
+    var fillPastPrices: (() -> Void)?
     /// Asks before undoing; the Done step holds the dialog.
     let confirmUndo: () -> Void
 
@@ -80,17 +86,12 @@ struct ImportStatementDone: View {
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
                             .privacySensitiveInFeedback()
-                    } else if let savings = receipt.savings {
-                        AmountSentenceText(savings.sentence(locale: locale))
-                            .font(isCompact ? .app(.body) : .app(.title3))
-                            .foregroundStyle(Palette.secondaryInk)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 ImportAnswerFollowUp(model: model, receipt: receipt)
                 payToGive
                 toSort
+                missingPrices
                 if hasNewLines {
                     StillToUpdateCard { accounts in leave { $0.update(accounts) } }
                 }
@@ -173,6 +174,33 @@ struct ImportStatementDone: View {
             }
             .onCard()
         }
+    }
+
+    /// New investments without a price source, and past values without a
+    /// price, each with what finds them.
+    @ViewBuilder
+    private var missingPrices: some View {
+        if let findPriceSources {
+            priceOffer("New investments have no price source yet.", "Find Sources…", findPriceSources)
+        }
+        if let fillPastPrices {
+            priceOffer("Some past values have no price of their day.", "Fill In Prices…", fillPastPrices)
+        }
+    }
+
+    private func priceOffer(_ text: LocalizedStringKey, _ title: LocalizedStringKey,
+                            _ action: @escaping () -> Void) -> some View {
+        HStack(spacing: Metrics.m) {
+            Text(text)
+                .font(.app(.body))
+                .foregroundStyle(Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button(title, action: action)
+                .buttonStyle(.bordered)
+                .disabled(!library.canEdit)
+        }
+        .onCard()
     }
 
     @ViewBuilder

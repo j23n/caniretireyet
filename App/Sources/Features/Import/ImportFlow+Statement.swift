@@ -39,6 +39,15 @@ extension ImportFlow {
         return StatementPeriod(from: from, through: through)
     }
 
+    /// The days Review is about: the statements', or with a broker's files
+    /// alone, from their first trade to their last.
+    var filesPeriod: StatementPeriod? {
+        if let statementsPeriod { return statementsPeriod }
+        guard isBatch, let from = previews.compactMap(\.preview.firstDate).min(),
+              let through = previews.compactMap(\.preview.lastDate).max() else { return nil }
+        return StatementPeriod(from: from, through: through)
+    }
+
     mutating func setStatementFrom(_ date: CalendarDate?) {
         editSession { $0.statementFrom = date }
     }

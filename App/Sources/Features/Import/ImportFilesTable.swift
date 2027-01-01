@@ -3,26 +3,40 @@ import Importer
 import Model
 import SwiftUI
 
+// The Files step (UI.md, "Import"): bank and broker files together, each
+// with its account, what it covers and its name. A table on the Mac and
+// iPad, a list on iPhone. Choosing an account is a sheet
+// (`ImportFileAccountSheet`) on both.
+
 // MARK: - Mac and iPad
 
-/// The Files step of bank statements on the Mac and iPad (UI.md, "Import"):
-/// "Your statements" with what the files are, the table of files, a zone
-/// to drop more, and what's between the files. One file looks the same.
+/// The Files step on the Mac and iPad: "Your files", the table of files, a
+/// zone to drop more, and whether an account's files leave gaps.
 struct ImportFilesPage: View {
     let model: ImportController
-    let kind: Binding<ImportFilesKind>
     let isTargeted: Bool
-    let showReading: (Int) -> Void
-    let showDays: (Int) -> Void
+    let addFiles: () -> Void
+    let actions: ImportFileActions
 
     var body: some View {
         let flow = model.flow
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ImportFilesHeader(kind: kind)
-                ImportFilesTable(model: model, rows: flow.fileRows(), showReading: showReading, showDays: showDays)
-                ImportDropMoreZone(isTargeted: isTargeted)
-                ImportBetweenFiles(model: model)
+                VStack(alignment: .leading, spacing: Metrics.xs) {
+                    Text("Your files")
+                        .font(.app(.title2).bold())
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Banks and brokers together: a month's or ten years' worth.")
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                ImportFilesTable(model: model, rows: flow.fileRows(), actions: actions)
+                ImportDropMoreZone(isTargeted: isTargeted, addFiles: addFiles)
+                let notes = flow.betweenFilesNotes()
+                if !notes.isEmpty {
+                    VStack(alignment: .leading, spacing: Metrics.s) {
+                        ForEach(notes) { ImportBetweenNoteRow(note: $0) }
+                    }
+                }
                 ImportFirstCheckInCard(model: model)
             }
             .padding(.horizontal, 48)
@@ -32,67 +46,35 @@ struct ImportFilesPage: View {
     }
 }
 
-/// "Your statements", what it's for, and "These files are" with the switch.
-private struct ImportFilesHeader: View {
-    let kind: Binding<ImportFilesKind>
-
-    var body: some View {
-        HStack(alignment: .bottom, spacing: Metrics.xl) {
-            VStack(alignment: .leading, spacing: Metrics.xs) {
-                Text("Your statements")
-                    .font(.app(.title2).bold())
-                Text("Every account's CSV at once: a month's or ten years' worth. "
-                    + "Each file's account is found for you.")
-                    .foregroundStyle(Palette.secondaryInk)
-            }
-            Spacer(minLength: 0)
-            HStack(spacing: 10) {
-                Text("These files are")
-                    .foregroundStyle(Palette.secondaryInk)
-                ImportFilesKindPicker(kind: kind, short: false)
-                    .fixedSize()
-            }
-        }
-    }
+/// What the Files step opens for one of its files.
+struct ImportFileActions {
+    /// The account sheet.
+    let chooseAccount: (Int) -> Void
+    /// *How It's Read*.
+    let showReading: (Int) -> Void
+    /// *Days*.
+    let showDays: (Int) -> Void
 }
 
-/// Bank Statements | Brokerage Transactions.
-struct ImportFilesKindPicker: View {
-    let kind: Binding<ImportFilesKind>
-    /// The iPhone's shorter names.
-    let short: Bool
-
-    var body: some View {
-        Picker("These files are", selection: kind) {
-            ForEach(ImportFilesKind.allCases, id: \.self) { kind in
-                Text(short ? kind.shortTitle : kind.title).tag(kind)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-    }
-}
-
-/// The columns of the files table, as shares of its width: File, Covers,
-/// Balance, Account.
-private let importFileColumnWeights: [CGFloat] = [2.4, 1.3, 1.3, 2]
+/// The columns of the files table, as shares of its width: Account, File,
+/// Covers, Check.
+private let importFileColumnWeights: [CGFloat] = [1.7, 2.6, 1.1, 1.2]
 
 /// The files: a card with a line of column titles, then a line per file,
 /// and a line per file that can't be read.
 private struct ImportFilesTable: View {
     let model: ImportController
     let rows: [ImportFileRow]
-    let showReading: (Int) -> Void
-    let showDays: (Int) -> Void
+    let actions: ImportFileActions
 
     var body: some View {
         let unreadable = model.flow.unreadableFiles
         VStack(spacing: 0) {
             ImportWeightedColumns(weights: importFileColumnWeights) {
+                Text("Account")
                 Text("File")
                 Text("Covers")
-                Text("Balance")
-                Text("Account")
+                Text("Check")
             }
             .font(.app(.caption).weight(.semibold))
             .foregroundStyle(Palette.secondaryInk)
@@ -104,7 +86,7 @@ private struct ImportFilesTable: View {
             Divider()
             LazyVStack(spacing: 0) {
                 ForEach(rows) { row in
-                    ImportFileTableRow(model: model, row: row, showReading: showReading, showDays: showDays)
+                    ImportFileTableRow(model: model, row: row, actions: actions)
                     if row.id != rows.last?.id || !unreadable.isEmpty {
                         Divider()
                     }
@@ -126,104 +108,62 @@ private struct ImportFilesTable: View {
     }
 }
 
-/// One file: its icon, name, bank and lines (and *How It's Read…* for a
-/// bank that isn't known); what it covers; its balance; its account and
-/// how it was found, or the question while it has none, tinted; and its menu.
+/// One file: its account on a pill, in the warning color while it has
+/// none; its name over its bank and lines; what it covers; what was
+/// checked in it; and its menu.
 private struct ImportFileTableRow: View {
     let model: ImportController
     let row: ImportFileRow
-    let showReading: (Int) -> Void
-    let showDays: (Int) -> Void
+    let actions: ImportFileActions
 
     var body: some View {
         ImportWeightedColumns(weights: importFileColumnWeights) {
-            fileCell
+            Button {
+                actions.chooseAccount(row.id)
+            } label: {
+                PillLabel(row.accountName ?? "Choose Account", isPersonal: !row.needsAccount)
+                    .tint(row.needsAccount ? Palette.warning : Palette.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(row.needsAccount ? "Choose the account of \(row.name)" : "Account of \(row.name)")
+            .accessibilityValue(row.accountName ?? "")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: row.name)
+                    .fontWeight(.medium)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .help(Text(verbatim: row.name))
+                Text(row.detail)
+                    .font(.app(.caption))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .lineLimit(1)
+            }
+            .privacySensitiveInFeedback()
             Text(row.covers ?? "—")
                 .foregroundStyle(row.covers == nil ? Palette.mutedInk : Palette.ink)
                 .privacySensitiveInFeedback()
-            ImportFileBalanceLabel(balance: row.balance)
-            accountCell
+            HStack(spacing: Metrics.s) {
+                ImportFileCheckLabel(check: row.check)
+                Spacer(minLength: 0)
+                Menu {
+                    ImportFileMenuItems(model: model, row: row, actions: actions)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .foregroundStyle(Palette.secondaryInk)
+                }
+                .menuStyle(.button)
+                .buttonStyle(.borderless)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel("More for \(row.name)")
+            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, Metrics.m)
         .background(row.needsAccount ? Palette.warning.opacity(0.08) : Color.clear)
         .contentShape(Rectangle())
         .contextMenu {
-            ImportFileMenuItems(model: model, row: row, showReading: showReading, showDays: showDays)
-        }
-    }
-
-    private var fileCell: some View {
-        HStack(spacing: Metrics.m) {
-            ImportCSVIcon()
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: row.name)
-                    .fontWeight(.semibold)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .privacySensitiveInFeedback()
-                Text(row.detail)
-                    .font(.app(.caption))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .lineLimit(1)
-                    .privacySensitiveInFeedback()
-            }
-        }
-    }
-
-    private var accountCell: some View {
-        let flow = model.flow
-        return HStack(alignment: .top, spacing: Metrics.s) {
-            VStack(alignment: .leading, spacing: 3) {
-                Picker("Account of \(row.name)", selection: Binding(get: { row.account }, set: { account in
-                    model.flow.setBatchAccount(account, forFile: row.id)
-                })) {
-                    Text("Choose…").tag(AccountID?.none)
-                    ForEach(flow.statementAccountChoices) { account in
-                        Text(account.name).tag(AccountID?.some(account.id))
-                    }
-                }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .frame(minWidth: 150, alignment: .leading)
-                .fixedSize()
-                .overlay {
-                    if row.needsAccount {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .strokeBorder(Palette.warning, lineWidth: 1)
-                            .padding(-1)
-                            .background {
-                                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                                    .stroke(Palette.warning.opacity(0.35), lineWidth: 3)
-                                    .padding(-2.5)
-                            }
-                            .allowsHitTesting(false)
-                    }
-                }
-                .personalControl()
-                if row.needsAccount {
-                    Text("Which account is this a statement of?")
-                        .font(.app(.caption).weight(.semibold))
-                        .foregroundStyle(Palette.warning)
-                } else if let source = row.accountSource {
-                    Text(source)
-                        .font(.app(.caption))
-                        .foregroundStyle(Palette.secondaryInk)
-                        .privacySensitiveInFeedback()
-                }
-            }
-            Spacer(minLength: 0)
-            Menu {
-                ImportFileMenuItems(model: model, row: row, showReading: showReading, showDays: showDays)
-            } label: {
-                Image(systemName: "ellipsis.circle")
-                    .foregroundStyle(Palette.secondaryInk)
-            }
-            .menuStyle(.button)
-            .buttonStyle(.borderless)
-            .menuIndicator(.hidden)
-            .fixedSize()
-            .accessibilityLabel("More for \(row.name)")
+            ImportFileMenuItems(model: model, row: row, actions: actions)
         }
     }
 }
@@ -235,7 +175,6 @@ private struct ImportUnreadableFileRow: View {
 
     var body: some View {
         HStack(spacing: Metrics.m) {
-            ImportCSVIcon()
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: name)
                     .fontWeight(.semibold)
@@ -254,29 +193,22 @@ private struct ImportUnreadableFileRow: View {
     }
 }
 
-/// The Balance cell: "Adds up" with a check, a warning when it doesn't,
-/// or "No balance column".
-private struct ImportFileBalanceLabel: View {
-    let balance: ImportFileBalance?
+/// The Check cell: "Adds up" or "All read", a warning when something
+/// doesn't, or "No balance".
+private struct ImportFileCheckLabel: View {
+    let check: ImportFileCheck?
 
     var body: some View {
-        switch balance {
-        case .addsUp?:
-            Label {
-                Text(ImportFileBalance.addsUp.text)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Palette.positive)
-            }
-        case .breaks?:
-            Label {
-                Text(balance?.text ?? "")
-            } icon: {
-                Image(systemName: "exclamationmark.triangle.fill")
-            }
-            .foregroundStyle(Palette.warning)
+        switch check {
+        case .addsUp?, .allRead?:
+            Text(check?.text ?? "")
+                .fontWeight(.semibold)
+                .foregroundStyle(Palette.positive)
+        case .breaks?, .unread?:
+            Label(check?.text ?? "", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(Palette.warning)
         case .noColumn?:
-            Text(ImportFileBalance.noColumn.text)
+            Text(check?.text ?? "")
                 .foregroundStyle(Palette.secondaryInk)
         case nil:
             Text(verbatim: "—")
@@ -285,21 +217,24 @@ private struct ImportFileBalanceLabel: View {
     }
 }
 
-/// A file's menu: *How It's Read…*, *Days…*, and *Remove*.
+/// A file's menu: its account, *How It's Read…*, *Days…*, and *Remove*.
 struct ImportFileMenuItems: View {
     let model: ImportController
     let row: ImportFileRow
-    let showReading: (Int) -> Void
-    let showDays: (Int) -> Void
+    let actions: ImportFileActions
 
     var body: some View {
+        Button("Choose Account…") {
+            actions.chooseAccount(row.id)
+        }
         Button("How It's Read…") {
-            showReading(row.id)
+            actions.showReading(row.id)
         }
-        Button("Days…") {
-            showDays(row.id)
+        if row.offersDays {
+            Button("Days…") {
+                actions.showDays(row.id)
+            }
         }
-        .disabled(!row.offersDays)
         Divider()
         Button("Remove", role: .destructive) {
             model.flow.remove(file: row.id)
@@ -307,38 +242,20 @@ struct ImportFileMenuItems: View {
     }
 }
 
-/// A page with a folded corner and a green "CSV" badge.
-private struct ImportCSVIcon: View {
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            Image(systemName: "doc")
-                .font(.system(size: 28, weight: .ultraLight))
-                .foregroundStyle(Palette.mutedInk)
-            Text(verbatim: "CSV")
-                .font(.system(size: 7, weight: .bold))
-                .foregroundStyle(Color.white)
-                .padding(.horizontal, 2)
-                .background(Palette.good, in: RoundedRectangle(cornerRadius: 2, style: .continuous))
-                .padding(.bottom, 6)
-        }
-        .frame(width: 28, height: 34)
-        .accessibilityHidden(true)
-    }
-}
-
-/// Where to drop more statements, under the table.
+/// Where to drop more files, under the table, or add them.
 private struct ImportDropMoreZone: View {
     let isTargeted: Bool
+    let addFiles: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "square.and.arrow.down")
-                .accessibilityHidden(true)
-            Text("Drop more statements here")
+        HStack(spacing: Metrics.xs) {
+            Text("Drop more files here, or")
+                .foregroundStyle(isTargeted ? Palette.accent : Palette.secondaryInk)
+            Button("Add Files…", action: addFiles)
+                .textButtonStyle()
         }
-        .foregroundStyle(isTargeted ? Palette.accent : Palette.secondaryInk)
         .frame(maxWidth: .infinity)
-        .frame(height: 52)
+        .frame(height: 60)
         .background {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(isTargeted ? Palette.accent : Palette.border,
@@ -347,130 +264,34 @@ private struct ImportDropMoreZone: View {
     }
 }
 
-/// "Between these files": the transfers paired, with *Show* listing them,
-/// and the gaps and overlaps between an account's files, or none.
-private struct ImportBetweenFiles: View {
-    let model: ImportController
-
-    @State private var showsTransfers = false
-
-    var body: some View {
-        let notes = model.flow.betweenFilesNotes()
-        if !notes.isEmpty {
-            VStack(alignment: .leading, spacing: Metrics.s) {
-                Text("Between these files")
-                    .font(.app(.caption).weight(.semibold))
-                    .textCase(.uppercase)
-                    .foregroundStyle(Palette.secondaryInk)
-                    .accessibilityAddTraits(.isHeader)
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(notes) { note in
-                        noteRow(note)
-                        if case .transfers = note.kind, showsTransfers {
-                            ImportPairedTransfersList(transfers: model.flow.pairedTransfers())
-                        }
-                        if note.id != notes.last?.id {
-                            Divider()
-                        }
-                    }
-                }
-                .background(Palette.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(Palette.border, lineWidth: 0.5)
-                }
-            }
-        }
-    }
-
-    private func noteRow(_ note: ImportBetweenNote) -> some View {
-        HStack(spacing: 10) {
-            ImportBetweenNoteIcon(note: note, compact: false)
-            Group {
-                if case .transfers(let count) = note.kind {
-                    let transfers = Text(Wording.count(count, "transfer")).fontWeight(.semibold)
-                    Text("\(transfers) found in both files and paired: neither spent nor came in.")
-                } else {
-                    Text(note.text)
-                        .foregroundStyle(note.isProblem ? Palette.warning : Palette.ink)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .privacySensitiveInFeedback(note.isProblem)
-            if case .transfers = note.kind {
-                Button(showsTransfers ? "Hide" : "Show") {
-                    withAnimation { showsTransfers.toggle() }
-                }
-                .textButtonStyle()
-            }
-        }
-        .padding(.horizontal, Metrics.l)
-        .padding(.vertical, 10)
-    }
-}
-
-/// The transfers paired between the files: each one's day, the account it
-/// left and the one it reached, and the amount.
-private struct ImportPairedTransfersList: View {
-    let transfers: [ImportPairedTransfer]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.xs) {
-            ForEach(transfers) { transfer in
-                HStack(spacing: Metrics.m) {
-                    Text(AmountFormat.mediumDate(transfer.date))
-                        .frame(minWidth: 96, alignment: .leading)
-                        .privacySensitiveInFeedback()
-                    Text("\(transfer.from) → \(transfer.to)")
-                        .lineLimit(1)
-                        .privacySensitiveInFeedback()
-                    Spacer(minLength: Metrics.s)
-                    AmountText(transfer.amount, currency: transfer.currency, precision: .cents)
-                }
-                .font(.app(.body))
-                .foregroundStyle(Palette.secondaryInk)
-            }
-        }
-        .padding(.leading, 42)
-        .padding(.trailing, Metrics.l)
-        .padding(.bottom, 10)
-    }
-}
-
-/// A note's icon: the transfer arrows on the Mac (a check on the iPhone),
-/// a check when there are no gaps, a warning for a gap or overlap.
-private struct ImportBetweenNoteIcon: View {
+/// A line under the files: a check when there are no gaps or overlaps, or
+/// a warning.
+private struct ImportBetweenNoteRow: View {
     let note: ImportBetweenNote
-    let compact: Bool
 
     var body: some View {
-        Group {
-            switch note.kind {
-            case .transfers where !compact:
-                Image(systemName: "arrow.left.arrow.right")
-                    .foregroundStyle(Palette.accent)
-            case .gap, .overlap:
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Palette.warning)
-            default:
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Palette.positive)
-            }
+        Label {
+            Text(note.text)
+                .fontWeight(note.isProblem ? .regular : .medium)
+                .foregroundStyle(note.isProblem ? Palette.warning : Palette.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .privacySensitiveInFeedback(note.isProblem)
+        } icon: {
+            Image(systemName: note.isProblem ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(note.isProblem ? Palette.warning : Palette.positive)
+                .accessibilityHidden(true)
         }
-        .accessibilityHidden(true)
     }
 }
 
 // MARK: - iPhone
 
-/// The Files step of bank statements on the iPhone: what the files are,
-/// the files with their accounts, *Add Files…*, and what's between them.
+/// The Files step on the iPhone: a row per file, *Add Files…*, and what's
+/// between an account's files.
 struct ImportFilesList: View {
     let model: ImportController
-    let kind: Binding<ImportFilesKind>
     let addFiles: () -> Void
-    let showReading: (Int) -> Void
-    let showDays: (Int) -> Void
+    let actions: ImportFileActions
 
     var body: some View {
         let flow = model.flow
@@ -478,15 +299,10 @@ struct ImportFilesList: View {
         let notes = flow.betweenFilesNotes()
         Form {
             Section {
-                ImportFilesKindPicker(kind: kind, short: true)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
-            Section {
                 ForEach(rows) { row in
-                    ImportFileCompactRow(model: model, row: row, showReading: showReading)
+                    ImportFileCompactRow(row: row) { actions.chooseAccount(row.id) }
                         .contextMenu {
-                            ImportFileMenuItems(model: model, row: row, showReading: showReading, showDays: showDays)
+                            ImportFileMenuItems(model: model, row: row, actions: actions)
                         }
                         .swipeActions {
                             Button("Remove", role: .destructive) {
@@ -494,13 +310,16 @@ struct ImportFilesList: View {
                             }
                         }
                 }
-            } header: {
-                Text(flow.displayName ?? "")
+                Button(action: addFiles) {
+                    Label("Add Files…", systemImage: "plus.circle.fill")
+                }
             } footer: {
-                if let file = flow.batchFileWithoutAccount {
-                    Text("Which account is \(file.name) a statement of?")
-                        .foregroundStyle(Palette.warning)
-                        .privacySensitiveInFeedback()
+                if !notes.isEmpty {
+                    VStack(alignment: .leading, spacing: Metrics.s) {
+                        ForEach(notes) { ImportBetweenNoteRow(note: $0) }
+                    }
+                    .font(.app(.subheadline))
+                    .padding(.top, Metrics.s)
                 }
             }
             let unreadable = flow.unreadableFiles
@@ -509,11 +328,6 @@ struct ImportFilesList: View {
                     ForEach(Array(unreadable.enumerated()), id: \.offset) { _, file in
                         StatusBanner(.warning, file.name, message: file.reason, personal: .title)
                     }
-                }
-            }
-            Section {
-                Button(action: addFiles) {
-                    Label("Add Files…", systemImage: "plus.circle.fill")
                 }
             }
             if let first = flow.firstCheckIn {
@@ -536,238 +350,51 @@ struct ImportFilesList: View {
                     }
                 }
             }
-            if !notes.isEmpty {
-                Section("Between these files") {
-                    ForEach(notes) { note in
-                        Label {
-                            Text(note.shortText)
-                                .foregroundStyle(note.isProblem ? Palette.warning : Palette.ink)
-                                .privacySensitiveInFeedback(note.isProblem)
-                        } icon: {
-                            ImportBetweenNoteIcon(note: note, compact: true)
-                        }
-                    }
-                }
-            }
         }
         .formStyle(.grouped)
     }
 }
 
-/// The statements' days before the library's first check-in (UI.md, "Add
-/// past statements"): how often past check-ins are added there, monthly,
-/// quarterly or once per file, and what that adds.
-struct ImportFirstCheckInCard: View {
-    let model: ImportController
-
-    var body: some View {
-        if let first = model.flow.firstCheckIn {
-            VStack(alignment: .leading, spacing: Metrics.s) {
-                HStack(alignment: .center, spacing: Metrics.l) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(Self.title(first))
-                            .font(.app(.headline))
-                            .privacySensitiveInFeedback()
-                        Text("How often should past check-ins be added?")
-                            .foregroundStyle(Palette.secondaryInk)
-                    }
-                    Spacer(minLength: Metrics.s)
-                    ImportFirstCheckInPicker(model: model, first: first)
-                        .fixedSize()
-                }
-                Text(verbatim: first.note)
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                if !first.before.isEmpty {
-                    ImportCheckInChecks(checks: first.before)
-                }
-                if !first.after.isEmpty || !first.added.isEmpty {
-                    Divider()
-                        .padding(.vertical, Metrics.xs)
-                    Text("After your first check-in")
-                        .font(.app(.headline))
-                    ImportAfterFirstCheckIn(first: first)
-                }
-            }
-            .padding(Metrics.l)
-            .background(Palette.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(Palette.border, lineWidth: 0.5)
-            }
-        }
-    }
-
-    /// "Before your first check-in (Jan 2024 – Jan 2026)", or "No
-    /// check-ins yet" without one.
-    static func title(_ first: ImportFirstCheckIn, locale: Locale = .current) -> String {
-        guard let firstCheckIn = first.firstCheckIn else { return "No check-ins yet" }
-        let from = first.from.dateValue.formatted(.dateTime.month(.abbreviated).year().locale(locale))
-        let through = firstCheckIn.dateValue.formatted(.dateTime.month(.abbreviated).year().locale(locale))
-        return "Before your first check-in (\(from) – \(through))"
-    }
-}
-
-/// The check-ins the files add, a row each, with how many lines lead to
-/// it and whether they add up; then how many do.
-private struct ImportCheckInChecks: View {
-    let checks: [ImportCheckInCheck]
-
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.xs) {
-            ForEach(checks) { check in
-                HStack(spacing: Metrics.s) {
-                    Image(systemName: check.off == nil ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .foregroundStyle(check.off == nil ? Palette.good : Palette.warning)
-                        .accessibilityHidden(true)
-                    Text(verbatim: check.title(locale: locale))
-                        .frame(minWidth: 80, alignment: .leading)
-                        .privacySensitiveInFeedback()
-                    AmountSentenceText(check.status(locale: locale))
-                        .foregroundStyle(check.off == nil ? Palette.secondaryInk : Palette.warning)
-                    Spacer(minLength: 0)
-                }
-                .font(.app(.subheadline))
-                .accessibilityElement(children: .combine)
-            }
-            if let summary = ImportCheckInCheck.summary(checks, locale: locale) {
-                AmountSentenceText(summary)
-                    .font(.app(.subheadline).weight(.semibold))
-                    .padding(.top, Metrics.xs)
-            }
-        }
-    }
-}
-
-/// From the library's first check-in on: its check-ins the files reach,
-/// which stay as they are while the lines fill them in, and how many add
-/// up; then the check-ins the files add there, a row each.
-private struct ImportAfterFirstCheckIn: View {
-    let first: ImportFirstCheckIn
-
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Metrics.xs) {
-            if !first.after.isEmpty {
-                Text(verbatim: first.afterNote(locale: locale))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
-                if let summary = ImportCheckInCheck.summary(first.after, locale: locale) {
-                    AmountSentenceText(summary)
-                        .foregroundStyle(first.after.contains { $0.off != nil } ? Palette.warning : Palette.good)
-                }
-            }
-            if !first.added.isEmpty {
-                Text(verbatim: first.addedNote(locale: locale))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
-                    .padding(.top, first.after.isEmpty ? 0 : Metrics.xs)
-                ImportCheckInChecks(checks: first.added)
-            }
-        }
-    }
-}
-
-/// Monthly | Quarterly | Once per File: segments on the Mac and iPad; on
-/// iPhone one row, "Past check-ins  Quarterly ›", with the choices behind
-/// it.
-private struct ImportFirstCheckInPicker: View {
-    let model: ImportController
-    let first: ImportFirstCheckIn
-    var isRow = false
-
-    var body: some View {
-        if isRow {
-            picker
-                #if os(iOS)
-                .pickerStyle(.navigationLink)
-                #else
-                .pickerStyle(.menu)
-                #endif
-        } else {
-            picker
-                .pickerStyle(.segmented)
-                .labelsHidden()
-        }
-    }
-
-    private var picker: some View {
-        Picker("Past check-ins", selection: Binding(get: { first.ends }, set: { ends in
-            model.flow.setFirstCheckInEnds(ends)
-        })) {
-            Text("Monthly").tag(StatementCheckIns.Ends.months)
-            Text("Quarterly").tag(StatementCheckIns.Ends.quarters)
-            Text("Once per File").tag(StatementCheckIns.Ends.never)
-        }
-        .disabled(model.isWorking)
-    }
-}
-
-/// One file on the iPhone: its name and account (or "Choose Account" in
-/// the warning color), what it covers and how its account was found, and
-/// *How It's Read…* for a bank that isn't known.
+/// One file on the iPhone: its account, or "Choose Account" in the warning
+/// color, with what it covers at the end, over its name on a line of its
+/// own. Tapping it opens the account sheet.
 private struct ImportFileCompactRow: View {
-    let model: ImportController
     let row: ImportFileRow
-    let showReading: (Int) -> Void
+    let chooseAccount: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Menu {
-                Picker("Account of \(row.name)", selection: Binding(get: { row.account }, set: { account in
-                    model.flow.setBatchAccount(account, forFile: row.id)
-                })) {
-                    Text("Choose…").tag(AccountID?.none)
-                    ForEach(model.flow.statementAccountChoices) { account in
-                        Text(account.name).tag(AccountID?.some(account.id))
-                    }
-                }
-            } label: {
-                HStack(spacing: Metrics.s) {
-                    Text(verbatim: row.name)
-                        .foregroundStyle(Palette.ink)
-                        .lineLimit(3)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
+        Button(action: chooseAccount) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(verbatim: row.accountName ?? "Choose Account")
+                        .fontWeight(.semibold)
+                        .foregroundStyle(row.needsAccount ? Palette.warning : Palette.ink)
+                        .lineLimit(1)
+                        .privacySensitiveInFeedback(!row.needsAccount)
+                    Image(systemName: "chevron.down")
+                        .font(.app(.caption).weight(.semibold))
+                        .foregroundStyle(row.needsAccount ? Palette.warning : Palette.secondaryInk)
+                        .accessibilityHidden(true)
                     Spacer(minLength: Metrics.s)
-                    if row.needsAccount {
-                        HStack(spacing: Metrics.xs) {
-                            Text("Choose Account")
-                            Image(systemName: "chevron.right")
-                                .font(.app(.footnote).weight(.semibold))
-                        }
-                        .foregroundStyle(Palette.warning)
-                    } else {
-                        Text(verbatim: row.accountName ?? "")
+                    if let covers = row.covers {
+                        Text(covers)
+                            .font(.app(.footnote))
                             .foregroundStyle(Palette.secondaryInk)
-                            .lineLimit(1)
+                            .privacySensitiveInFeedback()
                     }
                 }
-                .contentShape(Rectangle())
+                Text(verbatim: row.name)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .privacySensitiveInFeedback()
             }
-            .menuStyle(.button)
-            .buttonStyle(.plain)
-            .personalControl()
-            .accessibilityLabel(row.needsAccount ? "Choose the account of \(row.name)" : "Account of \(row.name)")
-            Text(row.compactDetail)
-                .font(.app(.footnote))
-                .foregroundStyle(Palette.secondaryInk)
-                .privacySensitiveInFeedback()
-            if row.showsReadingLink {
-                Button("How It's Read…") {
-                    showReading(row.id)
-                }
-                .textButtonStyle()
-                .font(.app(.subheadline))
-                .padding(.top, Metrics.xs)
-            }
+            .contentShape(Rectangle())
         }
-        .padding(.vertical, 2)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Chooses its account")
     }
 }
 

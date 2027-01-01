@@ -3,10 +3,11 @@ import Importer
 import Model
 
 /// A step of the import, shown along the top (UI.md, "Import"; IMPORT.md, "Steps").
-/// A broker's transactions (the trades layout) have Types after Columns. Bank
-/// statements (the statement layout) have Files and Review, with
-/// Format and Columns in a sheet the Files step opens. Done follows the last
-/// step, and isn't one along the top (``ImportFlow/barSteps``).
+/// Bank and broker files have Files and Review, with Format and Columns in a
+/// sheet the Files step opens; between them come Types, for a broker's words
+/// the app doesn't know, and Accounts, for names it doesn't know or an
+/// account opened earlier. Done follows the last step, and isn't one along
+/// the top (``ImportFlow/barSteps``).
 enum ImportStep: Int, Hashable, Sendable, Comparable {
     case file
     case format
@@ -21,7 +22,7 @@ enum ImportStep: Int, Hashable, Sendable, Comparable {
         case .file: "Files"
         case .format: "Format"
         case .columns: "Columns"
-        case .types: "Types"
+        case .types: "Words"
         case .accounts: "Accounts"
         case .preview: "Review"
         case .done: "Done"
@@ -50,8 +51,8 @@ enum ImportSource: Hashable, Sendable {
 /// and what the user decided along the way. The Import screen shows it and
 /// edits it through its methods; ``ImportController`` does the writing.
 ///
-/// Every bank statement is read as part of a batch (``batch``), one file
-/// or many; any other file is one ``session``. Either way the previews
+/// Every bank and broker file is read as part of a batch (``batch``), one
+/// file or many; a spreadsheet is one ``session``. Either way the previews
 /// are one list (``previews``), and every change to the mapping or to the
 /// user's decisions (``ImportDecisions``: proposed accounts edited,
 /// closings rejected, conflicts decided) makes them again.
@@ -89,8 +90,8 @@ struct ImportFlow: Sendable {
     private(set) var profileFits: [ProfileFit] = []
     /// The step on screen.
     private(set) var step: ImportStep = .file
-    /// The bank statements open (IMPORT.md, "Several statements at
-    /// once"), one or more; `nil` for another kind of file. ``session`` is
+    /// The bank and broker files open (IMPORT.md, "Banks and brokers
+    /// together"), one or more; `nil` for a spreadsheet. ``session`` is
     /// then the file on screen (``batchFile``), kept in step with the batch.
     private(set) var batch: StatementBatch?
     /// Every file given, in order, those that couldn't be read included:
@@ -120,15 +121,20 @@ struct ImportFlow: Sendable {
     // MARK: - The file
 
     /// Reads a file. A saved profile that fits it exactly is used right away;
-    /// otherwise the importer proposes a mapping. A bank statement opens as
-    /// a batch of one (``open(statements:)``), so more can be added.
+    /// otherwise the importer proposes a mapping. A bank's or a broker's
+    /// file opens as a batch of one (``open(bankFiles:)``), so more can be added.
     mutating func open(_ data: Data, fileName: String) {
         openOne(data, fileName: fileName)
-        if layout == .statement { open(statements: [(fileName, data)]) }
+        if Self.isBankFile(layout) { open(bankFiles: [(fileName, data)]) }
     }
 
-    /// Reads one file as ``open(_:fileName:)`` does, without making a bank
-    /// statement a batch.
+    /// Whether a file in `layout` is a bank's or a broker's, read in a batch.
+    static func isBankFile(_ layout: ImportLayout) -> Bool {
+        layout == .statement || layout == .trades
+    }
+
+    /// Reads one file as ``open(_:fileName:)`` does, without making a bank's
+    /// or a broker's a batch.
     private mutating func openOne(_ data: Data, fileName: String) {
         self = ImportFlow(library: library, checkIn: checkIn)
         self.data = data
@@ -142,8 +148,8 @@ struct ImportFlow: Sendable {
         }
     }
 
-    /// Reads `file` alone, as `layout`. The files given stay, to read
-    /// them as statements again.
+    /// Reads `file` alone, as the spreadsheet `layout`. The files given
+    /// stay, to read them as bank files again.
     mutating func reopen(_ file: (name: String, data: Data), as layout: ImportLayout) {
         let given = givenFiles
         openOne(file.data, fileName: file.name)
@@ -151,27 +157,27 @@ struct ImportFlow: Sendable {
         if self.layout != layout { editSession { $0.proposeMapping(layout: layout) } }
     }
 
-    /// Reads several files at once as bank statements: each file's account
-    /// is found and the transfers between them paired (``StatementBatch``),
-    /// and the first file is shown. One file opens as ``open(_:fileName:)``
-    /// does: a statement, or another kind of file.
+    /// Reads several files at once, banks' and brokers' together: each
+    /// file's account is found and the transfers between them paired
+    /// (``StatementBatch``), and the first file is shown. One file opens as
+    /// ``open(_:fileName:)`` does: a bank's or a broker's, or a spreadsheet.
     mutating func open(files: [(name: String, data: Data)]) {
         guard files.count > 1 else {
             if let file = files.first { open(file.data, fileName: file.name) }
             return
         }
-        open(statements: files)
+        open(bankFiles: files)
     }
 
-    /// Reads `files` as bank statements, however many.
-    mutating func open(statements files: [(name: String, data: Data)]) {
+    /// Reads `files` as banks' and brokers', however many.
+    mutating func open(bankFiles files: [(name: String, data: Data)]) {
         self = ImportFlow(library: library, checkIn: checkIn)
         givenFiles = files
-        let batch = StatementBatch(files: files, library: library, checkIn: checkIn)
+        let batch = StatementBatch(files: files, library: library, checkIn: checkIn, takesTrades: true)
         guard let first = batch.order(against: library).first ?? batch.files.first?.id else {
             fileName = files.count == 1 ? files[0].name : Wording.count(files.count, "file")
-            problem = (files.count == 1 ? "The file can't be read as a bank statement. "
-                : "None of the files can be read as a bank statement. ")
+            problem = (files.count == 1 ? "The file can't be read as a bank's or a broker's. "
+                : "None of the files can be read as a bank's or a broker's. ")
                 + batch.unreadable.map { "\($0.name): \(Self.describe($0.error))" }.joined(separator: " ")
             return
         }
@@ -180,7 +186,7 @@ struct ImportFlow: Sendable {
         refreshPreview()
     }
 
-    /// Adds files to the bank statements open: the files already open keep
+    /// Adds files to those open: the files already open keep
     /// their accounts and answers (``StatementBatch/add(files:library:checkIn:today:)``).
     /// With no file open they're opened; with another kind of file open,
     /// they take its place.
@@ -235,6 +241,15 @@ struct ImportFlow: Sendable {
         refreshPreview()
     }
 
+    /// Reads the batch's file `id` as a statement or a broker's file.
+    mutating func setBatchLayout(_ layout: ImportLayout, forFile id: Int) {
+        guard var batch else { return }
+        batch.setLayout(layout, forFile: id, library: library)
+        if let file = batch.files.first(where: { $0.id == batchFile }) { session = file.session }
+        self.batch = batch
+        refreshPreview()
+    }
+
     /// Sets where the values before the library's first check-in go, in
     /// every file.
     mutating func setFirstCheckInEnds(_ ends: StatementCheckIns.Ends) {
@@ -254,12 +269,12 @@ struct ImportFlow: Sendable {
     }
 
     /// Reads the file again with a saved profile, or with a mapping the
-    /// importer proposes (`nil`). Decisions start over. A bank statement's
-    /// profile makes the file a batch of one, as every statement is.
+    /// importer proposes (`nil`). Decisions start over. A bank's or a
+    /// broker's profile makes the file a batch of one, as every such file is.
     mutating func useProfile(_ id: ImportProfileID?) {
         load(profile: id.flatMap { library.importProfiles[$0] })
-        guard layout == .statement, let session, let fileName else { return }
-        let batch = StatementBatch(sessions: [(fileName, session)], library: library)
+        guard Self.isBankFile(layout), let session, let fileName else { return }
+        let batch = StatementBatch(sessions: [(fileName, session)], library: library, takesTrades: true)
         self.batch = batch
         if let first = batch.files.first?.id { showBatchFile(first) }
         refreshPreview()
@@ -324,43 +339,54 @@ struct ImportFlow: Sendable {
 
     /// The steps, in order: those along the top, then Done.
     var steps: [ImportStep] {
-        if session?.profile.layout == .trades { return [.file, .format, .columns, .types, .accounts, .preview, .done] }
-        if session?.profile.layout == .statement {
-            // Accounts only for a proposed opening or closing.
-            let proposed = previews.contains { Self.proposesAccountChange($0.preview) }
-            let accounts: [ImportStep] = proposed ? [.accounts] : []
-            return [.file] + accounts + [.preview, .done]
+        if isBatch {
+            let words: [ImportStep] = askedWords.isEmpty ? [] : [.types]
+            let names: [ImportStep] = previews.contains(where: asksAboutNames) ? [.accounts] : []
+            return [.file] + words + names + [.preview, .done]
         }
         return [.file, .format, .columns, .accounts, .preview, .done]
     }
 
     /// Whether `step` can be shown now: every step but the first needs a
-    /// file (and a bank statement its account), Done comes only from
+    /// file (and every bank and broker file its account), those after Types
+    /// an answer for every word it asks, Done comes only from
     /// importing, and nothing goes back from Done.
     func canShow(_ step: ImportStep) -> Bool {
         guard steps.contains(step) else { return false }
         switch step {
         case .done: return self.step == .done
         case .file: return self.step != .done
-        default: return hasFile && !needsStatementAccount && self.step != .done
+        case .types: return hasFile && !needsAccount && self.step != .done
+        default: return hasFile && !needsAccount && !askedWords.contains { $0.type == nil } && self.step != .done
         }
     }
 
-    /// Whether a bank statement is without an account it can be of: none
-    /// chosen yet, or one a saved profile left that isn't a choice
-    /// (``statementAccountChoices``). No step after File can be shown
-    /// until each has one.
-    var needsStatementAccount: Bool { batchFileWithoutAccount != nil }
+    /// Whether a bank or broker file is without an account it can be of:
+    /// none chosen yet, or one a saved profile left that isn't a choice
+    /// (``fileAccountChoices``). No step after Files can be shown until each
+    /// has one.
+    var needsAccount: Bool { !filesWithoutAccount.isEmpty }
 
-    /// The first of the batch's files without an account it can be of.
-    var batchFileWithoutAccount: StatementBatch.File? {
-        batch?.files.first { file in !statementAccountChoices.contains { $0.id == file.account } }
+    /// The batch's files without an account they can be of.
+    var filesWithoutAccount: [StatementBatch.File] {
+        guard let batch else { return [] }
+        let choices = Set(fileAccountChoices.map(\.id))
+        return batch.files.filter { file in !(file.account.map(choices.contains) ?? false) }
     }
 
     /// Why Continue waits, next to it; `nil` when it doesn't wait for you.
     var continueHint: String? {
-        if let file = batchFileWithoutAccount { return "Choose the account of \(file.name) to continue." }
-        return needsStatementAccount ? "Choose the account this statement is of." : nil
+        switch step {
+        case .file:
+            switch filesWithoutAccount.count {
+            case 0: nil
+            case 1: "One file still needs its account."
+            case let count: "\(count) files still need their account."
+            }
+        case .types:
+            askedWords.first { $0.type == nil }.map { "Say what “\($0.word)” is to continue." }
+        default: nil
+        }
     }
 
     /// Shows a step, if it can be shown.
@@ -389,21 +415,24 @@ struct ImportFlow: Sendable {
         if let previousStep { enter(previousStep) }
     }
 
-    /// Shows `step`. With several files, Accounts lists one file's opening
-    /// or closing, so it opens on the first file that proposes one when the
-    /// file on screen doesn't.
+    /// Shows `step`. With several files, Accounts asks about one file's
+    /// names, so it opens on the first file that has any to ask about when
+    /// the file on screen doesn't.
     private mutating func enter(_ step: ImportStep) {
         self.step = step
-        guard step == .accounts, batch != nil, !Self.proposesAccountChange(preview),
-              let first = previews.first(where: { Self.proposesAccountChange($0.preview) }) else { return }
-        showBatchFile(first.file)
+        guard step == .accounts, batch != nil else { return }
+        let asking = previews.filter(asksAboutNames)
+        if !asking.contains(where: { $0.file == batchFile }), let first = asking.first { showBatchFile(first.file) }
     }
 
-    /// Whether `preview` proposes opening an account earlier or closing one,
-    /// which Accounts answers. A sale's comes only from the command line
-    /// (`--sale`).
-    static func proposesAccountChange(_ preview: ImportPreview?) -> Bool {
-        preview?.accountChanges.contains { $0.statementRow == nil } ?? false
+    /// Whether Accounts asks about a file: it proposes opening an account
+    /// earlier or closing one (a sale's comes only from the command line,
+    /// `--sale`), or it's a broker's that names an investment or an account
+    /// the library doesn't have.
+    func asksAboutNames(_ entry: (file: Int, preview: ImportPreview)) -> Bool {
+        if entry.preview.accountChanges.contains(where: { $0.statementRow == nil }) { return true }
+        guard batch?.files.first(where: { $0.id == entry.file })?.hasTrades == true else { return false }
+        return !entry.preview.newInstruments.isEmpty || !entry.preview.newAccounts.isEmpty
     }
 
     /// Moves to Done, after the import was applied.
@@ -425,11 +454,13 @@ struct ImportFlow: Sendable {
             // The batch pairs its files' transfers again with this file's change.
             if let id = batchFile, var batch {
                 let account = edited.profile.constants.account
-                if account != batch.files.first(where: { $0.id == id })?.account {
-                    // Chosen in How It's Read…, as on the File step.
+                let before = batch.files.first { $0.id == id }?.account
+                edited.profile.constants.account = before
+                batch.editSession(ofFile: id, library: library) { $0 = edited }
+                if account != before {
+                    // An account chosen as on the Files step, which may read the file again.
                     batch.setAccount(account, forFile: id, library: library)
                 }
-                batch.editSession(ofFile: id, library: library) { $0 = edited }
                 session = batch.files.first { $0.id == id }?.session ?? edited
                 self.batch = batch
             }
@@ -474,8 +505,8 @@ struct ImportFlow: Sendable {
             previews = batch.previews(against: library) { _, preview in
                 preview = chosen.applied(to: preview)
             }
-        } else if let session, session.profile.layout != .statement {
-            // A statement is previewed only in a batch, which knows its account.
+        } else if let session, !Self.isBankFile(session.profile.layout) {
+            // A bank's or a broker's file is previewed only in a batch, which knows its account.
             previews = [(0, chosen.applied(to: session.preview(against: library)))]
         } else {
             previews = []

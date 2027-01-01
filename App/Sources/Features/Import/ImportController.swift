@@ -116,7 +116,6 @@ final class ImportController {
             if let batch {
                 receipt.summary = ImportFlow.importedTitle(result, into: before)
                 receipt.newMonths = reviewed.newMonths
-                receipt.savings = flow.reviewDay.flatMap { ImportSavings(library: result.library, through: $0) }
                 let names = Dictionary(batch.files.map { ($0.id, $0.name) }) { first, _ in first }
                 receipt.remembered = ImportRemembered.list(profiles, fileNames: names, before: before,
                                                            after: result.library)

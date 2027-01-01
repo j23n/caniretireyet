@@ -15,7 +15,7 @@ struct ImportPreviewStep: View {
     @State private var onlyProblems = false
 
     var body: some View {
-        if model.flow.layout == .statement {
+        if model.flow.isBatch {
             ImportStatementReview(model: model)
         } else {
             table

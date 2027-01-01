@@ -3,14 +3,13 @@ import Importer
 import Model
 import SwiftUI
 
-/// Step 1, Files (UI.md, "Import"). Bank statements, one or many, are a
-/// table on the Mac and iPad (`ImportFilesPage`) and a list on iPhone
-/// (`ImportFilesList`): each file's bank, what it covers, whether its
-/// balance adds up and its account, a menu to remove it, give its days or
-/// see how it's read, a zone to drop more, and what's between the files.
-/// Another kind of file (a spreadsheet, a broker's transactions, read one
-/// at a time) shows what was read and the mapping to read it with: a saved
-/// profile or a proposed one. Files dropped or added join those listed.
+/// Step 1, Files (UI.md, "Import"). Bank and broker files, one or many,
+/// are a table on the Mac and iPad (`ImportFilesPage`) and a list on iPhone
+/// (`ImportFilesList`): each file's account, which a sheet chooses, and
+/// what it covers, with a menu to remove it, give its days or see how it's
+/// read. A spreadsheet shows what was read and the mapping to read it with:
+/// a saved profile or a proposed one. Files dropped or added join those
+/// listed.
 struct ImportFileStep: View {
     let model: ImportController
     @Environment(\.pageLayout) private var layout
@@ -19,8 +18,6 @@ struct ImportFileStep: View {
     let chooseFile: () -> Void
     /// Adds files dropped on the step.
     let addFiles: ([URL]) -> Void
-    /// What the files are before any is read.
-    var kindBeforeFiles: Binding<ImportFilesKind> = .constant(.statements)
 
     @Environment(LibraryStore.self) private var library
     @State private var isTargeted = false
@@ -37,6 +34,8 @@ struct ImportFileStep: View {
             }
             .sheet(item: $sheet) { sheet in
                 switch sheet {
+                case .account(let id):
+                    ImportFileAccountSheet(model: model, file: id) { showReading(id) }
                 case .reading:
                     ImportReadingSheet(model: model)
                 case .days:
@@ -48,27 +47,16 @@ struct ImportFileStep: View {
     @ViewBuilder
     private var content: some View {
         if model.flow.isBatch {
+            let actions = ImportFileActions(chooseAccount: { sheet = .account($0) }, showReading: showReading,
+                                            showDays: showDays)
             if isCompact {
-                ImportFilesList(model: model, kind: kind, addFiles: chooseFile, showReading: showReading,
-                                showDays: showDays)
+                ImportFilesList(model: model, addFiles: chooseFile, actions: actions)
             } else {
-                ImportFilesPage(model: model, kind: kind, isTargeted: isTargeted, showReading: showReading,
-                                showDays: showDays)
+                ImportFilesPage(model: model, isTargeted: isTargeted, addFiles: chooseFile, actions: actions)
             }
         } else {
             oneFileForm
         }
-    }
-
-    /// What the files are: the open files' kind, or before any is read the
-    /// one chosen. Choosing reads the files given again as that kind.
-    private var kind: Binding<ImportFilesKind> {
-        Binding(get: { model.flow.filesKind ?? kindBeforeFiles.wrappedValue }, set: { kind in
-            kindBeforeFiles.wrappedValue = kind
-            if model.flow.hasFile, model.flow.filesKind != nil {
-                model.flow.setFilesKind(kind)
-            }
-        })
     }
 
     private func showReading(_ id: Int) {
@@ -81,46 +69,18 @@ struct ImportFileStep: View {
         sheet = .days(id)
     }
 
-    // MARK: Another kind of file, or none yet
+    // MARK: A spreadsheet, or nothing yet
 
-    /// Before a file is read, and for a spreadsheet or a broker's
-    /// transactions: what the files are, a drop zone, what was read, and
-    /// the mapping to read it with.
+    /// Before a file is read, and for a spreadsheet: a drop zone, what was
+    /// read, and the mapping to read it with.
     private var oneFileForm: some View {
         let flow = model.flow
         return Form {
-            if !flow.hasFile || flow.filesKind != nil {
-                Section {
-                    ImportFilesKindPicker(kind: kind, short: isCompact)
-                } header: {
-                    Text("These files are")
-                } footer: {
-                    if flow.filesKind == .brokerage, flow.givenFileNames.count > 1 {
-                        Text("Brokerage transactions are read one file at a time. Import this one, then choose the "
-                            + "next.")
-                    }
-                }
-                if flow.filesKind == .brokerage, flow.givenFileNames.count > 1 {
-                    Section {
-                        Picker("File", selection: Binding(get: { flow.shownGivenFile ?? 0 }, set: { index in
-                            model.flow.readGivenFile(index)
-                        })) {
-                            ForEach(Array(flow.givenFileNames.enumerated()), id: \.offset) { index, name in
-                                Text(verbatim: name).tag(index)
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .personalControl()
-                    }
-                }
-            }
-
             Section {
-                ImportDropZone(fileName: flow.fileName, kind: kind.wrappedValue, isTargeted: isTargeted,
-                               chooseFile: chooseFile)
+                ImportDropZone(fileName: flow.fileName, isTargeted: isTargeted, chooseFile: chooseFile)
             } footer: {
                 Text("A CSV or TSV file, as Excel, Numbers or a bank exports it, in any delimiter, encoding, "
-                    + "date and number format. Several bank statements, of one account or many, import together.")
+                    + "date and number format. Files from several banks and brokers import together.")
             }
 
             if let problem = flow.problem, !flow.hasFile {
@@ -179,6 +139,8 @@ struct ImportFileStep: View {
 
 /// The sheets the Files step opens for one of its files.
 private enum ImportFileSheet: Identifiable, Hashable {
+    /// Which account it's from.
+    case account(Int)
     /// *How It's Read*.
     case reading(Int)
     /// *Days*.
@@ -219,7 +181,6 @@ struct ImportChoiceRow: View {
 /// Where to drop files, with a button to add them.
 private struct ImportDropZone: View {
     let fileName: String?
-    let kind: ImportFilesKind
     let isTargeted: Bool
     let chooseFile: () -> Void
 
@@ -229,7 +190,7 @@ private struct ImportDropZone: View {
                 .font(.system(size: 34, weight: .light))
                 .foregroundStyle(Palette.accent)
                 .accessibilityHidden(true)
-            Text(fileName ?? (kind == .brokerage ? "Drop brokerage transactions here" : "Drop statements here"))
+            Text(fileName ?? "Drop files here")
                 .font(.app(.headline))
                 .foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)

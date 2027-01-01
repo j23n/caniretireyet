@@ -2,8 +2,8 @@ import Foundation
 
 /// Reading the files that are chosen or dropped.
 extension ImportController {
-    /// Starts over with one file, or several bank statements to import
-    /// together. A file of several that can't be read is said so; the
+    /// Starts over with one file, or several banks' and brokers' files to
+    /// import together. A file of several that can't be read is said so; the
     /// others open.
     func open(_ urls: [URL]) async {
         let (files, failures) = await Self.read(urls)
@@ -18,18 +18,16 @@ extension ImportController {
         report(failures)
     }
 
-    /// Adds files: bank statements join those listed, and a broker's
-    /// transactions are read one file at a time. With nothing open, or
-    /// another kind of file, they're opened as `kind` says.
-    func add(_ urls: [URL], as kind: ImportFilesKind = .statements) async {
+    /// Adds files: banks' and brokers' files join those listed. With nothing
+    /// open, or a spreadsheet, they're opened.
+    func add(_ urls: [URL]) async {
         let (files, failures) = await Self.read(urls)
         if !files.isEmpty {
-            if flow.step != .done, let open = flow.filesKind {
+            if flow.step != .done, flow.isBatch {
                 errorMessage = nil
-                flow.add(files: files, as: open)
+                flow.add(files: files)
             } else {
                 open(files: files)
-                if kind == .brokerage, flow.filesKind == .statements { flow.setFilesKind(.brokerage) }
             }
         }
         report(failures)

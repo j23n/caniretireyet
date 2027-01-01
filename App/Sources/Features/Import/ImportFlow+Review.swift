@@ -2,8 +2,9 @@ import Foundation
 import Glance
 import Importer
 import Model
+import Tracker
 
-// Bank statements' Review (UI.md, "Import"): every file together, its
+// Bank and broker files' Review (UI.md, "Import"): every file together, its
 // subtitle, the values the files disagree with, the accounts the import
 // changes, and the balances before a file's first line it still needs.
 
@@ -83,15 +84,18 @@ struct ImportReviewConflict: Identifiable, Hashable, Sendable {
     }
 }
 
-/// An account the statements change, a row of Review's Accounts.
+/// An account the files change, a row of Review's accounts.
 struct ImportReviewAccount: Identifiable, Hashable, Sendable {
     var account: AccountID
     var id: AccountID { account }
     var name: String
     /// Created by the import, or without values before it.
     var isNew: Bool
-    /// The months the import writes a value in.
-    var months: Int
+    /// The lines or trades its files have; 0 without a file.
+    var lines: Int
+    /// Whether its files are a broker's: ``lines`` are trades, which
+    /// ``ImportFlow/reviewTrades(of:locale:)`` lists.
+    var hasTrades = false
     /// Values the library keeps where the files differ.
     var kept: Int
     /// No file is its statement: its values come from money moved to or from it.
@@ -102,13 +106,29 @@ struct ImportReviewAccount: Identifiable, Hashable, Sendable {
     var change: Decimal?
     var currency: CurrencyCode
 
-    /// "21 · 1 kept as yours", "2 · from transfers".
-    var monthsText: String {
-        var parts = ["\(months)"]
-        if kept > 0 { parts.append("\(kept) kept as yours") }
-        if fromTransfers { parts.append("from transfers") }
+    /// "42 lines", "3 trades", "42 lines · 1 value kept as yours", "From transfers".
+    var linesText: String {
+        var parts = [fromTransfers ? "From transfers" : Wording.count(lines, hasTrades ? "trade" : "line")]
+        if kept > 0 { parts.append("\(Wording.count(kept, "value")) kept as yours") }
         return parts.joined(separator: " · ")
     }
+}
+
+/// A broker's files on Review: the trades, and the statements' lines that
+/// are their deposits and withdrawals.
+struct ImportReviewTrades: Hashable, Sendable {
+    /// A line of a statement that is one of the trades.
+    struct Match: Identifiable, Hashable, Sendable {
+        var id: TradeKey
+        /// "Checking's $1,000.00 on Dec 3 is this deposit".
+        var title: AmountSentence
+    }
+
+    var name: String
+    var currency: CurrencyCode
+    /// The trades, oldest first.
+    var items: [TradeListItem]
+    var matches: [Match]
 }
 
 /// A statement whose balance before its first line Review asks for.
@@ -137,13 +157,14 @@ extension ImportFlow {
     // MARK: Subtitle
 
     /// "26 months for 3 accounts, Jan 2024 to Sep 2025. Nothing is saved
-    /// until you import."; `compact` (the iPhone) leaves the dates out.
+    /// until you import."; `compact` (the iPhone) leaves the dates out when
+    /// they're more than a month's.
     func reviewSubtitle(compact: Bool = false, locale: Locale = .current) -> String {
         let counts = planned.map { Self.importedCounts($0, into: library) } ?? (months: 0, accounts: 0)
         let what = counts.months == 0 ? "Nothing changes yet"
             : "\(Wording.count(counts.months, "month")) for \(Wording.count(counts.accounts, "account"))"
         var range = ""
-        if !compact, let period = statementsPeriod {
+        if let period = filesPeriod, !compact || counts.months == 1 {
             let from = GlanceText.shortMonthAndYear(period.from, locale: locale)
             let through = GlanceText.shortMonthAndYear(period.through, locale: locale)
             range = from == through ? ", \(from)" : ", \(from) to \(through)"
@@ -233,8 +254,8 @@ extension ImportFlow {
 
     // MARK: Accounts
 
-    /// The last day the statements cover: the day Accounts' balances are on.
-    var reviewDay: CalendarDate? { statementsPeriod?.through }
+    /// The last day the files cover: the day the accounts' balances are on.
+    var reviewDay: CalendarDate? { filesPeriod?.through }
 
     /// "Balance, 30 Sep", with the year when it isn't this one.
     func reviewBalanceHeader(today: CalendarDate = .today(), locale: Locale = .current) -> String {
@@ -254,13 +275,12 @@ extension ImportFlow {
         return "Since \(GlanceText.shortMonthAndYear(CalendarDate.firstDay(ofYear: day.year), locale: locale))"
     }
 
-    /// The accounts the statements give values to, in the order of their
-    /// files, then the accounts without a file by name.
+    /// The accounts the files change, in the files' order, then the accounts
+    /// without a file by name.
     var reviewAccounts: [ImportReviewAccount] {
         guard let planned, let day = reviewDay else { return [] }
-        let fileAccounts = previews.compactMap { statementAccount(ofFile: $0.file) }
-        var order: [AccountID] = []
-        for account in fileAccounts where !order.contains(account) { order.append(account) }
+        let order = fileAccounts
+        let brokers = Set((batch?.files ?? []).filter(\.hasTrades).compactMap(\.account))
         var byAccount: [AccountID: [ImportRecordPreview]] = [:]
         for record in previews.flatMap(\.preview.records) where record.imported.key.isValuation {
             if let account = record.imported.key.account { byAccount[account, default: []].append(record) }
@@ -269,7 +289,25 @@ extension ImportFlow {
         let others = byAccount.keys.filter { !order.contains($0) }
             .sorted { (after.accounts[$0]?.name ?? $0.rawValue, $0) < (after.accounts[$1]?.name ?? $1.rawValue, $1) }
         let yearEnd = CalendarDate.firstDay(ofYear: day.year).adding(days: -1)
-        return (order + others).compactMap { account in
+        let valuator = Tracker.Valuator(library: after)
+        func worth(_ account: AccountID, _ day: CalendarDate) -> Decimal? {
+            let value = valuator.value(of: account, on: day, in: .account)
+            return value?.status == .valued ? value?.value : nil
+        }
+        return (order + others).compactMap { account -> ImportReviewAccount? in
+            let lines = previews.filter { statementAccount(ofFile: $0.file) == account }.reduce(0) { sum, entry in
+                sum + (brokers.contains(account) ? entry.preview.records.count { $0.imported.trade != nil }
+                    : entry.preview.statementLines.count)
+            }
+            if brokers.contains(account) {
+                guard lines > 0, after.accounts[account] != nil else { return nil }
+                let value = worth(account, day)
+                let start = worth(account, yearEnd)
+                return ImportReviewAccount(
+                    account: account, name: accountName(account), isNew: library.trades(for: account).isEmpty,
+                    lines: lines, hasTrades: true, kept: 0, fromTransfers: false, balance: value,
+                    change: value.flatMap { value in start.map { value - $0 } }, currency: currency(of: account))
+            }
             let records = byAccount[account] ?? []
             let written = records.filter { record in
                 record.status == .new || record.status == .updated
@@ -284,10 +322,48 @@ extension ImportFlow {
             let start = values.last { $0.date <= yearEnd }?.balance ?? (opened > yearEnd || isNew ? 0 : nil)
             return ImportReviewAccount(
                 account: account, name: after.accounts[account]?.name ?? accountName(account), isNew: isNew,
-                months: Set(written.map(\.imported.key.date.yearMonth)).count, kept: kept,
-                fromTransfers: !fileAccounts.contains(account), balance: balance,
+                lines: lines, kept: kept, fromTransfers: !order.contains(account), balance: balance,
                 change: balance.flatMap { balance in start.map { balance - $0 } }, currency: currency(of: account))
         }
+    }
+
+    /// The trades of `account`'s broker files as importing would write them,
+    /// oldest first, and the statements' lines that are their deposits and
+    /// withdrawals.
+    func reviewTrades(of account: AccountID, today: CalendarDate = .today(),
+                      locale: Locale = .current) -> ImportReviewTrades? {
+        guard let after = planned?.library else { return nil }
+        let keys = Set(previews.flatMap(\.preview.records).compactMap(\.imported.trade).map(\.key))
+        let entries = (Tracker.Valuator(library: after).ledger(for: account)?.entries ?? [])
+            .filter { keys.contains($0.trade.key) }
+        let trades = entries.map(\.trade)
+        let items = entries.map { entry in
+            var item = TradeListItem(entry, in: after, hasIssue: false, locale: locale)
+            let trade = entry.trade
+            item.title = TradeWording.title(
+                of: trade, in: after, verb: trade.type == .dividend && trade.instrument != nil ? "Dividend from"
+                    : TradeTypeDisplay.happened(trade.type), locale: locale)
+            item.subtitle = [AmountFormat.shortDate(trade.date, relativeTo: today, locale: locale),
+                             item.priceText.map { "at " + $0 }, trade.note].compactMap { $0 }.joined(separator: " · ")
+            return item
+        }
+        var matches: [ImportReviewTrades.Match] = []
+        for (file, preview) in previews {
+            guard let from = statementAccount(ofFile: file) else { continue }
+            for line in preview.statementLines {
+                guard case .trade(let key) = line.source, let trade = trades.first(where: { $0.key == key }) else {
+                    continue
+                }
+                let amount = AmountFormat.amount(abs(line.amount), currency: currency(of: from), precision: .automatic,
+                                                 locale: locale)
+                let day = AmountFormat.shortDate(line.date, relativeTo: today, locale: locale)
+                matches.append(ImportReviewTrades.Match(
+                    id: key, title: "\(accountName(from))'s \(amount: amount) on \(day) is this "
+                        + AmountSentence(TradeTypeDisplay.name(trade.type).lowercased())))
+            }
+        }
+        return ImportReviewTrades(name: accountName(account), currency: currency(of: account), items: items,
+                                  matches: matches)
     }
 
     // MARK: Balance before the first line
@@ -315,9 +391,9 @@ extension ImportFlow {
     // MARK: Done
 
     /// Whether the steps along the top and the bar at the bottom show:
-    /// not on a bank statement's Done, which is a page of its own.
+    /// not on bank and broker files' Done, which is a page of its own.
     var showsImportBars: Bool {
-        !(step == .done && layout == .statement)
+        !(step == .done && isBatch)
     }
 }
 

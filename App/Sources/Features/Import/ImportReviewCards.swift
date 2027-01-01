@@ -3,13 +3,14 @@ import Importer
 import Model
 import SwiftUI
 
-/// Bank statements' Review (UI.md, "Import"): "Does this look right?" over
+/// Bank and broker files' Review (UI.md, "Import"): "Does this look right?" over
 /// every file together. What still stops the import comes first, when
 /// something does: the library's banners, what's in the way, formats to
 /// confirm, a file's balance before its first line, problems reading it.
 /// Then what came in and was spent this year, an account's balance against
 /// its values (not on the iPhone), a banner for each value the files
-/// disagree with, and the accounts the import changes.
+/// disagree with, the accounts the import changes, a broker's leading to
+/// its trades, and how many transfers between accounts were matched.
 struct ImportStatementReview: View {
     let model: ImportController
 
@@ -50,6 +51,20 @@ struct ImportStatementReview: View {
                 }
                 ImportReviewConflicts(model: model)
                 ImportReviewAccounts(flow: flow)
+                let transfers = flow.batchPairedTransfers
+                if transfers > 0 {
+                    Label {
+                        Text("\(Wording.count(transfers, "transfer")) between accounts matched")
+                            .fontWeight(.medium)
+                            .foregroundStyle(Palette.ink)
+                    } icon: {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(Palette.positive)
+                            .accessibilityHidden(true)
+                    }
+                    .font(.app(.subheadline))
+                    .padding(.horizontal, Metrics.xs)
+                }
                 ImportCellErrorsCard(errors: flow.previews.flatMap(\.preview.cellErrors), isStatement: true)
             }
             .padding(.horizontal, isCompact ? Metrics.l : Metrics.xl)
@@ -264,7 +279,7 @@ private struct ImportConflictBanner: View {
 // MARK: - Accounts
 
 /// The accounts the import changes: on the Mac and iPad a table of each
-/// one's months, its balance on the files' last day and its change since
+/// one's lines or trades, its balance on the files' last day and its change since
 /// the year began; on the iPhone a list of the balance over the change.
 private struct ImportReviewAccounts: View {
     let flow: ImportFlow
@@ -287,7 +302,7 @@ private struct ImportReviewAccounts: View {
             GridRow {
                 Text("Account")
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Text("Months")
+                Text("From the files")
                     .frame(minWidth: 120, alignment: .leading)
                 Text(flow.reviewBalanceHeader())
                     .frame(minWidth: 120, alignment: .trailing)
@@ -315,9 +330,25 @@ private struct ImportReviewAccounts: View {
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(account.monthsText)
-                        .foregroundStyle(Palette.secondaryInk)
+                    if account.hasTrades {
+                        NavigationLink {
+                            ImportReviewTradesPage(flow: flow, account: account.account)
+                        } label: {
+                            HStack(spacing: Metrics.xs) {
+                                Text(account.linesText)
+                                Image(systemName: "chevron.right")
+                                    .font(.app(.caption).weight(.semibold))
+                                    .accessibilityHidden(true)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .textButtonStyle()
                         .privacySensitiveInFeedback()
+                    } else {
+                        Text(account.linesText)
+                            .foregroundStyle(Palette.secondaryInk)
+                            .privacySensitiveInFeedback()
+                    }
                     amount(account.balance, account.currency)
                     change(account.change, account.currency)
                 }
@@ -345,28 +376,55 @@ private struct ImportReviewAccounts: View {
                         Divider()
                             .padding(.leading, Metrics.l)
                     }
-                    HStack(alignment: .center, spacing: Metrics.s) {
-                        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                            Text(account.name)
-                                .foregroundStyle(Palette.ink)
-                                .privacySensitiveInFeedback()
-                            if account.isNew {
-                                ImportNewBadge()
-                            }
+                    if account.hasTrades {
+                        NavigationLink {
+                            ImportReviewTradesPage(flow: flow, account: account.account)
+                        } label: {
+                            compactRow(account)
                         }
-                        Spacer(minLength: Metrics.s)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            amount(account.balance, account.currency)
-                            change(account.change, account.currency)
-                                .font(.app(.caption))
-                        }
+                        .buttonStyle(.plain)
+                    } else {
+                        compactRow(account)
                     }
-                    .padding(.horizontal, Metrics.l)
-                    .padding(.vertical, Metrics.s + 2)
                 }
             }
             .background(Palette.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
+    }
+
+    private func compactRow(_ account: ImportReviewAccount) -> some View {
+        HStack(alignment: .center, spacing: Metrics.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                    Text(account.name)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(Palette.ink)
+                        .privacySensitiveInFeedback()
+                    if account.isNew {
+                        ImportNewBadge()
+                    }
+                }
+                Text(account.linesText)
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .privacySensitiveInFeedback()
+            }
+            Spacer(minLength: Metrics.s)
+            VStack(alignment: .trailing, spacing: 2) {
+                amount(account.balance, account.currency)
+                change(account.change, account.currency)
+                    .font(.app(.caption))
+            }
+            if account.hasTrades {
+                Image(systemName: "chevron.right")
+                    .font(.app(.footnote).weight(.semibold))
+                    .foregroundStyle(Palette.mutedInk)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, Metrics.l)
+        .padding(.vertical, Metrics.s + 2)
+        .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -387,6 +445,65 @@ private struct ImportReviewAccounts: View {
         } else {
             Text(verbatim: "—")
                 .foregroundStyle(Palette.mutedInk)
+        }
+    }
+}
+
+/// A broker's files looked over (UI.md, "Import"): each trade as it will be
+/// written, and the lines of other accounts' statements that are the same
+/// money.
+private struct ImportReviewTradesPage: View {
+    let flow: ImportFlow
+    let account: AccountID
+
+    @Environment(\.locale) private var locale
+
+    var body: some View {
+        if let trades = flow.reviewTrades(of: account, locale: locale) {
+            Form {
+                Section(trades.name) {
+                    ForEach(trades.items) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                AmountSentenceText(item.title)
+                                    .foregroundStyle(Palette.ink)
+                                Text(item.subtitle)
+                                    .font(.app(.footnote))
+                                    .foregroundStyle(Palette.secondaryInk)
+                                    .privacySensitiveInFeedback()
+                            }
+                            Spacer(minLength: Metrics.s)
+                            if let amount = item.amount {
+                                AmountText(amount, currency: trades.currency, precision: .cents, signed: true)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+                if !trades.matches.isEmpty {
+                    Section {
+                        ForEach(trades.matches) { match in
+                            Label {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    AmountSentenceText(match.title)
+                                        .fontWeight(.medium)
+                                        .foregroundStyle(Palette.ink)
+                                    Text("It counts once, as money moved.")
+                                        .font(.app(.footnote))
+                                        .foregroundStyle(Palette.secondaryInk)
+                                }
+                                .fixedSize(horizontal: false, vertical: true)
+                            } icon: {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(Palette.positive)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            .personalNavigationTitle(Wording.count(trades.items.count, "trade"), hidden: "Trades")
         }
     }
 }
@@ -415,7 +532,7 @@ private struct ImportNewBadge: View {
 
 // MARK: - The bar at the bottom
 
-/// Review's bar for bank statements: *Remember these banks and senders*,
+/// Review's bar for bank and broker files: *Remember these banks and senders*,
 /// Back and Import on the Mac and iPad; on the iPhone the switch over a
 /// wide Import, Back being in the navigation bar.
 struct ImportReviewBottomBar: View {

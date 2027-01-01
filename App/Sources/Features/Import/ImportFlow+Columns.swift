@@ -135,20 +135,19 @@ extension ImportFlow {
     /// Switches between one row per date (wide), one row per record (long),
     /// one row per trade (trades) and one row per line of a bank statement
     /// (statement): the importer proposes the columns again for that layout.
-    /// Bank statements are read as a batch, so switching to or from them
-    /// reads the files given again: every file as a statement, or the
-    /// file on screen alone as another layout.
+    /// Banks' and brokers' files are read as a batch, so switching a
+    /// spreadsheet to one of theirs reads the files given again together,
+    /// and switching back reads the file on screen alone.
     mutating func setLayout(_ layout: ImportLayout) {
         guard layout != self.layout else { return }
-        if batch != nil {
+        guard Self.isBankFile(layout) else {
+            guard batch != nil else { return editSession { $0.proposeMapping(layout: layout) } }
             let shown = batchFile.flatMap { givenFiles.indices.contains($0) ? givenFiles[$0] : nil }
-            guard let file = shown ?? givenFiles.first else { return }
-            reopen(file, as: layout)
-        } else if layout == .statement, !givenFiles.isEmpty {
-            open(statements: givenFiles)
-        } else {
-            editSession { $0.proposeMapping(layout: layout) }
+            if let file = shown ?? givenFiles.first { reopen(file, as: layout) }
+            return
         }
+        if batch == nil { open(bankFiles: givenFiles) }
+        if self.layout != layout, let id = batchFile { setBatchLayout(layout, forFile: id) }
     }
 
     /// Every file column, for the Columns table.
@@ -335,11 +334,12 @@ extension ImportFlow {
         return accounts.filter { !$0.isClosed }.sortedForDisplay() + accounts.filter(\.isClosed).sortedForDisplay()
     }
 
-    /// The accounts a bank statement can be imported into: cash and savings
-    /// accounts that don't record trades, tax pots and credit cards, open
-    /// ones first.
-    var statementAccountChoices: [Account] {
-        accountChoices.filter { $0.kind.hasStatements && !$0.recordsTrades }
+    /// The accounts a bank or broker file can be from: cash and savings
+    /// accounts, tax pots and credit cards, whose files are statements, and
+    /// the accounts that take trades, whose files are a broker's; open ones
+    /// first.
+    var fileAccountChoices: [Account] {
+        accountChoices.filter { ($0.kind.hasStatements && !$0.recordsTrades) || StatementBatch.takesTrades($0) }
     }
 
     /// The library's instruments for pickers, by name.
