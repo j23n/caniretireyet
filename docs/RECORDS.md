@@ -2,7 +2,7 @@
 
 What the app saves, and how the library follows from it. The types are in `Sources/Model/Records`.
 
-Until the app saves records, its library is the JSON folder that [schema/README.md](schema/README.md) defines. `Records(converting:)` makes records from such a library.
+The app doesn't save records yet: its library is the JSON folder that [schema/README.md](schema/README.md) defines. `Records(converting:)` makes records from such a library.
 
 ## The idea
 
@@ -47,6 +47,33 @@ So files can come in any order, at any time. The same records always lead to the
 
 The screens change a `Library`. `Records.record(_:over:)` finds what changed and saves it: a category becomes a choice, a typed balance a typed value. Numbers that follow from something else are left out.
 
-## The file
+## In the store
 
-`Records` is `Codable`. Its JSON is one object with sorted lists and a `version`. No version of the app writes it yet, so it can still change. It gets its schema in docs/schema, and keeps the keys it doesn't know, before the first version that does.
+`RecordStorage` keeps the records in [SyncKit](https://github.com/j23n/synckit)'s encrypted store on the device. It's the only module that reads or edits the store's documents. It works without a place to sync through, so every build can open it.
+
+Each entity is one Automerge document, a flat map from a key to a text, which is JSON. There are no containers inside it, so it needs no genesis change.
+
+| Entity | What it holds |
+| --- | --- |
+| `settings:library` | The settings. Without it there's no library. |
+| `account:<id>`, `instrument:<id>`, `plan:<id>`, `format:<id>`, `baseline:<plan>/<id>` | One record, with a key for each key of its JSON. |
+| `import:<id>` | The key `record`: what the file says. The file itself is the blob `original`. |
+| `month:<yyyy-mm>` | What you said and the app noted about the days of a month, a key for each: `choice`, `trade` (a change), `line`, `typedtrade`, `value`, `paid`, `gap`, `payment` and `answer`, then the record's own key, all joined with a bar. |
+| `market:<yyyy-mm>` | A month's `price`, `fx` and `index` records, the same way. |
+
+- **Lists:** a list whose items all have an `id`, such as the categories, has the key `<key>#<id>` for each item and `<key>#` for their order.
+- **Conflicts:** two devices that change different keys keep both changes. Of two changes to one key, Automerge picks the same one on every device. Nothing is asked. An item or an entity that one device deleted and another changed stays. SyncKit's Sync page asks about such an entity.
+- **The same file added on two devices** is one import, because its ID is made from its contents.
+- **Newer versions:** a key that this version doesn't know stays as it is. A record that can't be read stays too, and `RecordStore.unreadable` names it. Never change what an entity or a key means.
+
+A save writes only the keys that changed (`RecordChanges`), all of them or none.
+
+## Backups
+
+SyncKit's store isn't in the device's own backups, and only this device has its key. So the app writes `RecordBackups`: one readable JSON file a day, in a folder that the device's backups include. It keeps the last seven, and the last seven made before something replaced the library.
+
+The file is the `Codable` form of `Records`: one object with sorted lists and a `version`.
+
+## From the folder of files
+
+`LibraryConversion` reads the folder of an earlier version, from a copy, so the folder is never changed. It compares the library it gets with the old one: each account's worth and holdings on each day it had a value or traded, its transactions, its money in and out, the prices, and everything that was set up. What isn't the same is in `differences`.

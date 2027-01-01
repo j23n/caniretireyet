@@ -28,6 +28,16 @@ let libraries: [(name: String, dependencies: [Target.Dependency])] = [
         .product(name: "Crypto", package: "swift-crypto"),
         .product(name: "Automerge", package: "automerge-swift"),
     ]),
+    // What the app saves (docs/RECORDS.md), end-to-end encrypted and in sync
+    // between devices, in SyncKit's store. The only module that reads and
+    // edits the store's documents. Storage reads the folder of an earlier
+    // version, whose numbers Tracker compares.
+    ("RecordStorage", [
+        "Model", "Storage", "Tracker",
+        .product(name: "SyncKit", package: "synckit"),
+        .product(name: "SyncKitUI", package: "synckit"),
+        .product(name: "Automerge", package: "automerge-swift"),
+    ]),
 ]
 
 /// Automerge ships its Rust core prebuilt for Apple platforms only. On Linux,
@@ -78,7 +88,7 @@ let package = Package(
             // The simulation is optimized in debug builds too: without it, a
             // plan's answer takes minutes, in the app and in the tests.
             swiftSettings: library.name == "Planner" ? [.unsafeFlags(["-O"], .when(configuration: .debug))] : [],
-            linkerSettings: library.name == "DeviceSync" ? automergeLinker : []
+            linkerSettings: ["DeviceSync", "RecordStorage"].contains(library.name) ? automergeLinker : []
         )
     } + libraries.map { library in
         .testTarget(
