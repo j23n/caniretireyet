@@ -224,6 +224,8 @@ struct TodayMoveChip: View {
         Label {
             Text(verbatim: words ?? GlanceText.move(move, relativeTo: .today(), locale: locale))
                 .lineLimit(1)
+                // The check-in's column on the iPad is narrow for "since November 2026".
+                .minimumScaleFactor(0.8)
         } icon: {
             Image(systemName: move.isSame ? "equal" : move.isSooner ? "arrow.left" : "arrow.right")
         }
