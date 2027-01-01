@@ -1,3 +1,4 @@
+import Foundation
 import SyncKit
 
 // What the app needs of SyncKit, under this module's name, so that the app
@@ -26,3 +27,15 @@ public typealias KeychainSecretStore = SyncKit.KeychainSecretStore
 #if canImport(Darwin)
 public typealias PickedFolderReach = SyncKit.PickedFolderReach
 #endif
+
+/// No place to sync through: a build that isn't signed for iCloud, and a test
+/// profile.
+public struct NoSyncPlace: ObjectStore {
+    public init() {}
+
+    private var unavailable: ObjectStoreError { .unavailable(SyncPlaceStore.noPlace) }
+    public func list(_ prefix: String) async throws -> [String] { throw unavailable }
+    public func get(_ name: String) async throws -> Data { throw unavailable }
+    public func create(_ name: String, _ data: Data) async throws { throw unavailable }
+    public func delete(_ name: String) async throws { throw unavailable }
+}

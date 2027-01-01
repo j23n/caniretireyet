@@ -1,7 +1,6 @@
 import Foundation
 import Importer
 import Model
-import Storage
 
 /// How well a saved import profile fits a file: how many of the file's
 /// columns it imports, and which columns don't line up. Used to suggest a
@@ -83,17 +82,15 @@ struct ProfileFit: Hashable, Sendable, Identifiable {
 
 extension ImportProfile {
     /// A line about the profile for lists, e.g. "A row per date · 4 columns
-    /// imported · dd/MM/yyyy · imports/net-worth-sheet.json".
+    /// imported · dd/MM/yyyy".
     var importSummary: String {
         guard layout.isKnown else {
-            return ["A \(layout.rawValue) layout, which this version doesn't import",
-                    LibraryFile.importProfile(id).path].joined(separator: " · ")
+            return "A \(layout.rawValue) layout, which this version doesn't import"
         }
         let imported = columns.filter { $0.isImported(in: layout) }.count
         var parts = [ImportChoices.layoutName(layout),
                      imported == 1 ? "1 column imported" : "\(imported) columns imported"]
         if let pattern = defaults.date?.pattern { parts.append(pattern) }
-        parts.append(LibraryFile.importProfile(id).path)
         return parts.joined(separator: " · ")
     }
 }

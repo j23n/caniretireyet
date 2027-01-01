@@ -551,4 +551,30 @@ struct RecordsTests {
         #expect(back == records)
         #expect(try encoder.encode(back) == data)
     }
+
+    // MARK: Changes
+
+    @Test("Undoing a change leaves what changed again since, and making it again keeps the rest")
+    func changes() {
+        var before = Records()
+        before.accounts["a"] = Account(id: "a", name: "A", kind: .cash, currency: .eur, opened: "2026-01-01")
+        before.accounts["b"] = Account(id: "b", name: "B", kind: .cash, currency: .eur, opened: "2026-01-01")
+        var after = before
+        after.accounts["a"]?.name = "First"
+        after.accounts["b"] = nil
+        after.settings.taxResidence = "IT"
+        let changes = RecordChanges(from: before, to: after)
+        #expect(!changes.isEmpty && RecordChanges(from: after, to: after).isEmpty)
+
+        var later = after
+        later.accounts["a"]?.name = "Mine"
+        later.undo(changes)
+        #expect(later.accounts["a"]?.name == "Mine" && later.accounts["b"] == before.accounts["b"])
+        #expect(later.settings == before.settings)
+
+        var other = before
+        other.accounts["c"] = Account(id: "c", name: "C", kind: .cash, currency: .eur, opened: "2026-01-01")
+        other.apply(changes)
+        #expect(other.accounts.keys.sorted() == ["a", "c"] && other.accounts["a"]?.name == "First")
+    }
 }

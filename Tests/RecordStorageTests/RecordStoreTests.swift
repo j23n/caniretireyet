@@ -126,6 +126,20 @@ struct RecordStoreTests {
         #expect(try await device.store.engine.read(month) { $0.keys(obj: .ROOT).filter { $0.hasSuffix("|later") }.count } == 2)
     }
 
+    @Test("Settings that only a newer version can read are a library, and nothing takes their place")
+    func unreadableSettings() async throws {
+        let device = try await TestDevice("Mac"), settings = try RecordEntities.id(.settings, "library")
+        try await device.store.engine.edit(settings) {
+            try $0.put(obj: .ROOT, key: "baseCurrency", value: .String("{}"))
+            try $0.put(obj: .ROOT, key: "later", value: .String("1"))
+        }
+        try await device.restart()
+        #expect(await device.store.hasLibrary)
+        #expect(await device.store.unreadable == ["settings:library"])
+        try await device.store.replace(with: Records())
+        #expect(try await device.store.engine.read(settings) { $0.keys(obj: .ROOT).sorted() } == ["baseCurrency", "later"])
+    }
+
     // MARK: Two devices
 
     @Test("A device that joins gets the library, in place of its own or added to it", arguments: [false, true])
@@ -201,6 +215,16 @@ struct RecordStoreTests {
         #expect(try await pair.phone.store.originalFile(of: "a1b2") == data)
     }
 
+    @Test("An item that one device changed while another removed the whole list stays")
+    func listRemoved() async throws {
+        let pair = try await TestPair(try Self.everything())
+        try await pair.mac.edit { $0.settings.categories = [] }
+        try await pair.phone.edit { $0.settings.categories?[1].name = "Second" }
+        try await pair.settle()
+        #expect(await pair.mac.records.settings.categories?.map(\.name) == ["Second"])
+        #expect(await pair.phone.records == pair.mac.records)
+    }
+
     // MARK: Backups
 
     @Test("A backup of each day is kept for a week, and comes back as it was")
@@ -210,13 +234,12 @@ struct RecordStoreTests {
         #expect(backups.all().isEmpty)
         for day in 1...9 { try backups.write(Records(), on: CalendarDate("2026-05-01").adding(days: day - 1)) }
         try backups.write(records, on: "2026-05-09")
-        try backups.write(Records(), on: "2026-05-09", reason: "before restoring")
-        try backups.write(Records(), on: "2026-05-09", reason: "before restoring")
+        for _ in 1...11 { try backups.write(Records(), on: "2026-05-09", reason: "before restoring") }
         let all = backups.all()
-        #expect(all.map(\.reason) == ["before restoring 2", "before restoring"] + Array(repeating: nil, count: 7))
+        #expect(all.map(\.reason) == (5...11).reversed().map { "before restoring \($0)" } + Array(repeating: nil, count: 7))
         #expect(all.last?.date == "2026-05-03")
-        #expect(try RecordBackups.records(from: Data(contentsOf: all[2].url)) == records)
-        #expect(all[2].bytes > 1000)
+        #expect(try RecordBackups.records(from: Data(contentsOf: all[7].url)) == records)
+        #expect(all[7].bytes > 1000)
     }
 
     // MARK: The folder of an earlier version

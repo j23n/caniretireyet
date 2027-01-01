@@ -20,7 +20,7 @@ import Tracker
 ///       ● Cash          ◷      12.990     ← a group's dot and subtotal; ◷ when
 ///       ● Investments          71.300       one of its values is stale
 ///
-///     ✓ Up to date                  🗂    ← Sync, and Files & backups
+///     ✓ Up to date                  🗂    ← Sync, and Backups
 ///       Synced just now
 ///
 /// - *Accounts* is the list with the net-worth chart and what's to do
@@ -269,13 +269,13 @@ private struct SidebarFooter: View {
                 Button {
                     navigation.show(.files)
                 } label: {
-                    Label("Files & Backups", systemImage: "folder")
+                    Label("Backups", systemImage: "folder")
                         .labelStyle(.iconOnly)
                         .frame(minWidth: 28, minHeight: 28)
                         .contentShape(Rectangle())
                 }
                 .foregroundStyle(.secondary)
-                .help("Files & backups")
+                .help("Backups")
             }
             .buttonStyle(.plain)
             .font(.callout)

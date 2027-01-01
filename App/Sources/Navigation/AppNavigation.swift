@@ -228,7 +228,7 @@ final class AppNavigation {
     /// The plan Ahead shows; `nil` for the main (or first) plan.
     var selectedPlan: PlanID?
     var sheet: AppSheet?
-    /// *Sync* or *Files & backups*, pushed on the sheet's stack: with tabs
+    /// *Sync* or *Backups*, pushed on the sheet's stack: with tabs
     /// ``show(_:)`` opens it in Settings, as from its row, which is where it is
     /// on iPhone, or over an import, which stays as it was under it. Going back
     /// clears it.
@@ -478,7 +478,7 @@ final class AppNavigation {
         if pendingImport == file { pendingImport = nil }
     }
 
-    /// Shows a sidebar place, or the nearest tab. *Sync* and *Files & backups*
+    /// Shows a sidebar place, or the nearest tab. *Sync* and *Backups*
     /// have no tab: with tabs they open in Settings, where they are on iPhone,
     /// or over the import that shows them.
     func show(_ item: SidebarItem) {

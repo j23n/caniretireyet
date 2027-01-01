@@ -1,4 +1,3 @@
-import CloudSync
 #if FEEDBACK
 import FeedbackKit
 #endif
@@ -43,8 +42,7 @@ final class AppModel {
 
     init(preferences: AppPreferences, library: LibraryStore, prices: PriceStore, planEngine: any PlanEngine,
          plus: PlusStore, planResults: PlanResultsArchive? = nil, widgetSnapshotURL: URL? = nil,
-         schedulesNotes: Bool = false, syncsDevices: Bool = false,
-         syncTrial: SyncTrial? = nil, locator: LibraryLocator = LibraryLocator()) {
+         schedulesNotes: Bool = false) {
         self.preferences = preferences
         lock = AppLock(preferences: preferences)
         navigation = AppNavigation()
@@ -61,8 +59,7 @@ final class AppModel {
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()
         self.plus = plus
-        encryptedSync = EncryptedSyncStore(library: library, preferences: preferences, locator: locator, trial: syncTrial,
-                                           isEnabled: syncsDevices || syncTrial != nil)
+        encryptedSync = EncryptedSyncStore(library: library, preferences: preferences)
         #if FEEDBACK
         feedback = .caniretireyet(navigation: navigation)
         #endif
@@ -79,7 +76,7 @@ final class AppModel {
             planEngine: PlannerPlanEngine(),
             plus: .live,
             planResults: PlanResultsArchive.standard(),
-            widgetSnapshotURL: AppGroup.snapshotURL, schedulesNotes: true, syncsDevices: true)
+            widgetSnapshotURL: AppGroup.snapshotURL, schedulesNotes: true)
     }
 
     /// The app in a test profile (``TestProfile``): as ``live()``, but the
@@ -90,18 +87,17 @@ final class AppModel {
     static func live(in profile: TestProfile, root: URL) -> AppModel {
         let preferences = AppPreferences(defaults: profile.defaults)
         #if DEBUG
-        let trial = SyncTrial(profile, root: root)
+        let trial = SyncTrial(profile)
         #else
         let trial: SyncTrial? = nil
         #endif
-        let locator = LibraryLocator(localFolder: profile.libraryFolder(in: root))
         return AppModel(
             preferences: preferences,
-            library: LibraryStore(locator: locator),
+            library: LibraryStore(home: .apart(in: profile.folder(in: root), trial: trial, defaultsSuite: profile.defaultsSuite)),
             prices: PriceStore(service: .standard()),
             planEngine: PlannerPlanEngine(),
             plus: .live,
-            planResults: PlanResultsArchive.standard(), syncTrial: trial, locator: locator)
+            planResults: PlanResultsArchive.standard())
     }
 
     /// Previews, the screen tests and ``ScreenLaunch``: `library` in memory (by default

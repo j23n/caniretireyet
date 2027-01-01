@@ -222,15 +222,12 @@ final class CheckInStore {
 
     // MARK: A number typed
 
-    /// The backup label of ``record(_:for:)``.
-    nonisolated static let numberBackupLabel = "check-in-number"
-
     /// Records what was typed for a missing number, or confirmed, as its
-    /// account's on the check-in's date (Tracker's `Library.record(_:for:)`),
-    /// with the files it changes backed up first. A starting estimate
+    /// account's on the check-in's date (Tracker's `Library.record(_:for:)`).
+    /// A starting estimate
     /// becomes an account of your own.
     func record(_ number: TypedNumber, for missing: MissingNumber) async throws {
-        _ = try await library.commit(backingUpAs: Self.numberBackupLabel) { library in
+        try await library.commit { library in
             if library.accounts[missing.account]?.isStartingEstimate == true {
                 library.adoptStartingEstimates(only: [missing.account])
             }

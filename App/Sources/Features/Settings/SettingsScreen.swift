@@ -74,7 +74,7 @@ private struct SettingsStack: View {
                 }
             }
             .navigationDestination(for: SettingsPage.self) { SettingsPageView(page: $0) }
-            // Sync or Files & backups, pushed when a banner shows it (AppNavigation.show(_:)).
+            // Sync or Backups, pushed when a banner shows it (AppNavigation.show(_:)).
             .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
         }
     }

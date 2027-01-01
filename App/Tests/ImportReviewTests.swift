@@ -1,7 +1,6 @@
 import Foundation
 import Importer
 import Model
-import Storage
 import Testing
 @testable import CanIRetireYet
 
@@ -70,7 +69,7 @@ struct ImportReviewTests {
         flow.setReviewResolution(usesFile: true, for: current.key)
         let planned = try #require(flow.planned)
         var receipt = ImportReceipt(fileName: "fineco-settembre.csv", result: planned)
-        receipt.backup = Backup(name: "2026-10-15-120000-import", label: "import", created: Date(), files: [])
+        receipt.change = LibraryChange(records: RecordChanges(from: Records(), to: Records()))
         #expect(receipt.canUndo)
         receipt.replacedEstimates = true
         #expect(!receipt.canUndo)

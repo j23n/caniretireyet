@@ -7,7 +7,7 @@ import StoreKit
 /// A test profile: a library and device settings of its own, for trying
 /// first launch and the rest of the app without touching the real library
 /// (App/README.md, "Test profiles"). Its library is in
-/// `Application Support/<bundle id>/Profiles/<name>/Library`; its settings are
+/// `Application Support/<bundle id>/Profiles/<name>` (``LibraryHome``); its settings are
 /// in a `UserDefaults` suite of its own. The widgets and the notes stay the
 /// real library's.
 struct TestProfile: Hashable, Identifiable, Sendable {
@@ -47,7 +47,7 @@ struct TestProfile: Hashable, Identifiable, Sendable {
         root.appendingPathComponent(name, isDirectory: true)
     }
 
-    /// The library's folder in `root`.
+    /// What its plans' kept results are filed under (`LibraryStore.folder`).
     func libraryFolder(in root: URL) -> URL {
         folder(in: root).appendingPathComponent("Library", isDirectory: true)
     }

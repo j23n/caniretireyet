@@ -149,7 +149,7 @@ extension PlanProgressYear {
                     + "one won't come back.")
             }
         }
-        sentences.append("A copy is kept in Files & backups.")
+        sentences.append("A backup is kept in Settings.")
         return sentences.joined(separator: " ")
     }
 }

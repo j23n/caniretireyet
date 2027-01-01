@@ -164,9 +164,7 @@ targets:
       - package: CanIRetireYetKit
         product: Planner
       - package: CanIRetireYetKit
-        product: CloudSync
-      - package: CanIRetireYetKit
-        product: DeviceSync
+        product: RecordStorage
       - package: CanIRetireYetKit
         product: Glance
       - package: FeedbackKit

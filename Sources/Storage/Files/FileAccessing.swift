@@ -3,10 +3,8 @@ import Foundation
 /// The file operations Storage needs, so the library folder can be reached
 /// through different mechanisms.
 ///
-/// ``LocalFileAccess`` uses `FileManager` directly. On Apple platforms,
-/// CloudSync supplies an implementation that goes through
-/// `NSFileCoordinator`, so reads and writes cooperate with other apps, such
-/// as a text editor.
+/// ``LocalFileAccess`` uses `FileManager` directly. Tests put others in its
+/// place.
 public protocol FileAccessing: Sendable {
     /// The regular files under `directory`, recursively, as paths relative to
     /// it (`"2026/2026-09.json"`), sorted. Hidden files and folders (names

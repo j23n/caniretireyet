@@ -46,7 +46,9 @@ enum RecordFields {
             }
             lists[String(field[..<place]), default: [:]][String(field[field.index(after: place)...])] = text
         }
-        for (key, items) in lists where members[key] == nil {
+        // An empty list is one text. An item that another device changed while
+        // this one removed them all stays.
+        for (key, items) in lists where members[key] == nil || members[key] == "[]" && items.keys.contains(where: { !$0.isEmpty }) {
             var items = items
             let order = try items.removeValue(forKey: "").map { try RecordJSON.value([String].self, from: $0) } ?? []
             // An item without a place was added or kept by another device.

@@ -1,4 +1,3 @@
-import CloudSync
 import Foundation
 import Importer
 import Model
@@ -41,7 +40,7 @@ struct ImportScreen: View {
     @State private var sheetModel = ImportController()
     @State private var isChoosingFile = false
     /// The file ``take(_:)`` read last. Its task runs again whenever the
-    /// screen reappears, e.g. from *Files & backups* pushed over it, and
+    /// screen reappears, e.g. from *Backups* pushed over it, and
     /// mustn't read the file again: that would start the import over.
     @State private var takenFile: URL?
 
@@ -492,17 +491,7 @@ enum ImportFileReader {
     static let contentTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .delimitedText, .plainText]
 
     static func read(_ url: URL) async throws -> Data {
-        try await Task.detached(priority: .userInitiated) {
-            try readNow(url)
-        }.value
-    }
-
-    private static func readNow(_ url: URL) throws -> Data {
-        let isScoped = url.startAccessingSecurityScopedResource()
-        defer {
-            if isScoped { url.stopAccessingSecurityScopedResource() }
-        }
-        return try CoordinatedFileAccess().readData(at: url)
+        try await PickedFile.read(url)
     }
 }
 

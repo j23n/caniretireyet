@@ -30,7 +30,7 @@ enum SettingsPage: String, Hashable, Sendable, CaseIterable, Identifiable {
         case .checkIns: "Check-ins & prices"
         case .notifications: "Notifications"
         case .plus: "Plus"
-        case .files: "Files & backups"
+        case .files: "Backups"
         case .about: "About"
         }
     }

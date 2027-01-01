@@ -16,8 +16,7 @@ public struct SaveReport: Hashable, Sendable {
     /// the file was kept, so the folder now holds something the saved
     /// library doesn't: reload them.
     public var reloadPaths: [String]
-    /// What the save found on disk that it couldn't simply write over, for
-    /// Files & backups.
+    /// What the save found on disk that it couldn't simply write over.
     public var issues: [SaveIssue]
 
     public init(written: [String] = [], deleted: [String] = [], backups: [Backup] = [], reloadPaths: [String] = [],

@@ -1,4 +1,3 @@
-import DeviceSync
 import Foundation
 import Glance
 import Model
@@ -270,8 +269,6 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
         case instruments
         /// *Fill In Past Prices* (*Prices*), for past prices and rates.
         case fillPastPrices
-        /// A question about what two devices changed.
-        case sync(SyncQuestion)
         /// *Give It a Job*, for the latest pay.
         case giveJobs
     }
@@ -438,16 +435,6 @@ enum TodayAttention {
             }
         }
         return items
-    }
-}
-
-extension TodayAttentionItem {
-    /// What two devices changed that only you can decide (UI.md, "Changed on
-    /// two devices").
-    init(_ question: SyncQuestion, _ text: SyncQuestionText) {
-        let detail = text.detail(question)
-        self.init(id: "sync.\(question.id)", systemImage: text.systemImage(question), title: text.title(question),
-                  detail: detail.text, amounts: detail.hasAmounts ? detail : nil, target: .sync(question), action: text.action(question))
     }
 }
 

@@ -10,6 +10,7 @@ public struct RecordBackup: Hashable, Sendable, Identifiable {
     /// Why it was made, when it isn't the day's, such as `before restoring`.
     public var reason: String?
     public var bytes: Int
+    var writtenAt: Date
 
     public var id: URL { url }
 }
@@ -36,12 +37,11 @@ public struct RecordBackups: Sendable {
         var name = Self.name + date.description
         if let reason {
             name += " " + reason
-            let taken = Set(all().filter { $0.date == date }.compactMap(\.reason))
-            if taken.contains(reason) {
-                var number = 2
-                while taken.contains("\(reason) \(number)") { number += 1 }
-                name += " \(number)"
+            // Later than all the day's others, also those that went already.
+            let numbers = all().filter { $0.date == date }.compactMap(\.reason).compactMap { other in
+                other == reason ? 1 : other.hasPrefix(reason + " ") ? Int(other.dropFirst(reason.count + 1)) : nil
             }
+            if let last = numbers.max() { name += " \(last + 1)" }
         }
         let url = folder.appendingPathComponent(name + Self.ending)
         try Self.data(of: records).write(to: url, options: .atomic)
@@ -54,7 +54,11 @@ public struct RecordBackups: Sendable {
     public func all() -> [RecordBackup] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
         return names.compactMap { Self.backup(at: folder.appendingPathComponent($0)) }
-            .sorted { ($1.date, $1.reason ?? "") < ($0.date, $0.reason ?? "") }
+            .sorted { one, other in
+                if one.date != other.date { return one.date > other.date }
+                if one.writtenAt != other.writtenAt { return one.writtenAt > other.writtenAt }
+                return (one.reason ?? "").compare(other.reason ?? "", options: .numeric) == .orderedDescending
+            }
     }
 
     private func thin() {
@@ -70,8 +74,9 @@ public struct RecordBackups: Sendable {
         let text = String(file.dropFirst(name.count).dropLast(ending.count))
         guard let date = CalendarDate(String(text.prefix(10))) else { return nil }
         let reason = text.dropFirst(11)
-        let bytes = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? nil
-        return RecordBackup(url: url, date: date, reason: reason.isEmpty ? nil : String(reason), bytes: bytes ?? 0)
+        let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
+        return RecordBackup(url: url, date: date, reason: reason.isEmpty ? nil : String(reason), bytes: attributes?[.size] as? Int ?? 0,
+                            writtenAt: attributes?[.modificationDate] as? Date ?? .distantPast)
     }
 
     // MARK: The file

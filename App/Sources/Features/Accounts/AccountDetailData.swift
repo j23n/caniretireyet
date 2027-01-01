@@ -265,11 +265,8 @@ struct AccountDetailData: Hashable, Sendable {
     /// ``amount`` as the page shows it: a debt's is what's left to pay.
     var shownAmount: Decimal { isOwed ? -amount : amount }
 
-    /// The values the page lists before *See All*: the latest three, and
-    /// older ones that `asks` a question about.
-    func latestValues(asks: (ValuationKey) -> Bool = { _ in false }) -> [AccountValuationRow] {
-        valuations.prefix(3) + valuations.dropFirst(3).filter { asks($0.id) }
-    }
+    /// The values the page lists before *See All*: the latest three.
+    var latestValues: [AccountValuationRow] { Array(valuations.prefix(3)) }
 
     /// What was put in every month of ``growth``, when each month has one
     /// value and all of them the same: "this year, 400 € a month".

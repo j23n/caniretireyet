@@ -2,7 +2,6 @@ import Foundation
 import Glance
 import Importer
 import Model
-import Storage
 import Tracker
 
 /// What an import did, for the Done step.
@@ -35,16 +34,13 @@ struct ImportReceipt: Hashable, Sendable {
     /// The instruments held in the valuations of the months the import
     /// changed, for the Done step's offer to fill in their past prices.
     var importedInstruments: Set<InstrumentID>
-    /// The copy of those files taken before writing; `nil` for a library
-    /// without files (previews), which can't be undone.
-    var backup: Backup?
+    /// What it changed, for *Undo Import*; `nil` when it changed nothing.
+    var change: LibraryChange?
     var isUndone = false
     /// Whether Done replaced starting estimates with the accounts it
-    /// brought in: a later edit with a backup of its own, which undoing the
+    /// brought in: a later edit of its own, which undoing the
     /// import would leave behind, so Undo import is no longer offered.
     var replacedEstimates = false
-    /// What undoing did, once it's undone.
-    var undoReport: UndoReport?
     /// The profile saved from this import.
     var savedProfile: ImportProfileID?
     /// Bank and broker files: "Imported 26 months for 3 accounts".
@@ -88,18 +84,7 @@ struct ImportReceipt: Hashable, Sendable {
 
     /// Whether Undo import can run.
     var canUndo: Bool {
-        hasChanges && !isUndone && backup != nil && !replacedEstimates
-    }
-
-    /// What undoing couldn't undo because it changed after the import, in
-    /// plain words; empty when everything was undone.
-    var undoNotes: [String] {
-        guard let undoReport else { return [] }
-        if undoReport.restoredWholesale {
-            return ["The backup didn't record what the import wrote, so its files were put back as they were, "
-                + "over any later edits."]
-        }
-        return undoReport.keptChanges.map(\.summary)
+        hasChanges && !isUndone && change != nil && !replacedEstimates
     }
 }
 
