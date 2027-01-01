@@ -613,7 +613,7 @@ The amount, on large keys on iPhone and iPad and in a field on the Mac, then *Wh
 
 - **What you spent in cash** follows from it. What no transaction says is spread over the categories cash went to most in the last three months, in whole amounts. A slider changes each, *Add a Category* gives another one what's left, and the rest is *Not sorted*.
 - **More than there should be** says so, and that cash taken out may not be here until the bank's file is. It's saved as counted.
-- *Save the Count* saves today's balance, and a transaction for each category.
+- *Save the Count* saves today's balance, and a transaction for each category. It's an [update](#update), not a check-in.
 - The sliders aren't there while amounts are hidden, since where they stand says how much.
 
 ### One holding

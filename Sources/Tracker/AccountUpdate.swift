@@ -195,16 +195,24 @@ extension Library {
         if let before = record.valueBefore { upsert(before) } else { removeValuation(after.key) }
     }
 
-    /// Changes `account` and its value on `date` by `edit`, which returns
-    /// whether the value is to be written. A new value is one between two
-    /// check-ins, unless the library has no check-in yet.
+    /// The value to bring `account` up to date with on `date`: the one it
+    /// has that day, or else a new one without amounts. A new one is between
+    /// two check-ins (``Model/Valuation/betweenCheckIns``), unless the
+    /// library has no check-in yet.
+    public func valueToUpdate(of account: AccountID, on date: CalendarDate) -> Valuation {
+        var value = valuations(for: account).first { $0.date == date }
+            ?? Valuation(account: account, date: date, betweenCheckIns: latestCheckInDate != nil)
+        value.source = .manual
+        return value
+    }
+
+    /// Changes `account` and its value on `date` (``valueToUpdate(of:on:)``)
+    /// by `edit`, which returns whether the value is to be written.
     private mutating func bringUpToDate(_ account: AccountID, on date: CalendarDate,
                                         edit: (inout Library, inout Valuation) -> Bool) -> AccountUpdateRecord? {
         guard let before = accounts[account], before.isOpen(on: date) else { return nil }
         let valueBefore = valuations(for: account).first { $0.date == date }
-        var value = valueBefore
-            ?? Valuation(account: account, date: date, betweenCheckIns: latestCheckInDate != nil)
-        value.source = .manual
+        var value = valueToUpdate(of: account, on: date)
         accounts[account]?.asksAgain = nil
         if edit(&self, &value) { upsert(value) }
         return AccountUpdateRecord(date: date, before: before, valueBefore: valueBefore,
