@@ -303,17 +303,17 @@ struct ScreenshotTests {
         default: screen.rawValue
         }
         // On the Mac the ideas beside the chart are worked out one after the
-        // other, and a check-in's date once its numbers are in.
+        // other.
         #if os(macOS)
-        let settle: Duration = switch screen {
-        case .ahead, .trying: .seconds(60)
-        case .checkInReady: .seconds(20)
-        default: .seconds(2)
-        }
+        let settle: Duration = .seconds(screen == .ahead || screen == .trying ? 60 : 2)
         #else
-        let settle: Duration = .seconds(screen == .checkInReady ? 20 : 2)
+        let settle: Duration = .seconds(2)
         #endif
-        try await keep("us-" + name, .us, screen, settle: settle)
+        try await keep("us-" + name, .us, screen, settle: settle, isReady: { model in
+            // Every number is in, and the date they give is worked out.
+            screen != .checkInReady || model.checkIn.missing?.isEmpty == true
+                && model.checkIn.outlook.answer != nil && !model.checkIn.outlook.isWorking
+        })
     }
 
     /// First launch, with no library: each of its steps, with made-up
