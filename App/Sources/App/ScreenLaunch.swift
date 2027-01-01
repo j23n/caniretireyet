@@ -20,7 +20,8 @@ import SwiftUI
 /// transactions; `statements`, `prices` and `allTransactions`, the pages
 /// over the accounts; `walletAccount`, a wallet, `paidInCash` and `countCash`, what it is for;
 /// `settings`, Settings in a sheet; `checkIn`, the October check-in under way, from
-/// `CheckInPreviewData`, or with `us` December's, with no number in yet). The main plan is calculated at once, with fewer runs than it
+/// `CheckInPreviewData`, or with `us` December's, with no number in yet;
+/// `checkInReady`, `us`'s with every number in). The main plan is calculated at once, with fewer runs than it
 /// says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
 /// names (``OnboardingStep``: `welcome`, `numbers` or `answer`), with
@@ -96,6 +97,9 @@ struct ScreenLaunch {
         case walletAccount, paidInCash, countCash
         /// The check-in, under way (``CheckInPreviewData/fill(_:)``).
         case checkIn
+        /// The US library's check-in with every number in, ready to save
+        /// (``CheckInPreviewData/fillNumbers(_:)``).
+        case checkInReady
         /// Settings, in its sheet.
         case settings
     }
@@ -273,8 +277,9 @@ struct ScreenLaunch {
             navigation.showAccounts()
             navigation.accountsPath.append(screen == .statements ? AccountsPage.statements
                 : screen == .prices ? .prices : .transactions(nil))
-        case .checkIn:
+        case .checkIn, .checkInReady:
             CheckInPreviewData.fill(model)
+            if screen == .checkInReady { CheckInPreviewData.fillNumbers(model) }
             // Both layouts', since the root view sets the layout once it appears.
             navigation.isCheckInPresented = true
             navigation.sidebarSelection = .checkIn
