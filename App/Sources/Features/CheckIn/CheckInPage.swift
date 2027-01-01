@@ -65,7 +65,7 @@ struct CheckInPage: View {
         .background(Palette.page)
         .pricesUpdatedNotice()
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            netWorthBar
+            if left == 0 || before != nil { netWorthBar }
         }
         .onAppear { checkIn.updateOutlook() }
         .onChange(of: library.revision) { _, _ in checkIn.updateOutlook() }
@@ -357,8 +357,8 @@ struct CheckInPage: View {
 
     /// "Net worth 336.850 € ▲ +4.395 €", and under it on the Mac and iPad
     /// what moved it: "saved +984 € · markets +1.307 €". While numbers are
-    /// missing, the net worth of the check-in before alone. Pinned to the
-    /// bottom.
+    /// missing, the net worth of the check-in before alone, and no bar at
+    /// the first check-in. Pinned to the bottom.
     private var netWorthBar: some View {
         let before = before
         return VStack(alignment: .leading, spacing: 2) {
