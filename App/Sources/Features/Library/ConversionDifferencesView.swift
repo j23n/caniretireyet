@@ -61,15 +61,25 @@ struct ConversionWords {
 
     func line(_ difference: LibraryConversion.Difference) -> String {
         switch difference {
-        case .unreadable(let paths): "Files that can’t be read: \(paths.isEmpty ? "library.json" : paths.joined(separator: ", "))"
+        case .unreadable(let paths): "Files that can’t be read: \(paths.joined(separator: ", "))"
         case .setup: "Settings, accounts or plans"
         case .transactions(let account): "\(account): its transactions or trades"
         case .prices: "Prices or exchange rates"
         case .worth(let account, let date, let before, let after):
             "\(account) on \(day(date)): \(number(before)) before, \(number(after)) now"
         case .holdings(let account, let date): "\(account) on \(day(date)): what it held"
-        case .moneyInOut(let account, let before, let after):
-            "\(account), money in and out: \(number(before)) before, \(number(after)) now"
+        case .moneyInOut(let account, let money, let before, let after):
+            "\(account), \(name(money)): \(number(before)) before, \(number(after)) now"
+        }
+    }
+
+    private func name(_ money: LibraryConversion.Money) -> String {
+        switch money {
+        case .moneyIn: "money in"
+        case .moneyOut: "money out"
+        case .oneOff: "one-offs"
+        case .tax: "tax"
+        case .interest: "interest"
         }
     }
 

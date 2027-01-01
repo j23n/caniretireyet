@@ -21,7 +21,21 @@ public struct LibraryConversion: Sendable {
         /// What an account held.
         case holdings(AccountID, CalendarDate)
         /// An account's money in, out, one-offs, tax or interest over all time.
-        case moneyInOut(AccountID, before: Decimal, after: Decimal)
+        case moneyInOut(AccountID, Money, before: Decimal, after: Decimal)
+    }
+
+    public enum Money: Hashable, Sendable, CaseIterable {
+        case moneyIn, moneyOut, oneOff, tax, interest
+
+        var field: KeyPath<Valuation, Decimal?> {
+            switch self {
+            case .moneyIn: \.moneyIn
+            case .moneyOut: \.moneyOut
+            case .oneOff: \.oneOff
+            case .tax: \.tax
+            case .interest: \.interest
+            }
+        }
     }
 
     public var records: Records
@@ -42,7 +56,8 @@ public struct LibraryConversion: Sendable {
         let result = try LibraryFolder(root: copy).loadMigrating().result
         self.init(result.library)
         let unreadable = result.report.issues.filter { $0.severity == .error }.map(\.path)
-        if result.report.readOnlyReason != nil || !unreadable.isEmpty { differences.insert(.unreadable(Set(unreadable).sorted()), at: 0) }
+        let settings = result.report.readOnlyReason == nil ? [] : ["library.json"]
+        if !settings.isEmpty || !unreadable.isEmpty { differences.insert(.unreadable(Set(unreadable + settings).sorted()), at: 0) }
     }
 
     public init(_ library: Library) {
@@ -73,10 +88,10 @@ public struct LibraryConversion: Sendable {
                 if was != now { found.append(.worth(account, date, before: was, after: now)) }
                 if before.holdings(of: account, on: date) != after.holdings(of: account, on: date) { found.append(.holdings(account, date)) }
             }
-            for field in [\Valuation.moneyIn, \.moneyOut, \.oneOff, \.tax, \.interest] {
-                func sum(_ values: [Valuation]) -> Decimal { values.reduce(0) { $0 + ($1[keyPath: field] ?? 0) } }
+            for money in Money.allCases {
+                func sum(_ values: [Valuation]) -> Decimal { values.reduce(0) { $0 + ($1[keyPath: money.field] ?? 0) } }
                 let (was, now) = (sum(values), sum(new.valuations(for: account)))
-                if was != now { found.append(.moneyInOut(account, before: was, after: now)) }
+                if was != now { found.append(.moneyInOut(account, money, before: was, after: now)) }
             }
         }
         return found
