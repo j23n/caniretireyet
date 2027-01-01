@@ -4,7 +4,7 @@ import Model
 import Prices
 import SwiftUI
 
-/// Step 6, Done. Bank statements get a page of their own
+/// The last step, Done. Bank and broker files get a page of their own
 /// (``ImportStatementDone``). Any other file: what the import did, Undo
 /// import (which puts the backup back), and Save as profile, so the next
 /// file of the same shape imports in one step; the starting estimates it
@@ -28,8 +28,13 @@ struct ImportDoneStep: View {
 
     var body: some View {
         Group {
-            if model.flow.layout == .statement, let receipt = model.receipt {
-                ImportStatementDone(model: model, receipt: receipt) { isConfirmingUndo = true }
+            if model.flow.isBatch, let receipt = model.receipt {
+                let unpriced = unpricedInstruments(receipt)
+                ImportStatementDone(model: model, receipt: receipt,
+                                    findPriceSources: unpriced.isEmpty ? nil : { findsPriceSources = true },
+                                    fillPastPrices: pastPriceOffers.isEmpty ? nil : { fillsPastPrices = true }) {
+                    isConfirmingUndo = true
+                }
             } else {
                 form
             }
@@ -51,7 +56,7 @@ struct ImportDoneStep: View {
                 Task { await model.undoImport(in: library) }
             }
         } message: {
-            Text(model.flow.layout == .statement
+            Text(model.flow.isBatch
                  ? "What it changed goes back to how it was before, and you're back on Review with the files as "
                     + "they were. Edits made since the import stay."
                  : "What it changed goes back to how it was before, and the files it created are deleted. Edits "

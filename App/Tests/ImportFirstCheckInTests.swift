@@ -49,7 +49,7 @@ struct ImportFirstCheckInTests {
         library.accounts["conto"] = Account(id: "conto", name: "Conto", kind: .cash, currency: .eur,
                                             opened: "2025-01-01")
         var flow = ImportFlow(library: library)
-        flow.open(statements: [(name: "conto.csv", data: Data(Self.csv.utf8))])
+        flow.open(bankFiles: [(name: "conto.csv", data: Data(Self.csv.utf8))])
         flow.setBatchAccount("conto", forFile: 0)
         let months = try #require(flow.firstCheckIn)
         #expect(months.ends == .months)
@@ -71,7 +71,7 @@ struct ImportFirstCheckInTests {
                                             opened: "2025-01-01")
         library.upsert(Valuation(account: "conto", date: "2026-01-31", balance: 900))
         var flow = ImportFlow(library: library)
-        flow.open(statements: [(name: "conto.csv", data: Data(Self.csv.utf8))])
+        flow.open(bankFiles: [(name: "conto.csv", data: Data(Self.csv.utf8))])
         flow.setBatchAccount("conto", forFile: 0)
         let first = try #require(flow.firstCheckIn)
         #expect(first.firstCheckIn == "2026-01-31")

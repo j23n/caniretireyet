@@ -182,7 +182,7 @@ struct MonthImportSheet: View {
             do {
                 let data = try await ImportFileReader.read(url)
                 let file = (name: url.lastPathComponent, data: data)
-                model.flow.open(statements: [file])
+                model.flow.open(bankFiles: [file])
                 if let id = model.flow.batch?.files.first?.id {
                     model.flow.setBatchAccount(route.account, forFile: id)
                 }

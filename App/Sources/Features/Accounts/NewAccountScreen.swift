@@ -34,9 +34,12 @@ struct NewAccountScreen: View {
     /// Closes the sheet once the account is added; `nil` when this is its
     /// first page.
     private let close: (() -> Void)?
+    /// Given the new account instead of closing, e.g. to make it a file's.
+    private let added: ((AccountID) -> Void)?
 
-    init(close: (() -> Void)? = nil) {
+    init(close: (() -> Void)? = nil, added: ((AccountID) -> Void)? = nil) {
         self.close = close
+        self.added = added
     }
 
     var body: some View {
@@ -101,7 +104,7 @@ struct NewAccountScreen: View {
             try library.update { library in
                 library.accounts[account.id] = account
             }
-            if let close { close() } else { dismiss() }
+            if let added { added(account.id) } else if let close { close() } else { dismiss() }
         } catch {
             errorMessage = LibraryStore.describe(error)
         }

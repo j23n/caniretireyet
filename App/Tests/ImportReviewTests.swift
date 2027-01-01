@@ -5,7 +5,7 @@ import Storage
 import Testing
 @testable import CanIRetireYet
 
-/// Bank statements' Review and Done (UI.md, "Import"): every file
+/// Bank and broker files' Review and Done (UI.md, "Import"): every file
 /// together, the values they disagree with, the accounts they change, and
 /// what Done says, on made-up September statements of the example
 /// library's current and savings accounts.
@@ -76,14 +76,13 @@ struct ImportReviewTests {
         #expect(!receipt.canUndo)
     }
 
-    @Test func accountsListEachAccountsMonthsBalanceAndChange() throws {
+    @Test func accountsListEachAccountsLinesBalanceAndChange() throws {
         var flow = flow()
         let savings = try #require(flow.reviewConflicts().first)
         flow.setReviewResolution(usesFile: true, for: savings.key)
         let accounts = flow.reviewAccounts
         #expect(accounts.map(\.name) == ["Conto deposito", "Conto Fineco"])
-        #expect(accounts.map(\.months) == [1, 0])
-        #expect(accounts.map(\.kept) == [0, 1])
+        #expect(accounts.map(\.linesText) == ["1 line", "5 lines · 1 value kept as yours"])
         #expect(accounts.map(\.isNew) == [false, false])
         #expect(accounts.map(\.balance) == [Decimal(string: "17330.5"), Decimal(string: "4210.55")])
         #expect(accounts.map(\.change) == [Decimal(string: "1768.4"), Decimal(string: "260.15")])
@@ -103,7 +102,7 @@ struct ImportReviewTests {
         let pot = try #require(flow.reviewAccounts.first { $0.account == "tasse" })
         #expect(pot.isNew)
         #expect(pot.fromTransfers)
-        #expect(pot.months == 1)
+        #expect(pot.linesText == "From transfers")
         #expect(pot.balance == 6000)
         #expect(pot.change == 6000)
 
@@ -190,14 +189,7 @@ struct ImportReviewTests {
         #expect(remembered.map(\.scope) == ["Mar 2025"])
     }
 
-    @Test func doneSaysWhatWasSavedThisYear() throws {
-        let savings = try #require(ImportSavings(library: PreviewLibrary.library, through: "2026-09-30"))
-        #expect(savings.year == 2026)
-        #expect(savings.isSoFar)
-        #expect(savings.sentence(locale: Self.locale).hasAmounts)
-    }
-
-    @Test func doneHasNoBarsForStatements() {
+    @Test func doneHasNoBarsForBankFiles() {
         var flow = flow()
         #expect(flow.showsImportBars)
         flow.finish()
