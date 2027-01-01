@@ -3,50 +3,65 @@ import Model
 import SwiftUI
 import Tracker
 
-/// Sorting the spending that has no category, one transaction at a time
-/// (UI.md, "Sorting"), over the months Budget shows.
+/// Sorting the spending that has no category (UI.md, "Sorting"): all of it
+/// on one page, over the months given. A tap on a transaction's check says
+/// yes to its suggestion; a tap on its row opens a sheet to choose
+/// (``SortCategoryScreen``). What's sorted stays in the list, and the last
+/// step floats over the page with *Undo*.
 struct SortScreen: View {
     let months: [YearMonth]
+    /// Lists these alone, where a page shows only some of the months'.
+    var only: Set<BankLineKey>?
+    /// The days whose transactions like one go along, when they aren't the
+    /// whole ``months``: an account's month can start in the middle of one.
+    var within: SortDays?
 
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
-    @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
-    @State private var queue = SortQueue()
+    @State private var list = SortList()
     @State private var steps: [SortStep] = []
     @State private var history: CategoryHistory?
-    /// What's chosen for the transaction shown, once it is.
-    @State private var choice: Choice?
-    @State private var splits: Splitting?
-    @State private var newCategory: NewCategoryDraft?
+    @State private var open: Open?
     @State private var error: String?
-    /// How many there were to sort when it opened.
-    @State private var total: Int?
 
-    /// The transaction being split.
-    private struct Splitting: Identifiable {
+    /// The transaction whose sheet is open.
+    private struct Open: Identifiable {
         let id: BankLineKey
     }
 
-    private struct Choice: Equatable {
-        let line: BankLineKey
-        var category: CategoryID?
-        var similar: Bool
-        var remembers: Bool
+    private var unsorted: [BudgetLine] {
+        SortQueue.unsorted(budgets.months(months)).filter { only?.contains($0.id) ?? true }
     }
 
     var body: some View {
-        let shown = budgets.months(months)
-        let line = queue.current(in: shown)?.line
-        let left = SortQueue.unsorted(shown).count
+        let unsorted = unsorted
+        let rows = list.rows(unsorted: unsorted, library: library.library, history: history)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
-                if let line, let account = library.library.accounts[line.account] {
-                    sorting(line, account)
-                } else {
-                    finished(shown)
+                Text(verbatim: SortWords.title(left: unsorted.count))
+                    .font(.app(.title2).bold())
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityAddTraits(.isHeader)
+                if !unsorted.isEmpty {
+                    note("Tap the check to say yes, or the row to choose something else.")
                 }
-                if let last = steps.last, last.canUndo(in: library.library) { undo(last) }
+                if !rows.isEmpty {
+                    LazyVStack(spacing: 0) {
+                        ForEach(rows) { row in
+                            if row.id != rows.first?.id { Divider() }
+                            SortRowView(row: row, accept: { accept([row]) }, open: { open = Open(id: row.id) })
+                        }
+                    }
+                    .cardSurface()
+                    .disabled(!library.canEdit)
+                }
+                if unsorted.isEmpty {
+                    Label("All of your spending here has a category.", systemImage: "checkmark")
+                        .foregroundStyle(Palette.good)
+                } else {
+                    note("The transactions you leave count under Everything else.")
+                }
                 if let error {
                     Text(verbatim: error)
                         .font(.app(.footnote))
@@ -55,10 +70,11 @@ struct SortScreen: View {
                 }
             }
             .padding(Metrics.l)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Palette.page)
-        .navigationTitle(line == nil ? "Sort" : SortWords.position(left: left - queue.putOff(in: shown),
-                                                                   of: max(total ?? left, left)))
+        .safeAreaInset(edge: .bottom, spacing: 0) { bottom(rows.filter { $0.suggestion != nil }) }
+        .navigationTitle("Sort")
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -67,183 +83,98 @@ struct SortScreen: View {
                 Button("Done") { dismiss() }
             }
         }
-        .navigationDestination(for: BankLineKey.self) { BankLineScreen(key: $0) }
-        .sheet(item: $splits) { splitting in
-            NavigationStack { SplitScreen(key: splitting.id) }
-                .fullHeightSheet()
+        .sheet(item: $open) { open in
+            if let row = rows.first(where: { $0.id == open.id }),
+               let account = library.library.accounts[row.line.account] {
+                NavigationStack {
+                    SortCategoryScreen(row: row, account: account, days: days) { try settle(row.line, $0) }
+                }
+                #if os(macOS)
+                .frame(minWidth: 440, minHeight: 560)
+                #else
+                .presentationDetents([.fraction(0.8), .large])
+                #endif
+            }
         }
-        .newCategoryAlert($newCategory) { id in
-            if let line { update(line) { $0.category = id } }
-        }
-        .onAppear { total = total ?? left }
+        .onAppear { follow() }
         // What's sorted here says where the next ones go.
-        .task(id: library.revision) { history = CategoryHistory(library.library) }
+        .onChange(of: library.revision) { _, _ in follow() }
     }
 
-    // MARK: The transaction
+    private func follow() {
+        list.add(unsorted)
+        history = CategoryHistory(library.library)
+    }
 
+    private func note(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .font(.app(.footnote))
+            .foregroundStyle(Palette.secondaryInk)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: The bottom
+
+    /// The last step with *Undo*, over the button that says yes to every
+    /// suggestion while there are some.
     @ViewBuilder
-    private func sorting(_ line: BankLine, _ account: Account) -> some View {
-        let suggestion = history?.suggestion(for: line)
-        let choice = choice(for: line, suggestion: suggestion)
-        Card {
-            VStack(alignment: .leading, spacing: Metrics.xs) {
-                LineOrStack(
-                    Text(verbatim: TransactionWords.title(of: line, in: library.library.accounts))
-                        .font(.app(.headline))
-                        .fixedSize(horizontal: false, vertical: true),
-                    AmountText(line.amount, currency: account.currency, precision: .cents, signed: true)
-                        .font(.app(.title3).bold()),
-                    spread: true)
-                    .foregroundStyle(Palette.ink)
-                Text(verbatim: "\(AmountFormat.mediumDate(line.date, locale: locale)) · \(account.name)")
-                    .font(.app(.subheadline))
-                    .foregroundStyle(Palette.secondaryInk)
+    private func bottom(_ suggested: [SortList.Row]) -> some View {
+        VStack(spacing: 0) {
+            if let last = steps.last, library.canEdit, last.canUndo(in: library.library) {
+                FloatingPill(text: last.words, isPersonal: true) { undo(last) }
             }
-            .privacySensitiveInFeedback()
-            .accessibilityElement(children: .combine)
-        }
-        Card("Category") {
-            CategoryChoice(selection: Binding { choice.category } set: { category in
-                update(line) { $0.category = category }
-            }, add: { newCategory = NewCategoryDraft() })
-            if let suggestion, choice.category == suggestion.category {
-                Text(verbatim: SortWords.reason(suggestion))
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .privacySensitiveInFeedback()
-            }
-        }
-        .disabled(!library.canEdit)
-        toggles(line, choice)
-        HStack(spacing: Metrics.s) {
-            Button { queue.putOff(line.key) } label: { Text("Skip").frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered)
-            Button { save(line, choice) } label: { Text("Save and Next").frame(maxWidth: .infinity) }
+            if !suggested.isEmpty {
+                Button { accept(suggested) } label: {
+                    Text(verbatim: SortWords.accept(suggested.count)).frame(maxWidth: .infinity)
+                }
                 .buttonStyle(.borderedProminent)
-                .disabled(choice.category == nil || !library.canEdit)
-        }
-        .controlSize(.large)
-        FlowRows(spacing: Metrics.xl, lineSpacing: Metrics.s) {
-            Button("Split…") { splits = Splitting(id: line.key) }
-            NavigationLink("It wasn’t spending…", value: line.key)
-        }
-        .textButtonStyle()
-        .frame(maxWidth: .infinity)
-        .padding(.top, Metrics.xs)
-    }
-
-    @ViewBuilder
-    private func toggles(_ line: BankLine, _ choice: Choice) -> some View {
-        let others = similar(line), remembers = canRemember(line)
-        if others > 0 || remembers {
-            Card {
-                if others > 0 {
-                    Toggle(isOn: Binding { choice.similar } set: { isOn in update(line) { $0.similar = isOn } }) {
-                        Text(verbatim: "The same for \(others == 1 ? "the other one" : "the \(others) others") from "
-                            + line.suggestedPhrase)
-                            .privacySensitiveInFeedback()
-                    }
-                }
-                if others > 0, remembers { Divider() }
-                if remembers {
-                    Toggle("Remember it for the next import",
-                           isOn: Binding { choice.remembers } set: { isOn in update(line) { $0.remembers = isOn } })
-                }
+                .controlSize(.large)
+                .disabled(!library.canEdit)
+                .padding(.horizontal, Metrics.l)
+                .padding(.vertical, Metrics.s)
+                .background(.bar)
             }
-            .toggleStyle(.rowSwitch)
-            .disabled(!library.canEdit)
         }
     }
 
-    /// What's chosen for `line`: as it was set, else the suggestion.
-    private func choice(for line: BankLine, suggestion: CategoryHistory.Suggestion?) -> Choice {
-        if let choice, choice.line == line.key { return choice }
-        let always = SortStep.startsWithAlways(line, in: library.library)
-        return Choice(line: line.key, category: suggestion?.category, similar: always, remembers: always)
-    }
-
-    private func update(_ line: BankLine, _ edit: (inout Choice) -> Void) {
-        var next = choice(for: line, suggestion: history?.suggestion(for: line))
-        edit(&next)
-        choice = next
-    }
+    // MARK: Steps
 
     /// The days whose transactions like it go along.
-    private var days: (after: CalendarDate, through: CalendarDate) {
+    private var days: SortDays {
+        if let within { return within }
         let first = months.min() ?? budgets.latestMonth, last = months.max() ?? first
-        return (first.previous.lastDay, last.lastDay)
+        return SortDays(after: first.previous.lastDay, through: last.lastDay)
     }
 
-    private func similar(_ line: BankLine) -> Int {
-        guard !line.suggestedPhrase.isEmpty else { return 0 }
-        return library.library.lines(of: line.account, matching: line.suggestedPhrase, after: days.after,
-                                     through: days.through)
-            .filter { $0.key != line.key && !$0.isConfirmed }
-            .count
-    }
-
-    private func canRemember(_ line: BankLine) -> Bool {
-        !line.suggestedPhrase.isEmpty && library.library.statementProfile(for: line.account) != nil
-    }
-
-    private func save(_ line: BankLine, _ choice: Choice) {
-        guard let category = choice.category else { return }
+    private func accept(_ rows: [SortList.Row]) {
         change {
             var step: SortStep?
-            try library.update {
-                step = SortStep(line, into: category, similar: choice.similar && similar(line) > 0,
-                                remembers: choice.remembers && canRemember(line), after: days.after,
-                                through: days.through, library: &$0)
-            }
-            if let step { steps.append(step) }
+            try library.update { step = SortStep(accepting: rows, library: &$0) }
+            took(step)
         }
     }
 
-    // MARK: Taking the last one back
-
-    private func undo(_ step: SortStep) -> some View {
-        let category = library.settings.category(step.category)
-        let name = step.before.first.map { TransactionWords.title(of: $0, in: library.library.accounts) } ?? ""
-        let others = step.before.count - 1
-        return LineOrStack(
-            Text(verbatim: "\(name) went to \(category.name)" + (others > 0 ? ", and \(others) more" : "") + ".")
-                .foregroundStyle(Palette.secondaryInk)
-                .fixedSize(horizontal: false, vertical: true)
-                .privacySensitiveInFeedback(),
-            Button("Undo") {
-                change {
-                    try library.update { step.undo(in: &$0) }
-                    steps.removeLast()
-                }
-            }
-            .textButtonStyle()
-            .disabled(!library.canEdit),
-            spread: true)
-            .font(.app(.footnote))
-            .padding(.horizontal, Metrics.l)
+    /// Saves what the sheet says and closes it.
+    private func settle(_ line: BankLine, _ edit: MonthLineEdit) throws {
+        let days = days
+        var step: SortStep?
+        try library.update { step = SortStep(line, edit, after: days.after, through: days.through, library: &$0) }
+        took(step)
+        error = nil
+        open = nil
     }
 
-    // MARK: Nothing left
+    private func took(_ step: SortStep?) {
+        guard let step else { return }
+        steps.append(step)
+        AccessibilityNotification.Announcement(step.words).post()
+    }
 
-    private func finished(_ shown: [BudgetMonth]) -> some View {
-        let putOff = queue.putOff(in: shown)
-        return VStack(spacing: Metrics.l) {
-            ContentUnavailableView {
-                Label(SortWords.done(putOff: putOff), systemImage: putOff == 0 ? "checkmark.circle" : "clock")
-            } description: {
-                Text(putOff == 0 ? "All of your spending here has a category."
-                     : "The ones you skipped count under Everything else until they have a category.")
-            } actions: {
-                if putOff > 0 {
-                    Button("Sort Them Now") { queue.startAgain() }
-                        .buttonStyle(.bordered)
-                }
-                Button("Done") { dismiss() }
-                    .buttonStyle(.borderedProminent)
-            }
+    private func undo(_ step: SortStep) {
+        change {
+            try library.update { step.undo(in: &$0) }
+            steps.removeLast()
         }
-        .frame(maxWidth: .infinity, minHeight: 320)
     }
 
     private func change(_ save: () throws -> Void) {
@@ -253,6 +184,136 @@ struct SortScreen: View {
         } catch {
             self.error = LibraryStore.describe(error)
         }
+    }
+}
+
+/// The days whose transactions like it can be sorted with one.
+struct SortDays: Hashable, Sendable {
+    let after: CalendarDate
+    let through: CalendarDate
+}
+
+/// A transaction in the list: who it's from and the amount, under them its
+/// category, with a question mark while it's only suggested, and the day.
+/// At the end, the check.
+private struct SortRowView: View {
+    let row: SortList.Row
+    let accept: () -> Void
+    let open: () -> Void
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .body) private var tile: CGFloat = 40
+    @ScaledMetric(relativeTo: .body) private var check: CGFloat = 30
+
+    /// What the row says of its category.
+    private struct What {
+        var emoji: String?
+        var words: String
+        var tint: CategoryTint
+        /// Whether a tap is needed to choose one.
+        var isOpen = false
+    }
+
+    var body: some View {
+        let what = what
+        HStack(spacing: 0) {
+            Button(action: open) { about(what) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Opens it to choose a category.")
+            mark(what)
+                .frame(width: 54)
+        }
+        .frame(minHeight: 68)
+    }
+
+    private var what: What {
+        let words = TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)
+        if row.isSorted {
+            let line = words.what(row.line)
+            return What(emoji: line.emoji, words: line.words, tint: line.group.map { CategoryTint($0) } ?? .neutral)
+        }
+        guard let suggested = row.suggestion?.category else {
+            return What(emoji: nil, words: "Choose", tint: .neutral, isOpen: true)
+        }
+        let category = library.settings.category(suggested)
+        let group = library.settings.category(library.settings.group(of: suggested))
+        return What(emoji: category.effectiveEmoji, words: "\(category.name)?", tint: CategoryTint(group))
+    }
+
+    private var title: String { TransactionWords.title(of: row.line, in: library.library.accounts) }
+
+    private func about(_ what: What) -> some View {
+        let lines = dynamicTypeSize.isAccessibilitySize ? 3 : 1
+        return HStack(spacing: Metrics.m) {
+            Text(verbatim: what.emoji ?? "?")
+                .font(.app(.title3).weight(.semibold))
+                .foregroundStyle(Palette.secondaryInk)
+                .frame(width: tile, height: tile)
+                .background(what.tint.surface,
+                            in: RoundedRectangle(cornerRadius: Metrics.tileRadius, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                    Text(verbatim: title)
+                        .fontWeight(.medium)
+                        .lineLimit(lines)
+                    Spacer(minLength: 0)
+                    AmountText(-row.line.amount, currency: library.library.accounts[row.line.account]?.currency,
+                               precision: .cents)
+                        .layoutPriority(1)
+                }
+                .foregroundStyle(Palette.ink)
+                HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
+                    Text(verbatim: what.words)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(what.isOpen ? Palette.accent : what.tint.ink)
+                        .lineLimit(lines)
+                    Spacer(minLength: 0)
+                    Text(verbatim: AmountFormat.shortDate(row.line.date, relativeTo: .today(), locale: locale))
+                        .foregroundStyle(Palette.secondaryInk)
+                        .layoutPriority(1)
+                }
+                .font(.app(.subheadline))
+            }
+            .multilineTextAlignment(.leading)
+        }
+        .padding(.leading, Metrics.m)
+        .padding(.vertical, Metrics.s)
+        .contentShape(Rectangle())
+        .privacySensitiveInFeedback()
+        .accessibilityElement(children: .combine)
+    }
+
+    /// A check to tap for the suggestion, a filled one once it's sorted, or
+    /// where there's nothing to say yes to the way to choose.
+    @ViewBuilder
+    private func mark(_ what: What) -> some View {
+        if row.isSorted {
+            circle
+                .foregroundStyle(.white)
+                .background(Palette.good, in: Circle())
+                .accessibilityLabel("Sorted")
+        } else if what.isOpen {
+            RowChevron()
+        } else {
+            Button(action: accept) {
+                circle
+                    .foregroundStyle(Palette.accent)
+                    .overlay { Circle().strokeBorder(Palette.accent, lineWidth: 1.5) }
+                    .frame(maxWidth: .infinity, minHeight: 60)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: "Yes, \(title) was for \(what.words.dropLast())"))
+        }
+    }
+
+    private var circle: some View {
+        Image(systemName: "checkmark")
+            .font(.app(.footnote).bold())
+            .frame(width: check, height: check)
     }
 }
 

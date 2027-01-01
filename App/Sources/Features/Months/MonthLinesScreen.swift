@@ -18,6 +18,7 @@ import Tracker
 /// - The month's totals: what came in, one-offs, tax, spent, saved, moved.
 /// - *The months after it*: each opens at the balance before it, so fixing
 ///   this month shows at once whether the next still adds up.
+/// - *Sort 5* opens those without a category (``SortScreen``).
 /// - *Add Line* adds one the statement missed; *Accept Suggestions* checks
 ///   every line still a suggestion as it is.
 /// - On iPhone, a month with nothing in it yet asks how to fill it in
@@ -27,6 +28,7 @@ struct MonthLinesScreen: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(CheckInStore.self) private var checkIn
+    @Environment(BudgetStore.self) private var budgets
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var filter = MonthLineFilter.all
@@ -35,6 +37,7 @@ struct MonthLinesScreen: View {
     @State private var addsLine = false
     @State private var importsCSV = false
     @State private var typesTotals = false
+    @State private var sorts = false
     @State private var question: SyncQuestion?
     @State private var errorMessage: String?
 
@@ -50,7 +53,7 @@ struct MonthLinesScreen: View {
         .personalNavigationTitle(title, hidden: "Month")
         .toolbar { toolbar }
         .onChange(of: layout.isWide) { _, isWide in
-            // iPhone's segments are only All, To Check and Not Sorted.
+            // iPhone's segments are only All and To Check.
             if !isWide, !Self.narrowFilters.contains(filter) { filter = .all }
         }
         .sheet(isPresented: $addsLine) {
@@ -63,6 +66,17 @@ struct MonthLinesScreen: View {
         }
         .sheet(isPresented: $typesTotals) {
             MonthTypedTotalsSheet(route: route)
+        }
+        .sheet(isPresented: $sorts) {
+            if let month {
+                NavigationStack {
+                    SortScreen(months: calendarMonths(month), only: Set(month.lines.map(\.key)),
+                               within: month.from.map { SortDays(after: $0, through: month.through) })
+                }
+                #if os(macOS)
+                .frame(minWidth: 480, minHeight: 620)
+                #endif
+            }
         }
         .syncQuestionSheet($question)
         .sheet(item: $editing) { selection in
@@ -206,6 +220,7 @@ struct MonthLinesScreen: View {
                 }
             }
             filterPicker(month)
+            if filter != .removed, filter != .moved { sortRow(month) }
             MonthLinesList(month: month, account: account, filter: filter, selection: selection) { line in
                 if layout.isWide {
                     selection = line.key
@@ -233,10 +248,10 @@ struct MonthLinesScreen: View {
     }
 
     /// The filters iPhone has room for.
-    private static let narrowFilters: [MonthLineFilter] = [.all, .toCheck, .notSorted]
+    private static let narrowFilters: [MonthLineFilter] = [.all, .toCheck]
 
-    /// The filters as segments: every one on the Mac and iPad, *All*, *To
-    /// Check* and *Not Sorted* on iPhone.
+    /// The filters as segments: every one on the Mac and iPad, *All* and *To
+    /// Check* on iPhone.
     private func filterPicker(_ month: AccountMonth) -> some View {
         Picker("Show", selection: $filter) {
             ForEach(layout.isWide ? MonthLineFilter.allCases : Self.narrowFilters) { filter in
@@ -245,6 +260,37 @@ struct MonthLinesScreen: View {
         }
         .pickerStyle(.segmented)
         .labelsHidden()
+    }
+
+    /// The month's lines without a category, and the page that sorts them.
+    @ViewBuilder
+    private func sortRow(_ month: AccountMonth) -> some View {
+        let unsorted = unsorted(month)
+        if !unsorted.isEmpty {
+            HStack(spacing: Metrics.s) {
+                Text(verbatim: "\(unsorted.count) \(unsorted.count == 1 ? "has" : "have") no category yet.")
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.ink)
+                    .privacySensitiveInFeedback()
+                Spacer(minLength: Metrics.s)
+                Button("Sort \(unsorted.count)") { sorts = true }
+                    .buttonStyle(.bordered)
+                    .disabled(!library.canEdit)
+            }
+            .padding(.horizontal, Metrics.l)
+            .padding(.vertical, Metrics.s)
+            .cardSurface()
+        }
+    }
+
+    /// The calendar months its lines are in, which Budget sorts by.
+    private func calendarMonths(_ month: AccountMonth) -> [YearMonth] {
+        Set(month.lines.map(\.date.yearMonth)).sorted()
+    }
+
+    private func unsorted(_ month: AccountMonth) -> Set<BankLineKey> {
+        let keys = Set(month.lines.map(\.key))
+        return keys.intersection(SortQueue.unsorted(budgets.months(calendarMonths(month))).map(\.id))
     }
 
     private func filterTitle(_ filter: MonthLineFilter, month: AccountMonth) -> String {

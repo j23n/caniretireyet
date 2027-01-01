@@ -200,7 +200,7 @@ The notes (UI.md, "Notifications") are local notifications worked out from the s
 
 ## Budget and the changes to try
 
-- **Budget** is `Features/Budget`: `BudgetScreen`, its cards (`BudgetCards.swift`) and words (`BudgetWords`, `TransactionWords`, `RegularPaymentWords`). `SortScreen` works through a `SortQueue`, which has what's put off and what to undo; `SplitScreen` has a `SplitDraft`.
+- **Budget** is `Features/Budget`: `BudgetScreen`, its cards (`BudgetCards.swift`) and words (`BudgetWords`, `TransactionWords`, `RegularPaymentWords`). `SortScreen` lists what `SortQueue` finds unsorted (`SortList`) and keeps each change as a `SortStep`, which can be undone; a row opens `SortCategoryScreen`, which pushes `SplitScreen` (`SplitDraft`) and `NotSpendingScreen`.
 - **The changes to try** on Ahead (UI.md, "Try a change") are `TryAChange.swift` in `Features/Plan`: `TryDoors` (the tiles on iPhone), `TryPanel` (the Mac and iPad), `TryDoorSheet` and `TrySheet` (a change's sheet), `TriedChangesCard` with its `TriedWords`. What's in them: `PlanLeverRows` and `PlanIdeaList` there, and `PickDayCards` (with `StopAgesTile`), `MixCards`, `HowSureCards` and `SomethingAheadSheet` in `Features/PlanPages`. `StopDayShown` is the date they show. `ComparePlansScreen` is a `PlanPage` on `AppNavigation.planPath`, and `.keepsPlanUpToDate()` calculates the plan while it covers Ahead, with each category's time (`PlanStore.findGroupTimes(of:)`).
 - **Cash** is `Features/Cash`: `CashPaymentScreen`, `PaidInCashScreen` (the sheet from anywhere) and `CashCountScreen`, with what they save in `CashDraft.swift`.
 - **One holding** is `HoldingScreen` with `HoldingWords` and `PriceLine`, and `AddTradeSheet` adds a trade, in `Features/Accounts`.

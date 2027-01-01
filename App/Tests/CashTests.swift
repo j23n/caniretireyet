@@ -255,4 +255,12 @@ struct CashTests {
         #expect(count.missing == 0)
         #expect(CashWords(currency: .eur, locale: english, today: today).since(count) == nil)
     }
+
+    @Test func theSliderGoesToRoundAmounts() {
+        let small = AmountDial(total: Decimal(string: "-7.35")!), usual = AmountDial(total: -23)
+        #expect(small.amount(at: 3.52) == Decimal(string: "3.5"))
+        #expect(usual.amount(at: 14.8) == 15 && usual.range == 0...23)
+        #expect(AmountDial(total: -2_500).amount(at: 1_234) == 1_230)
+        #expect(usual.position(of: 40) == 23 && usual.position(of: nil) == 0)
+    }
 }

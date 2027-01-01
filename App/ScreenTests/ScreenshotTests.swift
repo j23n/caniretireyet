@@ -155,7 +155,7 @@ struct ScreenshotTests {
         try await page("budget-sort", launch: launch) { SortScreen(months: [month]) }
     }
 
-    /// A transaction, and splitting it over two categories.
+    /// A transaction, and splitting it over several categories.
     @Test func splitting() async throws {
         let lines = PreviewLibrary.us.months.values.flatMap(\.lines).filter { $0.category == "shopping" }
         let line = try #require(lines.max { $0.key < $1.key })
