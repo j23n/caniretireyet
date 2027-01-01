@@ -8,7 +8,7 @@ import XCTest
 /// (`PreviewFiles`), so it never opens anyone's library. Each step keeps a
 /// picture in `SCREENSHOTS_DIR`.
 final class AddFilesTapTests: XCTestCase {
-    private var app = XCUIApplication()
+    @MainActor private lazy var app = XCUIApplication()
     private var steps = 0
 
     override func setUp() async throws {
@@ -18,7 +18,7 @@ final class AddFilesTapTests: XCTestCase {
     @MainActor
     func testFirstLaunchThenAddingFiles() throws {
         let files = try writeFiles()
-        let profile = "Taps \(Int(Date().timeIntervalSince1970))"
+        let profile = "taps-\(Int(Date().timeIntervalSince1970))"
         app.launchArguments = ["-testProfile", profile, "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                "-ApplePersistenceIgnoreState", "YES"]
         app.launch()
@@ -71,23 +71,29 @@ final class AddFilesTapTests: XCTestCase {
         keep("added")
     }
 
-    /// A new library has no accounts, so each file asks for one.
+    /// The checking account's and the broker's files say what they are and
+    /// start their accounts, whatever order the picker returns them in. The
+    /// one whose name says nothing asks.
     @MainActor
     private func whatThePageAsks() throws {
-        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Which account is this?"))
+        let card = app.buttons.matching(Self.named("Which account is this?"))
         var asked = 0
         while card.firstMatch.waitForExistence(timeout: 5), asked < 4 {
             asked += 1
+            XCTAssert(card.firstMatch.label.contains("export-2.csv"), tree())
             tap(card.firstMatch)
             let new = app.buttons["New Account…"]
             XCTAssert(new.waitForExistence(timeout: 20), tree())
             keep("which-account-\(asked)")
             tap(new)
+            let add = app.buttons["Add"]
+            XCTAssert(add.waitForExistence(timeout: 20), tree())
             keep("new-account-\(asked)")
-            tap(app.buttons["Add"])
+            tap(add)
             wait(2)
             keep("filed-\(asked)")
         }
+        XCTAssertEqual(asked, 1, tree())
     }
 
     @MainActor
@@ -95,9 +101,12 @@ final class AddFilesTapTests: XCTestCase {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'files.row.'"))
         XCTAssert(row.firstMatch.waitForExistence(timeout: 20), tree())
         let before = row.count
-        tap(row.firstMatch)
+        // A round number of first launch has no files, so it opens its value instead.
+        tap(row.matching(Self.named("Checking")).firstMatch)
+        let remove = app.buttons["Remove"].firstMatch
+        XCTAssert(remove.waitForExistence(timeout: 20), tree())
         keep("account-files")
-        tap(app.buttons["Remove"].firstMatch)
+        tap(remove)
         wait(2)
         keep("removed")
         if app.buttons["Close"].exists { tap(app.buttons["Close"]) }
@@ -169,12 +178,16 @@ final class AddFilesTapTests: XCTestCase {
         XCTAssert(panel.waitForExistence(timeout: 20), tree())
         app.typeKey("g", modifierFlags: [.command, .shift])
         wait(1)
-        app.typeText(files[0].deletingLastPathComponent().path + "/")
+        // A file's path opens its folder, where there's nothing else to select.
+        app.typeText(files[0].path)
         wait(1)
         app.typeKey(.return, modifierFlags: [])
         wait(2)
         app.typeKey("a", modifierFlags: .command)
         wait(1)
+        for file in files {
+            XCTAssert(panel.descendants(matching: .any)[file.lastPathComponent].firstMatch.exists, tree())
+        }
         keep("picker")
         app.typeKey(.return, modifierFlags: [])
         #else
@@ -218,8 +231,7 @@ final class AddFilesTapTests: XCTestCase {
     @MainActor
     private func choose(_ item: String, in menu: String) {
         #if os(macOS)
-        let control = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", menu)).firstMatch
-        tap(control)
+        tap(app.menuButtons[menu].firstMatch)
         tap(app.menuItems[item].firstMatch)
         #else
         tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", menu)).firstMatch)
@@ -234,6 +246,11 @@ final class AddFilesTapTests: XCTestCase {
         field.typeText(text)
     }
 
+    /// What starts with `name`, which the Mac has as a button's title.
+    private static func named(_ name: String) -> NSPredicate {
+        NSPredicate(format: "label BEGINSWITH %@ OR title BEGINSWITH %@", name, name)
+    }
+
     private func wait(_ seconds: TimeInterval) {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
@@ -246,9 +263,12 @@ final class AddFilesTapTests: XCTestCase {
     @MainActor
     private func keep(_ name: String) {
         steps += 1
+        // What just opened or closed is still moving.
+        wait(1)
         guard let folder = ProcessInfo.processInfo.environment["SCREENSHOTS_DIR"] else { return }
         #if os(macOS)
-        let device = "mac", picture = XCUIScreen.main.screenshot()
+        // The window's part of the screen: what's around it can be someone's own.
+        let device = "mac", picture = app.windows.firstMatch.screenshot()
         #else
         let device = "iphone", picture = XCUIScreen.main.screenshot()
         #endif
