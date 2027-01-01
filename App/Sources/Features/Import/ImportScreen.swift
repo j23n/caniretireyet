@@ -259,7 +259,7 @@ private struct ImportTitle: ViewModifier {
         #if os(iOS)
         if isCompact {
             content
-                .personalNavigationTitle(flow.compactTitle, hidden: flow.step.title)
+                .personalNavigationTitle(flow.compactTitle, hidden: LocalizedStringKey(flow.step.title))
                 .navigationBarTitleDisplayMode(.large)
                 .navigationBarBackButtonHidden()
         } else {
