@@ -204,6 +204,14 @@ struct RecordsTests {
         #expect(reading.repeatedPayments.isEmpty && reading.gaps.isEmpty)
         #expect(reading.library.lines(for: Self.checking).map(\.text) == ["Groceries", "Pay", "SHOE SHOP"])
         #expect(reading.library.lines(for: Self.checking).last?.category == "clothes")
+
+        // What you say about it later adds to that.
+        var after = reading.library
+        var line = try #require(after.lines(for: Self.checking).last)
+        line.note = "Boots"
+        after.upsert(line)
+        records.record(after, over: reading.library)
+        #expect(records.library() == after)
     }
 
     @Test("Two equal payments in one file are two")

@@ -74,6 +74,20 @@ struct AccountBook {
                 }
             }
         }
+        // What you typed. When you said that a file has it too, the file's
+        // counts, with what you said about yours.
+        var typed: [BankLine] = []
+        let typedTwins = typedTwins
+        for line in records.typedLines.values.sortedByKey() where line.account == account && index[line.key] == nil {
+            guard let place = typedTwins[line.key].flatMap({ index[$0] }) else {
+                typed.append(line)
+                continue
+            }
+            var choice = LineChoice()
+            choice.note(from: entries[place].line, to: line)
+            choice.apply(to: &entries[place].line)
+            entries[place].isSettled = true
+        }
         // What you chose, also for the other way a file wrote it.
         let choices = records.choices
         let left = Dictionary(grouping: merged.filter { $0.left.account == account }, by: \.kept)
@@ -84,20 +98,7 @@ struct AccountBook {
             choice.apply(to: &entries[place].line)
             if choice.saysWhatItIs { entries[place].isSettled = true }
         }
-        let known = entries.count, typedTwins = typedTwins
-        for line in records.typedLines.values.sortedByKey() where line.account == account && index[line.key] == nil {
-            // You said that a file has it too: what you said about it goes there.
-            if let place = typedTwins[line.key].flatMap({ index[$0] }), place < known {
-                if choices[entries[place].line.key] == nil {
-                    var choice = LineChoice()
-                    choice.note(from: entries[place].line, to: line)
-                    choice.apply(to: &entries[place].line)
-                    entries[place].isSettled = true
-                }
-                continue
-            }
-            entries.append(Entry(line: line, files: [], isSettled: true))
-        }
+        entries += typed.map { Entry(line: $0, files: [], isSettled: true) }
         return entries.sorted { $0.line.key < $1.line.key }
     }
 
