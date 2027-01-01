@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Tracker
 
 /// A trade being typed in (*Add Trade*): its type, day, instrument and
 /// numbers as typed, and the trade it makes.
