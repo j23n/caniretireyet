@@ -25,6 +25,8 @@ struct FormNumberField: View {
             HStack(spacing: Metrics.xs) {
                 TextField(title, text: $text, prompt: Text(prompt))
                     .labelsHidden()
+                    // With a prompt, iOS leaves the title out.
+                    .accessibilityLabel(Text(verbatim: title))
                     .textFieldStyle(.plain)
                     .multilineTextAlignment(.trailing)
                     .monospacedDigit()
@@ -57,6 +59,8 @@ struct FormTextField: View {
         LabeledContent(title) {
             TextField(title, text: $text, prompt: Text(prompt))
                 .labelsHidden()
+                // With a prompt, iOS leaves the title out.
+                .accessibilityLabel(Text(verbatim: title))
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.trailing)
                 .focused($isFocused)
@@ -82,6 +86,8 @@ struct OutlinedAmountField: View {
                 .foregroundStyle(Palette.secondaryInk)
             TextField(title, text: $text, prompt: Text(verbatim: "0"))
                 .labelsHidden()
+                // With a prompt, iOS leaves the title out.
+                .accessibilityLabel(Text(verbatim: title))
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
