@@ -40,7 +40,7 @@ struct MonthsDataTests {
         let valuator = Valuator(library: library)
         let account = try #require(library.accounts["conto"])
         let words = CheckInRowWords(account, groups: valuator.checkInGroups(on: "2026-09-30", in: library),
-                                    estimate: nil, valuator: valuator, locale: Locale(identifier: "en_US"))
+                                    missing: nil, valuator: valuator, locale: Locale(identifier: "en_US"))
         #expect(words.standing == .toFix)
         #expect(words.detail.text == "Through Sep 15 · Off by €10.00")
     }
