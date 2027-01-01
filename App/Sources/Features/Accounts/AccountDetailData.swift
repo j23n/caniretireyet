@@ -390,3 +390,11 @@ enum AccountSuccessors {
             .sortedForDisplay()
     }
 }
+
+extension Valuator {
+    /// The day of the oldest price in what `account` is worth on `date`;
+    /// `nil` when nothing in it has one.
+    func oldestPrice(of account: AccountID, on date: CalendarDate) -> CalendarDate? {
+        value(of: account, on: date, in: .account)?.components.compactMap(\.price?.date).min()
+    }
+}

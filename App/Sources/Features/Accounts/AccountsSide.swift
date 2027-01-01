@@ -12,7 +12,7 @@ struct AccountsSide: View {
     var body: some View {
         let today = CalendarDate.today()
         let toDo = ToDo(besideAccountsOn: today, library: library, locale: locale)
-        if !toDo.isEmpty { ToDoCard(toDo: toDo, showsDone: false) }
+        if !toDo.isEmpty { ToDoCard(toDo: toDo) }
         HeldItemsCard(items: library.valuator.heldItems(on: today))
         LatestTransactionsCard()
         AccountsLinks()
