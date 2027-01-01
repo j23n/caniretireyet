@@ -23,16 +23,15 @@ struct BudgetStrip: View {
         let shown = pieces.filter { $0.amount > 0 }
         let total = max(whole, shown.reduce(0) { $0 + $1.amount }, 1)
         GeometryReader { proxy in
-            let width = max(0, proxy.size.width - 2 * CGFloat(shown.count))
+            let width = max(0, proxy.size.width - 2 * CGFloat(shown.count - 1))
             HStack(spacing: 2) {
                 ForEach(shown) { piece in
                     Rectangle()
                         .fill(piece.color)
                         .frame(width: max(1, width * CGFloat((piece.amount / total).doubleValue)))
                 }
-                Spacer(minLength: 0)
             }
-            .frame(maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
         .frame(height: height)
         .background(Palette.gridline)
