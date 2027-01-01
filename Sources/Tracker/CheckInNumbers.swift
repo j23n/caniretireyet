@@ -256,7 +256,15 @@ extension Library {
         }
         switch missing.asks {
         case .worth:
-            break
+            // A starting estimate's first number: nothing is known to have
+            // moved, and a typed value without a 0 would turn Trends off.
+            guard missing.lines == 0 else { break }
+            if account.typedValuesRecordMoneyInOut {
+                value.moneyIn = 0
+                value.moneyOut = 0
+                value.interest = 0
+            }
+            if account.typedValuesRecordSaved { value.saved = 0 }
         case .spending:
             value.moneyIn = number.cameIn
             value.moneyOut = missing.rest(number)

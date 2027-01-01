@@ -52,6 +52,7 @@ final class CheckInStore {
     @ObservationIgnored private var outlookKey: OpenKey?
     @ObservationIgnored private let pricedLibraries = Memo<PricedKey, PricedLibrary>()
     @ObservationIgnored private let openMonths = Memo<OpenKey, OpenMonth>()
+    @ObservationIgnored private let closedCounts = Memo<ClosedKey, (left: Int, of: Int)>()
 
     init(library: LibraryStore, prices: PriceStore, plans: PlanStore, preferences: AppPreferences,
          find: @escaping Finder = { plan, library, near, today in
@@ -103,8 +104,16 @@ final class CheckInStore {
     var toGo: (left: Int, of: Int)? {
         guard let date = date ?? unfinished else { return nil }
         if let openMonth { return (openMonth.missing.count, openMonth.groups.accounts.count) }
-        let groups = library.valuator.checkInGroups(on: date, in: library.library)
-        return (library.valuator.missingNumbers(groups).count, groups.accounts.count)
+        return closedCounts.value(for: ClosedKey(date: date, revision: library.revision)) {
+            let groups = library.valuator.checkInGroups(on: date, in: library.library)
+            return (library.valuator.missingNumbers(groups).count, groups.accounts.count)
+        }
+    }
+
+    /// A closed check-in at a library revision (``toGo``).
+    private struct ClosedKey: Equatable {
+        var date: CalendarDate
+        var revision: Int
     }
 
     /// What a check-in on `date` is. One with values on its date is new all
