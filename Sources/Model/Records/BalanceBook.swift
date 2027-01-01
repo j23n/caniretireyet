@@ -25,7 +25,7 @@ struct BalanceBook {
     let account: Account
     /// The transactions that count, by day.
     let lines: [BankLine]
-    /// The days its files cover.
+    /// The days its bank's files cover.
     let days: [CoveredDays]
     private(set) var known: [Known] = []
     private(set) var breaks: [Break] = []
@@ -39,7 +39,9 @@ struct BalanceBook {
         let counted = entries.filter { !$0.line.isRemoved }
         lines = counted.map(\.line)
         totals = lines.reduce(into: [Decimal(0)]) { $0.append($0[$0.count - 1] + $1.amount) }
-        days = CoveredDays.joined(files.flatMap { $0.days(of: account.id) })
+        // A broker's file has no balances, and its trades don't lead to one here.
+        days = CoveredDays.joined(files.filter { file in !file.trades.contains { $0.account == account.id } }
+            .flatMap { $0.days(of: account.id) })
 
         var byDate: [CalendarDate: Known] = [:]
         for (number, file) in files.enumerated() {

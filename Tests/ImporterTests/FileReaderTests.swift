@@ -168,13 +168,47 @@ import TestSupport
         #expect(again.trades.map(\.id) == file.trades.map(\.id))
     }
 
-    @Test func tradesInAnAccountTypedByHandSayThatItChanges() throws {
-        var typed = Self.brokerage
-        typed.valuation = .balance
-        typed.currency = .eur
-        var reader = FileReader(library: library([typed]), today: "2026-12-31")
-        let file = try read(reader.read("fineco.csv", Samples.data("trades/fineco.csv"), account: "brokerage"))
-        #expect(file.startsTrades == ["brokerage"])
+    // MARK: A broker's file that starts mid-way
+
+    private func broker(_ rows: String...) -> Data {
+        Data((["Date,Type,Symbol,Quantity,Price,Fees,Amount"] + rows).joined(separator: "\n").utf8)
+    }
+
+    private func typed(_ value: Valuation?) -> Library {
+        var account = Self.brokerage
+        account.valuation = .balance
+        var library = library([account])
+        if let value { library.upsert(value) }
+        return library
+    }
+
+    @Test func tradesAfterAValueDontReplaceIt() throws {
+        let file = broker("2026-12-14,Deposit,,,,,1000.00", "2026-12-15,Buy,VTI,2,374.10,0,-748.20")
+        var reader = FileReader(library: typed(Valuation(account: "brokerage", date: "2026-11-30", balance: 50000)), today: "2026-12-31")
+        #expect(try read(reader.read("a.csv", file, account: "brokerage")).startsTrades.isEmpty)
+        // All its history says what's in it.
+        reader = FileReader(library: typed(Valuation(account: "brokerage", date: "2026-12-20", balance: 1000)), today: "2026-12-31")
+        #expect(try read(reader.read("a.csv", file, account: "brokerage")).startsTrades == ["brokerage"])
+    }
+
+    @Test(arguments: [
+        ["2026-12-15,Sell,VTI,2,374.10,0,748.20"],
+        ["2026-12-01,Buy,VTI,2,374.10,0,-748.20", "2026-12-15,Buy,VTI,2,374.10,0,-748.20"],
+        ["2026-12-01,Deposit,,,,,100.00", "2026-12-02,Buy,VTI,2,374.10,0,-748.20", "2026-12-15,Buy,VTI,2,374.10,0,-748.20"],
+    ]) func aNewAccountWhoseTradesStartMidWayNeedsAValue(_ rows: [String]) throws {
+        let data = Data((["Date,Type,Symbol,Quantity,Price,Fees,Amount"] + rows).joined(separator: "\n").utf8)
+        var reader = FileReader(library: library([]), today: "2026-12-31")
+        let file = try read(reader.read("Broker trades.csv", data))
+        let account = try #require(file.newAccounts.first)
+        #expect(file.needsValues == [account.id])
+        #expect(reader.library.accounts[account.id]?.recordsTrades == false)
+    }
+
+    @Test func aDepositBookedAfterItsBuyIsFine() throws {
+        var reader = FileReader(library: library([]), today: "2026-12-31")
+        let file = try read(reader.read("Broker trades.csv", broker(
+            "2026-12-14,Buy,VTI,2,374.10,0,-748.20", "2026-12-16,Deposit,,,,,1000.00", "2026-12-20,Buy,VTI,0.5,374.10,0,-187.05")))
+        #expect(file.needsValues.isEmpty)
     }
 
     @Test func aFileThatIsntATableSaysSo() {

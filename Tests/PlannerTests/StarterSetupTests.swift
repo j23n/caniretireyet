@@ -377,6 +377,22 @@ struct StarterSetupTests {
         #expect(library.replacement(of: pension) == nil)
     }
 
+    @Test func aBrokersTradesReplaceTheInvestmentsOnceTheyHoldEnough() throws {
+        var library = emptyLibrary()
+        StarterSetup.addEstimates(StarterAnswers(investments: d("60000")), to: &library, on: today)
+        let estimate = try #require(library.openStartingEstimates.first)
+        library.accounts["broker"] = Account(id: "broker", name: "Broker", kind: .brokerage, currency: .eur, opened: "2026-01-10")
+        library.upsert(Trade(account: "broker", date: "2026-01-10", id: "a", type: .deposit, amount: d("1000")))
+        #expect(library.replacement(of: estimate) == .remove)
+        #expect(!library.holdEnough(toReplace: estimate, on: today))
+        library.upsert(Trade(account: "broker", date: "2026-01-11", id: "b", type: .deposit, amount: d("40000")))
+        #expect(library.holdEnough(toReplace: estimate, on: today))
+        // Nothing has a price yet, so what it cost counts.
+        library.upsert(Trade(account: "broker", date: "2026-01-12", id: "c", type: .buy, instrument: "fund", quantity: 10,
+                             price: 4000, currency: .eur))
+        #expect(library.holdEnough(toReplace: estimate, on: today))
+    }
+
     @Test func historyFromBeforeTheEstimateRemovesIt() throws {
         let (library, _) = libraryWithCurrentAccount(from: "2026-01-31")
         let cash = try #require(library.openStartingEstimates.first { $0.kind == .savings })

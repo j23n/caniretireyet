@@ -43,6 +43,19 @@ import Tracker
         return records
     }
 
+    @Test func tradesAfterAValueAskWhatItIsWorthNow() throws {
+        var records = records(account("broker", .brokerage, .balance))
+        records.type(50_000, of: "broker", on: "2026-11-30")
+        var trades = file("a", "1", "broker", "2026-12-14"..."2026-12-28")
+        trades.trades = [Trade(account: "broker", date: "2026-12-14", id: "d", type: .deposit, amount: 1000)]
+        records.add([trades])
+        #expect(overview(records).rows.first?.status == .needsBalance("2026-12-28"))
+        #expect(overview(records).rows.first?.value == 50_000)
+        records.type(51_200, of: "broker", on: "2026-12-28")
+        #expect(overview(records).rows.first?.status == .upTo("2026-12-28"))
+        #expect(overview(records).rows.first?.value == 51_200)
+    }
+
     @Test func eachAccountSaysTheOneThingThatMatters() throws {
         var records = records(account("checking", .cash), account("savings", .savings), account("joint", .cash),
                               account("pension", .pensionFund, .balance), account("bike", .belongings))

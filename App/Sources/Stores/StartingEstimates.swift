@@ -8,10 +8,11 @@ extension Library {
     /// them (`replacement(of:)`): each closes the day before their values
     /// start, continued by its successor, or goes when they reach back to
     /// its day. Plans pay into the account that takes its place. Estimates
-    /// that nothing replaces stay.
-    mutating func replaceStartingEstimates() {
+    /// stay that nothing replaces, or only accounts that hold a small part
+    /// of them.
+    mutating func replaceStartingEstimates(on date: CalendarDate) {
         for estimate in openStartingEstimates {
-            guard let replacement = replacement(of: estimate) else { continue }
+            guard holdEnough(toReplace: estimate, on: date), let replacement = replacement(of: estimate) else { continue }
             handOverContributions(of: estimate, replacement: replacement)
             switch replacement {
             case .remove:
@@ -38,10 +39,10 @@ extension Library {
 
 extension Records {
     /// What files bring to the accounts and the plan of first launch.
-    mutating func replaceGuesses(month guess: String?) {
+    mutating func replaceGuesses(month guess: String?, today: CalendarDate) {
         let before = library()
         var after = before
-        after.replaceStartingEstimates()
+        after.replaceStartingEstimates(on: today)
         after.replaceGuessedMonth(guess)
         if after != before { record(after, over: before) }
     }

@@ -7,8 +7,8 @@ import Model
 public struct FilesOverview: Hashable, Sendable {
     /// What an account's line says: what it asks for, or how far it goes.
     public enum Status: Hashable, Sendable {
-        /// Its files have no balance, so its value isn't known: what was in
-        /// it on this day?
+        /// Its files have no balance, or a broker's start after its history
+        /// did, so its value isn't known: what was in it on this day?
         case needsBalance(CalendarDate)
         /// Money moved on days that no file covers.
         case missing(Gap)
@@ -85,7 +85,8 @@ public struct FilesOverview: Hashable, Sendable {
     private static func status(of account: Account, covered: [ClosedRange<CalendarDate>], records: Records,
                                reading: RecordsReading) -> Status {
         let values = reading.library.valuations(for: account.id)
-        if let last = covered.last?.upperBound, account.valuationMode == .balance, values.isEmpty {
+        if let last = covered.last?.upperBound, account.valuationMode == .balance,
+           values.isEmpty || values.last.map({ $0.date < last }) == true && !reading.library.trades(for: account.id).isEmpty {
             return .needsBalance(last)
         }
         if let gap = reading.gaps.last(where: { $0.account == account.id && $0.answer == nil }) { return .missing(gap) }

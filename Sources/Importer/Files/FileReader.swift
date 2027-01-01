@@ -86,6 +86,7 @@ public struct FileReader: Sendable {
         for account in file.newAccounts { library.accounts[account.id] = account }
         for instrument in file.newInstruments { library.instruments[instrument.id] = instrument }
         for account in file.startsTrades { library.accounts[account]?.valuation = .trades }
+        for account in file.needsValues { library.accounts[account]?.valuation = .balance }
         // A line that's here stays as it is: it may be sorted.
         for line in file.lines where library.line(line.key) == nil { library.upsert(line) }
         for trade in file.trades where library.trade(trade.key) == nil { library.upsert(trade) }
@@ -334,7 +335,17 @@ public struct FileReader: Sendable {
             return account
         }
         file.newInstruments = preview.newInstruments.map(\.instrument)
-        file.startsTrades = traded.filter { library.accounts[$0]?.recordsTrades == false }.sorted()
+        var known = library
+        for instrument in file.newInstruments where known.instruments[instrument.id] == nil {
+            known.instruments[instrument.id] = instrument
+        }
+        for account in traded.sorted() {
+            if known.tradesTellAll(about: account, with: file.trades) {
+                if library.accounts[account]?.recordsTrades == false { file.startsTrades.append(account) }
+            } else if library.accounts[account]?.recordsTrades != false, library.trades(for: account).isEmpty {
+                file.needsValues.append(account)
+            }
+        }
         return file
     }
 
