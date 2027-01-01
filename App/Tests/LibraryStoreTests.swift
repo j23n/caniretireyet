@@ -106,31 +106,6 @@ struct LibraryStoreTests {
         await again.close()
     }
 
-    @Test func anEarlierVersionsFolderCanBeBroughtInByHand() async throws {
-        let device = try Device()
-        defer { device.end() }
-        let store = await device.open()
-        try await store.createLibrary(settings: LibrarySettings())
-        #expect(store.formerLibrary == nil)
-        try await store.commit { $0.accounts["checking"] = Self.checking }
-        let example = try #require(Bundle.main.url(forResource: "ExampleLibrary", withExtension: nil))
-        let folder = device.folder.appendingPathComponent("Copy"), before = store.library
-        await #expect(throws: LibraryStoreError.noLibraryThere) { try await store.bringIn(folder: device.folder) }
-        try FileManager.default.copyItem(at: example, to: folder)
-
-        // What came out different is said first, and nothing is replaced.
-        let account = folder.appendingPathComponent("accounts/directa.json"), whole = try Data(contentsOf: account)
-        try Data("{".utf8).write(to: account)
-        #expect(try await store.bringIn(folder: folder).contains(.unreadable(["accounts/directa.json"])))
-        #expect(store.library == before)
-
-        try whole.write(to: account)
-        #expect(try await store.bringIn(folder: folder).isEmpty)
-        #expect(store.library.accounts == PreviewLibrary.library.accounts)
-        #expect(await store.backups().first?.reason == "before bringing in files")
-        await store.close()
-    }
-
     /// A file that can't be read stops the conversion until the person says
     /// to go on.
     @Test func whatDidntMoveOverIsAskedAbout() async throws {

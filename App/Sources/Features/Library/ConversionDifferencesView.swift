@@ -2,15 +2,12 @@ import Model
 import RecordStorage
 import SwiftUI
 
-/// What a launch, or *Bring In a Folder…*, shows when an earlier version's
-/// library came out different in the new store (`LibraryConversion`): each
-/// difference, and *Use It Anyway*.
+/// What a launch shows when an earlier version's library came out different in
+/// the new store (`LibraryConversion`): each difference, and *Use It Anyway*.
 struct ConversionDifferencesView: View {
     let differences: [LibraryConversion.Difference]
-    /// Closes it without using the library. Without it, there's no other way on.
-    var cancel: (() -> Void)?
-    let accept: () async -> Void
 
+    @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
     @State private var isConfirming = false
 
@@ -39,7 +36,6 @@ struct ConversionDifferencesView: View {
             }
             .background(Palette.card, in: RoundedRectangle(cornerRadius: Metrics.cardRadius, style: .continuous))
             HStack(spacing: Metrics.m) {
-                if let cancel { Button("Cancel", role: .cancel, action: cancel) }
                 ShareLink("Share the List", item: lines.joined(separator: "\n"))
                 Button("Use It Anyway") { isConfirming = true }
                     .buttonStyle(.borderedProminent)
@@ -51,7 +47,7 @@ struct ConversionDifferencesView: View {
         .background(Palette.page)
         .confirmationDialog("Use your library with these differences?", isPresented: $isConfirming, titleVisibility: .visible) {
             Button("Use It Anyway") {
-                Task { await accept() }
+                Task { await library.acceptConversion() }
             }
         } message: {
             Text("The old files stay on this device.")
@@ -94,6 +90,6 @@ struct ConversionWords {
 #Preview("Differences") {
     ConversionDifferencesView(differences: [
         .setup, .worth("conto-fineco", "2026-09-30", before: 4210.55, after: 4200.55), .holdings("directa", "2026-08-31"),
-    ]) {}
+    ])
     .previewEnvironment()
 }

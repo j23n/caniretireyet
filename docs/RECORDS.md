@@ -80,7 +80,7 @@ Settings, *Backups* lists them. Restoring one replaces the library, after a copy
 
 `LibraryConversion` reads the folder of an earlier version, from a copy, so the folder is never changed. It compares the library it gets with the old one: each account's worth and holdings on each day it had a value or traded, its transactions, its money in and out, the prices, and everything that was set up. What isn't the same is in `differences`.
 
-The app does this by itself the first time it opens without a library in its store. When something differs, it lists it and waits for *Use It Anyway*. *Bring In a Folder…* in Settings, *Backups*, does it again, or with another folder, and replaces the library after a copy of how it is.
+The app does this by itself the first time it opens without a library in its store. When something differs, it lists it and waits for *Use It Anyway*.
 
 ## In the app
 

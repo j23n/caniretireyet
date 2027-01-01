@@ -108,7 +108,7 @@ struct RootView: View {
             case .starting, .needsSetup:
                 LibraryOpeningView()
             case .differs(let differences):
-                ConversionDifferencesView(differences: differences) { await library.acceptConversion() }
+                ConversionDifferencesView(differences: differences)
             case .failed(let message):
                 LibraryUnavailableView(message: message)
             case .ready:
