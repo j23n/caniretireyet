@@ -67,6 +67,25 @@ struct MoneyMonthsTests {
         #expect(months[2].accounts.map(\.status) == [.balanceOnly, .balanceOnly])
     }
 
+    /// Sort's "The same for the others" counts a month's own days: after the
+    /// value before, or from the first line's calendar month.
+    @Test func aMonthsDaysStartAfterTheValueBeforeOrWithItsFirstLinesMonth() throws {
+        var library = Self.library()
+        let january = try #require(library.accountMonth(of: "conto", through: "2026-01-31"))
+        #expect(january.startsAfter == "2025-12-31")
+
+        library.accounts["new"] = Account(id: "new", name: "New", kind: .cash, currency: .eur, opened: "2026-01-01")
+        for (date, id) in [("2026-01-05", "first"), ("2026-02-10", "second"), ("2026-02-20", "later")]
+            as [(CalendarDate, BankLineID)] {
+            library.upsert(BankLine(account: "new", date: date, id: id, amount: -10, statementClass: .spending))
+        }
+        let first = try #require(library.accountMonth(of: "new", through: "2026-02-14"))
+        #expect(first.from == nil)
+        #expect(first.startsAfter == "2025-12-31")
+        #expect(first.through == "2026-02-14")
+        #expect(first.lines.map(\.id) == ["first", "second"])
+    }
+
     @Test func aMonthOffByALineSaysByHowMuch() throws {
         var library = Self.library()
         library.upsert(Self.line("2026-01-20", "fee", d("-35.05"), .spending))
