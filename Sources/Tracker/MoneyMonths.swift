@@ -71,6 +71,13 @@ public struct AccountMonth: Hashable, Sendable, Identifiable {
     /// Its lines, removed ones too, sorted by key.
     public var lines: [BankLine] { stretch.lines }
 
+    /// The day its own days start after: the value before's, or in the
+    /// account's first month, which has none, the last one before its first
+    /// line's calendar month. `nil` for a first month without lines.
+    public var startsAfter: CalendarDate? {
+        from ?? lines.map(\.date).min()?.yearMonth.previous.lastDay
+    }
+
     /// The lines still suggestions: not confirmed, and not removed.
     public var linesToCheck: Int { lines.filter { !$0.isConfirmed && !$0.isRemoved }.count }
 
