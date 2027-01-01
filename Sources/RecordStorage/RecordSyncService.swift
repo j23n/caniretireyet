@@ -7,8 +7,8 @@ import SyncKitUI
 public protocol RecordSyncHost: AnyObject, Sendable {
     /// Waits until every edit made in the app is in the store.
     func savePendingEdits() async
-    /// What's in the library, or `nil` without one.
-    func libraryContents() async -> SyncContents?
+    /// What's in the library, such as `3 accounts`, or `nil` without one.
+    func libraryContents() async -> String?
     /// Another device's library is about to replace or join this one's.
     func willJoin() async throws
     /// ``RecordStore/records`` changed with what other devices did, or are all
@@ -29,6 +29,7 @@ public actor RecordSyncService: SyncService {
     private var store: RecordStore?
     public private(set) var places: SyncPlaceStore?
     public private(set) var cloud: CloudKitObjectStore?
+    private var backups: RecordBackups?
     private weak var host: (any RecordSyncHost)?
 
     public init() {}
@@ -36,10 +37,11 @@ public actor RecordSyncService: SyncService {
     /// Whose library it is. Call it before anything else.
     public func serve(_ host: any RecordSyncHost) { self.host = host }
 
-    /// - Parameter places: what the store syncs through, when the person may
-    ///   choose where that is.
-    public func open(_ store: RecordStore, places: SyncPlaceStore? = nil, cloud: CloudKitObjectStore? = nil) {
-        (self.store, self.places, self.cloud) = (store, places, cloud)
+    /// - Parameter places: what the store syncs through. Without it, this build
+    ///   can't sync.
+    public func open(_ store: RecordStore, places: SyncPlaceStore? = nil, cloud: CloudKitObjectStore? = nil,
+                     backups: RecordBackups? = nil) {
+        (self.store, self.places, self.cloud, self.backups) = (store, places, cloud, backups)
     }
 
     private var opened: RecordStore {
@@ -57,11 +59,19 @@ public actor RecordSyncService: SyncService {
     }
 
     public var appID: String { RecordStore.appID }
-    public var hasStore: Bool { store != nil && (places?.hasStore ?? true) }
+    public var hasStore: Bool { store != nil && places?.hasStore == true }
 
     // MARK: The library
 
-    public func contents() async -> SyncContents? { await host?.libraryContents() }
+    public func contents() async -> SyncContents? {
+        guard let text = await host?.libraryContents() else { return nil }
+        let size = await localSize()
+        return SyncContents(text, bytes: size.blobs + size.database)
+    }
+
+    public func ownStorage() async -> [SyncStoragePart] {
+        backups.map { [SyncStoragePart("Backups", files: [$0.folder])] } ?? []
+    }
 
     public func title(of id: EntityID) async -> String? {
         guard let records = await store?.records, let kind = RecordEntities.Kind(rawValue: id.kind) else { return nil }

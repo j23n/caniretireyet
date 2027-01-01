@@ -46,6 +46,10 @@ public actor RecordStore {
     /// Lets go of the folder. Don't use this one afterwards.
     public func close() async { await engine.close() }
 
+    /// Whether this device is in a library that syncs, or was until another
+    /// device removed it.
+    public var isInVault: Bool { get async { await engine.phase != .off } }
+
     // MARK: Reading
 
     /// Reads everything. Call it first, and after this device joined or

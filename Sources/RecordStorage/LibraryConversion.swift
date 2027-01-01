@@ -30,6 +30,9 @@ public struct LibraryConversion: Sendable {
     /// Empty when everything is the same.
     public var differences: [Difference]
 
+    /// Whether an earlier version kept a library in `folder`.
+    public static func isLibrary(_ folder: URL) -> Bool { LibraryFolder(root: folder).containsLibrary }
+
     /// Reads the library in `folder` and converts it. It works on a copy, so
     /// the folder is never changed.
     public init(folder: URL) throws {

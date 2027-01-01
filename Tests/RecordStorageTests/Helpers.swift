@@ -32,7 +32,7 @@ final class TestDevice: @unchecked Sendable {
     private(set) var store: RecordStore
     private(set) var service = RecordSyncService()
 
-    init(_ name: String, place: any ObjectStore = NoPlace(), clock: TestClock = TestClock()) async throws {
+    init(_ name: String, place: any ObjectStore = NoSyncPlace(), clock: TestClock = TestClock()) async throws {
         self.name = name
         self.place = place
         self.clock = clock
@@ -65,15 +65,6 @@ final class TestDevice: @unchecked Sendable {
         change(&after)
         try await store.save(RecordChanges(from: before, to: after))
     }
-}
-
-/// A build without iCloud, or a person who didn't choose a place.
-struct NoPlace: ObjectStore {
-    private var unavailable: ObjectStoreError { .unavailable("no place") }
-    func list(_ prefix: String) async throws -> [String] { throw unavailable }
-    func get(_ name: String) async throws -> Data { throw unavailable }
-    func create(_ name: String, _ data: Data) async throws { throw unavailable }
-    func delete(_ name: String) async throws { throw unavailable }
 }
 
 /// Two devices that sync through a folder.
