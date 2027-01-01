@@ -259,7 +259,7 @@ final class OnboardingModel {
 
     /// The starting estimates and the first plan, as the main plan, in a
     /// new library (one synced from another device keeps its own, as does
-    /// one whose files didn't all load), and only in the currency of
+    /// one with something this version can't read), and only in the currency of
     /// `settings`, which the amounts were typed in: a library that arrived
     /// from another device meanwhile is opened instead. No plan without spending
     /// outside the euro (`PlanEditing.starterPlan`). When they can't be
@@ -278,7 +278,7 @@ final class OnboardingModel {
             existing.settings.person = settings.person
             existing.settings.taxResidence = settings.taxResidence
         }
-        guard library.canEdit, existing.plans.isEmpty, existing.accounts.isEmpty, library.unloadedFiles.isEmpty,
+        guard library.canEdit, existing.plans.isEmpty, existing.accounts.isEmpty, library.unreadable.isEmpty,
               existing.settings.baseCurrency == settings.baseCurrency
         else {
             openedExistingLibrary = !existing.plans.isEmpty || !existing.accounts.isEmpty

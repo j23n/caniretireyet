@@ -1,115 +1,59 @@
 import Model
-import Storage
+import RecordStorage
 import SwiftUI
+import UniformTypeIdentifiers
 #if os(macOS)
 import AppKit
 #endif
 
-/// Settings, then *Files & backups*. What went wrong comes first, when
-/// something did: files that couldn't be read, and those a save found changed
-/// elsewhere since launch (PLAN.md, "Merging, saving and undo"). Then the
-/// backups in `backups/`, each of which can be restored, *Export as CSV…*, and
-/// where the library is.
+/// Settings, then *Backups*: the readable copies of the library that this
+/// device keeps (docs/RECORDS.md, "Backups"), each of which can be restored or
+/// shared, and *Export as CSV…*.
 struct BackupsScreen: View {
     @Environment(LibraryStore.self) private var library
-    @State private var backups: [Backup] = []
-    /// The backup *Restore…* asks about.
-    @State private var restoring: Backup?
+    @Environment(\.locale) private var locale
+    @State private var backups: [RecordBackup] = []
+    /// The backup that *Restore…* asks about.
+    @State private var restoring: RestoreFrom?
+    @State private var choosesFile = false
     @State private var isRestoring = false
     /// What the last restore did, or why it failed.
-    @State private var restoreNote: String?
-    @State private var restoreFailed = false
-    /// Whether every backup shows, not only the newest ``shownBackups``.
-    @State private var showsAllBackups = false
+    @State private var note: (text: String, failed: Bool)?
     @State private var csvExport: LibraryCSVExport?
 
-    /// How many backups show until *Show All N Backups*, so the page's other
-    /// sections stay in sight. A library can have thousands, one for each
-    /// import, and a row for each would take long to lay out.
-    static let shownBackups = 5
+    /// A backup, or a copy of one that's kept elsewhere.
+    private struct RestoreFrom {
+        var file: URL
+        var name: String
+    }
 
     init() {}
 
     var body: some View {
         Form {
-            if !library.issues.isEmpty {
-                Section("Files with problems") {
-                    ForEach(Array(library.issues.enumerated()), id: \.offset) { _, issue in
-                        Label {
-                            VStack(alignment: .leading) {
-                                Text(issue.path).font(.app(.callout).monospaced())
-                                Text(issue.message).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                            }
-                            .privacySensitiveInFeedback()
-                        } icon: {
-                            Image(systemName: issue.severity == .error ? "xmark.octagon" : "exclamationmark.triangle")
-                                .foregroundStyle(issue.severity == .error ? Palette.critical : Palette.warning)
-                        }
-                    }
-                }
-            }
-
-            // What two devices changed in a synced library is on the Sync page.
-            if !library.saveNotices.isEmpty {
-                Section {
-                    ForEach(library.saveNotices) { notice in
-                        Label {
-                            VStack(alignment: .leading, spacing: Metrics.xs) {
-                                Text(notice.path).font(.app(.callout).monospaced())
-                                Text(notice.summary).font(.app(.footnote)).foregroundStyle(Palette.secondaryInk)
-                                Text(notice.date, format: .dateTime.day().month().hour().minute())
-                                    .font(.app(.caption))
-                                    .foregroundStyle(Palette.mutedInk)
-                            }
-                            .privacySensitiveInFeedback()
-                        } icon: {
-                            Image(systemName: "doc.on.doc").foregroundStyle(Palette.warning)
-                        }
-                    }
-                    Button("Clear this list") { library.dismissSaveNotices() }
-                } header: {
-                    Text("Changed elsewhere")
-                } footer: {
-                    Text("When the app saves a file that was changed elsewhere, it merges history record by record, and "
-                        + "copies any other file to backups before replacing it.")
-                }
-            }
-
             Section {
                 if backups.isEmpty {
-                    Text("No backups yet. The app makes one before an import or an upgrade.")
+                    Text("No backup yet.")
                         .foregroundStyle(Palette.secondaryInk)
                 }
-                let newestFirst = Array(backups.reversed())
-                ForEach(showsAllBackups ? newestFirst : Array(newestFirst.prefix(Self.shownBackups)),
-                        id: \.name) { backup in
-                    LabeledContent {
-                        HStack(spacing: Metrics.s) {
-                            Text(backup.created, format: .dateTime.day().month().year().hour().minute())
-                                .privacySensitiveInFeedback()
-                            Button("Restore…") { restoring = backup }
-                                .textButtonStyle()
-                                .disabled(isRestoring)
-                        }
-                    } label: {
-                        Text(backup.label)
-                            .privacySensitiveInFeedback()
-                    }
+                ForEach(backups) { row($0) }
+                Button("Restore from a File…") { choosesFile = true }
+                    .disabled(isRestoring || !library.canEdit)
+                #if os(macOS)
+                if let first = backups.first {
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([first.url]) }
                 }
-                if !showsAllBackups && backups.count > Self.shownBackups {
-                    Button("Show All \(backups.count) Backups") { showsAllBackups = true }
-                }
-                if let restoreNote {
-                    Text(restoreNote)
+                #endif
+                if let note {
+                    Text(note.text)
                         .font(.app(.footnote))
-                        .foregroundStyle(restoreFailed ? Palette.critical : Palette.secondaryInk)
+                        .foregroundStyle(note.failed ? Palette.critical : Palette.secondaryInk)
                         .privacySensitiveInFeedback()
                 }
             } header: {
                 Text("Backups")
             } footer: {
-                Text("Copies in the library's backups folder. Restoring one puts its files back as they were, after "
-                    + "copying them as they are now to a new backup. Safe to delete.")
+                Text("One a day, for the last seven days. Each has everything, and isn’t encrypted.")
             }
 
             Section {
@@ -120,146 +64,70 @@ struct BackupsScreen: View {
             } footer: {
                 Text("Everything in your library, as files a spreadsheet opens.")
             }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Backups")
+        .sheet(item: $csvExport) { LibraryCSVExportSheet(export: $0) }
+        .task { backups = await library.backups() }
+        .fileImporter(isPresented: $choosesFile, allowedContentTypes: [.json]) { result in
+            if case .success(let file) = result { restoring = RestoreFrom(file: file, name: file.lastPathComponent) }
+        }
+        .confirmationDialog("Go back to this backup?", isPresented: asks, titleVisibility: .visible,
+                            presenting: restoring) { from in
+            Button("Restore", role: .destructive) {
+                Task { await restore(from) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { from in
+            Text("Your library goes back to how it was in \(from.name). A backup of how it is now is kept first.")
+        }
+    }
 
-            Section("Library") {
-                LibraryLocationRows()
-                LabeledContent("Status", value: statusText)
-                if let saved = library.lastSavedAt {
-                    LabeledContent("Last saved") {
-                        Text(saved, format: .dateTime.day().month().hour().minute())
-                    }
+    private func row(_ backup: RecordBackup) -> some View {
+        LabeledContent {
+            HStack(spacing: Metrics.m) {
+                ShareLink(item: backup.url) {
+                    Label("Share", systemImage: "square.and.arrow.up")
+                        .labelStyle(.iconOnly)
                 }
-                if let synced = library.lastSyncedAt {
-                    LabeledContent("Last change from elsewhere") {
-                        Text(synced, format: .dateTime.day().month().hour().minute())
-                    }
-                }
-                if let reason = library.readOnlyReason {
-                    Text(LibraryStoreError.readOnly(reason).message)
+                .buttonStyle(.borderless)
+                Button("Restore…") { restoring = RestoreFrom(file: backup.url, name: "the backup of \(day(backup))") }
+                    .textButtonStyle()
+                    .disabled(isRestoring || !library.canEdit)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(day(backup))
+                if let reason = backup.reason {
+                    Text(reason.prefix(1).uppercased() + reason.dropFirst())
                         .font(.app(.footnote))
                         .foregroundStyle(Palette.secondaryInk)
                 }
-                NavigationLink("About the library's files") { LibraryFilesHelp() }
             }
-        }
-        .formStyle(.grouped)
-        .navigationTitle("Files & backups")
-        .sheet(item: $csvExport) { LibraryCSVExportSheet(export: $0) }
-        .task(id: library.revision) {
-            backups = await library.backups()
-        }
-        .refreshable {
-            await library.reloadAll()
-        }
-        .confirmationDialog("Restore this backup?", isPresented: isConfirmingRestore, titleVisibility: .visible,
-                            presenting: restoring) { backup in
-            Button("Restore", role: .destructive) {
-                Task { await restore(backup) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: { backup in
-            Text(Self.restoreQuestion(for: backup))
+            .privacySensitiveInFeedback()
         }
     }
 
-    private var isConfirmingRestore: Binding<Bool> {
+    private func day(_ backup: RecordBackup) -> String { AmountFormat.mediumDate(backup.date, locale: locale) }
+
+    private var asks: Binding<Bool> {
         Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } })
     }
 
-    /// Restores `backup` (``LibraryStore/restore(_:)``) and says how it went.
-    private func restore(_ backup: Backup) async {
+    private func restore(_ from: RestoreFrom) async {
         isRestoring = true
         defer { isRestoring = false }
         do {
-            try await library.restore(backup)
-            restoreFailed = false
-            restoreNote = "Restored the \(backup.label) backup of \(Self.dateText(backup.created)): "
-                + "\(Wording.count(backup.files.count, "file")) put back."
+            try await library.restore(from: from.file)
+            note = ("Your library is back to how it was in \(from.name).", false)
         } catch {
-            restoreFailed = true
-            restoreNote = "The backup couldn't be restored. \(LibraryStore.describe(error))"
+            note = ("The backup couldn’t be restored. \(LibraryStore.describe(error))", true)
         }
         backups = await library.backups()
     }
-
-    /// What restoring `backup` does, in the confirmation.
-    static func restoreQuestion(for backup: Backup) -> String {
-        let date = dateText(backup.created)
-        var sentences: [String] = []
-        switch backup.files.count {
-        case 0: break
-        case 1: sentences.append("Its file goes back to how it was on \(date), over any changes made to it since.")
-        default:
-            sentences.append("Its \(backup.files.count) files go back to how they were on \(date), over any changes "
-                + "made to them since.")
-        }
-        if !backup.absentFiles.isEmpty {
-            sentences.append("\(Wording.count(backup.absentFiles.count, "file")) it didn't have will be deleted.")
-        }
-        sentences.append("The files as they are now are copied to a new backup first.")
-        return sentences.joined(separator: " ")
-    }
-
-    static func dateText(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month().year().hour().minute())
-    }
-
-    private var statusText: String {
-        switch library.activity {
-        case .idle: library.lastError == nil ? "Up to date" : "Last save failed"
-        case .loading: "Loading…"
-        case .saving: "Saving…"
-        }
-    }
 }
 
-/// Where the library is kept, and showing it in Finder on the Mac.
-struct LibraryLocationRows: View {
-    @Environment(LibraryStore.self) private var library
-
-    init() {}
-
-    var body: some View {
-        LabeledContent("Location", value: library.folder == nil ? "Not open" : "This device")
-        if let folder = library.folder {
-            #if os(macOS)
-            Button("Show in Finder") { show(folder) }
-            #else
-            // It's in Application Support, and Files only shows the apps' Documents folders.
-            Text("Files can't show a library kept on this device.")
-                .font(.app(.footnote))
-                .foregroundStyle(Palette.secondaryInk)
-            #endif
-        }
-    }
-
-    #if os(macOS)
-    private func show(_ folder: URL) {
-        // Finder opens the library folder with library.json selected, not
-        // the folder's parent.
-        let settings = folder.appendingPathComponent(LibraryFile.settings.path)
-        let item = FileManager.default.fileExists(atPath: settings.path) ? settings : folder
-        NSWorkspace.shared.activateFileViewerSelecting([item])
-    }
-    #endif
-}
-
-/// What the library folder is and how its files are organised: the README
-/// the app writes into it.
-struct LibraryFilesHelp: View {
-    var body: some View {
-        ScrollView {
-            Text(LibraryFolder.readme)
-                .font(.app(.callout).monospaced())
-                .textSelection(.enabled)
-                .padding()
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .navigationTitle("The library's files")
-    }
-}
-
-#Preview("Files & backups") {
+#Preview("Backups") {
     NavigationStack {
         BackupsScreen()
     }

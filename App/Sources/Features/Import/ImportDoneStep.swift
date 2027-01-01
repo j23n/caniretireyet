@@ -91,12 +91,8 @@ struct ImportDoneStep: View {
 
     private func summarySection(_ receipt: ImportReceipt) -> some View {
         Section {
-            if receipt.isUndone, !receipt.undoNotes.isEmpty {
-                StatusBanner(.warning, "The import was undone, except for later changes",
-                             message: receipt.undoNotes.joined(separator: "\n"), personal: .message)
-            } else if receipt.isUndone {
-                StatusBanner(.info, "The import was undone",
-                             message: "The library's files are back to how they were before it.")
+            if receipt.isUndone {
+                StatusBanner(.info, "The import was undone")
             } else if receipt.hasChanges {
                 StatusBanner(.success, receipt.summary ?? "Imported \(receipt.fileName)", personal: .title)
             } else if receipt.kept > 0 {
@@ -213,20 +209,12 @@ struct ImportDoneStep: View {
     }
 
     private static func undoFooter(_ receipt: ImportReceipt) -> String {
-        let files = receipt.changedFileCount == 1 ? "1 file" : "\(receipt.changedFileCount) files"
-        if receipt.isUndone, !receipt.undoNotes.isEmpty {
-            return "Undone, except for what changed after the import, which was left in place."
-        }
-        if receipt.isUndone { return "Undone: the \(files) it wrote were put back." }
+        if receipt.isUndone { return "Undone." }
         if receipt.replacedEstimates {
             return "Not offered once your round amounts were replaced, which undoing the import would leave "
-                + "behind. Both edits have backups in Files & backups."
+                + "behind. You can undo both by restoring a backup, in Settings."
         }
-        if let backup = receipt.backup {
-            return "The import wrote \(files). They were copied to \(backup.path) first; undoing puts back what the "
-                + "import changed and leaves later edits alone."
-        }
-        return "The import wrote \(files)."
+        return "This takes back what the import changed. Later edits stay."
     }
 
     // MARK: Save as profile

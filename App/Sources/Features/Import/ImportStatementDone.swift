@@ -79,14 +79,6 @@ struct ImportStatementDone: View {
                         .foregroundStyle(Palette.ink)
                         .multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
-                    if receipt.isUndone {
-                        Text(receipt.undoNotes.joined(separator: "\n"))
-                            .font(.app(.body))
-                            .foregroundStyle(Palette.secondaryInk)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .privacySensitiveInFeedback()
-                    }
                 }
                 ImportAnswerFollowUp(model: model, receipt: receipt)
                 payToGive

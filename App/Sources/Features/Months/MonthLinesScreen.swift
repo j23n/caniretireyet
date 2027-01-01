@@ -1,4 +1,3 @@
-import DeviceSync
 import Importer
 import Model
 import SwiftUI
@@ -38,7 +37,8 @@ struct MonthLinesScreen: View {
     @State private var importsCSV = false
     @State private var typesTotals = false
     @State private var sorts = false
-    @State private var question: SyncQuestion?
+    /// The payment that may be in twice, while it's asked about.
+    @State private var repeated: RepeatedPayment?
     @State private var errorMessage: String?
 
     var body: some View {
@@ -78,7 +78,11 @@ struct MonthLinesScreen: View {
                 #endif
             }
         }
-        .syncQuestionSheet($question)
+        .confirmationDialog("Is this one payment or two?", isPresented: asksAboutPayment, titleVisibility: .visible,
+                            presenting: repeated) { payment in
+            Button("One Payment") { answer { $0.countOnce(payment) } }
+            Button("Two Payments") { answer { $0.countBoth(payment) } }
+        }
         .sheet(item: $editing) { selection in
             if let month, let account, let line = month.lines.first(where: { $0.key == selection.key }) {
                 NavigationStack {
@@ -191,10 +195,9 @@ struct MonthLinesScreen: View {
             // the months after it; *Accept* is the one button at the bottom.
             ScrollView {
                 VStack(alignment: .leading, spacing: Metrics.m) {
-                    SyncChoiceBanner(account: account.id)
-                    MonthAddsUpBanner(month: month, currency: account.currency) { question = .payment($0) }
+                    MonthAddsUpBanner(month: month, currency: account.currency) { repeated = $0 }
                     linesColumn(month, account: account)
-                    MonthAddsUpCard(month: month, currency: account.currency) { question = .payment($0) }
+                    MonthAddsUpCard(month: month, currency: account.currency) { repeated = $0 }
                     MonthsAfterCard(month: month, next: checkIn.status.openDate ?? checkIn.status.nextCheckIn,
                                     currency: account.currency)
                 }
@@ -233,11 +236,18 @@ struct MonthLinesScreen: View {
 
     @ViewBuilder
     private func sideCards(_ month: AccountMonth, account: Account) -> some View {
-        SyncChoiceBanner(account: account.id)
-        MonthAddsUpCard(month: month, currency: account.currency) { question = .payment($0) }
+        MonthAddsUpCard(month: month, currency: account.currency) { repeated = $0 }
         MonthTotalsCard(month: month, account: account)
         MonthsAfterCard(month: month, next: checkIn.status.openDate ?? checkIn.status.nextCheckIn,
                         currency: account.currency)
+    }
+
+    private var asksAboutPayment: Binding<Bool> {
+        Binding(get: { repeated != nil }, set: { if !$0 { repeated = nil } })
+    }
+
+    private func answer(_ edit: (inout Library) -> Void) {
+        do { try library.update(edit) } catch { errorMessage = LibraryStore.describe(error) }
     }
 
     private func subtitle(_ month: AccountMonth) -> String {

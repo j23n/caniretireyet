@@ -21,7 +21,6 @@ struct TodayScreen: View {
     @Environment(AppPreferences.self) private var preferences
     @Environment(CheckInStore.self) private var checkIn
     @Environment(AccountUpdateStore.self) private var updates
-    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
     @Environment(AppNavigation.self) private var navigation
@@ -60,7 +59,7 @@ struct TodayScreen: View {
     private func page(today: CalendarDate) -> some View {
         let mainPlan = library.mainPlan
         let latest = mainPlan == nil ? nil : plans.mainAnswer
-        let toDo = ToDo(on: today, library: library, checkIn: checkIn, plans: plans, budgets: budgets, sync: sync,
+        let toDo = ToDo(on: today, library: library, checkIn: checkIn, plans: plans, budgets: budgets,
                         preferences: preferences, locale: locale)
         let basis = mainPlan.map { IdeaStore.Basis(plan: $0, library: library, trials: trials, plans: plans) }
         return VStack(alignment: .leading, spacing: Metrics.l) {

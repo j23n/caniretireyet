@@ -1,4 +1,3 @@
-import Storage
 import SwiftUI
 
 /// A calm status message: an icon, a title and a sentence, with an optional
@@ -101,36 +100,23 @@ struct StatusBanner: View {
     }
 }
 
-/// The library's own state as banners: an upgrade of its format, read-only,
-/// what sync needs, a failed save, files that couldn't be read, and files a
-/// save copied to backups or kept because they changed elsewhere. Shows
-/// nothing when all is well. Screens put it at the top of their content; Today
-/// shows it with what's to do.
+/// The library's own state as banners: what sync needs, a failed save, a
+/// library that came from a backup, and what only a newer version of the app can
+/// read. Shows nothing when all is well. Screens put it at the top of their
+/// content; Today shows it with what's to do.
 struct LibraryStatusBanners: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    /// What the upgrade did, open in a sheet; closing it dismisses the banner.
-    @State private var shownUpgrade: LibraryUpgrade?
 
     /// Whether there's a banner to show: the body's conditions, for a
     /// screen that shows the banners in a card of its own (Today's
     /// what's to do).
     static func showsAny(for library: LibraryStore) -> Bool {
-        library.upgrade != nil || library.isReadOnly || library.syncNeedsYou || library.lastError != nil
-            || library.loadIssues.contains { $0.severity == .error }
-            || !library.saveNotices.isEmpty
+        library.syncNeedsYou || library.lastError != nil || library.broughtBackFrom != nil || !library.unreadable.isEmpty
     }
 
     var body: some View {
         VStack(spacing: Metrics.s) {
-            if let upgrade = library.upgrade {
-                StatusBanner(.info, LibraryUpgrade.title, message: upgrade.message, actionTitle: "Show details") {
-                    shownUpgrade = upgrade
-                }
-            }
-            if let reason = library.readOnlyReason {
-                StatusBanner(.info, "Read-only", message: LibraryStoreError.readOnly(reason).message)
-            }
             if library.syncNeedsYou {
                 StatusBanner(.warning, "Sync needs you",
                              message: "Your changes stay on this device until you choose what to do.",
@@ -140,24 +126,15 @@ struct LibraryStatusBanners: View {
                 StatusBanner(.error, "Something went wrong with the library", message: error, personal: .message,
                              actionTitle: "Dismiss") { library.dismissError() }
             }
-            let errors = library.loadIssues.filter { $0.severity == .error }
-            if !errors.isEmpty {
-                StatusBanner(
-                    .warning, errors.count == 1 ? "A file couldn't be read" : "\(errors.count) files couldn't be read",
-                    message: errors.prefix(3).map(\.description).joined(separator: "\n"), personal: .message,
-                    actionTitle: "Show details") { navigation.show(.files) }
+            if let date = library.broughtBackFrom {
+                StatusBanner(.info, "Your library comes from a backup",
+                             message: "It’s from \(AmountFormat.mediumDate(date)).", personal: .message,
+                             actionTitle: "OK") { library.dismissBroughtBack() }
             }
-            if !library.saveNotices.isEmpty {
-                let count = library.saveNotices.count
-                StatusBanner(
-                    .warning, count == 1 ? "Saving found a file changed elsewhere"
-                        : "Saving found \(count) files changed elsewhere",
-                    message: library.saveNotices.first?.summary, personal: .message,
-                    actionTitle: "Review") { navigation.show(.files) }
+            if !library.unreadable.isEmpty {
+                StatusBanner(.info, "Update Last Monday",
+                             message: "A newer version on another device added something that this one can’t show.")
             }
-        }
-        .sheet(item: $shownUpgrade, onDismiss: { library.dismissUpgrade() }) { upgrade in
-            LibraryUpgradeSheet(upgrade: upgrade)
         }
     }
 }
@@ -169,8 +146,6 @@ struct LibraryStatusBanners: View {
                      actionTitle: "Review") {}
         StatusBanner(.error, "Couldn't save your changes", message: "The disk is full.")
         StatusBanner(.success, "Saved")
-        StatusBanner(.info, LibraryUpgrade.title, message: LibraryUpgrade.example.message,
-                     actionTitle: "Show details") {}
         LibraryStatusBanners()
     }
     .padding()

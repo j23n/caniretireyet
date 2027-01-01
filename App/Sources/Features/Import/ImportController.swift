@@ -2,16 +2,15 @@ import Foundation
 import Importer
 import Model
 import Observation
-import Storage
 import Tracker
 
 /// The Import screen's state: the import in progress (``ImportFlow``) and
-/// the work that touches the library: importing with a backup first,
+/// the work that touches the library: importing,
 /// undoing, and saving the mapping as a profile.
 ///
 /// It belongs to the screen (UI.md, "How it's built": an import in progress
 /// belongs to the Import screen). Methods that write take the
-/// `LibraryStore`, which saves only the files that change.
+/// `LibraryStore`.
 @Observable @MainActor
 final class ImportController {
     /// The import in progress. Views read it and change it through its methods.
@@ -77,17 +76,13 @@ final class ImportController {
 
     // MARK: - Importing
 
-    /// Imports: applies the preview to the library as it is now and saves
-    /// (only the files that changed), with exactly those files backed up
-    /// into `backups/<timestamp>-import/` first, in the same queued
-    /// operation, and the files as written recorded in the backup after, so
-    /// undoing leaves later edits alone. Then shows Done, which says when
-    /// there was nothing to import.
+    /// Imports: applies the preview to the library as it is now and saves.
+    /// Then shows Done, which says when there was nothing to import.
     ///
     /// Bank statements with ``remembers`` on also save each file's profile
     /// with every file's rules and its lines' answers
     /// (`StatementBatch.apply(_:to:remembering:today:)`) in the same change,
-    /// so they're backed up and *Undo Import* takes them back too.
+    /// so *Undo Import* takes them back too.
     func runImport(in store: LibraryStore) async {
         guard !flow.previews.isEmpty, !isWorking else { return }
         isWorking = true
@@ -101,7 +96,7 @@ final class ImportController {
             var result: ImportResult?
             var before = Library()
             var profiles: [StatementBatch.RememberedProfile] = []
-            let backup = try await store.commit(backingUpAs: Backup.importLabel) { library in
+            let change = try await store.commit { library in
                 before = library
                 var applied = (result: ImportPreview.apply(previews, to: library),
                                remembered: [StatementBatch.RememberedProfile]())
@@ -120,12 +115,12 @@ final class ImportController {
                 receipt.remembered = ImportRemembered.list(profiles, fileNames: names, before: before,
                                                            after: result.library)
             }
-            receipt.backup = backup
+            receipt.change = change
             self.receipt = receipt
             beforeImport = reviewed
             flow.finish()
         } catch LibraryStoreError.saveFailed(let message) {
-            errorMessage = "The import couldn't be saved. \(message) The library shows what's on disk now."
+            errorMessage = "The import couldn't be saved. \(message) Your library is as it was."
         } catch {
             errorMessage = "Nothing was imported. \(LibraryStore.describe(error))"
         }
@@ -138,22 +133,18 @@ final class ImportController {
         receipt?.replacedEstimates = true
     }
 
-    /// Undoes the import, leaving edits made since in place: keeps a copy of
-    /// the files as they are now (`undo-import`, as `retire import --undo`
-    /// does), then puts back what the import changed and deletes the files
-    /// it created, unless they changed since. What was left in place is in
-    /// the receipt (``ImportReceipt/undoNotes``), and Done stays to say so.
-    /// When everything was undone, the import is back on Review with its
-    /// files and answers as they were, against the library as it is now.
+    /// Undoes the import, leaving edits made since in place. Then the import
+    /// is back on Review with its files and answers as they were, against the
+    /// library as it is now.
     func undoImport(in store: LibraryStore) async {
-        guard var receipt, receipt.canUndo, let backup = receipt.backup, !isWorking else { return }
+        guard var receipt, receipt.canUndo, let change = receipt.change, !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
         errorMessage = nil
         do {
-            receipt.undoReport = try await store.undo(backup, safetyLabel: Backup.undoImportLabel)
+            try await store.undo(change)
             receipt.isUndone = true
-            if receipt.undoNotes.isEmpty, var reviewed = beforeImport {
+            if var reviewed = beforeImport {
                 reviewed.setLibrary(store.library)
                 flow = reviewed
                 beforeImport = nil

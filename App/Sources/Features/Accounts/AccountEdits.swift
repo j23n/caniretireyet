@@ -1,4 +1,3 @@
-import DeviceSync
 import Model
 import SwiftUI
 
@@ -24,8 +23,6 @@ struct AccountEdits {
     var action: AccountAction?
     /// What waits for the user to confirm deleting it.
     var deletion: AccountDeletion?
-    /// The question about what two devices changed that's open.
-    var question: SyncQuestion?
     /// Why the last change failed, shown in an alert.
     var error: String?
 }
@@ -51,7 +48,6 @@ private struct AccountEditsModifier: ViewModifier {
             .sheet(item: $edits.action) { action in
                 AccountActionSheet(action: action)
             }
-            .syncQuestionSheet($edits.question)
             .confirmationDialog(title, isPresented: confirmsDeletion, titleVisibility: .visible,
                                 presenting: edits.deletion) { deletion in
                 Button(deletion.buttonTitle, role: .destructive) { delete(deletion) }

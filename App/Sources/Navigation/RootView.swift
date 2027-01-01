@@ -28,9 +28,15 @@ struct RootView: View {
             }
             .onAppear { lock.cover() }
             .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    let activity = BackgroundActivity(named: "Backup")
+                    Task {
+                        await library.backUp()
+                        activity.end()
+                    }
+                }
                 guard phase == .active else { return }
                 lock.cover()
-                Task { await library.refreshFromDisk() }
                 // A free month or a year may have ended while the app was away.
                 Task { await plus.refresh() }
             }
@@ -101,6 +107,8 @@ struct RootView: View {
             switch library.phase {
             case .starting, .needsSetup:
                 LibraryOpeningView()
+            case .differs(let differences):
+                ConversionDifferencesView(differences: differences)
             case .failed(let message):
                 LibraryUnavailableView(message: message)
             case .ready:
@@ -118,7 +126,7 @@ struct RootView: View {
         switch library.phase {
         case .needsSetup: true
         case .ready: navigation.finishesOnboarding
-        case .starting, .failed: false
+        case .starting, .differs, .failed: false
         }
     }
 
@@ -233,7 +241,7 @@ private struct AppSheetView: View {
         case .importFile(let file):
             NavigationStack {
                 ImportScreen(file: file)
-                    // Sync or Files & backups, pushed over the import when one of its
+                    // Sync or Backups, pushed over the import when one of its
                     // banners shows it: the import stays as it was under it.
                     .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
             }
@@ -253,7 +261,8 @@ struct LibraryPageView: View {
     }
 }
 
-/// Shown when the library can't be opened, with *Try again*.
+/// Shown when the library can't be opened, with *Try Again*, and once it can't
+/// ever be, the latest backup.
 private struct LibraryUnavailableView: View {
     let message: String
     @Environment(LibraryStore.self) private var library
@@ -265,10 +274,15 @@ private struct LibraryUnavailableView: View {
             Text(message)
                 .privacySensitiveInFeedback()
         } actions: {
-            Button("Try again") {
+            Button("Try Again") {
                 Task { await library.start() }
             }
             .buttonStyle(.borderedProminent)
+            if library.isStoreLost {
+                Button("Use the Latest Backup") {
+                    Task { await library.startAgainFromBackup() }
+                }
+            }
         }
         .background(Palette.page)
     }

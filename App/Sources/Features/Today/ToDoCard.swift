@@ -1,4 +1,3 @@
-import DeviceSync
 import Glance
 import Model
 import SwiftUI
@@ -7,8 +6,7 @@ import Tracker
 /// What needs you (UI.md, "What's to do"): a check-in that's due or under
 /// way, accounts with an old value or problems in their trades, and prices
 /// that are missing or couldn't be fetched. On Today also the library's own
-/// state (save errors, unreadable files), what two devices changed and plan
-/// warnings.
+/// state (save errors, what sync needs) and plan warnings.
 @MainActor
 struct ToDo {
     /// The check-in, while it needs you.
@@ -16,7 +14,7 @@ struct ToDo {
     /// How many accounts of the one under way have no number yet, of how many.
     let toGo: (left: Int, of: Int)?
     let items: [TodayAttentionItem]
-    /// Whether the library's banners and the last answer about two devices show.
+    /// Whether the library's banners show.
     let showsBanners: Bool
 
     /// The accounts whose value is old, in the order they're listed.
@@ -40,13 +38,10 @@ struct ToDo {
 
     /// Everything that's to do on `today`, as Today has it.
     init(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore, plans: PlanStore, budgets: BudgetStore,
-         sync: EncryptedSyncStore, preferences: AppPreferences, locale: Locale) {
+         preferences: AppPreferences, locale: Locale) {
         self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
         toGo = checkIn.toGo
-        let text = SyncQuestionText(library: library.library, locale: locale)
-        // First, since the numbers on Today depend on the answers.
-        var items = sync.review.questions.map { TodayAttentionItem($0, text) }
-        items += Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
+        var items = Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
         if let pay = budgets.payPlan, pay.isWaiting, let month = pay.payMonth {
             let words = PayJobWords(library: library, budgets: budgets, locale: locale)
             items.append(TodayAttentionItem(
@@ -63,7 +58,7 @@ struct ToDo {
             items.append(bridge)
         }
         self.items = items
-        showsBanners = LibraryStatusBanners.showsAny(for: library) || sync.lastChoice != nil
+        showsBanners = LibraryStatusBanners.showsAny(for: library)
     }
 
     private static func accounts(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore,
@@ -92,11 +87,9 @@ struct ToDoCard: View {
     var showsDone = true
 
     @Environment(LibraryStore.self) private var library
-    @Environment(EncryptedSyncStore.self) private var sync
     @Environment(AppNavigation.self) private var navigation
     @Environment(AccountUpdateStore.self) private var updates
     @Environment(\.locale) private var locale
-    @State private var question: SyncQuestion?
     @State private var fillsPastPrices = false
     @State private var showsAll = false
 
@@ -118,11 +111,8 @@ struct ToDoCard: View {
                     .padding(.bottom, Metrics.s)
             }
             if toDo.showsBanners {
-                VStack(spacing: Metrics.m) {
-                    if LibraryStatusBanners.showsAny(for: library) { LibraryStatusBanners() }
-                    if sync.lastChoice != nil { SyncChoiceBanner() }
-                }
-                .padding(.vertical, Metrics.m)
+                LibraryStatusBanners()
+                    .padding(.vertical, Metrics.m)
             }
             if let status = toDo.checkIn { checkIn(status) }
             ForEach(shown) { item in
@@ -140,7 +130,6 @@ struct ToDoCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Things to do")
         .pastPricesSheet(isPresented: $fillsPastPrices)
-        .syncQuestionSheet($question)
     }
 
     private func checkIn(_ status: CheckInStatus) -> some View {
@@ -194,11 +183,6 @@ struct ToDoCard: View {
         case .giveJobs:
             Button {
                 navigation.showBudget(sheet: .giveJobs)
-            } label: { label }
-            .buttonStyle(.plain)
-        case .sync(let question):
-            Button {
-                self.question = question
             } label: { label }
             .buttonStyle(.plain)
         }
