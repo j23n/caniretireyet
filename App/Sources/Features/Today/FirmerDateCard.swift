@@ -100,7 +100,7 @@ struct FirmerDateCard: View {
 
     static func detail(_ step: Step) -> String {
         switch step {
-        case .bankFile: "A CSV file from your bank replaces two guesses: what you earn and what you spend."
+        case .bankFile: "With three months or more, it replaces two guesses: what you earn and what you spend."
         case .brokerFile: "It replaces the rough amount for your investments with what you hold."
         case .retiredSpending: "Often it isn't what you spend today."
         case .home: "They count in your net worth. The date stays."
