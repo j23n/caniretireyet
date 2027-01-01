@@ -170,6 +170,22 @@ struct RecordStoreTests {
         #expect(await pair.mac.records == records)
     }
 
+    @Test("An edit made before another device's change arrived, and saved after it, keeps both")
+    func savedAfterAnotherChange() async throws {
+        let pair = try await TestPair(try Self.everything())
+        let before = await pair.mac.records
+        var after = before
+        after.accounts[Self.checking]?.name = "Main"
+        try await pair.phone.edit { $0.accounts[Self.checking]?.institution = "Bank" }
+        try await pair.settle()
+        #expect(try await pair.mac.store.save(RecordChanges(from: before, to: after)))
+        let account = await pair.mac.records.accounts[Self.checking]
+        #expect(account?.name == "Main" && account?.institution == "Bank")
+        let now = await pair.mac.records
+        try await pair.mac.restart()
+        #expect(await pair.mac.records == now)
+    }
+
     @Test("The same file added on two devices is one import, and its original arrives")
     func sameFile() async throws {
         let pair = try await TestPair(Records()), data = Data("Date;Amount\n".utf8)

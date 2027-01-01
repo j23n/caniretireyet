@@ -107,13 +107,17 @@ public actor RecordStore {
     // MARK: Writing
 
     /// Saves changes: all of them, or nothing when it throws. `files` are the
-    /// originals of imports that the changes add.
-    public func save(_ changes: RecordChanges, files: [ImportID: Data] = [:]) async throws {
+    /// originals of imports that the changes add. Returns whether another
+    /// device changed the same records meanwhile, so that ``records`` has more
+    /// than these changes.
+    @discardableResult
+    public func save(_ changes: RecordChanges, files: [ImportID: Data] = [:]) async throws -> Bool {
         try await exclusively {
-            try await write(changes)
+            let isMerged = try await write(changes)
             for (id, file) in files where records.imports[id] != nil {
                 try await engine.attach(file, to: RecordEntities.id(.imported, id.rawValue), as: Self.originalFile)
             }
+            return isMerged
         }
     }
 
@@ -128,15 +132,23 @@ public actor RecordStore {
         }
     }
 
-    private func write(_ changes: RecordChanges) async throws {
+    @discardableResult
+    private func write(_ changes: RecordChanges) async throws -> Bool {
         let writes = try RecordEntities.writes(for: changes)
         let edits = writes.edits.sorted { $0.key < $1.key }.map { id, edit in
             (id: id, change: { @Sendable (document: Document) throws in try Self.write(edit, to: document) })
         }
-        guard !edits.isEmpty || !writes.deleted.isEmpty else { return }
+        guard !edits.isEmpty || !writes.deleted.isEmpty else { return false }
         try await engine.edit(edits, deleting: writes.deleted.sorted())
+        let before = records
         records.apply(changes)
         if !changes.settings.changes.isEmpty { hasLibrary = true }
+        // Of a record that isn't as the edit found it, only the edit's fields
+        // were written. The others are in the store.
+        guard RecordChanges(from: before, to: records) != changes else { return false }
+        let edited = records
+        for (id, _) in edits { try await readAgain(id) }
+        return records != edited
     }
 
     private static func write(_ edit: EntityEdit, to document: Document) throws {
@@ -157,18 +169,20 @@ public actor RecordStore {
         try await exclusively {
             guard !report.changed.isEmpty else { return false }
             let before = records
-            for id in report.changed.sorted() {
-                let fields = try await engine.read(id) { try Self.fields(of: $0) }
-                let part = fields.map { RecordEntities.read(id, $0) } ?? RecordEntities.Part()
-                unreadable = unreadable.filter { $0 != id.description && !$0.hasPrefix(id.description + "|") }
-                    .union(part.unreadable)
-                // Settings are never deleted.
-                if id.kind == RecordEntities.Kind.settings.rawValue, !part.hasSettings { continue }
-                hasLibrary = hasLibrary || part.hasSettings
-                records.apply(RecordChanges(from: RecordEntities.part(id, of: records), to: part.records))
-            }
+            for id in report.changed.sorted() { try await readAgain(id) }
             return records != before
         }
+    }
+
+    /// Takes over an entity as it is in the store.
+    private func readAgain(_ id: EntityID) async throws {
+        let fields = try await engine.read(id) { try Self.fields(of: $0) }
+        let part = fields.map { RecordEntities.read(id, $0) } ?? RecordEntities.Part()
+        unreadable = unreadable.filter { $0 != id.description && !$0.hasPrefix(id.description + "|") }.union(part.unreadable)
+        // Settings are never deleted.
+        if id.kind == RecordEntities.Kind.settings.rawValue, !part.hasSettings { return }
+        hasLibrary = hasLibrary || part.hasSettings
+        records.apply(RecordChanges(from: RecordEntities.part(id, of: records), to: part.records))
     }
 
     /// Notes that what a report says was taken over. That the recovery code
