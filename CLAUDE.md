@@ -41,7 +41,7 @@ make build                              # the app for the iOS Simulator and the 
 
 | Module | What it is | Depends on |
 | --- | --- | --- |
-| `Model` | The library's data model: every file type, decimals, dates, IDs, `Library`; the answer to "can I retire yet?" (`RetirementAnswer`) and its one readiness rounding (`Readiness`); the counts and lists every module writes in sentences (`Wording`), and how long something takes (`StopWords`). **Shared contract.** | — |
+| `Model` | The library's data model: every file type, decimals, dates, IDs, `Library`; the answer to "can I retire yet?" (`RetirementAnswer`) and its one readiness rounding (`Readiness`); the counts and lists every module writes in sentences (`Wording`), and how long something takes (`StopWords`); the records the app will save and the library worked out from them (`Records`, docs/RECORDS.md). **Shared contract.** | — |
 | `Tracker` | Net-worth math: `Valuator` (values on a date), series, breakdowns, flows; trades (`TradeLedger`: holdings, average cost, gains; converting and editing); the CSV export (`CSVExport`); the charts' values and value scale (`ChartPoint`, `AmountScale`), the history chart (`HistoryChartData`, `HistoryRange`, `FutureHorizon`), Trends' money in and out (`PlanMoneyInOut`), and the budget's months (`BudgetMonth`, `BudgetYear`, `FillingUp`) | Model |
 | `Storage` | Library folder ⇄ `Library`: JSON writer, validation, migrations, merging | Model |
 | `Importer` | CSV reading, format detection, column mapping, import profiles | Model |
