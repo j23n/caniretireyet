@@ -17,8 +17,8 @@ let libraries: [(name: String, dependencies: [Target.Dependency])] = [
     ("Glance", ["Model", "Tracker"]),
     // What the app saves (docs/RECORDS.md), end-to-end encrypted and in sync
     // between devices, in SyncKit's store. The only module that reads and
-    // edits the store's documents, and the only
-    // one with third-party dependencies (CLAUDE.md). Storage reads the folder of an earlier
+    // edits the store's documents, and the only one with third-party
+    // dependencies (CLAUDE.md). Storage reads the folder of an earlier
     // version, whose numbers Tracker compares.
     ("RecordStorage", [
         "Model", "Storage", "Tracker",
