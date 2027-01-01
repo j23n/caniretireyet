@@ -35,7 +35,7 @@ public struct UnfiledContents: Codable, Hashable, Sendable {
     }
 }
 
-/// What one added file says (docs/RECORDS.md, "Imports"). It changes only
+/// What one added file says (docs/RECORDS.md, "What is in it"). It changes only
 /// when the file is read again or its account is corrected. What you decide
 /// about its transactions is a ``LineChoice``, kept apart from it.
 public struct ImportRecord: Hashable, Sendable, Identifiable {

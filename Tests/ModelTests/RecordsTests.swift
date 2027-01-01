@@ -187,6 +187,25 @@ struct RecordsTests {
         #expect(records.reading().repeatedPayments.isEmpty)
     }
 
+    @Test("A payment you typed that a later file has is asked about, and counts once when you say so")
+    func typedPayment() throws {
+        var records = records()
+        records.add([january()])
+        var typed = line(Self.checking, "2026-02-02", -50, "Shoes", category: "clothes")
+        typed.source = .manual
+        records.typedLines[typed.key] = typed
+        records.add([file("february", Self.checking, "2026-02-01", "2026-02-20", opening: 2300, closing: 2250, at: 2, [
+            line(Self.checking, "2026-02-03", -50, "SHOE SHOP"),
+        ])])
+        let pair = try #require(records.reading().repeatedPayments.first)
+        #expect(pair.kept.text == "SHOE SHOP" && pair.other.key == typed.key)
+        records.answer(pair, .onePayment)
+        let reading = records.reading()
+        #expect(reading.repeatedPayments.isEmpty && reading.gaps.isEmpty)
+        #expect(reading.library.lines(for: Self.checking).map(\.text) == ["Groceries", "Pay", "SHOE SHOP"])
+        #expect(reading.library.lines(for: Self.checking).last?.category == "clothes")
+    }
+
     @Test("Two equal payments in one file are two")
     func neverInsideOneFile() {
         var records = records()
@@ -244,7 +263,11 @@ struct RecordsTests {
         #expect(records.reading().gaps.isEmpty)
         records.removeImport("b")
         records.add([file("c", Self.savings, "2026-04-20", "2026-04-20", [line(Self.savings, "2026-04-20", 10, "C")])])
-        #expect(records.reading().gaps == [Gap(account: Self.savings, from: "2026-01-31", through: "2026-04-19")])
+        var gap = Gap(account: Self.savings, from: "2026-01-31", through: "2026-04-19")
+        #expect(records.reading().gaps == [gap])
+        records.answer(gap, .moved)
+        gap.answer = .moved
+        #expect(records.reading().gaps == [gap])
     }
 
     // MARK: Typed
@@ -289,7 +312,7 @@ struct RecordsTests {
     // MARK: Transfers
 
     @Test("A transfer is found once the other account's file is there")
-    func transfers() {
+    func transfers() throws {
         var records = records()
         records.add([file("checking", Self.checking, "2026-01-05", "2026-01-31", opening: 1000, closing: 500, [
             line(Self.checking, "2026-01-30", -500, "To Anna"),
@@ -303,6 +326,35 @@ struct RecordsTests {
         #expect(library.lines(for: Self.checking).first?.otherAccount == Self.savings)
         #expect(library.lines(for: Self.savings).first?.otherAccount == Self.checking)
         #expect(value(library, Self.checking, "2026-01-31")?.moneyOut == 0)
+
+        // Confirmed on one side or both, it stays one.
+        var before = library
+        for account in [Self.checking, Self.savings] {
+            var after = before
+            var confirmed = try #require(after.lines(for: account).first)
+            confirmed.confirmed = true
+            after.upsert(confirmed)
+            records.record(after, over: before)
+            #expect(records.library() == after)
+            before = after
+        }
+    }
+
+    @Test("A deposit that you deleted from a file hides and matches nothing")
+    func deletedDeposit() {
+        var records = records()
+        let deposit = Trade(account: Self.broker, date: "2026-01-29", type: .deposit, amount: 200)
+        records.add([
+            ImportRecord(id: "trades", batch: "2026-04-01 batch",
+                         covers: [CoveredDays(account: Self.broker, first: "2026-01-02", last: "2026-01-31")], trades: [deposit]),
+            file("checking", Self.checking, "2026-01-05", "2026-01-31", closing: 500, [line(Self.checking, "2026-01-30", -200, "Broker")]),
+        ])
+        #expect(records.library().lines(for: Self.checking).first?.otherAccount == Self.broker)
+        records.tradeChanges[deposit.key] = TradeChange(nil)
+        #expect(records.library().lines(for: Self.checking).first?.otherAccount == nil)
+        let typed = Trade(account: Self.broker, date: "2026-01-30", type: .deposit, amount: 200, source: .manual)
+        records.typedTrades[typed.key] = typed
+        #expect(records.library().trades(for: Self.broker) == [typed])
     }
 
     @Test("What you said, or the importer is sure of, is never a transfer found later")
@@ -432,6 +484,17 @@ struct RecordsTests {
         after.removeValuation(ValuationKey(account: Self.checking, date: "2026-01-04"))
         records.record(after, over: before)
         #expect(records.library().valuations(for: Self.checking).map(\.date) == ["2026-01-31"])
+
+        // Also one that was worked out.
+        records.add([file("quarter", Self.checking, "2026-02-01", "2026-04-13", closing: 2000, at: 2, [
+            line(Self.checking, "2026-02-10", -200, "B"), line(Self.checking, "2026-04-13", -100, "C"),
+        ])])
+        let whole = records.library()
+        after = whole
+        after.removeValuation(ValuationKey(account: Self.checking, date: "2026-02-28"))
+        records.record(after, over: whole)
+        #expect(records.library().valuations(for: Self.checking).map(\.date) == ["2026-01-31", "2026-03-31", "2026-04-13"])
+        #expect(value(records.library(), Self.checking, "2026-03-31")?.moneyOut == 200)
     }
 
     // MARK: An earlier version's library

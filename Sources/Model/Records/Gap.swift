@@ -10,7 +10,7 @@ public struct Gap: Hashable, Sendable, Identifiable {
     /// The next day whose balance is known, or the day before the next file.
     public var through: CalendarDate
     /// What came in, or below zero what left; `nil` when the balances aren't
-    /// known.
+    /// known. An answer then only says that you know about it.
     public var difference: Decimal?
     /// What you said it was, while it's about the same amount.
     public var answer: GapAnswer.Kind?
@@ -63,7 +63,9 @@ extension Records {
             return zip(dates, dates.dropFirst()).map { $0.days(to: $1) }.max() ?? 0
         }.max() ?? 0
         return zip(balances.days, balances.days.dropFirst()).filter { $0.last.days(to: $1.first) > quiet }.map {
-            Gap(account: balances.account.id, from: $0.last, through: $1.first.adding(days: -1))
+            var gap = Gap(account: balances.account.id, from: $0.last, through: $1.first.adding(days: -1))
+            if let answer = gapAnswers[gap.key], answer.difference == nil { gap.answer = answer.kind }
+            return gap
         }
     }
 
@@ -85,13 +87,14 @@ extension Records {
         for (place, first) in twice.enumerated() {
             for second in twice[(place + 1)...] {
                 let days = first.line.date.days(to: second.line.date)
-                guard days <= AccountBook.daysApart, best.map({ days < $0.days }) ?? true,
+                guard days <= AccountBook.daysApart, !(first.files.isEmpty && second.files.isEmpty), best.map({ days < $0.days }) ?? true,
                       !(first.line.isSeparate && second.line.isSeparate),
                       Set(first.files).isDisjoint(with: second.files)
                         || (first.line.importMark != nil && first.line.importMark != second.line.importMark),
                       paymentAnswers[PaymentKey(first.line.key, second.line.key)] == nil else { continue }
-                // What you confirmed or wrote a note for stays.
-                let keepsSecond = (second.line.isConfirmed || second.line.note != nil)
+                // A file's stays before one you typed, then what you confirmed or wrote a note for.
+                let keepsSecond = first.files.isEmpty || !second.files.isEmpty
+                    && (second.line.isConfirmed || second.line.note != nil)
                     && !(first.line.isConfirmed || first.line.note != nil)
                 best = (days, keepsSecond ? PaymentPair(kept: second.line, other: first.line, countsOnce: false)
                     : PaymentPair(kept: first.line, other: second.line, countsOnce: false))

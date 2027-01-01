@@ -1,8 +1,10 @@
 import Foundation
 
-/// What you decided about one imported transaction. Only what you changed is
-/// set; the rest is as the file and the importer say. It stays when the
-/// file's import is removed, and counts again when the file comes back.
+/// What you decided about one imported transaction. The rest is as the file
+/// and the importer say. Once you say or confirm what it is, its class, other
+/// account and category are all set, because the app may have found them. It
+/// stays when the file's import is removed, and counts again when the file
+/// comes back.
 public struct LineChoice: Codable, Hashable, Sendable {
     public var statementClass: StatementClass?
     /// Empty for none.
@@ -29,14 +31,17 @@ public struct LineChoice: Codable, Hashable, Sendable {
 
     /// Sets what `after` has and `before` doesn't.
     mutating func note(from before: BankLine, to after: BankLine) {
-        if after.statementClass != before.statementClass { statementClass = after.statementClass }
-        if after.otherAccount != before.otherAccount { otherAccount = after.otherAccount ?? "" }
-        if after.category != before.category { category = after.category ?? "" }
         if after.parts ?? [] != before.parts ?? [] { parts = after.parts ?? [] }
         if after.note ?? "" != before.note ?? "" { note = after.note ?? "" }
         if after.isRemoved != before.isRemoved { removed = after.isRemoved }
         if after.isConfirmed != before.isConfirmed { confirmed = after.isConfirmed }
         if after.isSeparate != before.isSeparate { separate = after.isSeparate }
+        if saysWhatItIs || after.statementClass != before.statementClass || after.otherAccount != before.otherAccount
+            || after.category != before.category {
+            statementClass = after.statementClass
+            otherAccount = after.otherAccount ?? ""
+            category = after.category ?? ""
+        }
     }
 
     func apply(to line: inout BankLine) {
@@ -165,11 +170,11 @@ public struct GapAnswer: Codable, Hashable, Sendable {
     }
 
     public var kind: Kind
-    /// The amount it was about. Once a file changes what's missing, the
-    /// answer doesn't count anymore.
-    public var difference: Decimal
+    /// The amount it was about; `nil` for a gap between unknown balances.
+    /// Once a file changes what's missing, the answer doesn't count anymore.
+    public var difference: Decimal?
 
-    public init(_ kind: Kind, difference: Decimal) {
+    public init(_ kind: Kind, difference: Decimal?) {
         self.kind = kind
         self.difference = difference
     }
@@ -181,13 +186,13 @@ public struct GapAnswer: Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         kind = try c.decode(Kind.self, forKey: .kind)
-        difference = try c.decodeDecimal(forKey: .difference)
+        difference = try c.decodeDecimalIfPresent(forKey: .difference)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(kind, forKey: .kind)
-        try c.encodeDecimal(difference, forKey: .difference)
+        try c.encodeDecimalIfPresent(difference, forKey: .difference)
     }
 }
 

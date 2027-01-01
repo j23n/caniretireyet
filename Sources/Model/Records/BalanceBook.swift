@@ -29,6 +29,8 @@ struct BalanceBook {
     let days: [CoveredDays]
     private(set) var known: [Known] = []
     private(set) var breaks: [Break] = []
+    /// The days whose value you deleted.
+    private let hidden: Set<CalendarDate>
     /// ``lines`` added up: the total before each one.
     private let totals: [Decimal]
 
@@ -61,9 +63,9 @@ struct BalanceBook {
                 byDate[typed.value.date] = Known(date: typed.value.date, amount: amount, typed: typed)
             }
         }
-        let hidden = Set(typed.filter(\.isHidden).map(\.value.date))
+        hidden = Set(typed.filter(\.isHidden).map(\.value.date))
         known = byDate.values.sorted { $0.date < $1.date }
-        addEnds(hiding: hidden)
+        addEnds()
         findBreaks()
     }
 
@@ -89,7 +91,7 @@ struct BalanceBook {
 
     /// Adds the balance the day before each range of covered days and on its
     /// last day, as far as the known ones and the transactions lead to them.
-    private mutating func addEnds(hiding hidden: Set<CalendarDate>) {
+    private mutating func addEnds() {
         for range in days {
             let before = range.first.adding(days: -1)
             var ends: [Known] = []
@@ -152,7 +154,7 @@ struct BalanceBook {
         var ends: [CalendarDate] = []
         var end = from.adding(days: 1).endOfMonth
         while end < through {
-            if days.contains(where: { $0.contains(end) }) { ends.append(end) }
+            if !hidden.contains(end), days.contains(where: { $0.contains(end) }) { ends.append(end) }
             end = end.adding(days: 1).endOfMonth
         }
         return ends

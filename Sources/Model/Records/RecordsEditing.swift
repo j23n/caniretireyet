@@ -253,13 +253,6 @@ private extension BankLine {
         fact.parts = nil
         var choice = LineChoice()
         choice.note(from: fact, to: self)
-        if isConfirmed {
-            choice.statementClass = statementClass
-            choice.otherAccount = otherAccount ?? ""
-            choice.category = category ?? ""
-        } else if parts != nil {
-            choice.category = category ?? ""
-        }
         return (fact, choice)
     }
 }

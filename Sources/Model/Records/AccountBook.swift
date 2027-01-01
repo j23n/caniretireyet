@@ -17,6 +17,10 @@ struct AccountBook {
     let records: Records
     /// The files that were filed, in the order they were added.
     let files: [ImportRecord]
+    /// The trades of every file and those you typed.
+    let trades: [Trade]
+    /// Those that a transaction may still be matched with.
+    private let newTrades: Set<TradeKey>
     var entries: [AccountID: [Entry]] = [:]
     /// The transactions written differently in two files and counted once:
     /// the one that counts, and the one that doesn't.
@@ -25,6 +29,7 @@ struct AccountBook {
     init(_ records: Records) {
         self.records = records
         files = records.imports.values.filter { $0.unfiled == nil }.sorted { ($0.addedAt, $0.id) < ($1.addedAt, $1.id) }
+        (trades, newTrades) = records.countedTrades(files)
         var accounts = Set(records.typedLines.values.map(\.account))
         for file in files { accounts.formUnion(file.lines.map(\.account)) }
         for account in accounts where records.accounts[account] != nil { entries[account] = collect(account) }
@@ -79,10 +84,32 @@ struct AccountBook {
             choice.apply(to: &entries[place].line)
             if choice.saysWhatItIs { entries[place].isSettled = true }
         }
-        for line in records.typedLines.values where line.account == account && index[line.key] == nil {
+        let known = entries.count, typedTwins = typedTwins
+        for line in records.typedLines.values.sortedByKey() where line.account == account && index[line.key] == nil {
+            // You said that a file has it too: what you said about it goes there.
+            if let place = typedTwins[line.key].flatMap({ index[$0] }), place < known {
+                if choices[entries[place].line.key] == nil {
+                    var choice = LineChoice()
+                    choice.note(from: entries[place].line, to: line)
+                    choice.apply(to: &entries[place].line)
+                    entries[place].isSettled = true
+                }
+                continue
+            }
             entries.append(Entry(line: line, files: [], isSettled: true))
         }
         return entries.sorted { $0.line.key < $1.line.key }
+    }
+
+    /// The transactions you typed that you said are one payment with another
+    /// one, and that one.
+    private var typedTwins: [BankLineKey: BankLineKey] {
+        var twins: [BankLineKey: BankLineKey] = [:]
+        for key in records.paymentAnswers.keys.sorted() where records.paymentAnswers[key] == .onePayment {
+            if records.typedLines[key.first] != nil { twins[key.first] = key.second }
+            if records.typedLines[key.second] != nil { twins[key.second] = key.first }
+        }
+        return twins
     }
 
     private func marked(_ line: BankLine, _ file: ImportRecord) -> BankLine {
@@ -138,17 +165,21 @@ struct AccountBook {
     /// Says which transactions moved money between two accounts: the same
     /// amount the other way, in the same currency, a few days apart. Files
     /// come in any order, so it's worked out over all of them, for the
-    /// transactions that nothing sure says anything about.
+    /// transactions that nothing sure says anything about. One whose other
+    /// account is known already says what the transaction there is.
     private mutating func pairTransfers() {
         struct Side {
             var account: AccountID
             /// Its place in ``entries``; `nil` for a trade.
             var place: Int?
             var date: CalendarDate
+            /// The other account when that is said already. Then only the
+            /// other transaction learns something.
+            var other: AccountID?
         }
         var ins: [Decimal: [Side]] = [:]
         var outs: [Decimal: [Side]] = [:]
-        for trade in files.lazy.filter({ !$0.isConverted }).flatMap(\.trades) + records.typedTrades.values.sortedByKey() {
+        for trade in trades where newTrades.contains(trade.key) {
             guard let amount = trade.amount, trade.type == .deposit || trade.type == .withdrawal else { continue }
             let side = Side(account: trade.account, place: nil, date: trade.date)
             // A deposit is money that the bank sent.
@@ -162,7 +193,7 @@ struct AccountBook {
                 for (place, entry) in (entries[account] ?? []).enumerated() {
                     let amount = entry.line.amount
                     guard isIn ? amount > 0 : amount < 0, !entry.line.isRemoved, canPair(entry) else { continue }
-                    let side = Side(account: account, place: place, date: entry.line.date)
+                    let side = Side(account: account, place: place, date: entry.line.date, other: entry.line.otherAccount)
                     if isIn {
                         ins[amount, default: []].append(side)
                     } else if ins[-amount] != nil {
@@ -173,17 +204,18 @@ struct AccountBook {
         }
         for amount in ins.keys.sorted() {
             guard let arriving = ins[amount], let leaving = outs[amount] else { continue }
-            var pairs: [(out: Int, in: Int, days: Int)] = []
+            var pairs: [(out: Int, in: Int, isSaid: Int, days: Int)] = []
             for (o, out) in leaving.enumerated() {
                 for (i, into) in arriving.enumerated() where out.place != nil || into.place != nil {
                     let days = abs(out.date.days(to: into.date))
-                    if days <= Self.transferDays, mayMove(from: out.account, out.place, to: into.account, into.place) {
-                        pairs.append((o, i, days))
+                    if days <= Self.transferDays, out.other ?? into.account == into.account, into.other ?? out.account == out.account,
+                       mayMove(from: out.account, out.place, to: into.account, into.place) {
+                        pairs.append((o, i, out.other != nil || into.other != nil ? 0 : 1, days))
                     }
                 }
             }
             var usedOut = Set<Int>(), usedIn = Set<Int>()
-            for pair in pairs.sorted(by: { ($0.days, $0.out, $0.in) < ($1.days, $1.out, $1.in) })
+            for pair in pairs.sorted(by: { ($0.isSaid, $0.days, $0.out, $0.in) < ($1.isSaid, $1.days, $1.out, $1.in) })
             where !usedOut.contains(pair.out) && !usedIn.contains(pair.in) {
                 usedOut.insert(pair.out)
                 usedIn.insert(pair.in)
@@ -197,7 +229,7 @@ struct AccountBook {
     }
 
     private func canPair(_ entry: Entry) -> Bool {
-        guard !entry.isSettled, !entry.line.isConfirmed, entry.line.otherAccount == nil else { return false }
+        guard entry.line.otherAccount != nil || !entry.isSettled && !entry.line.isConfirmed else { return false }
         // What a card bought isn't a transfer, and money back from a shop isn't the card's payment.
         guard records.accounts[entry.line.account]?.kind == .creditCard else { return true }
         return entry.line.amount > 0 && entry.line.statementClass == .transfer
@@ -213,7 +245,7 @@ struct AccountBook {
 
     private mutating func move(_ account: AccountID, _ place: Int?, as statementClass: StatementClass,
                                with other: AccountID) {
-        guard let place else { return }
+        guard let place, entries[account]?[place].line.otherAccount == nil else { return }
         entries[account]?[place].line.statementClass = statementClass
         entries[account]?[place].line.otherAccount = other
         entries[account]?[place].line.category = nil

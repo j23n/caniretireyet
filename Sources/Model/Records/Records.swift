@@ -64,7 +64,7 @@ public struct Records: Hashable, Sendable {
 extension Records {
     /// Adds files, or replaces those that are there already: the same file
     /// added again, read again, or moved to the right account. An account
-    /// opens on its first file's first day when that is earlier.
+    /// opens the day before its first file begins when that is earlier.
     public mutating func add(_ files: [ImportRecord]) {
         for file in files {
             imports[file.id] = file
@@ -136,7 +136,7 @@ extension Records {
 
     /// Says what the money of a gap was; `nil` takes the answer back.
     public mutating func answer(_ gap: Gap, _ kind: GapAnswer.Kind?) {
-        gapAnswers[gap.key] = kind.flatMap { kind in gap.difference.map { GapAnswer(kind, difference: $0) } }
+        gapAnswers[gap.key] = kind.map { GapAnswer($0, difference: gap.difference) }
     }
 
     /// Says whether two transactions are one payment; `nil` takes the answer

@@ -44,7 +44,7 @@ extension Records {
         library.importProfiles = importProfiles
         library.projections = projections
 
-        let trades = countedTrades(book.files)
+        let trades = book.trades
         var values: [Valuation] = []
         var gaps: [Gap] = []
         var pairs: [PaymentPair] = []
@@ -123,21 +123,21 @@ extension Records {
 
     /// The trades of all files and those you typed. A deposit typed while the
     /// broker's file was missing goes once the file has it.
-    private func countedTrades(_ files: [ImportRecord]) -> [Trade] {
+    /// With those of files that transactions may still be matched with.
+    func countedTrades(_ files: [ImportRecord]) -> (all: [Trade], new: Set<TradeKey>) {
         var trades: [TradeKey: Trade] = [:]
-        var fromFiles: [Trade] = []
+        var new = Set<TradeKey>()
         for file in files {
             for var trade in file.trades where accounts[trade.account] != nil {
                 if trade.importMark == nil, !file.isConverted { trade.importMark = file.batch }
                 if trade.source == nil, !file.isConverted { trade.source = .import }
-                if trades[trade.key] == nil, !file.isConverted, trade.type == .deposit || trade.type == .withdrawal {
-                    fromFiles.append(trade)
-                }
+                if trades[trade.key] == nil, !file.isConverted { new.insert(trade.key) }
                 trades[trade.key] = trade
             }
         }
         for (key, change) in tradeChanges where trades[key] != nil { trades[key] = change.trade }
-        let arrived = Dictionary(grouping: fromFiles.sortedByKey()) { [$0.account.rawValue, $0.amount?.fileString ?? ""] }
+        let moved = trades.values.filter { new.contains($0.key) && ($0.type == .deposit || $0.type == .withdrawal) }
+        let arrived = Dictionary(grouping: moved.sortedByKey()) { [$0.account.rawValue, $0.amount?.fileString ?? ""] }
         var used = Set<TradeKey>()
         for trade in typedTrades.values.sortedByKey() where accounts[trade.account] != nil {
             if trade.type == .deposit || trade.type == .withdrawal,
@@ -148,8 +148,9 @@ extension Records {
                 continue
             }
             trades[trade.key] = trade
+            new.insert(trade.key)
         }
-        return trades.values.sortedByKey()
+        return (trades.values.sortedByKey(), new)
     }
 
     /// The transfers to accounts whose files end before them, which no deposit
