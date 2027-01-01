@@ -589,6 +589,32 @@ final class LibraryStore {
         try await updateRecords { $0 = restored }
     }
 
+    /// The folder an earlier version kept its library in on this device, if
+    /// it's still there.
+    var formerLibrary: URL? {
+        guard let folder = home?.formerLibrary, LibraryConversion.isLibrary(folder) else { return nil }
+        return folder
+    }
+
+    /// Replaces the library with the one in `folder`, which an earlier version
+    /// of the app kept there, after a backup of how it is now. The folder isn't
+    /// changed.
+    ///
+    /// - Returns: what came out different. Then nothing was replaced, unless
+    ///   it's `accepting`.
+    @discardableResult
+    func bringIn(folder: URL, accepting: Bool = false) async throws -> [LibraryConversion.Difference] {
+        try checkCanEdit()
+        let isOutside = folder.startAccessingSecurityScopedResource()
+        defer { if isOutside { folder.stopAccessingSecurityScopedResource() } }
+        guard LibraryConversion.isLibrary(folder) else { throw LibraryStoreError.noLibraryThere }
+        let conversion = try await Task.detached(priority: .userInitiated) { try LibraryConversion(folder: folder) }.value
+        guard conversion.differences.isEmpty || accepting else { return conversion.differences }
+        do { try await keepBackup(reason: "before bringing in files") } catch { throw LibraryStoreError.saveFailed(Self.describe(error)) }
+        try await updateRecords { $0 = conversion.records }
+        return conversion.differences
+    }
+
     // MARK: Words
 
     /// An error for the log, without the person's data.
@@ -626,6 +652,8 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
     case saveFailed(String)
     /// Another device's library is arriving.
     case busy
+    /// A folder that was picked has no library of an earlier version.
+    case noLibraryThere
 
     var message: String {
         switch self {
@@ -633,6 +661,7 @@ enum LibraryStoreError: Error, Equatable, Sendable, LocalizedError {
         case .openFailed(let message): message
         case .saveFailed(let message): "Couldn't save your changes. \(message)"
         case .busy: "Your library is still arriving. Try again in a moment."
+        case .noLibraryThere: "There's no library in this folder. Pick the one with library.json in it."
         }
     }
 
