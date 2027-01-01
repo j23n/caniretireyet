@@ -15,6 +15,8 @@ The app has no import steps: any files are added as they are, and what a file do
 
 What files leave open is worked out from all of them (`Records.reading()`): days that are missing between two files, a payment that two of them have in different words, and money on its way to another account.
 
+**A broker's file that starts mid-way.** What an account holds follows from its trades only when they tell all of its history (`Library.tradesTellAll(about:with:)`). They don't when something was in it before the first one, more is sold than was bought, or buys are paid with cash that never came in. Such an account keeps the value it has, and the page asks what it was worth on the file's last day. Once an earlier file completes its history, its trades count.
+
 A file never stops to ask about its formats: whether `03/04` is a day and a month or the other way around is decided by the file itself, by the reading in which its dates run one way and none is still to come. The rest of this page is how the formats are read, and the steps of `retire import`, which shows each of them.
 
 ## Steps

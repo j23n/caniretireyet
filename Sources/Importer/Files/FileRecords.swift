@@ -37,6 +37,7 @@ extension Records {
             instruments[instrument.id] = instrument
         }
         for account in file.startsTrades { accounts[account]?.valuation = .trades }
+        for account in file.needsValues { accounts[account]?.valuation = .balance }
         if let profile { importProfiles[profile.id] = profile }
     }
 }

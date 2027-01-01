@@ -43,6 +43,9 @@ public struct ReadFile: Sendable {
     public var newInstruments: [Instrument] = []
     /// Accounts of the library that have trades now and didn't record any.
     public var startsTrades: [AccountID] = []
+    /// Accounts whose trades start after their history did, so what's in
+    /// them has to be said (`Library.tradesTellAll(about:with:)`).
+    public var needsValues: [AccountID] = []
     /// The cells that couldn't be read; their rows are left out.
     public var problems: [ImportCellError] = []
     /// Words for a kind of trade that nothing knows, with how many rows

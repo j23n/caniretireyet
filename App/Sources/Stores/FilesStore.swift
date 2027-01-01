@@ -127,7 +127,7 @@ final class FilesStore {
         let guess = preferences.guessedMonth
         let result = await change(files) { records, library in
             let result = records.add(files, in: batch, library: library, addedAt: now, today: today)
-            if !result.added.isEmpty { records.replaceGuesses(month: guess) }
+            if !result.added.isEmpty { records.replaceGuesses(month: guess, today: today) }
             return result
         }
         guard let result else { return }
@@ -177,7 +177,7 @@ final class FilesStore {
         let result = await change([file]) { records, library in
             let result = records.add(file, to: account, session: session, in: batch, library: library,
                                      addedAt: record?.addedAt ?? now, today: today)
-            if !result.added.isEmpty { records.replaceGuesses(month: guess) }
+            if !result.added.isEmpty { records.replaceGuesses(month: guess, today: today) }
             return result
         }
         guard let result else { return }
