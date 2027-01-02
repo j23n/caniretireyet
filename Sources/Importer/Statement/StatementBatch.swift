@@ -313,7 +313,7 @@ public struct StatementBatch: Sendable {
     /// (`Conto`, `Savings`). What's left of four letters or fewer says too
     /// little. A bank's credit card has the bank's name too: a text that
     /// says card names a card first, and any other an account.
-    private static func named(in text: String, from candidates: [Account]) -> AccountID? {
+    static func named(in text: String, from candidates: [Account]) -> AccountID? {
         let words = Set(TextTools.words(text))
         let cards = candidates.filter { $0.kind == .creditCard }
         let others = candidates.filter { $0.kind != .creditCard }

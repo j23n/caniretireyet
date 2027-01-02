@@ -140,7 +140,6 @@ The Valuator values a trades account on date *d* as Σ quantity × price(*d*) + 
 
 - The account counts only between its `opened` and `closed` dates, like any other. It has no value before its first valuation or trade.
 - A missing price is reported as usual. A trade whose amount needs an FX rate that isn't there leaves the cash incomplete, reported as a missing FX rate.
-- It's stale when its latest valuation *or trade* is more than about 45 days old, unless you said since that there were no transactions (`noTradesThrough`, [UI.md](UI.md#update)).
 
 ## Flows
 
@@ -163,7 +162,7 @@ A valuation of a trades account that lists `positions` is a check: `Valuator.rec
 
 ## Check-ins
 
-A trades account needs no value at a check-in: its value is its trades at the check-in's prices. Its trades come from the broker's export, imported during the check-in ([UI.md](UI.md#check-in)), and a broker statement's cash and positions, imported too, anchor its cash and check its quantities. The check-in lists it as updated when it has a trade or a value in the check-in's month.
+A trades account needs no value of its own: it's worth what its trades leave at the day's prices. Its trades come from the broker's files ([UI.md](UI.md#files)), and a broker statement's cash and positions, added too, anchor its cash and check its quantities.
 
 ## A brokerage month
 
