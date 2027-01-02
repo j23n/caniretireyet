@@ -24,7 +24,8 @@ extension PlanDocument {
             + max(0, month.paid(to: ownDebts(accounts)))
     }
 
-    /// What the events known to be in `month` cost, such as a new car. One
+    /// What the events set for `month`'s year and month cost, such as a new
+    /// car; one set by age isn't among them. One
     /// that cost more than the month spent is left out: it didn't happen
     /// then, or wasn't paid from a spending account.
     func eventCosts(in month: YearMonth, spent: Decimal) -> Decimal {

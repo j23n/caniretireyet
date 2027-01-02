@@ -159,7 +159,7 @@ Every field, its default and allowed range, and the error or warning a value out
 
 ### A month that's over
 
-`PlanDocument.plannedSpending(in:accounts:birthDate:)` is what the plan has for a month, one number to set beside what the month cost ([PROGRESS.md](PROGRESS.md#a-month-of-spending)): a twelfth of the spending while working, and of the lines with dates in force on its 16th. Once work has stopped it's the spending in retirement, with its phase factor. What was paid on a loan or a mortgage that the plan counts as a debt is added, because the month counts it as spent. So is the cost of an event that the plan has in that month, such as a new car, unless the month spent less than it. It's the plan as it is now: nothing is stored for the month.
+`PlanDocument.plannedSpending(in:accounts:birthDate:)` is what the plan has for a month, one number to set beside what the month cost ([PROGRESS.md](PROGRESS.md#a-month-of-spending)): a twelfth of the spending while working, and of the lines with dates in force on its 16th. Once work has stopped it's the spending in retirement, with its phase factor. What was paid on a loan or a mortgage that the plan counts as a debt is added, because the month counts it as spent. So is the cost of an event that the plan has in that year and month, such as a new car, unless the month spent less than it. An event set by age isn't, and a probability isn't used. It's the plan as it is now: nothing is stored for the month.
 
 ### The portfolio
 
