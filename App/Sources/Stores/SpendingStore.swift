@@ -112,7 +112,7 @@ final class SpendingStore {
     func averageMonth(for plan: PlanDocument) -> AverageMonth? {
         follow()
         return AverageMonth(months(AverageMonth.months(in: library.library)), for: plan,
-                            accounts: library.valuator.accounts)
+                            accounts: library.valuator.accounts, birthDate: library.settings.person?.birthDate)
     }
 
     /// What's paid at a steady interval, as of ``latestMonth``.

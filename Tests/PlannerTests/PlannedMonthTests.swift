@@ -26,9 +26,10 @@ struct PlannedMonthTests {
     }
 
     private static func planned(_ library: Library, _ spending: PlanSpending, stopping age: AgeChoice = .age(55),
-                                born: CalendarDate? = "1985-05-01") throws -> Decimal {
+                                born: CalendarDate? = "1985-05-01", events: [PlanEvent] = []) throws -> Decimal {
         var plan = try #require(Fixtures.exampleLibrary().plans["base"])
         plan.spending = spending
+        plan.events = events
         plan.retirement.age = age
         plan.portfolio.exclude = []
         let valuator = Valuator(library: library)
@@ -57,6 +58,20 @@ struct PlannedMonthTests {
         let spending = PlanSpending(working: 40_000, retired: 30_000, phases: [SpendingPhase(fromAge: 75, factor: 0.8)])
         #expect(try Self.planned(Self.library(), spending, born: "1965-05-01") == 2_500)
         #expect(try Self.planned(Self.library(), spending, born: "1950-05-01") == 2_000)
+    }
+
+    /// A cost the plan has in the month is part of what was planned, unless
+    /// the month didn't spend it.
+    @Test func anEventInTheMonthIsPlanned() throws {
+        func planned(_ amount: Decimal, month: Int?) throws -> Decimal {
+            try Self.planned(Self.library(), PlanSpending(working: 24_000, retired: 24_000),
+                             events: [PlanEvent(name: "Bike", timing: .year(2026), amount: amount, month: month)])
+        }
+        #expect(try planned(-1_500, month: 12) == 3_500)
+        #expect(try planned(-1_500, month: 11) == 2_000)
+        #expect(try planned(-1_500, month: nil) == 2_000)
+        #expect(try planned(-9_000, month: 12) == 2_000)
+        #expect(try planned(1_500, month: 12) == 2_000)
     }
 
     /// The month counts the payment as spent, so what was planned has it too.

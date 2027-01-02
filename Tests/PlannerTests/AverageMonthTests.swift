@@ -80,6 +80,23 @@ struct AverageMonthTests {
         #expect(month.spent == 1_850 && month.leftOut == 2_025)
     }
 
+    /// As in what the plan has for a month: a cost that starts on the 16th
+    /// counts in it, and once work has stopped, what it has in retirement.
+    @Test func aCostCountsInAMonthAsInWhatWasPlanned() throws {
+        let library = Self.library(spent: [2_000, 2_000, 2_000])
+        func line(from: CalendarDate) -> PlanSpending {
+            PlanSpending(working: 24_000, retired: 24_000, lines: [
+                PlanSpendingLine(id: "nursery", working: 3_600, retired: 1_800, from: from),
+            ])
+        }
+        #expect(Self.average(library, try Self.plan(line(from: "2026-03-16")))?.leftOut == 100)
+        #expect(Self.average(library, try Self.plan(line(from: "2026-03-17")))?.leftOut == 0)
+        var stopped = try Self.plan(line(from: "2026-03-16"))
+        stopped.work = []
+        stopped.retirement.age = .earliest
+        #expect(Self.average(library, stopped)?.leftOut == 50)
+    }
+
     @Test(arguments: [true, false])
     func paymentsOnADebtThePlanCountsAreLeftOut(inPlan: Bool) throws {
         let library = Self.library(spent: [2_000, 2_000, 2_000], mortgage: 800, mortgageInPlan: inPlan)

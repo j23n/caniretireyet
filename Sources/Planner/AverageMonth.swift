@@ -36,7 +36,8 @@ extension AverageMonth {
     /// out. `nil` with fewer than three left.
     ///
     /// - Parameter accounts: the library's accounts, by ID.
-    public init?(_ months: [SpendingMonth], for plan: PlanDocument, accounts: [AccountID: Account]) {
+    public init?(_ months: [SpendingMonth], for plan: PlanDocument, accounts: [AccountID: Account],
+                 birthDate: CalendarDate?) {
         let known = months.filter {
             $0.spent > 0 && $0.unrecorded.isEmpty && $0.cardsWaiting.isEmpty && $0.unconverted.isEmpty
         }
@@ -45,7 +46,7 @@ extension AverageMonth {
         var spent: Decimal = 0
         var leftOut: Decimal = 0
         for month in known {
-            let own = min(month.spent, plan.ownCosts(in: month.month, spent: month.spent)
+            let own = min(month.spent, plan.ownCosts(in: month.month, spent: month.spent, birthDate: birthDate)
                 + max(0, month.paid(to: ownDebts)))
             spent += month.spent - own
             leftOut += own
@@ -66,14 +67,14 @@ extension AverageMonth {
 
 extension PlanDocument {
     /// What the plan has on its own in `month`, on top of its spending: a
-    /// month of the lines with dates in force, and the costs of events known
+    /// month of the lines with dates in force on its 16th, as
+    /// ``plannedSpending(in:accounts:birthDate:)`` has them, and the costs of events known
     /// to be in it, unless the month didn't spend as much.
-    fileprivate func ownCosts(in month: YearMonth, spent: Decimal) -> Decimal {
-        let day = month.firstDay.adding(days: 14)
-        let lines = spending.lines.filter { $0.isDated && $0.isInForce(on: day) }.reduce(0) { $0 + $1.working } / 12
-        let events = events.filter { $0.timing == .year(month.year) && $0.month == month.month && -$0.amount <= spent }
-            .reduce(Decimal(0)) { $0 + max(0, -$1.amount) }
-        return lines + events
+    fileprivate func ownCosts(in month: YearMonth, spent: Decimal, birthDate: CalendarDate?) -> Decimal {
+        let day = month.firstDay.adding(days: 15)
+        let stage: PlanSpending.Stage = hasStoppedWork(by: day, birthDate: birthDate) ? .retired : .working
+        let lines = spending.lines.filter { $0.isDated && $0.isInForce(on: day) }.reduce(0) { $0 + $1[stage] } / 12
+        return lines + eventCosts(in: month, spent: spent)
     }
 }
 
@@ -89,9 +90,9 @@ extension PlanSpending {
 
 extension Valuator {
     /// The average month of `library` for `plan`
-    /// (``AverageMonth/init(_:for:accounts:)``).
+    /// (``AverageMonth/init(_:for:accounts:birthDate:)``).
     public func averageMonth(in library: Library, for plan: PlanDocument) -> AverageMonth? {
         AverageMonth(spendingMonths(AverageMonth.months(in: library), in: library), for: plan,
-                     accounts: accounts)
+                     accounts: accounts, birthDate: library.settings.person?.birthDate)
     }
 }
