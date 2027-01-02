@@ -3,7 +3,7 @@ import Model
 import Testing
 import Tracker
 
-/// Credit cards in a budget month (PROGRESS.md, "Credit cards"): a card
+/// Credit cards in a month of spending (PROGRESS.md, "Credit cards"): a card
 /// counts by its own lines in the months they cover in full, and by its
 /// payments in every other. Only the first month after a missing statement
 /// counts by both.
@@ -27,8 +27,8 @@ struct CardMonthTests {
         return library
     }
 
-    private static func month(_ month: YearMonth, _ library: Library) -> BudgetMonth {
-        Valuator(library: library).budgetMonth(month, in: library)
+    private static func month(_ month: YearMonth, _ library: Library) -> SpendingMonth {
+        Valuator(library: library).spendingMonth(month, in: library)
     }
 
     /// The card's statements start in May, so June to August are covered.
@@ -173,13 +173,13 @@ struct CardMonthTests {
         #expect(july.cardsByPayment == ["other-card"])
     }
 
-    /// A card off budget is a debt like any other: paying it is spent, and
+    /// A card that doesn't count in Spending is a debt like any other: paying it is spent, and
     /// its lines don't count.
-    @Test func aCardOffBudgetCountsByItsPayments() {
+    @Test func aCardThatDoesntCountCountsByItsPayments() {
         var library = Self.library([], Self.summer + [
             Self.line("bank", "2026-08-09", "pay-july", -40, .transfer, to: "card"),
         ])
-        library.accounts["card"]?.includeIn = IncludeIn(budget: false)
+        library.accounts["card"]?.includeIn = IncludeIn(spending: false)
         #expect(Self.month("2026-08", library).spent == 40)
         #expect(Self.month("2026-08", library).accounts == ["bank"])
     }
@@ -214,7 +214,7 @@ struct CardMonthTests {
         #expect(october.moves.isEmpty)
     }
 
-    /// A payment no account on budget made is money from elsewhere.
+    /// A payment no spending account made is money from elsewhere.
     @Test func aPaymentFromElsewhereIsAMove() {
         let library = Self.library([], Self.summer.filter { $0.account == "card" })
         #expect(Self.month("2026-07", library).moves == [.init(account: nil, amount: -300)])

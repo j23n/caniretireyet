@@ -148,17 +148,18 @@ Every field, its default and allowed range, and the error or warning a value out
 
 ### Spending lines
 
-`spending.working` and `spending.retired` are what the plan spends a year. `spending.lines` say what it's for: usually one line for each group of categories ([IMPORT.md](IMPORT.md#categories)), with an amount while working and one in retirement (Model's `PlanSpendingLine`).
+`spending.working` and `spending.retired` are what the plan spends a year. `spending.lines` are costs for a while, each with an amount while working and one in retirement (Model's `PlanSpendingLine`).
 
-- **A line without dates is a part of the totals,** so it changes no result: a plan gives the same answer with and without it. What the lines leave of a total is **everything else** (`PlanSpending.rest(_:)`). Lines that add up to more than the total are a warning (`planner.spendingLinesAboveTotal`), and the total counts.
 - **A line with a `from` or an `until` is on top of the totals** while it's spent: childcare for three years, or a mortgage that ends in 2045. It costs its `working` amount on the days before work stops and its `retired` one after, by the days of the year it's spent on. Phase factors and flexible spending leave it as it is, since a mortgage payment doesn't shrink with age or with the markets. The guardrails count it in what's drawn.
+- **A line without dates is a part of the totals,** and nothing reads it. Earlier versions of the app kept budgets in such lines ([RECORDS.md](RECORDS.md#what-earlier-versions-kept)).
 - **On a date,** a plan spends `PlanSpending.total(_:on:)`: the total and the lines with dates spent then. The savings rate while working, the crossover, the coast age and the plan at the pace use it. The sustainable spending and the milestones are about `retired`, without the lines with dates.
-- **Changing a line** moves the totals by as much (`PlanSpending.set(_:)`), so everything else stays as it is, and giving a line an end takes it out of the totals. To say what a part of the totals is for, a line is added without changing them.
-- **A line** is known by its `id`: its group's, or its own with the `group` it's part of, so a group can have a line that ends beside one that doesn't. `categories` says how `working` divides between the group's categories. A line apart from the library's groups can have a `name` and an `emoji` of its own, which its group is then shown with (`LibrarySettings.category(_:in:)`).
+- **A line** is known by its `id`.
 - **A debt the plan counts** is paid off at the start (`planner.debtIncluded`), so its payments don't belong in the plan's spending: leave the debt out of the plan, or its payments.
-- **Between devices,** changes to different lines both stay, and of two lines added with the same `id` the later one is dropped. When two devices each change a line, both changes stay, but the totals each of them wrote differ, and the app asks which one is right.
+- **Between devices,** changes to different lines both stay, and of two lines added with the same `id` the later one is dropped.
 
-**The month's budget** (`PlanDocument.monthBudget(for:accounts:birthDate:)`) is a twelfth of each group's lines and of everything else, to the cent. A line with dates counts in the months whose 16th it's spent on. Once work has stopped it's the spending in retirement. A plan without lines has no budget. When a check-in records the main plan's answer, the budget of the last month it closed is kept with it ([PROGRESS.md](PROGRESS.md#the-budget-month), `Library.budgetToKeep(for:on:)`), so changing the plan later doesn't change a closed month.
+### A month that's over
+
+`PlanDocument.plannedSpending(in:accounts:birthDate:)` is what the plan has for a month, one number to set beside what the month cost ([PROGRESS.md](PROGRESS.md#a-month-of-spending)): a twelfth of the spending while working, and of the lines with dates in force on its 16th. Once work has stopped it's the spending in retirement, with its phase factor. What was paid on a loan or a mortgage that the plan counts as a debt is added, because the month counts it as spent. So is the cost of an event that the plan has in that year and month, such as a new car, unless the month spent less than it. An event set by age isn't, and a probability isn't used. It's the plan as it is now: nothing is stored for the month.
 
 ### The portfolio
 
@@ -264,10 +265,6 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 `Planner.stopDay(of:library:near:)` finds the same day without the rest of a run: today, a Monday, or never (`StopDay`). It starts from a day that's likely close, such as the plan's own, and takes steps that grow until the level is crossed. Every plan with one seed meets the same futures, so the weeks between two plans' days say what a change is worth far more steadily than either day says when you'll stop.
 
-### What a group costs in working time
-
-`Planner.groupTimes(of:library:stop:)` answers "how much longer do I work to pay for eating out?" for each group of the plan's [spending lines](#spending-lines): it takes the group's lines out, and their amounts out of the totals, and finds the day you could stop then (`GroupTime`). `retire plan --groups` prints them. Each group is taken out on its own, so **the times don't add up to anything**, and a total is never shown: without two groups you'd stop sooner than either says, by less or more than both together. There are no times when you can stop today, or never.
-
 ### How sure a day is
 
 `Planner.chance(ofStopping:plan:library:)` gives the share of the 10,000 futures the plan works in when you stop on a day, and the median age the money runs out at in the others (`StopChance`). For a plan that can never stop it's the last day tried. The app says it of 100 futures, rounded down.
@@ -278,28 +275,19 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 ### What you usually spend
 
-`SpendingHabits` is the average a month for each group of categories over the last year of closed months. A month counts when at least nine tenths of its spending is sorted and every account's spending is known, and there are no habits with fewer than three such months. They're used for two things:
+The plan's spending is an amount you set. What you spent is offered for it, never put in by itself: `AverageMonth` is the average of the last 12 whole months, or of as many as there are, from three on. The average, not the middle month: a holiday or an insurance paid once a year is part of what a year costs.
 
-- **The first budget** (`PlanSpending.divide(into:rest:)`). A plan without budgets, or with dated lines alone (`hasBudgets`), gets a line for each group, from what you usually spend, or from what you typed instead. The total while working becomes their sum. The total in retirement stays, divided the same way, and lines with dates stay too.
-- **Finding a budget that isn't used** (`spareBudget(_:)`): the group with the most left in a usual month, or everything else, against what's usually spent outside the groups and not sorted, when that's at least a twentieth of its budget and a hundredth of all spending. A group with nothing spent on it, or with lines that start or end, is left out, and so is everything else in a plan without budgets, or when something was spent on a group that only has lines with dates. `countOn(_:)` lowers its budget to what you usually spend, and in retirement in proportion.
-
-### Changing a budget
-
-`PlanSpending` changes its lines without dates a step at a time, against the saved plan's: 10 a month, or 20 above 600, and the step nearest the saved amount is that amount, so going back gives the saved plan again.
-
-- **A group** (`setBudget(_:of:from:)`) keeps the proportions between its lines and their categories. **A category** (`setBudget(_:of:in:from:)`), or the part of a group that no category has, moves the group's budget by as much. In both the total goes along, so everything else stays.
-- **The spending in retirement** goes along while the two are the same, in the saved plan too. Where they differ it stays, also when a step makes them meet.
-- **A group without a budget** gets a line when it's given an amount.
-- **Retirement as you choose** (`setRetired(following:from:)`): every budget in retirement moves by as much as the one while working, or stays what it was in the saved plan.
-- **Everything else** (`setRest(_:_:from:)`) moves the total alone.
+- **Which months:** up to the last whole month of the bank lines (`Library.wholeMonths(_:)`), or without lines the last one a check-in closed. A month is left out when an account's spending isn't known, a card's statement is missing, or an amount couldn't be converted.
+- **What the plan has on its own is left out,** so nothing counts twice: lines with dates in the months they're in force, the cost of an event in its month, and payments on a loan or a mortgage the plan counts as a debt.
+- **Taking it** (`PlanSpending.setWorking(from:)`) sets the spending while working, to the ten. Spending in retirement goes along while the two are the same.
 
 ### Trying a change
 
-A change to a plan or a budget is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
+A change to a plan is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
 
-- **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("30 Mondays sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
+- **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("7 months sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
 - **What's tried** (`PlanLevers.changes`): what the draft does differently, one by one: an age, pay, spending, an idea, a cost or an income, a mix, how sure it has to be. `undoing(_:)` takes one back and leaves the others.
-- **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by the first they have of an ID, a name, an account, a first day or age, and a year; two of the same, such as two events of one name, by their order. The totals of spending follow the lines of both: what no line is for is merged on its own. When something the trial changed is gone, such as a spending line, the trial ends.
+- **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by the first they have of an ID, a name, an account, a first day or age, and a year; two of the same, such as two events of one name, by their order. When something the trial changed is gone, such as a spending line, the trial ends.
 
 ### Ideas
 

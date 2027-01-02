@@ -216,26 +216,6 @@ final class PlanStore {
         }
     }
 
-    /// Works out how much longer you work for each group of `plan`'s
-    /// spending (`PlanResults.groupTimes`), and keeps it with the plan's
-    /// results on this device. Nothing without up-to-date results that have
-    /// a day, or when it's known. Cancelling the calling task stops it.
-    func findGroupTimes(of plan: PlanID) async {
-        let key = PlanRunKey(plan: plan, kind: .base)
-        guard let slot = slot(plan, .base), slot.results.groupTimes == nil,
-              let stop = slot.results.headline.earliestMonday, !slot.basis.plan.spending.lines.isEmpty,
-              staleReasons(of: plan).isEmpty else { return }
-        let request = PlanRunRequest(plan: slot.basis.plan, library: library.library, mode: slot.basis.mode,
-                                     asOf: slot.basis.asOf)
-        let libraryURL = keptLibrary
-        guard let times = try? await engine.groupTimes(for: request, stop: stop), !Task.isCancelled,
-              var found = slots[key], found.basis == slot.basis else { return }
-        found.results.groupTimes = times
-        slots[key] = found
-        keepOnDevice(found.results, basis: found.basis, library: libraryURL)
-        await engine.remember(found.results, for: request)
-    }
-
     /// A run's progress, if it's still the run in progress for `key`. Updates
     /// arrive in order; one that would move the bar back is dropped.
     private func receive(_ value: PlanRunProgress, for key: PlanRunKey, token: UUID) {
@@ -486,9 +466,7 @@ final class PlanStore {
               let results = await run(main, .checkIn)
         else { return nil }
         do {
-            var headline = Self.headline(of: results, on: date)
-            headline.budget = library.library.budgetToKeep(for: main, on: date)
-            try library.record(headline, for: main)
+            try library.record(Self.headline(of: results, on: date), for: main)
         } catch {
             library.reportError("The new answer couldn't be recorded. \(LibraryStore.describe(error))")
         }

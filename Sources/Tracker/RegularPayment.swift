@@ -39,12 +39,12 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
     /// less than a year old.
     public var change: Change?
     /// The payments without a gap, oldest first.
-    public var lines: [BudgetLine]
+    public var lines: [MonthLine]
 
     public var id: BankLineKey { last.id }
 
     /// The latest payment.
-    public var last: BudgetLine { lines[lines.count - 1] }
+    public var last: MonthLine { lines[lines.count - 1] }
 
     /// The latest one's category; `nil` for one not sorted.
     public var category: CategoryID? {
@@ -66,8 +66,8 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
     /// `nil` unless `lines`, at the end of them, are paid every `interval`
     /// with amounts that are alike. `latest` is the last day their account
     /// has a line on: what should have come again before it has ended.
-    init?(_ lines: [BudgetLine], _ interval: Interval, name: String, latest: CalendarDate, canVary: Bool) {
-        var run: [BudgetLine] = []
+    init?(_ lines: [MonthLine], _ interval: Interval, name: String, latest: CalendarDate, canVary: Bool) {
+        var run: [MonthLine] = []
         for line in lines.reversed() {
             if let next = run.last, !interval.days.contains(line.line.date.days(to: next.line.date)) { break }
             run.append(line)
@@ -98,7 +98,7 @@ public struct RegularPayment: Hashable, Sendable, Identifiable {
 
     /// Two prices, each the same more than once but for a new one's first
     /// time. A price that's a little different each time hasn't changed.
-    private static func change(_ run: [BudgetLine], latest: CalendarDate) -> Change? {
+    private static func change(_ run: [MonthLine], latest: CalendarDate) -> Change? {
         guard let last = run.last, let index = run.lastIndex(where: { $0.line.amount != last.line.amount }) else {
             return nil
         }
@@ -131,10 +131,10 @@ public struct RegularPayments: Hashable, Sendable {
     /// to one name every month counts as one, however many prices it had.
     /// Of its other payments each amount does, as for two subscriptions of
     /// one shop.
-    public init(_ months: [BudgetMonth], settings: LibrarySettings) {
+    public init(_ months: [SpendingMonth], settings: LibrarySettings) {
         let lines = months.flatMap(\.lines).sorted { $0.id < $1.id }
         let latest = Dictionary(lines.map { ($0.line.account, $0.line.date) }, uniquingKeysWith: { max($0, $1) })
-        var named: [Key: [BudgetLine]] = [:]
+        var named: [Key: [MonthLine]] = [:]
         for line in lines where line.spent > 0 {
             guard case .spent = line.kind, let payee = Payee(line.line) else { continue }
             named[Key(account: line.line.account, payee: payee.key), default: []].append(line)
@@ -144,18 +144,18 @@ public struct RegularPayments: Hashable, Sendable {
         for (key, lines) in named {
             guard let last = lines.last, let name = Payee(last.line)?.name, let latest = latest[key.account]
             else { continue }
-            func payment(_ lines: [BudgetLine]) -> RegularPayment? {
+            func payment(_ lines: [MonthLine]) -> RegularPayment? {
                 guard let last = lines.last else { return nil }
                 var canVary = false
                 if case .spent(let category?) = last.kind { canVary = RegularPayment.canVary(category, settings) }
                 return RegularPayment(lines, .month, name: name, latest: latest, canVary: canVary)
                     ?? RegularPayment(lines, .year, name: name, latest: latest, canVary: canVary)
             }
-            func without(_ found: [RegularPayment]) -> [BudgetLine] {
+            func without(_ found: [RegularPayment]) -> [MonthLine] {
                 let counted = Set(found.flatMap(\.lines).map(\.id))
                 return lines.filter { !counted.contains($0.id) }
             }
-            func byAmount(_ lines: [BudgetLine]) -> [RegularPayment] {
+            func byAmount(_ lines: [MonthLine]) -> [RegularPayment] {
                 Dictionary(grouping: lines, by: \.line.amount).values.compactMap(payment)
             }
             // What the payee is paid besides, such as an insurance once a year beside a monthly one.

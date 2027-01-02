@@ -5,8 +5,7 @@ import Testing
 import TestSupport
 
 /// Spending lines (PLANNER.md, "Spending lines"): without dates they change
-/// no result, with dates they come on top for their days; and the budget a
-/// check-in keeps.
+/// no result, with dates they come on top for their days.
 struct SpendingLineTests {
     /// Born 1966-01-01, 59 on the start date.
     static let library = Sample.library(birth: "1966-01-01", on: "2025-12-31",
@@ -103,12 +102,13 @@ struct SpendingLineTests {
             Planner.validate(plan: Self.worker(lines), library: Self.library).map(\.code)
                 .filter { $0.contains("pending") }
         }
-        #expect(codes([Self.line("home", 20_000, 10_000)]).isEmpty)
-        #expect(codes([Self.line("home", -1, 0)]) == ["planner.negativeSpending"])
+        #expect(codes([Self.line("home", -1, 0, until: "2026-12-31")]) == ["planner.negativeSpending"])
         #expect(codes([Self.line("home", 1, 1, from: "2027-01-01", until: "2026-12-31")])
             == ["planner.spendingLineDates"])
-        #expect(codes([Self.line("home", 1, 1), Self.line("home", 2, 2)]) == ["planner.spendingLineIDs"])
-        #expect(codes([Self.line("home", 20_001, 1)]) == ["planner.spendingLinesAboveTotal"])
+        #expect(codes([Self.line("home", 1, 1, until: "2045-01-01"), Self.line("home", 2, 2, until: "2046-01-01")])
+            == ["planner.spendingLineIDs"])
+        // Those without dates change nothing, whatever they say.
+        #expect(codes([Self.line("home", 20_001, -1), Self.line("home", 2, 2)]).isEmpty)
         // On top of the totals, there's nothing to add up to.
         #expect(codes([Self.line("home", 90_000, 90_000, until: "2045-01-01")]).isEmpty)
     }
@@ -131,55 +131,5 @@ struct SpendingLineTests {
         #expect(plan.work.map(\.until) == [.date("2027-06-30"), .retirement])
         #expect(plan.work.map(\.netIncome) == [26_000, 20_000])
         #expect(Planner.coasting(Self.worker(), from: "2025-12-31").work.map(\.netIncome) == [20_000])
-    }
-
-    // MARK: - The month's budget
-
-    @Test func aMonthsBudgetIsATwelfthOfTheLines() throws {
-        var mortgage = Self.line("mortgage", 9600, 9600, until: "2027-06-16")
-        mortgage.group = "home"
-        let plan = Self.worker([Self.line("home", 1200, 600), Self.line("groceries", 5000, 4000), mortgage])
-        let june = try #require(plan.monthBudget(for: "2027-06", accounts: ["bank"], birthDate: "1966-01-01"))
-        #expect(june.amounts == ["home": 900, "groceries": d("416.67")])
-        #expect(june.rest == 1150)
-        #expect(june.accounts == ["bank"])
-        // It ended before the 16th of July.
-        let july = try #require(plan.monthBudget(for: "2027-07", accounts: [], birthDate: "1966-01-01"))
-        #expect(july.amounts["home"] == 100)
-        // Retired from 1 January 2028.
-        let retired = try #require(plan.monthBudget(for: "2028-01", accounts: [], birthDate: "1966-01-01"))
-        #expect(retired.amounts == ["home": 50, "groceries": d("333.33")])
-        #expect(retired.rest == 450)
-        #expect(Self.worker().monthBudget(for: "2027-06", accounts: [], birthDate: nil) == nil)
-    }
-
-    /// A check-in on 2 December keeps November's budget, once: a later
-    /// change of the plan, or the answer worked out again, leaves it.
-    @Test func aCheckInKeepsTheMonthItClosed() throws {
-        var library = Self.library
-        library.accounts["bank"] = Account(id: "bank", name: "Bank", kind: .cash, currency: .eur, opened: "2020-01-01")
-        library.accounts["old"] = Account(id: "old", name: "Old", kind: .cash, currency: .eur, opened: "2020-01-01",
-                                          closed: "2026-10-31")
-        library.upsert(Valuation(account: "bank", date: "2026-10-31", balance: 100))
-        library.upsert(Valuation(account: "bank", date: "2026-12-02", balance: 100))
-        library.plans["test"] = Self.worker([Self.line("groceries", 6000, 6000)])
-        #expect(library.budgetToKeep(for: "test", on: "2026-12-02") == nil)
-        library.settings.mainPlan = "test"
-        let budget = try #require(library.budgetToKeep(for: "test", on: "2026-12-02"))
-        #expect(budget.month == "2026-11")
-        #expect(budget.amounts == ["groceries": 500])
-        #expect(budget.accounts == ["bank"])
-        // Nothing comes before the first check-in, so it closes no month.
-        #expect(library.budgetToKeep(for: "test", on: "2025-12-31") == nil)
-
-        // A value recorded a few days later closes nothing.
-        library.upsert(Valuation(account: "bank", date: "2026-12-05", balance: 100))
-        #expect(library.budgetToKeep(for: "test", on: "2026-12-05") == nil)
-
-        library.record(Headline(date: "2026-12-02", budget: budget, engine: "1", planHash: "a"), for: "test")
-        library.plans["test"]?.spending.set(Self.line("groceries", 1200, 1200))
-        #expect(library.budgetToKeep(for: "test", on: "2026-12-02") == nil)
-        library.record(Headline(date: "2026-12-02", engine: "1", planHash: "b"), for: "test")
-        #expect(library.closedBudget(for: "2026-11")?.amounts == ["groceries": 500])
     }
 }

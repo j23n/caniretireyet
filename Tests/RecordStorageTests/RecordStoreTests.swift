@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import SyncKit
 import Testing
 import TestSupport
 @testable import RecordStorage
@@ -124,6 +125,49 @@ struct RecordStoreTests {
         #expect(await device.records == records)
         try await device.edit { $0.typedValues = [:] }
         #expect(try await device.store.engine.read(month) { $0.keys(obj: .ROOT).filter { $0.hasSuffix("|later") }.count } == 2)
+    }
+
+    /// Nothing reads it any more, and nothing takes it away (docs/RECORDS.md, "What earlier versions kept").
+    @Test("What earlier versions kept about budgets stays in the store")
+    func earlierBudgets() async throws {
+        let device = try await TestDevice("Mac")
+        var records = try Self.everything()
+        records.plans["base"]?.spending.lines = [PlanSpendingLine(id: "groceries", working: 6_000, retired: 5_000)]
+        try await device.store.replace(with: records)
+        let settings = try RecordEntities.id(.settings, "library"), month = try RecordEntities.id(.month, "2026-09")
+        let pay = #"{"since":"2026-09","start":{"rest":"200"}}"#
+        let category = #"{"fillsUpSince":"2026-01","fullAt":"2000","id":"one","name":"one"}"#
+        let answer = #"{"key":"base","value":{"budget":{"accounts":[],"amounts":{"groceries":"500"},"month":"2026-09"},"#
+            + #""date":"2026-09-30","engine":"1","planHash":"x"}}"#
+        try await device.store.engine.edit(settings) {
+            try $0.put(obj: .ROOT, key: "payJobs", value: .String(pay))
+            try $0.put(obj: .ROOT, key: "categories#one", value: .String(category))
+        }
+        try await device.store.engine.edit(month) {
+            try $0.put(obj: .ROOT, key: "answer|base|2026-09-30", value: .String(answer))
+        }
+        try await device.restart()
+        #expect(await device.store.unreadable.isEmpty)
+        #expect(await device.records.plans == records.plans)
+
+        try await device.edit {
+            $0.settings.taxResidence = "FR"
+            $0.settings.categories?[1].name = "Two"
+            $0.plans["base"]?.name = "Renamed"
+            $0.accounts[Self.checking]?.name = "Current"
+        }
+        try await device.restart()
+        #expect(await device.records.settings.taxResidence == "FR")
+        #expect(await device.records.plans["base"]?.spending == records.plans["base"]?.spending)
+        func text(_ id: EntityID, _ key: String) async throws -> String {
+            try await device.store.engine.read(id) { document in
+                guard case .Scalar(.String(let text)) = try document.get(obj: .ROOT, key: key) else { return "" }
+                return text
+            } ?? ""
+        }
+        #expect(try await text(settings, "payJobs") == pay)
+        #expect(try await text(settings, "categories#one") == category)
+        #expect(try await text(month, "answer|base|2026-09-30") == answer)
     }
 
     @Test("Settings that only a newer version can read are a library, and nothing takes their place")

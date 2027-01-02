@@ -43,6 +43,9 @@ public struct WhatMoved: Hashable, Sendable {
     /// What belongings with a depreciation are estimated to have lost
     /// (``ValueChange/lost``).
     public let lost: Decimal
+    /// What loans and mortgages in net worth were paid down by, which is in
+    /// ``saved``. Below zero when more was borrowed.
+    public let debtPaid: Decimal
     /// Your pay, the savings rate over the check-in's values; `nil` when no
     /// cash or savings account in net worth records money in and out in the
     /// days.
@@ -112,7 +115,7 @@ public struct WhatMoved: Hashable, Sendable {
 
     public init(from: CalendarDate, to: CalendarDate, start: Decimal, change: Decimal, saved: Decimal,
                 markets: Decimal, startedWith: Decimal = 0, lost: Decimal = 0,
-                pay: Pay? = nil, isPriced: Bool = true) {
+                debtPaid: Decimal = 0, pay: Pay? = nil, isPriced: Bool = true) {
         self.from = from
         self.to = to
         self.start = start
@@ -121,6 +124,7 @@ public struct WhatMoved: Hashable, Sendable {
         self.markets = markets
         self.startedWith = startedWith
         self.lost = lost
+        self.debtPaid = debtPaid
         self.pay = pay
         self.isPriced = isPriced
     }
@@ -133,6 +137,47 @@ public struct WhatMoved: Hashable, Sendable {
 
     /// Everything but what was saved and markets.
     public var other: Decimal { startedWith + lost + unexplained }
+}
+
+extension WhatMoved {
+    /// What was spent as the month's spending counts it
+    /// (``SpendingMonth/spent``), for where the two are shown together, and
+    /// what makes it differ from ``Pay/spent``. Spending adds up what left
+    /// the spending accounts, a loan's whole payment with it. The pay's
+    /// spent is what came in and wasn't saved, and what a payment takes off
+    /// a loan is saved.
+    public struct SpentInMonth: Hashable, Sendable {
+        /// ``SpendingMonth/spent``.
+        public let spent: Decimal
+        /// ``spent`` less the pay's: what the pay saved though Spending
+        /// counts it as spent. Below zero, money was spent that Spending
+        /// doesn't count.
+        public let elsewhere: Decimal
+        /// What loans and mortgages were paid down by. Zero while
+        /// ``elsewhere`` isn't above zero, as when they were paid from an
+        /// account that Spending doesn't count; more than ``elsewhere`` when
+        /// other money was spent from one.
+        public let debtPaid: Decimal
+
+        /// Whether paying off debt is all of ``elsewhere``.
+        public var isDebtAlone: Bool { debtPaid > 0 && elsewhere == debtPaid }
+
+        public init(spent: Decimal, elsewhere: Decimal, debtPaid: Decimal = 0) {
+            self.spent = spent
+            self.elsewhere = elsewhere
+            self.debtPaid = debtPaid
+        }
+    }
+
+    /// What `month` has spent, when the change and its pay start with that
+    /// month and end in it; `nil` for other days, without a pay, or when
+    /// nothing is recorded in the month.
+    public func spent(in month: SpendingMonth) -> SpentInMonth? {
+        guard let pay, !month.isEmpty, to.yearMonth == month.month, from == month.month.previous.lastDay,
+              (pay.from ?? from) == from, (pay.through ?? to) == to else { return nil }
+        let elsewhere = month.spent - pay.spent
+        return SpentInMonth(spent: month.spent, elsewhere: elsewhere, debtPaid: elsewhere > 0 ? max(debtPaid, 0) : 0)
+    }
 }
 
 extension Valuator {
@@ -154,10 +199,13 @@ extension Valuator {
         // A value without an exchange rate is left out of money in and the tax.
         isPriced = isPriced && money.unconverted.isEmpty
         let saved = byAccount.keys.sorted().reduce(Decimal(0)) { $0 + (byAccount[$1] ?? 0) }
+        let debts = byAccount.filter { [.loan, .mortgage].contains(accounts[$0.key]?.kind) }
+        let debtPaid = debts.values.reduce(Decimal(0), +)
         let rate = money.isEmpty ? nil : savingsRate(from: report.from.adding(days: 1), through: report.to)
         isPriced = isPriced && (rate?.isPriced ?? true)
         return WhatMoved(from: report.from, to: report.to, start: report.total.start, change: report.total.change,
                          saved: saved, markets: report.total.market,
-                         startedWith: startedWith, lost: report.total.lost, pay: rate?.pay, isPriced: isPriced)
+                         startedWith: startedWith, lost: report.total.lost, debtPaid: debtPaid, pay: rate?.pay,
+                         isPriced: isPriced)
     }
 }

@@ -108,8 +108,6 @@ struct LastMondayChange: Hashable {
     var pick: StopChance?
     /// Why there's no day with the change.
     var problem: String?
-    /// Whether the move is told in Mondays, as a budget's is.
-    var inMondays = false
 
     /// "November 21, 2039, at 51".
     func title(locale: Locale = .current) -> String {
@@ -131,11 +129,11 @@ struct LastMondayChange: Hashable {
         }
     }
 
-    /// "12 Mondays sooner" or "9 months later", and the weeks it stands for.
+    /// "9 months later", and the weeks it stands for.
     func move(locale: Locale = .current) -> (words: String, weeks: Int)? {
         guard let day, let before, let weeks = before.weeks(until: day, from: start) else { return nil }
         guard weeks != 0 else { return ("Same date", 0) }
-        let count = inMondays ? Wording.count(abs(weeks), "Monday") : StopWords.length(ofWeeks: abs(weeks), locale: locale)
+        let count = StopWords.length(ofWeeks: abs(weeks), locale: locale)
         return ("\(count) \(weeks < 0 ? "sooner" : "later")", weeks)
     }
 
@@ -148,13 +146,12 @@ struct LastMondayChange: Hashable {
 extension LastMondayChange {
     /// The day of the plan with `id`, with the change `trials` tries.
     @MainActor
-    static func of(_ id: PlanID, trials: TrialStore, plans: PlanStore, library: LibraryStore,
-                   inMondays: Bool = false) -> LastMondayChange {
+    static func of(_ id: PlanID, trials: TrialStore, plans: PlanStore, library: LibraryStore) -> LastMondayChange {
         let shown = StopDayShown.of(id, trials: trials, plans: plans)
         let start = library.library.plans[id]?.startDate(in: library.library, today: library.asOfDate)
             ?? library.asOfDate
         var change = LastMondayChange(day: shown.day, start: start, birthDate: library.settings.person?.birthDate,
-                                      age: shown.age, isWorking: shown.isWorking, inMondays: inMondays)
+                                      age: shown.age, isWorking: shown.isWorking)
         if trials.trial?.saved.id == id {
             change.before = trials.outcome.effect?.before
             change.pick = trials.outcome.effect?.pick
@@ -167,7 +164,7 @@ extension LastMondayChange {
 #Preview("Your last Monday, with a change") {
     VStack(spacing: Metrics.l) {
         LastMondayCard(change: LastMondayChange(day: .monday("2039-11-21"), before: .monday("2040-02-13"),
-                                                start: "2026-11-30", birthDate: "1988-05-04", inMondays: true))
+                                                start: "2026-11-30", birthDate: "1988-05-04"))
         LastMondayCard(change: LastMondayChange(day: .monday("2040-11-12"), before: .monday("2040-02-13"),
                                                 start: "2026-11-30", birthDate: "1988-05-04"))
         LastMondayCard(change: LastMondayChange(day: nil, start: "2026-11-30", isWorking: true))

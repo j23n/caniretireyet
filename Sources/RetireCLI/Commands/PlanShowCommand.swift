@@ -63,11 +63,7 @@ struct PlanInputsReport: CommandReport {
         lines.append("")
         lines.append("Taxes: " + taxText())
         lines.append("Spending: " + spendingText())
-        for line in plan.spending.lines { lines.append("  " + spendingText(line)) }
-        if !plan.spending.lines.isEmpty {
-            lines.append("  Everything else: \(Format.amount(plan.spending.rest(.working), places: 0)), "
-                + "\(Format.amount(plan.spending.rest(.retired), places: 0)) in retirement")
-        }
+        for line in datedLines { lines.append("  " + spendingText(line)) }
         lines.append("Flexible spending: " + PlanFlexibleSpending.describe(plan.spending, currency: currency))
 
         lines.append("")
@@ -151,6 +147,10 @@ struct PlanInputsReport: CommandReport {
         return text
     }
 
+    /// What's spent on top of the totals. Lines without dates are what
+    /// earlier versions divided the totals into.
+    private var datedLines: [PlanSpendingLine] { plan.spending.lines.filter(\.isDated) }
+
     /// The line's own name, or its group's.
     private func name(_ line: PlanSpendingLine) -> String {
         line.name ?? library.settings.category(line.effectiveGroup).name
@@ -161,7 +161,7 @@ struct PlanInputsReport: CommandReport {
         let days = [line.from.map { "from \($0)" }, line.until.map { "until \($0)" }].compactMap { $0 }
         return "\(name(line)): \(Format.amount(line.working, places: 0)), "
             + "\(Format.amount(line.retired, places: 0)) in retirement"
-            + (days.isEmpty ? "" : ", on top \(days.joined(separator: " "))")
+            + ", on top \(days.joined(separator: " "))"
     }
 
     /// "36,000 a year while working, 36,000 in retirement, 90% of it from 75 and 80% from 85".
@@ -235,7 +235,7 @@ struct PlanInputsReport: CommandReport {
                            wealthAllowance: plan.tax.effectiveWealthAllowance.fileString),
              spending: JSON.Spending(working: plan.spending.working.fileString,
                                      retired: plan.spending.retired.fileString,
-                                     lines: plan.spending.lines.isEmpty ? nil : plan.spending.lines.map { line in
+                                     lines: datedLines.isEmpty ? nil : datedLines.map { line in
                                          JSON.SpendingLine(
                                              id: line.id.rawValue, name: name(line),
                                              group: line.effectiveGroup.rawValue, working: line.working.fileString,

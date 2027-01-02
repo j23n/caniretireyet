@@ -62,97 +62,45 @@ struct ScreenshotTests {
         #endif
     }
 
+    /// A month once you've stopped: who pays and what goes out.
+    @Test func retirementMonth() async throws {
+        try await page("ahead-retirement-month", launch: ScreenLaunch(.us, screen: .today), stack: false) {
+            RetirementMonthSheet(planID: PreviewLibrary.us.settings.mainPlan ?? "base")
+        }
+    }
+
     /// The plans beside each other.
     @Test func comparePlans() async throws {
         try await keep("compare-plans", .us, .comparePlans)
     }
 
-    // MARK: Budget
+    // MARK: Spending
 
-    /// The latest month against its budgets; where there's room, changing
-    /// them is beside it.
-    @Test func budget() async throws {
-        try await keep("budget", .us, .budget)
+    /// The latest month, by category.
+    @Test func spending() async throws {
+        try await keep("spending", .us, .spending)
     }
 
-    /// A month once you've stopped: who pays and what goes out.
-    @Test func budgetRetirement() async throws {
-        try await keep("budget-retirement", .us, .budgetRetirement)
+    @Test func spendingYear() async throws {
+        try await keep("spending-year", .us, .spendingYear)
     }
 
-    @Test func budgetYear() async throws {
-        try await keep("budget-year", .us, .budgetYear)
-    }
-
-    /// A smaller budget being tried, with *Undo* and *Keep*.
-    @Test func budgetBeingTried() async throws {
-        try await keep("budget-try", .us, .budget) { model in
-            guard let plan = model.library.mainPlan else { return }
-            let budget = plan.spending.amount(of: "eating-out", .working)
-            model.trials.change(plan.id) { $0.spending.setBudget(budget * 3 / 4, of: "eating-out", from: plan.spending) }
-        } isReady: { $0.trials.outcome.effect != nil }
-    }
-
-    /// Before the plan has a budget: where to start with one.
-    @Test func firstBudget() async throws {
-        try await page("first-budget", calculates: true, editing: { library in
-            guard let main = library.settings.mainPlan else { return }
-            library.plans[main]?.spending.lines = []
-        }) { ChangeBudgetScreen() }
-    }
-
-    @Test func changeBudget() async throws {
-        try await page("budget-change", calculates: true) { ChangeBudgetScreen() }
-    }
-
-    /// A category with a budget, one that fills up over the months, and
-    /// everything else.
-    @Test(arguments: ["groceries", "travel", nil] as [CategoryID?])
-    func budgetCategory(_ category: CategoryID?) async throws {
-        try await page("budget-category-\(category?.rawValue ?? "rest")", calculates: true) {
-            BudgetCategoryScreen(category: category)
+    /// Groceries, and what has no category.
+    @Test(arguments: ["groceries", nil] as [CategoryID?])
+    func spendingCategory(_ category: CategoryID?) async throws {
+        try await page("spending-category-\(category?.rawValue ?? "rest")", calculates: true) {
+            SpendingCategoryScreen(category: category)
         }
-    }
-
-    /// Giving pay a job: turning it on, giving November's pay its jobs, and
-    /// moving money for what's over.
-    @Test func payJobs() async throws {
-        try await page("pay-jobs-off", calculates: true) { PayJobsScreen() }
-        var launch = ScreenLaunch(.us, screen: .today)
-        launch.library = PreviewLibrary.withPayJobs(given: false)
-        try await page("pay-jobs-give", launch: launch, size: CGSize(width: 560, height: 1500)) { GiveJobsScreen() }
-        try await page("pay-jobs-give-kept", launch: launch) { GiveJobsScreen().defaultScrollAnchor(.bottom) }
-        try await page("pay-jobs-on", launch: launch) { PayJobsScreen() }
-        try await page("pay-jobs-cover", launch: launch) { MoveMoneyScreen(move: .cover(.group("bills"))) }
-        try await page("pay-jobs-move", launch: launch) { MoveMoneyScreen(move: .take(.cushion)) }
-        launch.library = PreviewLibrary.withPayJobs(given: true)
-        try await page("pay-jobs-category", launch: launch) { BudgetCategoryScreen(category: "bills") }
-    }
-
-    /// Budget and Today while pay waits for a job, and Budget once it has one.
-    @Test(arguments: [("budget-pay-waiting", ScreenLaunch.Screen.budget, false), ("budget-pay-given", .budget, true),
-                      ("today-pay-waiting", .today, false)])
-    func budgetWithPayJobs(_ name: String, _ screen: ScreenLaunch.Screen, _ given: Bool) async throws {
-        var launch = ScreenLaunch(.us, screen: screen)
-        let runs = launch.library.plans.mapValues(\.simulation.runs)
-        launch.library = PreviewLibrary.withPayJobs(given: given)
-        for (id, runs) in runs { launch.library.plans[id]?.simulation.runs = runs }
-        let main = try #require(launch.library.settings.mainPlan)
-        let model = launch.model()
-        try await ScreenCapture.keep(root(model), named: name) {
-            model.plans.results(of: main) != nil || model.plans.errors[main] != nil
-        }
-        #expect(model.plans.errors[main] == nil, "The main plan didn't calculate.")
     }
 
     @Test func regularPayments() async throws {
-        try await page("budget-regular") { RegularPaymentsScreen() }
+        try await page("spending-regular") { RegularPaymentsScreen() }
     }
 
     @Test func sorting() async throws {
-        let launch = ScreenLaunch(.us, screen: .budgetSort)
+        let launch = ScreenLaunch(.us, screen: .spendingSort)
         let month = try #require(launch.library.months.values.filter { !$0.lines.isEmpty }.map(\.month).max())
-        try await page("budget-sort", launch: launch) { SortScreen(months: [month]) }
+        try await page("spending-sort", launch: launch) { SortScreen(months: [month]) }
     }
 
     /// A transaction, and splitting it over several categories.
@@ -273,7 +221,7 @@ struct ScreenshotTests {
         try await keep("transactions", .us, .transactions)
     }
 
-    /// An account's form, with whether the budget counts it.
+    /// An account's form, with whether Spending counts it.
     @Test func editAccount() async throws {
         try await page("edit-account") { EditAccountSheet(accountID: "checking") }
     }
@@ -298,7 +246,7 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .filesKnown])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .spending, .accounts, .trying, .filesKnown])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
         let name = switch screen {
         case .filesKnown: "files"
@@ -404,8 +352,8 @@ struct ScreenshotTests {
         try await keep("so-far-hidden", .example, .soFar, hidesAmounts: true)
     }
 
-    @Test func budgetWithAmountsHidden() async throws {
-        try await keep("budget-hidden", .us, .budget, hidesAmounts: true)
+    @Test func spendingWithAmountsHidden() async throws {
+        try await keep("spending-hidden", .us, .spending, hidesAmounts: true)
     }
 
     // MARK: Keeping a picture

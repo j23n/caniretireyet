@@ -5,7 +5,8 @@ import SwiftUI
 
 /// Ahead (UI.md, "Ahead"): what would change your date. Your last Monday
 /// on a card with the plan's chart to its end, *Try a change*, *Your life
-/// ahead*, the plan's chapters, and *What your plan says*, four numbers. On
+/// ahead*, the plan's chapters, *A month in retirement*, and *What your plan
+/// says*, four numbers. On
 /// iPhone one after the other, with the plan menu and the eye in the bar; on
 /// the Mac and iPad *Try a change* is a panel beside your date and your life
 /// ahead, and the numbers go across the page.
@@ -35,7 +36,7 @@ struct AheadView: View {
 
     /// A sheet over Ahead, besides an input's (``PlanEditTarget``).
     private enum AheadSheet: Hashable, Identifiable {
-        case targetMix, assumptions, chapter
+        case targetMix, assumptions, chapter, retirementMonth
         case change(TryDoor)
 
         var id: Self { self }
@@ -109,6 +110,7 @@ struct AheadView: View {
             case .targetMix: PlanTargetMixSheet(session: session)
             case .assumptions: PlanAlwaysSheet(session: session)
             case .chapter: PlanChapterSheet(session: session)
+            case .retirementMonth: RetirementMonthSheet(planID: session.planID)
             case .change(let door):
                 TryDoorSheet(door: door, planID: session.planID) { self.sheet = .targetMix }
             }
@@ -127,6 +129,8 @@ struct AheadView: View {
             self.sheet = .targetMix
         case .change(let door):
             self.sheet = .change(door)
+        case .retirementMonth:
+            self.sheet = .retirementMonth
         case .newEvent:
             if let plan = session.plan {
                 editing = .event(index: plan.events.count,
@@ -164,6 +168,7 @@ struct AheadView: View {
                 PlanResultWarnings(session: session)
                 TryDoors(planID: session.planID) { sheet = .change($0) }
                 life(isWide: false)
+                retirementMonth
                 numbers(state: state, derived: derived)
                 disclaimer
             }
@@ -187,6 +192,7 @@ struct AheadView: View {
                                             onPick: openPick)
                             TriedChangesCard(planID: session.planID)
                             life(isWide: true)
+                            retirementMonth
                         }
                         .frame(minWidth: Self.chartWidth, idealWidth: Self.chartWidth, maxWidth: .infinity)
                         TryPanel(planID: session.planID, onTargetMix: { sheet = .targetMix }) { sheet = .change($0) }
@@ -199,6 +205,7 @@ struct AheadView: View {
                         TriedChangesCard(planID: session.planID)
                         TryPanel(planID: session.planID, onTargetMix: { sheet = .targetMix }) { sheet = .change($0) }
                         life(isWide: true)
+                        retirementMonth
                     }
                 }
                 numbers(state: state, derived: derived)
@@ -268,6 +275,17 @@ struct AheadView: View {
             }
         } else {
             PlanChaptersNeedBirthDate()
+        }
+    }
+
+    /// The way to *A month in retirement*.
+    private var retirementMonth: some View {
+        CardRows {
+            Button { sheet = .retirementMonth } label: {
+                EmojiRow("A month in retirement", emoji: "🌅", tint: CategoryTint(.orange),
+                         detail: "Who pays for it, and what’s left by then")
+            }
+            .buttonStyle(.plain)
         }
     }
 

@@ -92,25 +92,24 @@ extension GlanceSnapshot {
             retirement: RetirementGlance(answer: answer, history: answers),
             milestone: MilestoneGlance(kind: .roundAmount, amount: 400_000, progress: 0.78,
                                        typically: today.adding(months: 20)),
-            journey: JourneyGlance(birthDate: stop.adding(months: -12 * 54)), budget: .placeholder(today: today))
+            journey: JourneyGlance(birthDate: stop.adding(months: -12 * 54)), month: .placeholder(today: today))
     }
 }
 
-extension BudgetGlance {
-    /// Made-up numbers for this month: the mockups'.
-    static func placeholder(today: CalendarDate) -> BudgetGlance {
-        let spent: [(CategoryID, Decimal, Decimal)] = [
-            ("home", 780, 780), ("groceries", 393, 565), ("eating-out", 154, 250), ("transport", 110, 150),
-            ("health", 60, 110), ("shopping", 122, 170), ("travel", 140, 250), ("bills", 95, 180),
+extension MonthGlance {
+    /// Made-up numbers for last month: the mockups'.
+    static func placeholder(today: CalendarDate) -> MonthGlance {
+        let spent: [(CategoryID, Decimal)] = [
+            ("home", 780), ("groceries", 393), ("eating-out", 154), ("travel", 140), ("shopping", 122),
+            ("transport", 110), ("bills", 95), ("health", 60),
         ]
-        let groups = spent.map { id, spent, budget in
+        let groups = spent.map { id, spent in
             let group = SpendingCategory.builtIn.first { $0.id == id } ?? .unlisted(id)
             return GroupGlance(id: id, name: group.name, emoji: group.effectiveEmoji, color: group.effectiveColor,
-                               spent: spent, budget: budget)
+                               spent: spent)
         }
-        return BudgetGlance(month: today.yearMonth, groups: groups, spent: spent.reduce(0) { $0 + $1.1 },
-                            budget: spent.reduce(0) { $0 + $1.2 },
-                            leftOver: spent.reduce(-300) { $0 + $1.2 - $1.1 }, putAside: 300)
+        return MonthGlance(month: today.yearMonth.adding(months: -1), groups: groups,
+                            spent: spent.reduce(0) { $0 + $1.1 }, planned: 1_900)
     }
 }
 

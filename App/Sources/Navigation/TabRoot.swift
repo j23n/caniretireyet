@@ -17,9 +17,9 @@ struct TabRoot: View {
                         .appDestinations()
                 }
             }
-            Tab("Budget", systemImage: AppSymbol.budget, value: AppTab.budget) {
+            Tab("Spending", systemImage: AppSymbol.spending, value: AppTab.spending) {
                 NavigationStack {
-                    BudgetScreen()
+                    SpendingScreen()
                         .appDestinations()
                 }
             }

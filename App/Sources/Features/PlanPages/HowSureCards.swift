@@ -108,7 +108,7 @@ private struct HowSureContent: View {
                     Text(verbatim: "Spend \(cut) less after bad years")
                         .font(.app(.body).weight(.semibold))
                         .foregroundStyle(Palette.ink)
-                    Text(verbatim: ["Never below \(floor) of your budget once you stop.", other]
+                    Text(verbatim: ["Never below \(floor) of your spending once you stop.", other]
                         .compactMap { $0 }.joined(separator: " "))
                         .font(.app(.footnote))
                         .foregroundStyle(Palette.secondaryInk)

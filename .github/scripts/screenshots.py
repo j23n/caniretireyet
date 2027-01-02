@@ -51,7 +51,7 @@ def pick_simulator(family: str) -> None:
 
 
 # ScreenLaunch's names for the screens, and the pictures'.
-US_SCREENS = {"today": "today", "ahead": "ahead", "budget": "budget", "accounts": "accounts", "ideas": "what-if",
+US_SCREENS = {"today": "today", "ahead": "ahead", "spending": "spending", "accounts": "accounts", "ideas": "what-if",
               "filesKnown": "files"}
 
 

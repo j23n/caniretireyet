@@ -5,17 +5,15 @@ import SwiftUI
 import Tracker
 
 /// *The latest* (UI.md, "Today"): what changed last, from what came in to
-/// net worth, the next milestone, and on a wide page a smaller budget worth
-/// trying.
+/// net worth, and the next milestone.
 struct TodayLatest: View {
     let plan: PlanDocument?
     let results: PlanResults?
     let today: CalendarDate
-    /// The page's width inside its margins.
-    let pageWidth: CGFloat
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
@@ -23,29 +21,16 @@ struct TodayLatest: View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             SectionHeader("The latest")
                 .padding(.horizontal, Metrics.xs)
-            if pageWidth >= Self.twoColumns, let moved {
-                EqualColumns(spacing: Metrics.m, equalHeights: true) {
-                    changed(moved)
-                    VStack(spacing: Metrics.m) {
-                        milestone
-                        SpendLessTile(plan: plan)
-                    }
-                }
-            } else {
-                if let moved { changed(moved) }
-                milestone
-            }
+            if let moved { changed(moved) }
+            milestone
         }
     }
-
-    /// The narrowest page with two columns.
-    static let twoColumns: CGFloat = 640
 
     private func changed(_ moved: WhatMoved) -> some View {
         NavigationLink {
             WhatChangedScreen(moved: moved, today: today)
         } label: {
-            WhatChangedTile(moved: moved, today: today)
+            WhatChangedTile(moved: moved, month: spendingStore.spent(in: moved), today: today)
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows all of it")
@@ -79,6 +64,8 @@ struct TodayLatest: View {
 /// left off, with its name and amount under it.
 struct WhatChangedTile: View {
     let moved: WhatMoved
+    /// What Spending says was spent in the same month.
+    let month: WhatMoved.SpentInMonth?
     let today: CalendarDate
 
     @Environment(\.locale) private var locale
@@ -92,7 +79,7 @@ struct WhatChangedTile: View {
                 Spacer(minLength: Metrics.s)
                 RowChevron()
             }
-            WhatChangedSteps(lines: TodayMoved.whatChanged(moved))
+            WhatChangedSteps(lines: TodayMoved.whatChanged(moved, month: month))
                 .padding(.top, Metrics.m)
         }
         .accessibilityElement(children: .combine)
@@ -174,21 +161,31 @@ struct WhatChangedScreen: View {
     let today: CalendarDate
 
     @Environment(LibraryStore.self) private var library
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
     var body: some View {
+        let month = spendingStore.spent(in: moved)
+        let lines = TodayMoved.whatChanged(moved, month: month)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Card {
-                    WhatChangedSteps(lines: TodayMoved.whatChanged(moved), height: 200)
+                    WhatChangedSteps(lines: lines, height: 200)
                     SavingAsTimeText(saved: moved.saved, markets: moved.markets,
                                      yearlySpending: library.mainPlan?.spending.retired)
+                    if let words = TodayMoved.elsewhereWords(month, in: lines, currency: library.baseCurrency,
+                                                              locale: locale) {
+                        AmountSentenceText(words)
+                            .font(.app(.footnote))
+                            .foregroundStyle(Palette.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 TileGrid {
                     if let pay = moved.pay {
-                        TodayPayTile(moved: moved, pay: pay)
+                        TodayPayTile(moved: moved, pay: pay, month: month)
                             .tileSize(.wide)
                     }
                     TodayMovedTile(moved: moved)
@@ -212,78 +209,6 @@ struct WhatChangedScreen: View {
     }
 }
 
-// MARK: - A budget to try
-
-/// "🍝 Eat out for $50 less a month, 12 Mondays sooner": a smaller budget
-/// and what it does to your date (UI.md, "Today"). Tapping it tries it on
-/// Budget. Nothing when no budget fits, or it wouldn't be sooner.
-private struct SpendLessTile: View {
-    let plan: PlanDocument?
-
-    @Environment(LibraryStore.self) private var library
-    @Environment(IdeaStore.self) private var ideas
-    @Environment(TrialStore.self) private var trials
-    @Environment(PlanStore.self) private var plans
-    @Environment(AppNavigation.self) private var navigation
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        if let plan, library.canEdit, trials.trial == nil, let less = plan.spendLess {
-            let basis = IdeaStore.Basis(plan: plan, library: library, trials: trials, plans: plans)
-            let found = ideas.found(.spendLess(less.category), in: plan.id)
-            let sooner = found?.effect?.mondaysSooner
-            if found == nil ? basis.day != nil || plans.isRunning(plan.id) : (sooner ?? 0) > 0 {
-                Button {
-                    trials.change(plan.id) { $0 = less.with }
-                    navigation.showBudget()
-                } label: {
-                    tile(less, sooner: sooner)
-                        .opacity(found.map { $0.basis != basis } ?? false ? 0.6 : 1)
-                }
-                .buttonStyle(.plain)
-                .disabled(sooner == nil)
-                .accessibilityHint("Tries it in your budget")
-            }
-        }
-    }
-
-    private func tile(_ less: SpendLess, sooner: Int?) -> some View {
-        let words = BudgetWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
-        return ColorTile(tint: .lilac) {
-            HStack(spacing: 6) {
-                Text(verbatim: words.emoji(less.category))
-                    .font(.app(.subheadline))
-                    .accessibilityHidden(true)
-                AmountSentenceText(words.title(less))
-                    .font(.app(.footnote).weight(.semibold))
-                    .opacity(0.8)
-                    .lineLimit(2)
-            }
-            Spacer(minLength: Metrics.s)
-            if let sooner {
-                Text(verbatim: "\(Wording.count(sooner, "Monday")) sooner")
-                    .font(.figure)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .privacySensitiveInFeedback()
-                TileCaption("Try it in your budget")
-            } else {
-                ProgressView().controlSize(.small)
-                    .accessibilityLabel("Working it out")
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-}
-
-extension BudgetWords {
-    /// "Eat out for 50 € less a month", "Travel: 100 € less a month".
-    func title(_ less: SpendLess) -> AmountSentence {
-        less.category == "eating-out" ? "Eat out for \(amount: amount(less.amount)) less a month"
-            : "\(name(less.category)): \(amount: amount(less.amount)) less a month"
-    }
-}
-
 extension IdeaStore.Basis {
     /// The plan as it's saved, with its day once it's known.
     @MainActor
@@ -297,7 +222,7 @@ extension IdeaStore.Basis {
     NavigationStack {
         ScrollView {
             TodayLatest(plan: PreviewLibrary.us.settings.mainPlan.flatMap { PreviewLibrary.us.plans[$0] }, results: nil,
-                        today: .today(), pageWidth: 820)
+                        today: .today())
                 .padding()
         }
         .background(Palette.page)

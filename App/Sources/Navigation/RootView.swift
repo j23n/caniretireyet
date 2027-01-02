@@ -9,6 +9,7 @@ import SyncKitUI
 /// they're in; they navigate through `AppNavigation`.
 struct RootView: View {
     @Environment(LibraryStore.self) private var library
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
@@ -59,8 +60,8 @@ struct RootView: View {
 
     /// A widget or a note was tapped: net worth and the date open Today,
     /// the answer the main plan, the files the files, *Your year* last year
-    /// on So far, a month's budget Budget, and *Paid in cash*
-    /// its page.
+    /// on So far, a month's spending the same month on Spending, and *Paid in
+    /// cash* its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
         switch link {
@@ -68,7 +69,9 @@ struct RootView: View {
         case .plan: navigation.showPlan()
         case .files: navigation.showFiles()
         case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
-        case .budget: navigation.showBudget()
+        case .spending:
+            let month = library.phase == .ready ? spendingStore.lastWholeMonth : nil
+            navigation.showSpending(month.map { SpendingPlace(month: $0) } ?? SpendingPlace())
         case .cash: navigation.payInCash()
         }
     }

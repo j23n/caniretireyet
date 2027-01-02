@@ -47,17 +47,6 @@ struct PlanHomeTests {
         #expect(StopDayShown.of("base", trials: trials, plans: model.plans).day == .monday(saved))
     }
 
-    @Test func groupTimesAreFoundOnceForThePlansResults() async throws {
-        let model = AppModel.preview(planEngine: PreviewPlanEngine(delay: .zero), defaults: "plan-home-tests")
-        await model.plans.findGroupTimes(of: "base")
-        #expect(model.plans.results(of: "base") == nil)
-        _ = await model.plans.run("base")
-        await model.plans.findGroupTimes(of: "base")
-        let groups = try #require(model.plans.results(of: "base")?.groupTimes).map(\.group)
-        #expect(groups == model.library.library.plans["base"]?.spending.groups)
-        #expect(model.plans.staleReasons(of: "base").isEmpty)
-    }
-
     @Test func theSlidersEndStaysAhead() {
         #expect(MonthlySlider.limit(for: 0) == 1_000)
         #expect(MonthlySlider.limit(for: 500) == 1_000)
@@ -92,17 +81,14 @@ struct PlanHomeTests {
 
     @Test func theMonthsFollowTheLibrary() throws {
         let model = AppModel.preview(defaults: "plan-home-tests")
-        let budgets = model.budgets
-        #expect(budgets.latestMonth == model.library.library.latestBudgetMonth(today: .today()))
-        let months = budgets.months(3, through: "2026-09")
+        let spendingStore = model.spendingStore
+        #expect(spendingStore.latestMonth == model.library.library.latestSpendingMonth(today: .today()))
+        let months = spendingStore.months(3, through: "2026-09")
         #expect(months.map(\.month) == ["2026-07", "2026-08", "2026-09"])
-        let before = budgets.month("2026-09")
+        let before = spendingStore.month("2026-09")
         try model.library.update { library in
-            for id in library.accounts.keys { library.accounts[id]?.includeIn = IncludeIn(budget: false) }
+            for id in library.accounts.keys { library.accounts[id]?.includeIn = IncludeIn(spending: false) }
         }
-        // A closed month keeps the accounts it was closed with.
-        #expect(budgets.month("2026-09") == before)
-        try model.library.update { $0.months["2026-09"]?.lines.removeAll() }
-        #expect(budgets.month("2026-09") != before)
+        #expect(spendingStore.month("2026-09") != before)
     }
 }

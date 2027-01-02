@@ -76,22 +76,16 @@ struct TodayGlanceTests {
         await ideas.find(trials, basis: basis)
         await ideas.find(trials, basis: basis)
         #expect(await count.value == 3)
-        #expect(ideas.found(.idea(.room), in: plan.id)?.effect?.mondaysSooner == 10)
-        #expect(ideas.found(.idea(.child), in: plan.id) == nil)
+        #expect(ideas.found(.room, in: plan.id)?.effect?.mondaysSooner == 10)
+        #expect(ideas.found(.child, in: plan.id) == nil)
         // The library changed: again.
         basis.revision = 2
-        #expect(ideas.found(.idea(.room), in: plan.id)?.basis != basis)
+        #expect(ideas.found(.room, in: plan.id)?.basis != basis)
         await ideas.find(trials, basis: basis)
         #expect(await count.value == 6)
     }
 
     // MARK: Words
-
-    @Test func aSmallerBudgetSaysWhatItsFor() {
-        let words = BudgetWords(settings: PreviewLibrary.us.settings, currency: .usd, locale: english)
-        let plan = PreviewLibrary.us.settings.mainPlan.flatMap { PreviewLibrary.us.plans[$0] }
-        #expect(plan?.spendLess.map { words.title($0).text } == "Eat out for $50 less a month")
-    }
 
     @Test func theAccountsSayWhatThePlanCounts() {
         let words = AccountsWords(currency: .usd, locale: english)

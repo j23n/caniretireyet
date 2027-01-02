@@ -71,6 +71,17 @@ Each entity is one Automerge document, a flat map from a key to a text, which is
 
 A save writes only the keys that changed (`RecordChanges`), all of them or none.
 
+### What earlier versions kept
+
+Earlier versions had budgets. What they saved stays in the store as it is: nothing reads it, and nothing erases it. A key that a record no longer knows is kept like a newer version's.
+
+| Where | Key | What it was |
+| --- | --- | --- |
+| `settings:library` | `payJobs` | What each month's pay was for. |
+| `settings:library`, a group in `categories` | `fillsUpSince`, `fullAt` | That the group saved up, and to how much. They go when the group itself is changed. |
+| `plan:<id>`, a line in `spending` without dates | `working`, `retired`, `categories` | A group's budget in the plan, a part of the plan's totals. |
+| `month:<yyyy-mm>`, an `answer` of a plan | `budget` | The budget that the month closed with. It goes when the answer is worked out again. |
+
 ## Backups
 
 SyncKit's store isn't in the device's own backups, and only this device has its key. So the app writes `RecordBackups`: one readable JSON file a day, in a folder that the device's backups include. It keeps the last seven, and the last seven made before something replaced the library.

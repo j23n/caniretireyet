@@ -14,7 +14,7 @@ struct AccountTransactionsScreen: View {
     @Environment(\.locale) private var locale
     @State private var search = ""
     /// All of them, worked out once and not at every letter of a search.
-    @State private var all: [BudgetLine]?
+    @State private var all: [MonthLine]?
     /// How many are listed; *Show More* lists as many again.
     @State private var shownCount = Self.page
 
@@ -67,12 +67,12 @@ struct AccountTransactionsScreen: View {
         }
     }
 
-    private func currency(of line: BudgetLine) -> CurrencyCode {
+    private func currency(of line: MonthLine) -> CurrencyCode {
         library.account(line.line.account)?.currency ?? library.baseCurrency
     }
 
     /// What they add up to only when they're all in one currency.
-    private func summary(_ lines: [BudgetLine]) -> some View {
+    private func summary(_ lines: [MonthLine]) -> some View {
         let currencies = Set(lines.map { currency(of: $0) })
         return LineOrStack(Text(verbatim: Wording.count(lines.count, "transaction"))
             .foregroundStyle(Palette.secondaryInk), Group {
@@ -104,7 +104,7 @@ struct AccountTransactionsScreen: View {
 /// A transaction: its category's emoji, the bank's text, its day and
 /// category, or its account, and what came in or went out.
 struct AccountLineRow: View {
-    let line: BudgetLine
+    let line: MonthLine
     let words: TransactionWords
     let currency: CurrencyCode
     /// Whether it names its account and not its category.

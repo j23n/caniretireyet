@@ -29,8 +29,8 @@ struct SortTests {
         return library
     }()
 
-    private func month(_ month: YearMonth = "2026-11", in library: Library = library) -> BudgetMonth {
-        Valuator(library: library).budgetMonth(month, in: library)
+    private func month(_ month: YearMonth = "2026-11", in library: Library = library) -> SpendingMonth {
+        Valuator(library: library).spendingMonth(month, in: library)
     }
 
     private func step(_ line: BankLine, always: Bool, library: inout Library) -> SortStep {

@@ -70,6 +70,45 @@ struct WhatMovedTests {
         expectAddsUp(moved)
     }
 
+    /// Beside Spending, what was spent is the month's amount, and what makes
+    /// it differ from the pay's is what paid off the mortgage.
+    @Test func spentInTheMonthIsSpendings() throws {
+        let moved = moved(month)
+        #expect(moved.debtPaid == 500)
+        var spending = Valuator(library: month).spendingMonth("2026-01", in: month)
+        spending.unexplained = 0
+        spending.recordedSpent = 3350
+        let spent = try #require(moved.spent(in: spending))
+        #expect(spent == WhatMoved.SpentInMonth(spent: 3350, elsewhere: 500, debtPaid: 500))
+        #expect(spent.isDebtAlone)
+        spending.recordedSpent = 3340
+        #expect(moved.spent(in: spending)?.elsewhere == 490)
+        #expect(moved.spent(in: spending)?.isDebtAlone == false)
+        // Spending didn't count the payment.
+        spending.recordedSpent = 2000
+        #expect(moved.spent(in: spending) == WhatMoved.SpentInMonth(spent: 2000, elsewhere: -850))
+        // Another month, and days that don't start with it.
+        var other = spending
+        other.month = "2026-02"
+        #expect(moved.spent(in: other) == nil)
+        #expect(self.moved(month, from: "2026-01-10").spent(in: spending) == nil)
+    }
+
+    /// The example's September has a mortgage payment, and the two amounts
+    /// with what's between them add up.
+    @Test func theExamplesSpentLeadsToWhatWasSaved() throws {
+        let library = try Fixtures.exampleLibrary()
+        let valuator = Valuator(library: library)
+        let moved = valuator.whatMoved(valuator.change(from: "2026-08-31", to: "2026-09-30"))
+        let pay = try #require(moved.pay)
+        let spending = valuator.spendingMonth("2026-09", in: library)
+        let spent = try #require(moved.spent(in: spending))
+        #expect(spent.spent == spending.spent)
+        #expect(spent.debtPaid == 650)
+        #expect(spent.elsewhere == d("661.3"))
+        #expect(pay.afterTax - spent.spent + spent.elsewhere == pay.savedFromPay)
+    }
+
     /// A tax bill paid from the current account is tax in the month it's
     /// paid: it isn't spent, and it isn't saved either.
     @Test func aTaxBillIsTaxWhenItsPaid() throws {

@@ -1,8 +1,8 @@
 import Foundation
 import Model
 
-extension BudgetLine.Kind {
-    /// What a line counts as by its class alone, for one no budget month
+extension MonthLine.Kind {
+    /// What a line counts as by its class alone, for one no month
     /// counts.
     public init(_ statementClass: StatementClass, category: CategoryID?, other: AccountID?) {
         self = switch statementClass {
@@ -18,10 +18,10 @@ extension BudgetLine.Kind {
 
 extension Valuator {
     /// The bank lines of `account` in `library` that weren't removed, newest
-    /// first, or the `latest` few of them. Each is what its month's budget
+    /// first, or the `latest` few of them. Each is what its month
     /// counts it as; one of a month that doesn't count the account is what
     /// its class says, with nothing spent.
-    public func lines(of account: AccountID, latest: Int? = nil, in library: Library) -> [BudgetLine] {
+    public func lines(of account: AccountID, latest: Int? = nil, in library: Library) -> [MonthLine] {
         let all = library.lines(for: account).filter { !$0.isRemoved }.sorted { $1.key < $0.key }
         return counted(latest.map { Array(all.prefix($0)) } ?? all, in: library)
     }
@@ -29,20 +29,20 @@ extension Valuator {
     /// The bank lines of every account in `library` that weren't removed,
     /// newest first, or the `latest` few of them, as ``lines(of:latest:in:)``
     /// has them.
-    public func lines(latest: Int? = nil, in library: Library) -> [BudgetLine] {
+    public func lines(latest: Int? = nil, in library: Library) -> [MonthLine] {
         let all = library.months.values.flatMap(\.lines).filter { !$0.isRemoved }
             .sorted { $1.key < $0.key }
         return counted(latest.map { Array(all.prefix($0)) } ?? all, in: library)
     }
 
-    /// `shown` as the budgets of their months count them.
-    private func counted(_ shown: [BankLine], in library: Library) -> [BudgetLine] {
-        var counted: [BankLineKey: BudgetLine] = [:]
-        for month in budgetMonths(Set(shown.map(\.date.yearMonth)).sorted(), in: library) {
+    /// `shown` as their months count them.
+    private func counted(_ shown: [BankLine], in library: Library) -> [MonthLine] {
+        var counted: [BankLineKey: MonthLine] = [:]
+        for month in spendingMonths(Set(shown.map(\.date.yearMonth)).sorted(), in: library) {
             for line in month.lines { counted[line.id] = line }
         }
         return shown.map { line in
-            counted[line.key] ?? BudgetLine(
+            counted[line.key] ?? MonthLine(
                 line: line, kind: .init(line.statementClass, category: line.spendingCategory, other: line.otherAccount),
                 spent: 0, parts: line.countedParts)
         }
@@ -64,12 +64,12 @@ extension Library {
     }
 }
 
-/// What money moved to another account counts as in its month's budget
-/// (docs/PROGRESS.md, "The budget month").
+/// What money moved to another account counts as in its month
+/// (docs/PROGRESS.md, "A month of spending").
 public enum MoveEffect: Hashable, Sendable {
-    /// Neither came in nor spent: it stays on budget, or comes back to it.
+    /// Neither came in nor spent: it stays in the spending accounts, or comes back to them.
     case neither
-    /// It went off budget, so the month kept it.
+    /// It left the spending accounts, so the month kept it.
     case saved
     /// It paid off a loan or a mortgage.
     case spent
@@ -83,11 +83,12 @@ extension Library {
     /// What the money of `line` counts as when it moved to or from `other`;
     /// `nil` for none of the person's accounts.
     public func effect(ofMoving line: BankLine, to other: AccountID?) -> MoveEffect {
-        guard let other = other.flatMap({ accounts[$0] }), line.amount < 0, accounts[line.account]?.isOnBudget == true
+        guard let other = other.flatMap({ accounts[$0] }), line.amount < 0,
+              accounts[line.account]?.isSpendingAccount == true
         else { return .neither }
         if other.kind == .creditCard { return .paidCard }
         if other.kind.isLiability { return .spent }
-        if other.isOnBudget { return .neither }
+        if other.isSpendingAccount { return .neither }
         return other.kind == .taxPot ? .tax : .saved
     }
 }

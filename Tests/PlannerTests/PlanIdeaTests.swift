@@ -95,11 +95,11 @@ struct PlanIdeaTests {
             }
             #expect(left == saved)
         }
-        // The budget says what it is, with what's spent in retirement.
+        // Spending until you stop says what it is, with what's spent in retirement.
         draft = saved
         draft.spending.add(-600)
-        #expect(levers(draft).changes == [.budget(from: 2_750, to: 2_700)])
-        #expect(levers(draft).undoing(.budget(from: 2_750, to: 2_700)) == saved)
+        #expect(levers(draft).changes == [.workingSpending(from: 2_750, to: 2_700)])
+        #expect(levers(draft).undoing(.workingSpending(from: 2_750, to: 2_700)) == saved)
         draft.endAge = 90
         #expect(levers(draft).changes.last == .other)
     }

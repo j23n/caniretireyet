@@ -35,7 +35,7 @@ struct PlanIdeaList: View {
     }
 
     private func row(_ option: PlanIdea.Option, isTried: Bool, basis: IdeaStore.Basis) -> some View {
-        let found = ideas.found(.idea(option.idea), in: planID)
+        let found = ideas.found(option.idea, in: planID)
         return Button {
             plus.unlock(.tryChanges) { trials.move(planID) { $0.toggling(option.idea) } }
         } label: {

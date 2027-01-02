@@ -65,8 +65,8 @@ struct AccountsNavigationTests {
         navigation.showAccount(account)
         #expect(navigation.tab == .accounts)
         #expect(navigation.accountsPath.count == 1)
-        navigation.showBudget()
-        #expect(navigation.tab == .budget)
+        navigation.showSpending()
+        #expect(navigation.tab == .spending)
         #expect(navigation.accountsPath.count == 1)
         navigation.showAccounts()
         #expect(navigation.tab == .accounts)
@@ -80,7 +80,7 @@ struct AccountsNavigationTests {
         navigation.showFiles()
         #expect(navigation.sidebarSelection == .files)
         navigation.layout = .tabs
-        navigation.tab = .budget
+        navigation.tab = .spending
         navigation.showFiles()
         #expect(navigation.tab == .today)
         #expect(navigation.todayPath.count == 1)

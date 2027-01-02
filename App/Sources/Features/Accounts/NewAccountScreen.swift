@@ -217,7 +217,7 @@ struct AccountDetailsFields: View {
     }
 }
 
-/// Whether it counts in net worth, plans and the budget, from what age plans can draw
+/// Whether it counts in net worth, plans and Spending, from what age plans can draw
 /// on it, and (for balance accounts) the asset mix.
 struct AccountPlanFields: View {
     @Binding var form: AccountForm
@@ -239,11 +239,11 @@ struct AccountPlanFields: View {
         } footer: {
             Text(plansFooter)
         }
-        if form.takesBudget {
+        if form.canBeSpendingAccount {
             Section {
-                Toggle("Include in the budget", isOn: $form.chosenIsOnBudget)
+                Toggle("Count in Spending", isOn: $form.chosenIsSpendingAccount)
             } footer: {
-                Text("Money in and out of this account counts in your budget. Current accounts, credit cards and "
+                Text("What you pay from this account counts as spent. Current accounts, credit cards and "
                     + "wallets start with this on. Savings and investments start with it off, so money you move there "
                     + "counts as saved, not spent.")
             }

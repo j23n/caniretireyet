@@ -72,7 +72,7 @@ enum AppSymbol {
     /// Ahead: the plan.
     static let ahead = "chart.line.uptrend.xyaxis"
     static let accounts = "building.columns"
-    static let budget = "chart.pie"
+    static let spending = "chart.pie"
     static let plan = "slider.horizontal.3"
     /// The files added from banks and brokers.
     static let files = "doc.on.doc"

@@ -57,9 +57,7 @@ Last Monday/                        ← the library's folder on the device
 
 Files the app doesn't know are ignored. A file's name is its ID (`accounts/<id>.json`), and a record's date decides its month file.
 
-The `category` of a bank line, of one of its `parts` or of an import rule, and a plan's spending line's `group` and the keys of its `categories`, is the ID of a spending category: one of the app's own groups or categories, or one in `library.json`'s `categories`, which can also rename, recolor or hide the app's, and put a category in a group with `parent` ([IMPORT.md](../IMPORT.md#categories)). A group's `fillsUpSince` and `fullAt` say that it saves up ([PROGRESS.md](../PROGRESS.md#filling-up)); on a category that belongs to a group they don't count. A category neither lists still loads, named after its ID.
-
-`library.json`'s `payJobs` says what each month's pay is for ([PROGRESS.md](../PROGRESS.md#giving-pay-a-job)). The keys of its `groups` are IDs of groups of categories, those of `accounts` IDs of accounts, and those of `events` names of the main plan's events, which have no ID. A key that names nothing anymore still loads, and keeps its amount.
+The `category` of a bank line, of one of its `parts` or of an import rule, and a plan's spending line's `group` and the keys of its `categories`, is the ID of a spending category: one of the app's own groups or categories, or one in `library.json`'s `categories`, which can also rename, recolor or hide the app's, and put a category in a group with `parent` ([IMPORT.md](../IMPORT.md#categories)). A category neither lists still loads, named after its ID.
 
 ## How values are computed
 
@@ -72,7 +70,7 @@ The value of an account on a date **D**:
 
 An account that records trades (`"valuation": "trades"`) holds what its trades leave on D, with its cash: the `cash` of its latest valuation on or before D, plus the cash effect of every trade after it, none for a trade paid from outside the account ([TRADES.md](../TRADES.md)). Steps 2 to 4 are the same.
 
-**Net worth** on D is the sum over the accounts included in net worth (`includeIn.netWorth`, default true, false for a `taxPot`); **plan assets** over those included in plans (`includeIn.plan`, with the same defaults). `includeIn.budget` says whether an account is on budget ([ACCOUNTS.md](../ACCOUNTS.md#on-and-off-budget)), and changes neither.
+**Net worth** on D is the sum over the accounts included in net worth (`includeIn.netWorth`, default true, false for a `taxPot`); **plan assets** over those included in plans (`includeIn.plan`, with the same defaults). `includeIn.budget` says whether an account counts in Spending ([ACCOUNTS.md](../ACCOUNTS.md#counted-in-spending)), and changes neither.
 
 **Change since the last check-in.** Each account's change is split into **market**, **saved** and **other**:
 

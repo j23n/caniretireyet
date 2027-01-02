@@ -31,7 +31,7 @@ struct RegularPaymentTests {
         lines.forEach { library.upsert($0) }
         let last = lines.map(\.date).max()?.yearMonth ?? "2026-01"
         let months = (0..<RegularPayments.months).reversed().map { last.adding(months: -$0) }
-        return RegularPayments(Valuator(library: library).budgetMonths(months, in: library), settings: library.settings)
+        return RegularPayments(Valuator(library: library).spendingMonths(months, in: library), settings: library.settings)
     }
 
     @Test func aSubscription() throws {
@@ -125,9 +125,9 @@ struct RegularPaymentTests {
             library.upsert(FXRecord(base: .eur, quote: "CHF", date: day, rate: index == 3 ? Decimal(8) / 10 : 1))
         }
         let months = RegularPayments.months
-        let budget = Valuator(library: library)
-            .budgetMonths((0..<months).reversed().map { YearMonth("2026-04").adding(months: -$0) }, in: library)
-        let rent = try #require(RegularPayments(budget, settings: library.settings).monthly.first)
+        let counted = Valuator(library: library)
+            .spendingMonths((0..<months).reversed().map { YearMonth("2026-04").adding(months: -$0) }, in: library)
+        let rent = try #require(RegularPayments(counted, settings: library.settings).monthly.first)
         #expect(rent.amount == 1_375)
         #expect(rent.change?.amount == 125)
     }
@@ -198,9 +198,9 @@ struct RegularPaymentTests {
     /// restaurants or supermarkets.
     @Test func theExampleHousehold() throws {
         let library = try Fixtures.usExampleLibrary()
-        let last = library.latestBudgetMonth(today: "2026-11-30")
+        let last = library.latestSpendingMonth(today: "2026-11-30")
         let months = (0..<RegularPayments.months).reversed().map { last.adding(months: -$0) }
-        let found = RegularPayments(Valuator(library: library).budgetMonths(months, in: library),
+        let found = RegularPayments(Valuator(library: library).spendingMonths(months, in: library),
                                     settings: library.settings)
         #expect(found.monthly.map(\.name) == ["MAPLE COURT APTS RENT", "PG&E WEB ONLINE", "VERIZON WIRELESS",
                                               "COMCAST XFINITY", "CLIPPER CARD", "LEMONADE INSURANCE"])

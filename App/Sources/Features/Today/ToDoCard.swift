@@ -22,14 +22,8 @@ struct ToDo {
     }
 
     /// Everything that's to do on `today`, as Today has it.
-    init(on today: CalendarDate, library: LibraryStore, plans: PlanStore, budgets: BudgetStore, locale: Locale) {
+    init(on today: CalendarDate, library: LibraryStore, plans: PlanStore, locale: Locale) {
         var items = TodayAttention.items(library: library.library, valuator: library.valuator, on: today, locale: locale)
-        if let pay = budgets.payPlan, pay.isWaiting, let month = pay.payMonth {
-            let words = PayJobWords(library: library, budgets: budgets, locale: locale)
-            items.append(TodayAttentionItem(
-                id: "pay.jobs", systemImage: "banknote", title: "\(words.pay(month)) is in", detail: "",
-                amounts: "\(amount: words.amount(pay.withoutJob)) to give a job", target: .giveJobs, action: "Start"))
-        }
         if let main = library.settings.mainPlan, let error = plans.errors[main] {
             items.append(TodayAttentionItem(
                 id: "plan.error", systemImage: "exclamationmark.triangle",
@@ -114,11 +108,6 @@ struct ToDoCard: View {
         case .fillPastPrices:
             Button {
                 fillsPastPrices = true
-            } label: { label }
-            .buttonStyle(.plain)
-        case .giveJobs:
-            Button {
-                navigation.showBudget(sheet: .giveJobs)
             } label: { label }
             .buttonStyle(.plain)
         }

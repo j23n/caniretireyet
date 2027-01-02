@@ -93,7 +93,6 @@ enum WidgetEmpty {
     static let noSnapshot = "Open Last Monday to see this here."
     static let noCheckIn = "Your net worth appears here once you add files."
     static let noMonth = "Your month appears here once there's a transaction in it."
-    static let noBudget = "Set a budget, and what's left of it shows here."
     static let noAnswer = "Your main plan's answer appears here once it's calculated."
 }
 

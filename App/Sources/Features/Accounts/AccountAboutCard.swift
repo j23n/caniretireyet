@@ -177,8 +177,9 @@ private struct AccountInfoRows: View {
                         .privacySensitiveInFeedback()
                 }
             }
-            if !account.isClosed, account.isOnBudget || (AccountForm.takesBudget(account.kind) && !account.recordsTrades) {
-                AccountInfoRow(title: "In your budget", text: account.isOnBudget ? "Yes" : "No")
+            if !account.isClosed, account.isSpendingAccount
+                || (AccountForm.canBeSpendingAccount(account.kind) && !account.recordsTrades) {
+                AccountInfoRow(title: "Counted in Spending", text: account.isSpendingAccount ? "Yes" : "No")
             }
             if account.kind.recordsMoneyInOut {
                 AccountMoneyInOutRows(account: account)

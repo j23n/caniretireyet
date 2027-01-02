@@ -28,7 +28,7 @@ struct SplitTests {
         -> SplitDraft {
         let line = try #require(library.lines(for: "conto").first { $0.id == id })
         return SplitDraft(line, category: category,
-                          month: Valuator(library: library).budgetMonth("2026-11", in: library),
+                          month: Valuator(library: library).spendingMonth("2026-11", in: library),
                           settings: library.settings)
     }
 
@@ -80,7 +80,7 @@ struct SplitTests {
         let back = Self.line("back", 40, "Drogerie Linden", "shopping")
         var library = Self.library
         library.upsert(back)
-        var draft = SplitDraft(back, month: Valuator(library: library).budgetMonth("2026-11", in: library),
+        var draft = SplitDraft(back, month: Valuator(library: library).spendingMonth("2026-11", in: library),
                                settings: library.settings)
         draft.typed[0].amount = 15
         #expect(draft.parts?.map(\.amount) == [15, 25])
@@ -132,7 +132,7 @@ struct SplitTests {
         #expect(split.category == "shopping" && split.countedParts.count == 2 && split.isConfirmed)
         #expect(library.lines(for: "conto").first { $0.id == "again" }?.category == nil)
 
-        let month = Valuator(library: library).budgetMonth("2026-11", in: library)
+        let month = Valuator(library: library).spendingMonth("2026-11", in: library)
         #expect(month.spending.amount(of: "health") == 88)
         let words = TransactionWords(settings: library.settings, accounts: library.accounts)
         let listed = try #require(month.lines(.all).first { $0.line.id == "drugstore" })

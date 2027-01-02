@@ -1,13 +1,12 @@
 import Foundation
 
-/// The ID of a spending line of a plan: a group of categories' ID, or its
-/// own for something apart, such as a mortgage that ends.
+/// The ID of a spending line of a plan, its own or a group of categories'.
 public struct SpendingLineID: SlugID {
     public let rawValue: String
     public init(rawValue: String) { self.rawValue = rawValue }
 }
 
-/// What a plan spends on one thing, usually a group of categories
+/// What a plan spends on one thing, such as a nursery until a date
 /// (``PlanSpending/lines``; PLANNER.md, "Spending lines"). Amounts are
 /// yearly, in today's money.
 public struct PlanSpendingLine: Hashable, Sendable, Identifiable, KnownKeysProviding {
@@ -117,42 +116,6 @@ extension PlanSpending {
         lines.filter { $0.isDated && $0.isInForce(on: date) }.reduce(self[stage]) { $0 + $1[stage] }
     }
 
-    /// What no line says it's for ("Everything else"): the total less the
-    /// lines without dates. Zero when they add up to more.
-    public func rest(_ stage: Stage) -> Decimal {
-        max(0, lines.filter { !$0.isDated }.reduce(self[stage]) { $0 - $1[stage] })
-    }
-
-    /// Adds `line`, or replaces the one with its ID, and moves the totals by
-    /// as much as the lines without dates change, so ``rest(_:)`` stays as it
-    /// is. To say what a part of the totals is for without changing them,
-    /// append to ``lines`` instead.
-    public mutating func set(_ line: PlanSpendingLine) {
-        let before = lines
-        if let index = lines.firstIndex(where: { $0.id == line.id }) {
-            lines[index] = line
-            lines = lines.enumerated().filter { $0.offset <= index || $0.element.id != line.id }.map(\.element)
-        } else {
-            lines.append(line)
-        }
-        moveTotals(from: before)
-    }
-
-    /// Removes the line with `id`, and its amount from the totals.
-    public mutating func removeLine(_ id: SpendingLineID) {
-        let before = lines
-        lines.removeAll { $0.id == id }
-        moveTotals(from: before)
-    }
-
-    private mutating func moveTotals(from before: [PlanSpendingLine]) {
-        for stage in Stage.allCases {
-            func sum(_ lines: [PlanSpendingLine]) -> Decimal {
-                lines.filter { !$0.isDated }.reduce(0) { $0 + $1[stage] }
-            }
-            self[stage] = max(0, self[stage] + sum(lines) - sum(before))
-        }
-    }
 }
 
 extension PlanSpendingLine {

@@ -50,7 +50,7 @@ private struct AppEnvironmentModifier: ViewModifier {
             .environment(model.files)
             .environment(model.trials)
             .environment(model.ideas)
-            .environment(model.budgets)
+            .environment(model.spendingStore)
             .environment(model.widgets)
             .environment(model.notes)
             .environment(model.onboarding)

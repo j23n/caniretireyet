@@ -70,9 +70,9 @@ extension AccountKind {
         self != .taxPot
     }
 
-    /// Whether an account of this kind is on budget when its `includeIn`
+    /// Whether an account of this kind is a spending account when its `includeIn`
     /// doesn't say: the accounts everyday spending is paid from.
-    public var isOnBudgetByDefault: Bool {
+    public var isSpendingAccountByDefault: Bool {
         self == .cash || self == .creditCard || self == .wallet
     }
 

@@ -9,26 +9,15 @@ import Planner
 /// one after the other, and kept in memory.
 @Observable @MainActor
 final class IdeaStore {
-    /// An idea, or a smaller budget for something.
-    enum Change: Hashable, Sendable {
-        case idea(PlanIdea)
-        case spendLess(CategoryID)
-    }
-
-    /// A plan with one of them, to work out.
+    /// A plan with an idea, to work out.
     struct Trial: Sendable {
-        var change: Change
+        var idea: PlanIdea
         var draft: PlanDocument
 
         /// `option` in the plan; for one the plan has, the plan without it.
         init(_ option: PlanIdea.Option) {
-            change = .idea(option.idea)
+            idea = option.idea
             draft = option.isIn ? option.without : option.with
-        }
-
-        init(_ less: SpendLess) {
-            change = .spendLess(less.category)
-            draft = less.with
         }
     }
 
@@ -48,7 +37,7 @@ final class IdeaStore {
 
     private struct Key: Hashable {
         var plan: PlanID
-        var change: Change
+        var idea: PlanIdea
     }
 
     private var found: [Key: Found] = [:]
@@ -65,10 +54,10 @@ final class IdeaStore {
         self.find = find
     }
 
-    /// The last effect found for `change` to the plan with `id`, also when
+    /// The last effect found for `idea` in the plan with `id`, also when
     /// it's from before the plan's latest change.
-    func found(_ change: Change, in id: PlanID) -> Found? {
-        found[Key(plan: id, change: change)]
+    func found(_ idea: PlanIdea, in id: PlanID) -> Found? {
+        found[Key(plan: id, idea: idea)]
     }
 
     /// Works out the `trials` it doesn't know yet for `basis`. Nothing
@@ -78,7 +67,7 @@ final class IdeaStore {
         guard let day = basis.day else { return }
         let snapshot = library.library, today = library.asOfDate
         for trial in trials {
-            let key = Key(plan: basis.plan.id, change: trial.change)
+            let key = Key(plan: basis.plan.id, idea: trial.idea)
             guard found[key]?.basis != basis else { continue }
             var draft = PlanTrial(basis.plan)
             draft.draft = trial.draft

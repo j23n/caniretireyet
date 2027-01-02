@@ -71,8 +71,11 @@ struct PlanItemSheet: View {
                 PlanEventForm(event: $0, issues: issues.issues(for: .events, index: index))
             }
         case .workingSpending(let spending):
-            spendingEditor("Spending while working", spending: spending, apply: { $0.working = $1.working }) {
-                PlanWorkingSpendingForm(spending: $0)
+            spendingEditor("Spending while working", spending: spending, apply: {
+                $0.working = $1.working
+                $0.retired = $1.retired
+            }) {
+                PlanWorkingSpendingForm(spending: $0, plan: session.editablePlan)
             }
         case .retiredSpending(let spending):
             spendingEditor("Spending in retirement", spending: spending, apply: { $0.retired = $1.retired }) {
@@ -352,11 +355,13 @@ struct PlanEventForm: View {
 
 // MARK: - Spending
 
-/// Spending while working, a month, with what the accounts recorded going
-/// out in the last year when they record money in and out.
+/// Spending while working, a month, with what a month of the last year cost
+/// on average, which one tap takes (UI.md, "The editors").
 struct PlanWorkingSpendingForm: View {
     @Binding var spending: PlanSpending
-    @Environment(LibraryStore.self) private var library
+    /// The plan it's for, whose own costs the average leaves out.
+    let plan: PlanDocument
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(\.baseCurrency) private var currency
     @Environment(\.locale) private var locale
 
@@ -364,35 +369,52 @@ struct PlanWorkingSpendingForm: View {
         Section {
             PlanNumberRow("A month", value: $spending.working.perMonth, unit: "/month")
         } footer: {
-            AmountSentenceText(footer)
+            Text("In \(PlanMoney.todaysMoney(currency)).")
+        }
+        if let month = spendingStore.averageMonth(for: plan), month.offered > 0 {
+            Section {
+                LabeledContent {
+                    AmountSentenceText(.amount(amount(month.offered)))
+                } label: {
+                    Text("Your average month")
+                }
+                if spending.working != month.offered * 12 {
+                    Button("Use This Amount") { spending.setWorking(from: month) }
+                }
+            } footer: {
+                AmountSentenceText(AverageMonthWords.note(month, goesAlong: spending.working == spending.retired,
+                                                          amount: amount, locale: locale))
+            }
         }
     }
 
-    /// The money it's in, then what the accounts spent.
-    private var footer: AmountSentence {
-        let money: AmountSentence = "In \(PlanMoney.todaysMoney(currency))."
-        guard let spentNote else { return money }
-        return "\(money) \(spentNote)"
+    private func amount(_ value: Decimal) -> String {
+        AmountFormat.amount(value, currency: currency, locale: locale)
     }
+}
 
-    /// What was spent over the last twelve months, a month on average
-    /// (``Tracker/SavingsRate/spent``: what came in less what was saved),
-    /// to set the plan's spending against (PROGRESS.md, "Savings rate");
-    /// `nil` when no money in and out was recorded, or nothing was spent,
-    /// and while typed savings or investments turn Trends off (UI.md,
-    /// "Trends"). The amount hides with the eye.
-    private var spentNote: AmountSentence? {
-        guard library.library.accountsTurningOffTrends.isEmpty,
-              let savings = library.valuator.savingsRate(overYearEndingOn: .today()), savings.spent > 0
-        else { return nil }
-        let amount = AmountSentence.amount(
-            AmountFormat.amount(savings.spentPerYear / 12, currency: savings.moneyInOut.currency, locale: locale))
-        var note: AmountSentence = "You spent \(amount) a month on average in the last year: what came in, "
-        note += "less what you saved. A loan's interest counts as spent, its principal as saved."
-        if !savings.moneyInOut.isComplete || !savings.isPriced {
-            note += " Values without a price or an exchange rate are left out."
+/// What the plan says about an average month (`AverageMonth`).
+enum AverageMonthWords {
+    /// What it's from, what it leaves out, and whether spending in
+    /// retirement goes along.
+    static func note(_ month: AverageMonth, goesAlong: Bool, amount: (Decimal) -> String,
+                     locale: Locale) -> AmountSentence {
+        var note: AmountSentence = "What you spent in \(period(month.months, locale: locale)), a month on average."
+        if month.leftOut.rounded(scale: 0) > 0 {
+            note += " Without \(amount: amount(month.leftOut)) a month that your plan counts apart, such as a cost "
+            note += "with an end or payments on a loan."
         }
+        if goesAlong { note += " Spending in retirement goes along, as it's the same now." }
         return note
+    }
+
+    /// "the 12 months to Dec 2026", or "8 of the 12 months to Dec 2026" when
+    /// some are left out.
+    static func period(_ months: [YearMonth], locale: Locale) -> String {
+        guard let first = months.first, let last = months.last else { return "" }
+        let end = AmountFormat.monthAndYear(last.firstDay, locale: locale)
+        let all = (last.year - first.year) * 12 + last.month - first.month + 1
+        return all == months.count ? "the \(all) months to \(end)" : "\(months.count) of the \(all) months to \(end)"
     }
 }
 

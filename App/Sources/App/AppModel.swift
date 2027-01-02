@@ -18,12 +18,12 @@ final class AppModel {
     let plans: PlanStore
     /// Adding files, and what they leave open.
     let files: FilesStore
-    /// The change to the plan's budgets being tried.
+    /// The change to the plan being tried.
     let trials: TrialStore
     /// What ideas do to the day you could stop.
     let ideas: IdeaStore
-    /// The budget, month by month.
-    let budgets: BudgetStore
+    /// What was spent, month by month.
+    let spendingStore: SpendingStore
     let widgets: WidgetStore
     let notes: NoteStore
     /// First launch's answers and step, while it shows.
@@ -52,8 +52,8 @@ final class AppModel {
                            preferences: preferences)
         trials = TrialStore(library: library, plans: plans, runsPlan: true)
         ideas = IdeaStore(library: library)
-        budgets = BudgetStore(library: library)
-        widgets = WidgetStore(library: library, plans: plans, budgets: budgets,
+        spendingStore = SpendingStore(library: library)
+        widgets = WidgetStore(library: library, plans: plans, spendingStore: spendingStore,
                               snapshotURL: widgetSnapshotURL)
         notes = NoteStore(preferences: preferences, widgets: widgets, schedules: schedulesNotes)
         onboarding = OnboardingModel()

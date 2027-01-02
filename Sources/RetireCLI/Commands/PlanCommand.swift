@@ -31,9 +31,8 @@ struct PlanCommand: RetireSubcommand {
             latest check-in. --fast uses \(PlannerOptions.defaultFastRuns) runs instead of the plan's \
             own number (2,000 by default), with the same random draws. --years adds the median run \
             year by year: income after tax, investments sold, taxes on investments, wealth and \
-            withdrawals from pre-tax accounts, spending and what's left. --groups adds how much longer \
-            you work to pay for each group of the plan's spending lines. --save-baseline <label> saves the result as a \
-            baseline in projections/<plan>/baselines/, to compare your actual numbers against later.
+            withdrawals from pre-tax accounts, spending and what's left. --save-baseline <label> \
+            saves the result as a baseline in projections/<plan>/baselines/, to compare your actual numbers against later.
             """)
 
     @OptionGroup var options: LibraryOptions
@@ -47,9 +46,6 @@ struct PlanCommand: RetireSubcommand {
     @Flag(help: "Also print the median run, year by year.")
     var years = false
 
-    @Flag(help: "Also print how much longer you work to pay for each group of spending.")
-    var groups = false
-
     @Option(help: ArgumentHelp("Save the result as a baseline with this label.", valueName: "label"))
     var saveBaseline: String?
 
@@ -57,7 +53,6 @@ struct PlanCommand: RetireSubcommand {
     var json = false
 
     mutating func validate() throws {
-        if fast, groups { throw ValidationError("The time for each group needs every run: leave out --fast.") }
         if fast, saveBaseline != nil {
             throw ValidationError("A baseline needs every run: leave out --fast to save one.")
         }
@@ -90,14 +85,6 @@ struct PlanCommand: RetireSubcommand {
 
         var report = PlanReport(result: result, fast: fast)
         if years { report.years = PlanReport.YearRow.rows(result.medianPath.years) }
-        report.wantsGroups = groups
-        if groups, let stop = result.answer.earliestMonday {
-            report.groups = try await Planner.groupTimes(of: document, library: loaded.library, stop: stop,
-                                                         options: plannerOptions)
-            report.groupNames = Dictionary(uniqueKeysWithValues: document.spending.groups.map {
-                ($0, loaded.library.settings.category($0).name)
-            })
-        }
         if let label = saveBaseline?.trimmingCharacters(in: .whitespacesAndNewlines) {
             report.savedBaseline = try Self.save(result, label: label, loaded: loaded, on: context.today)
         }
@@ -161,14 +148,8 @@ struct PlanReport: CommandReport {
     let result: PlanResult
     /// Whether the plan ran with `--fast`.
     let fast: Bool
-    /// Whether it ran with `--groups`.
-    var wantsGroups = false
     /// The median run's years, with `--years`.
     var years: [YearRow]?
-    /// When you could stop without each group of spending, with `--groups`.
-    var groups: [GroupTime]?
-    /// The groups' names, by ID.
-    var groupNames: [CategoryID: String] = [:]
     /// The path of the baseline saved with `--save-baseline`.
     var savedBaseline: String?
 
@@ -355,21 +336,6 @@ struct PlanReport: CommandReport {
                 + "withdrawals from pre-tax accounts. The first year "
                 + "is the part after the check-in.")
         }
-        if groups?.isEmpty ?? wantsGroups {
-            lines.append("")
-            lines.append(answer.earliestMonday != nil ? "The plan has no spending lines to work out a time for."
-                : answer.canRetireNow ? "No group costs you any more work: you can stop today."
-                : "There's no time for a group, since no day works out.")
-        } else if let groups {
-            lines.append("")
-            lines.append("How much longer you work to pay for each group (each on its own, so they don't add up)")
-            var table = TextTable([.left("Group"), .right("Longer"), .left("Without it")])
-            for time in groups {
-                table.add([groupNames[time.group] ?? time.group.rawValue, weeks(of: time).map(Self.length) ?? "",
-                           Self.dayText(time.without)])
-            }
-            lines += table.lines()
-        }
         lines.append("")
         lines += readingLines()
         if !result.issues.isEmpty {
@@ -382,14 +348,6 @@ struct PlanReport: CommandReport {
             lines.append("Saved the baseline \(savedBaseline).")
         }
         return lines
-    }
-
-    private func weeks(of time: GroupTime) -> Int? {
-        result.answer.earliestMonday.flatMap { time.weeks(until: $0, from: result.start.date) }
-    }
-
-    private static func length(_ weeks: Int) -> String {
-        StopWords.length(ofWeeks: weeks, locale: Locale(identifier: "en_US_POSIX"))
     }
 
     static func dayText(_ day: StopDay) -> String {
@@ -438,9 +396,6 @@ struct PlanReport: CommandReport {
             assetsNeededOutcome: needed.map { Self.outcomeName($0.outcome) },
             assetsNeededExtra: extra.flatMap { $0.isFinite ? $0.rounded() : nil },
             readiness: needed?.readiness.flatMap { $0.isFinite ? Readiness.shown($0) : nil },
-            groups: groups.map { times in
-                times.map { JSON.Group(id: $0.group.rawValue, weeks: weeks(of: $0), without: Self.dayText($0.without)) }
-            },
             issues: result.issues.map { JSON.Issue(severity: $0.severity.rawValue, message: $0.message) },
             runs: result.settings.runs, fast: fast, engine: result.engine, startDate: result.start.date.description,
             savedBaseline: savedBaseline, start: start,
@@ -455,13 +410,6 @@ struct PlanReport: CommandReport {
     }
 
     struct JSON: Encodable {
-        struct Group: Encodable {
-            var id: String
-            var weeks: Int?
-            /// `today`, a date or `never`.
-            var without: String
-        }
-
         struct Age: Encodable {
             var age: Int
             var year: Int
@@ -530,8 +478,6 @@ struct PlanReport: CommandReport {
         /// to a whole percent as headlines record it (`Readiness.rounded`):
         /// 1 or more exactly when retiring today works.
         var readiness: Double?
-        /// With `--groups`.
-        var groups: [Group]?
         var issues: [Issue]
         var runs: Int
         var fast: Bool

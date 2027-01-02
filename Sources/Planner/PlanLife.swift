@@ -2,17 +2,9 @@ import Foundation
 import Model
 import Tracker
 
-/// A month of a plan's life: what's spent on what, and who pays for it
+/// A month of a plan's life: what's spent, and who pays for it
 /// (PLANNER.md, "A life in three parts"). In today's money.
 public struct LifeMonth: Hashable, Sendable {
-    /// A group's part of the month's spending.
-    public struct Group: Hashable, Sendable, Identifiable {
-        public var group: CategoryID
-        public var amount: Decimal
-
-        public var id: CategoryID { group }
-    }
-
     /// Who pays for a part of it.
     public enum Source: Hashable, Sendable, CaseIterable {
         case pay, pensions, income, savings
@@ -21,10 +13,6 @@ public struct LifeMonth: Hashable, Sendable {
     public var date: CalendarDate
     /// Whether it's before the day you stop.
     public var isWorking: Bool
-    /// The groups with something to spend, the largest first.
-    public var groups: [Group]
-    /// What no line of the plan says it's for.
-    public var rest: Decimal
     /// All that's spent.
     public var spending: Decimal
     /// Take-home pay.
@@ -120,12 +108,8 @@ extension PlanDocument {
         let isWorking = date < stop
         let stage: PlanSpending.Stage = isWorking ? .working : .retired
         let factor = isWorking ? 1 : spending.factor(atAge: birthDate.wholeYears(to: date))
-        var groups: [CategoryID: Decimal] = [:]
-        var total = spending[stage] * factor
-        for line in spending.lines where line.isInForce(on: date) {
-            groups[line.effectiveGroup, default: 0] += line[stage] * (line.isDated ? 1 : factor)
-            if line.isDated { total += line[stage] }
-        }
+        let total = spending.lines.filter { $0.isDated && $0.isInForce(on: date) }
+            .reduce(spending[stage] * factor) { $0 + $1[stage] }
         func age(_ years: Int) -> CalendarDate { birthDate.adding(years: years) }
         let paid = income.filter { income in
             let from = income.from.map { $0.age.map(age) ?? stop }
@@ -134,10 +118,7 @@ extension PlanDocument {
         func month(_ yearly: Decimal) -> Decimal { (yearly / 12).rounded(scale: 2) }
         let phase = work.last { isWorking && $0.runs(on: date) }
         return LifeMonth(
-            date: date, isWorking: isWorking,
-            groups: groups.map { LifeMonth.Group(group: $0.key, amount: month($0.value)) }.filter { $0.amount > 0 }
-                .sorted { ($1.amount, $0.group) < ($0.amount, $1.group) },
-            rest: month(spending.rest(stage) * factor), spending: month(total),
+            date: date, isWorking: isWorking, spending: month(total),
             pay: month(phase.flatMap { pay(of: $0, on: date, start: start) } ?? 0),
             pensions: month(pensions.filter { $0.fromAge.map { age($0) <= date } ?? false }
                 .reduce(0) { $0 + ($1.perYear ?? 0) }),

@@ -10,14 +10,14 @@ public enum TriedChange: Hashable, Sendable, Identifiable {
     case idea(PlanIdea.Option)
     /// A cost or an income added to the plan, once.
     case event(PlanEvent)
-    /// Spending added on top of the budget, from a day on.
+    /// Spending added on top of the plan's totals, for some days.
     case line(PlanSpendingLine)
     /// Other income added to the plan.
     case income(PlanIncome)
     /// Take-home pay a month until you stop.
     case takeHome(from: Decimal, to: Decimal)
-    /// The budget until you stop, a month.
-    case budget(from: Decimal, to: Decimal)
+    /// Spending a month until you stop.
+    case workingSpending(from: Decimal, to: Decimal)
     /// Spending a month in retirement.
     case retiredSpending(from: Decimal, to: Decimal)
     /// What the money is in, now or later.
@@ -38,7 +38,7 @@ public enum TriedChange: Hashable, Sendable, Identifiable {
         case .income(let income):
             "income \(income.name ?? "") \(income.from.map { "\($0)" } ?? "") \(income.perYear ?? 0)"
         case .takeHome: "pay"
-        case .budget: "budget"
+        case .workingSpending: "working"
         case .retiredSpending: "retired"
         case .mix: "mix"
         case .confidence: "confidence"
@@ -84,7 +84,7 @@ extension PlanLevers {
             rest.work = saved.work
         }
         if rest.spending.working != saved.spending.working || rest.spending.lines != saved.spending.lines {
-            changes.append(.budget(from: saved.spending.working / 12, to: rest.spending.working / 12))
+            changes.append(.workingSpending(from: saved.spending.working / 12, to: rest.spending.working / 12))
         } else if isChanged(.spending) {
             changes.append(.retiredSpending(from: saved.spending.retired / 12, to: rest.spending.retired / 12))
         }
@@ -117,8 +117,8 @@ extension PlanLevers {
         case .line(let line): SomethingAhead.Part.line(line).remove(from: &plan)
         case .income(let income): SomethingAhead.Part.income(income).remove(from: &plan)
         case .takeHome: return setting(.takeHome, to: planned(.takeHome))
-        case .budget:
-            // What's added on top of the budget has a change of its own.
+        case .workingSpending:
+            // What's added on top has a change of its own.
             let known = Set(saved.spending.lines.map(\.id))
             let added = plan.spending.lines.filter { $0.isDated && !known.contains($0.id) }
             let flexible = plan.spending.flexible

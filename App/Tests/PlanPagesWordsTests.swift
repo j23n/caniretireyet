@@ -5,7 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What the life strip, Budget's *Retirement* and *Compare Plans* say
+/// What the life strip, *A month in retirement* and *Compare Plans* say
 /// (UI.md, "A month in retirement" and "Compare Plans").
 @MainActor
 struct PlanPagesWordsTests {
@@ -63,5 +63,18 @@ struct PlanPagesWordsTests {
         #expect(PlansWords.move(0) == "Same date")
         #expect(PlansWords.move(-4, locale: english) == "4 weeks sooner")
         #expect(PlansWords.move(161, locale: english) == "3.1 years later")
+    }
+
+    @Test func theAverageMonthSaysWhatItsFrom() {
+        func note(_ month: AverageMonth, goesAlong: Bool = false) -> String {
+            AverageMonthWords.note(month, goesAlong: goesAlong, amount: { "$\($0)" }, locale: english).text
+        }
+        let year = (0..<12).map { YearMonth("2026-01").adding(months: $0) }
+        #expect(note(AverageMonth(months: year, spent: 3_000), goesAlong: true)
+            == "What you spent in the 12 months to Dec 2026, a month on average. "
+            + "Spending in retirement goes along, as it's the same now.")
+        #expect(note(AverageMonth(months: year.filter { $0.month != 5 }, spent: 3_000, leftOut: 400))
+            == "What you spent in 11 of the 12 months to Dec 2026, a month on average. Without $400 a month that "
+            + "your plan counts apart, such as a cost with an end or payments on a loan.")
     }
 }

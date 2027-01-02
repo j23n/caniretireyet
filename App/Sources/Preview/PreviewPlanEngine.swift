@@ -186,16 +186,6 @@ struct PreviewPlanEngine: PlanEngine {
             details: details, currency: library.settings.baseCurrency, latestCheckIn: library.latestCheckInDate)
     }
 
-    /// Each group's share of the spending as time: a year for every 3,000.
-    func groupTimes(for request: PlanRunRequest, stop: CalendarDate) async throws -> [GroupTime] {
-        let spending = request.plan.spending
-        return spending.groups.map { group in
-            let yearly = spending.lines.filter { $0.effectiveGroup == group }.reduce(Decimal(0)) { $0 + $1.working }
-            let monday = stop.adding(days: -7 * Int((yearly.doubleValue / 3_000 * 52).rounded()))
-            return GroupTime(group: group, without: monday > request.asOf ? .monday(monday) : .now)
-        }
-    }
-
     private static func rounded(_ value: Double) -> Decimal {
         Decimal(wholeNumber: value)
     }

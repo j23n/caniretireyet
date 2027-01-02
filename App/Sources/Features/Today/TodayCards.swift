@@ -17,10 +17,13 @@ import Tracker
 /// there's some, what was spent and a one-off when there's one, then what
 /// was saved, which they add up to; beside them a ring of what came in,
 /// split into saved, spent and tax, with what the pay saved of the pay
-/// after tax in its middle. Only when money in and out was recorded.
+/// after tax in its middle. With `month`, what was spent is Spending's
+/// amount. Only when money in and out was recorded.
 struct TodayPayTile: View {
     let moved: WhatMoved
     let pay: WhatMoved.Pay
+    /// What Spending says was spent in the same month.
+    var month: WhatMoved.SpentInMonth?
 
     @Environment(\.locale) private var locale
     @Environment(\.baseCurrency) private var baseCurrency
@@ -33,7 +36,7 @@ struct TodayPayTile: View {
                 .privacySensitiveInFeedback()
             Spacer(minLength: Metrics.s)
             HStack(alignment: .center, spacing: Metrics.l) {
-                TodayMovedLedger(lines: TodayMoved.payLines(pay), signed: false)
+                TodayMovedLedger(lines: TodayMoved.payLines(pay, month: month), signed: false)
                 TodayPayRing(pay: pay)
                     .frame(width: 88, height: 88)
             }
@@ -205,6 +208,7 @@ extension TodayMovedLine.Kind {
         case .pension: Palette.green.opacity(0.5)
         case .tax: Palette.orange
         case .spent: Palette.orange.opacity(0.5)
+        case .debtPaid, .elsewhere: Palette.accent.opacity(0.5)
         case .saved: Palette.accent
         case .markets: Palette.aqua
         case .oneOff: Palette.yellow

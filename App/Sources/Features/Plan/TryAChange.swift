@@ -445,8 +445,8 @@ struct TriedWords {
                         detail: monthly((income.perYear ?? 0) / 12, from: year(change), until: end))
         case .takeHome(let from, let to):
             return door(.levers, "Take-home pay", moved(from, to))
-        case .budget(let from, let to):
-            return Line(emoji: "🛍️", color: .orange, title: "Your budget", detail: moved(from, to))
+        case .workingSpending(let from, let to):
+            return Line(emoji: "🛍️", color: .orange, title: "Your spending", detail: moved(from, to))
         case .retiredSpending(let from, let to):
             return door(.levers, "Spending, in retirement", moved(from, to))
         case .mix:
@@ -476,7 +476,7 @@ struct TriedWords {
             case .pay(_, let year), .noPay(let year), .once(_, let year): year
             case .cost, .income: nil
             }
-        case .idea, .stop, .takeHome, .budget, .retiredSpending, .mix, .confidence, .flexible, .other: nil
+        case .idea, .stop, .takeHome, .workingSpending, .retiredSpending, .mix, .confidence, .flexible, .other: nil
         }
     }
 

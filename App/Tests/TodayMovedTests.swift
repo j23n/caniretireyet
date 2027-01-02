@@ -106,4 +106,57 @@ struct TodayMovedTests {
         #expect(lines.map(\.kind) == [.cameIn, .tax, .spent, .oneOff, .saved, .markets, .other, .total])
         #expect(lines.first { $0.kind == .other }?.amount == 310)
     }
+
+    // MARK: Spending's amount
+
+    private let pay = WhatMoved.Pay(moneyIn: 4_000, pension: 0, tax: 0, saved: 1_500)
+
+    /// *Spent* is the amount on Spending's card, and the rest leads on to
+    /// the same *You saved*.
+    @Test func spentIsSpendingsAmount() {
+        let month = WhatMoved.SpentInMonth(spent: 3_150, elsewhere: 650, debtPaid: 650)
+        let lines = TodayMoved.whatChanged(moved(saved: 1_500, pay: pay), month: month)
+        #expect(lines.map(\.kind) == [.cameIn, .spent, .debtPaid, .saved, .markets, .total])
+        #expect(lines.prefix(4).map(\.amount) == [4_000, -3_150, 650, 1_500])
+        #expect(TodayMoved.levels(lines).prefix(4) == [4_000, 850, 1_500, 1_500])
+        #expect(TodayMoved.payLines(pay, month: month).map(\.kind) == [.cameIn, .spent, .debtPaid, .saved])
+    }
+
+    @Test func whatIsntDebtAloneIsElsewhere() {
+        let mixed = WhatMoved.SpentInMonth(spent: 3_160, elsewhere: 660, debtPaid: 650)
+        #expect(TodayMoved.payLines(pay, month: mixed).map(\.kind) == [.cameIn, .spent, .elsewhere, .saved])
+        let paidFromSavings = WhatMoved.SpentInMonth(spent: 2_300, elsewhere: -200)
+        #expect(TodayMoved.payLines(pay, month: paidFromSavings).map(\.amount) == [4_000, -2_300, -200, 1_500])
+        let same = WhatMoved.SpentInMonth(spent: 2_500, elsewhere: 0)
+        #expect(TodayMoved.payLines(pay, month: same) == TodayMoved.payLines(pay))
+    }
+
+    /// Eight columns at most, with everything there is.
+    @Test func aOneOffFoldsIntoElsewhere() {
+        let full = WhatMoved.Pay(moneyIn: 5_900, pension: 0, tax: 1_610, saved: 1_880, oneOffs: 100)
+        let month = WhatMoved.SpentInMonth(spent: full.spent + 650, elsewhere: 650, debtPaid: 650)
+        let lines = TodayMoved.whatChanged(moved(startedWith: 400, lost: -90, pay: full), month: month)
+        #expect(lines.map(\.kind) == [.cameIn, .tax, .spent, .elsewhere, .saved, .markets, .other, .total])
+        #expect(lines[3].amount == 750)
+        #expect(TodayMoved.levels(lines)[3] == 1_880)
+        #expect(TodayMoved.elsewhereWords(month, in: lines, currency: .eur)?.text
+            .hasSuffix("counts as saved. A one-off is in Elsewhere too.") == true)
+    }
+
+    @Test func wordsSayWhatTheRestIs() throws {
+        func words(_ month: WhatMoved.SpentInMonth?) -> String? {
+            TodayMoved.elsewhereWords(month, in: TodayMoved.payLines(pay, month: month), currency: .eur,
+                                      locale: Locale(identifier: "en_US"))?.text
+        }
+        #expect(words(nil) == nil)
+        #expect(words(WhatMoved.SpentInMonth(spent: 3_000, elsewhere: 0)) == nil)
+        let debt = try #require(words(WhatMoved.SpentInMonth(spent: 3_150, elsewhere: 650, debtPaid: 650)))
+        #expect(debt.contains("650") && debt.hasSuffix("of what was spent paid off debt, which counts as saved."))
+        let mixed = try #require(words(WhatMoved.SpentInMonth(spent: 3_160, elsewhere: 660, debtPaid: 650)))
+        #expect(mixed.hasSuffix("The rest of Elsewhere is money that Spending doesn’t count."))
+        let less = try #require(words(WhatMoved.SpentInMonth(spent: 2_550, elsewhere: 50, debtPaid: 500)))
+        #expect(less.hasSuffix("Elsewhere is less than that, because Spending doesn’t count everything you spent."))
+        let other = try #require(words(WhatMoved.SpentInMonth(spent: 2_300, elsewhere: -200)))
+        #expect(other.hasPrefix("Elsewhere is money that Spending doesn’t count"))
+    }
 }

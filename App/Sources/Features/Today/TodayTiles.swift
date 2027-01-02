@@ -5,33 +5,29 @@ import SwiftUI
 import Tracker
 
 // Today's tiles (UI.md, "Today" and "Tiles"): the next milestone, and
-// what the menu bar's panel says of the budget. Other
+// what the menu bar's panel says of the month's spending. Other
 // screens show them too.
 
-// MARK: - Budget
+// MARK: - Spending
 
-/// The latest month against its budget, in the Mac's menu bar panel: what's
-/// left over, what was spent and put aside, and its bar. Without a plan,
-/// what was spent.
-struct BudgetTileFigures: View {
-    let month: BudgetMonth
-    let result: BudgetResult?
-    let words: BudgetWords
+/// What the last whole month cost of what was planned, in the Mac's menu
+/// bar panel, and its bar.
+struct MonthTileFigures: View {
+    let month: SpendingMonth
+    let planned: Decimal?
+    let words: SpendingWords
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            AmountSentenceText(result.map { words.leftOver($0.leftOver) }
-                               ?? "\(amount: words.amount(month.spent)) spent")
+            AmountSentenceText("\(amount: words.amount(month.spent)) spent")
                 .font(.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            if let result {
-                AmountSentenceText(words.summary(result))
-                    .font(.app(.footnote))
-                    .opacity(0.8)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            BudgetStrip(pieces: words.pieces(month, result), whole: result?.budget ?? month.spent, height: 10)
+            AmountSentenceText(words.planned(planned, in: month))
+                .font(.app(.footnote))
+                .opacity(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+            CategoryStrip(pieces: words.pieces(month), whole: planned ?? month.spent, height: 10)
                 .padding(.top, Metrics.s)
         }
     }

@@ -18,7 +18,6 @@ import Tracker
 struct TodayScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
-    @Environment(BudgetStore.self) private var budgets
     @Environment(AppPreferences.self) private var preferences
     @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
@@ -58,7 +57,7 @@ struct TodayScreen: View {
     private func page(today: CalendarDate) -> some View {
         let mainPlan = library.mainPlan
         let latest = mainPlan == nil ? nil : plans.mainAnswer
-        let toDo = ToDo(on: today, library: library, plans: plans, budgets: budgets, locale: locale)
+        let toDo = ToDo(on: today, library: library, plans: plans, locale: locale)
         let basis = mainPlan.map { IdeaStore.Basis(plan: $0, library: library, trials: trials, plans: plans) }
         return VStack(alignment: .leading, spacing: Metrics.l) {
             TodayHero(answer: latest?.answer, plan: mainPlan, results: latest?.results, today: today,
@@ -80,31 +79,18 @@ struct TodayScreen: View {
             if !toDo.isEmpty { ToDoCard(toDo: toDo) }
             SyncOffer()
             if library.latestCheckIn != nil {
-                TodayLatest(plan: mainPlan, results: latest?.results, today: today, pageWidth: pageWidth)
+                TodayLatest(plan: mainPlan, results: latest?.results, today: today)
             }
             FirmerDateCard(plan: mainPlan)
             notes(hasAnswer: latest?.answer != nil)
             TodayGlance(plan: mainPlan, today: today, pageWidth: pageWidth)
         }
-        .task(id: IdeasNeeded(basis: basis, isWide: pageWidth >= TodayLatest.twoColumns)) {
-            if let basis { await findIdeas(basis) }
+        .task(id: basis) {
+            if let basis {
+                await ideas.find(TodayIdeas.shown(for: basis.plan, library: library).map { IdeaStore.Trial($0) },
+                                 basis: basis)
+            }
         }
-    }
-
-    /// What the ideas to work out depend on: a page that gets its second
-    /// column also shows the budget to try.
-    private struct IdeasNeeded: Equatable {
-        var basis: IdeaStore.Basis?
-        var isWide: Bool
-    }
-
-    /// Works out what the budget to try and Ahead's ideas do to the date.
-    private func findIdeas(_ basis: IdeaStore.Basis) async {
-        var changes = TodayIdeas.shown(for: basis.plan, library: library).map { IdeaStore.Trial($0) }
-        if pageWidth >= TodayLatest.twoColumns, let less = basis.plan.spendLess {
-            changes.insert(IdeaStore.Trial(less), at: 0)
-        }
-        await ideas.find(changes, basis: basis)
     }
 
     /// The yearly notes, offered once there's an answer and nothing is left

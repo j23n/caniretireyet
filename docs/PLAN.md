@@ -75,19 +75,16 @@ All data is on each device, in an encrypted store ([RECORDS.md](RECORDS.md)). Wi
   - the headline answer recorded whenever it's worked out after a change;
   - baselines (saved projections), with your actual line drawn over them.
 
-### Budgets
+### Spending
 
-A budget is what a group of spending, such as groceries, gets each month. It connects the two halves of the app: the tracker shows what the group cost, and the planner works out what that means for the date.
+Spending looks back. It shows what each month and year cost and what it went to, by category, and sets no budget for what's ahead.
 
-- **One set of numbers.** The budget of a group is the amount the main plan spends on it while working; the plan has another for after. The groups add up to the plan's two totals. Changing the budget changes the date, so there's no second number to keep in step.
-- **Groups and categories.** The app's eight categories become groups and keep their IDs, *Children & family* joins them, and each group holds a few categories. A category of your own is a group until you put it in one. A budget belongs to a group.
-- **On and off budget.** Money in and out of an on-budget account counts toward the month. An off-budget account counts only toward net worth and the date. Money moved from on to off budget counts as kept. Cash accounts and credit cards start on budget and everything else off, and each account can be switched.
-- **A closed month keeps the budget it had,** also when the budget changes later.
-- **Going over is information.** The app shows the amount and what it does to the date.
-- **Pay can get a job.** For those who want it, new pay is given to categories and to what it's kept for once it's in ([PROGRESS.md](PROGRESS.md#giving-pay-a-job)). It's off by default, only money that's in the account counts, and the budget stays the one set of numbers.
-- **Trying comes first.** A change to a budget or a plan shows its effect before it's kept.
+- **Groups and categories.** Spending is in groups such as *Groceries*, and a group holds a few categories. A category of your own is a group until you put it in one.
+- **Which accounts count.** Money in and out of a current account, a credit card or a wallet counts toward the month, and any account can be switched ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)).
+- **The plan's spending is an amount you set.** The app offers the average month of the last 12 for it, and never puts it in by itself ([PLANNER.md](PLANNER.md#what-you-usually-spend)).
+- **One number to compare with.** Once a month is over, Today sets what it cost beside what the plan has for a month ([PLANNER.md](PLANNER.md#a-month-thats-over)).
 
-The screens are in [UI.md](UI.md#budget).
+The screens are in [UI.md](UI.md#spending).
 
 ### Later
 
@@ -96,7 +93,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 ### Non-goals
 
 - Connecting to banks or brokers (PSD2 and similar). Files you download are a deliberate design choice, not a gap.
-- Spending limits: a budget says what the plan counts on, and the app never stops or scolds anyone for going over it, also while pay gets a job ([Budgets](#budgets)).
+- Budgets by category, or spending limits. The app shows what was spent, and never stops or scolds anyone.
 - Investment advice or tax filing.
 - Android, Windows or web versions.
 
