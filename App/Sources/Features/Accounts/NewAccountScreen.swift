@@ -43,7 +43,7 @@ struct NewAccountScreen: View {
     var body: some View {
         Form {
             Section {
-                AccountKindGrid(selection: $form.chosenKind)
+                AccountKindGrid(selection: $form.chosenKind, kinds: kinds)
             } header: {
                 Text("Kind")
             }
@@ -70,6 +70,12 @@ struct NewAccountScreen: View {
         #if os(macOS)
         .frame(minWidth: 480, idealWidth: 560, minHeight: 520, idealHeight: 720)
         #endif
+    }
+
+    /// Those that a file like the one it's for can be of, or every one.
+    private var kinds: [AccountKind] {
+        guard let suggestion else { return AccountKind.knownValues }
+        return AccountKind.knownValues.filter(suggestion.kind.hasStatements ? \.hasStatements : \.takesBrokerFiles)
     }
 
     private var problems: [String] {
@@ -120,10 +126,11 @@ struct NewAccountScreen: View {
 /// The grid of account kinds (step 1 of adding an account).
 private struct AccountKindGrid: View {
     @Binding var selection: AccountKind
+    let kinds: [AccountKind]
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: Metrics.s)], spacing: Metrics.s) {
-            ForEach(AccountKind.knownValues, id: \.self) { kind in
+            ForEach(kinds, id: \.self) { kind in
                 Button {
                     selection = kind
                 } label: {

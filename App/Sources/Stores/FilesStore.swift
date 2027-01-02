@@ -135,17 +135,18 @@ final class FilesStore {
         let guess = preferences.guessedMonth
         let result = await change(files) { records, library in
             let result = records.add(files, in: batch, library: library, addedAt: now, today: today)
-            if !result.added.isEmpty { records.replaceGuesses(month: guess, today: today) }
+            if !result.added.isEmpty { records.replaceGuesses(month: guess, since: library, today: today) }
             return result
         }
         guard let result else { return }
         unknown.merge(result.value.unknown) { $1 }
         leftOut.merge(result.value.leftOut) { $1 }
         unknownTypes.merge(result.value.unknownTypes) { $1 }
-        let names = Set((failed + result.value.unread).map(\.name))
-        unread.removeAll { names.contains($0.file.name) }
+        // The same file again takes the place of its card.
+        let again = failed + result.value.unread
+        unread.removeAll { card in again.contains { $0.id == card.file.id && ($0.id != nil || $0.name == card.file.name) } }
         unread += failed.map { Unread(file: $0) }
-        unread += result.value.unread.map { file in Unread(file: file, data: files.first { $0.name == file.name }) }
+        unread += result.value.unread.map { file in Unread(file: file, data: files.first { $0.id == file.id }) }
         let count = result.value.added.count
         if count > 0 {
             latest = Latest(batch: batch, counts: result.counts)
@@ -185,7 +186,7 @@ final class FilesStore {
         let result = await change([file]) { records, library in
             let result = records.add(file, to: account, session: session, in: batch, library: library,
                                      addedAt: record?.addedAt ?? now, today: today)
-            if !result.added.isEmpty { records.replaceGuesses(month: guess, today: today) }
+            if !result.added.isEmpty { records.replaceGuesses(month: guess, since: library, today: today) }
             return result
         }
         guard let result else { return }
@@ -242,13 +243,14 @@ final class FilesStore {
 
     /// Notes what an account was worth on a day, and what was paid in since
     /// the value before. A round amount of first launch becomes an account
-    /// of yours, and one that has no trades yet takes typed values from then on.
+    /// of yours, and one that has no trades yet takes typed values from then
+    /// on. A first value takes its part of the round amount it belongs to.
     func type(_ worth: Decimal, of account: AccountID, on date: CalendarDate = .today(), paidIn: Decimal? = nil,
               saying words: AmountSentence) {
         let batch = ImportMark(on: .today(), device: EncryptedSyncStore.deviceName)
         change(saying: words) { records in
+            let before = records.library()
             if records.accounts[account]?.isStartingEstimate == true {
-                let before = records.library()
                 var after = before
                 after.adoptStartingEstimates(only: [account])
                 records.record(after, over: before)
@@ -256,6 +258,7 @@ final class FilesStore {
             if records.accounts[account]?.recordsTrades == true { records.accounts[account]?.valuation = .balance }
             if records.accounts[account]?.offersTypedValues == true { records.accounts[account]?.values = .typed }
             records.type(worth, of: account, on: date, paidIn: paidIn, batch: batch)
+            records.replaceGuesses(month: nil, since: before, today: .today())
         }
     }
 

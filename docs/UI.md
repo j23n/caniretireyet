@@ -468,7 +468,7 @@ Everything the app knows comes from files of banks and brokers, and from a few t
 └──────────────────────────────────────────┘
 ```
 
-- **The lanes** (`LanesCard`, Tracker's `FilesOverview` and `FileLanes`). A row for each open account, in the accounts' order: its name and value, its days as a lane from the first month a file covers, at most a year, to today, and one line (`FilesWords.line`): "Up to Dec 31", "Missing Dec 1 – 9", "$400 on its way from Checking", "One payment or two?", "Its files have no balance", "Updated Sep 30" for a typed value, "Nothing yet". What was just added is drawn stronger, days that are missing are a dashed gap, and a typed value is a dot. A row opens what it asks, or the account's files.
+- **The lanes** (`LanesCard`, Tracker's `FilesOverview` and `FileLanes`). A row for each open account, in the accounts' order: its name and value, its days as a lane from the first month a file covers, at most a year, to today, and one line (`FilesWords.line`): "Up to Dec 31", "Missing Dec 1 – 9", "$400 on its way from Checking", "One payment or two?", "Its files have no balance", "Updated Sep 30" for a typed value, "Nothing yet". What was just added is drawn stronger, days that are missing are a dashed gap, and a typed value is a dot. A row opens what it asks, or the account's files. The name, the lane, the line and the value are columns where the card has 840 points, and under each other where it hasn't.
 - **Your last Monday**, small, with how it moved.
 - **What only you can say** comes first, each a card or a sheet, and never more than one thing:
   - **Which account?** for a file the app can't place: its name, a few of its rows, the accounts it fits first, and *New Account…*, filled in from the file.
@@ -481,7 +481,7 @@ Everything the app knows comes from files of banks and brokers, and from a few t
 - **After every change** today's prices are fetched (Settings can turn this off) and the plan's answer is worked out and recorded for the day.
 - **An account's files** are on its sheet: each with its days and how many transactions it brought, and *Remove*.
 - **Typed values.** An account without files (a pension, a home) has *Update* on its page: what it's worth now, and what was paid in since the last value. The rest is markets.
-- **The first time**, with no accounts, the files start them: "3 accounts found", each with its bank and days, then *Add an Account Without Files…*, *Add More…* and *Continue*. First launch's rough amounts give way to the accounts that stand for them, and its guess of a month to what the files say once they have three whole months, unless you changed it. Past prices that the files need are fetched by themselves. *Undo* takes that back too.
+- **The first time**, with no accounts, the files start them: "3 accounts found", each with its days, then *Add an Account Without Files…*. First launch's rough amounts give way to the accounts that stand for them: each new account takes what it holds off the amount it belongs to, and once they hold half of it the rest goes too, and its guess of a month to what the files say once they have three whole months, unless you changed it. Past prices that the files need are fetched by themselves. *Undo* takes that back too.
 - **Transactions** of the files are in [Budget](#budget), to sort, and on the account's page. A month whose files end early says "up to Dec 20" in Budget.
 
 ## Accounts

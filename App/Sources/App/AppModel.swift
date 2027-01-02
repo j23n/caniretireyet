@@ -159,7 +159,8 @@ final class AppModel {
 
     /// One step: when the library has opened (again), the plans' results
     /// kept from the last launch, then the answer after the latest files that
-    /// the app was closed before recording; when the widgets' inputs changed, their
+    /// the app was closed before recording; then the files that were opened
+    /// from another app before that; when the widgets' inputs changed, their
     /// snapshot, a second later, so a burst of changes (added files,
     /// a sync) writes it once, and then the notes scheduled from it.
     /// Returns what finishes at the next change, one during the step too.
@@ -167,6 +168,7 @@ final class AppModel {
         let (changes, continuation) = AsyncStream<Void>.makeStream()
         withObservationTracking {
             _ = library.phase
+            _ = navigation.finishesOnboarding
             _ = widgets.inputs
         } onChange: {
             continuation.finish()
@@ -176,9 +178,10 @@ final class AppModel {
             // First, so recording a missing answer finds results of exactly this library.
             await plans.restoreKeptResults()
             plans.recordMissingAnswer()
-            files.addEarlyFiles()
         }
         wasReady = isReady
+        // Once the library is open and first launch is over.
+        files.addEarlyFiles()
         if widgets.inputs != widgetInputs {
             try? await Task.sleep(for: .seconds(1))
             widgetInputs = widgets.inputs

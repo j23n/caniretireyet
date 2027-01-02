@@ -290,10 +290,10 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .filesAdded])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .filesKnown])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
         let name = switch screen {
-        case .filesAdded: "files"
+        case .filesKnown: "files"
         default: screen.rawValue
         }
         // On the Mac the ideas beside the chart are worked out one after the
@@ -304,7 +304,7 @@ struct ScreenshotTests {
         let settle: Duration = .seconds(2)
         #endif
         try await keep("us-" + name, .us, screen, settle: settle, isReady: { model in
-            screen != .filesAdded || model.files.latest != nil && !model.files.isAdding
+            screen != .filesKnown || model.files.latest != nil && !model.files.isAdding
         })
     }
 

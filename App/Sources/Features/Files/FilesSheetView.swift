@@ -174,6 +174,7 @@ private struct FilingSheet: View {
                 files.remove(file)
             }
             .textButtonStyle()
+            .foregroundStyle(.red)
             .padding(.horizontal, Metrics.xs)
             .disabled(!library.canEdit)
         }

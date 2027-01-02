@@ -268,7 +268,7 @@ struct WayFlag: Hashable, Identifiable {
                   let date = CalendarDate(year: year, month: event.month ?? 7, day: 1) else { return nil }
             return flag(AmountSentence(event.name), String(year), date)
         }
-        let reached = milestones.compactMap { flag(text.name($0.milestone), PlanMilestoneText.when($0.date), $0.date) }
+        let reached = milestones.compactMap { flag(text.label($0.milestone), PlanMilestoneText.when($0.date), $0.date) }
         var flags: [WayFlag] = []
         for flag in planned.sorted(by: { $0.date < $1.date }) + reached.sorted(by: { $0.date < $1.date }) {
             let isClear = flag.share >= edge && flag.share <= 1 - lastEdge

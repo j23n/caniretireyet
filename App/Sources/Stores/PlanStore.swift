@@ -16,7 +16,7 @@ import Storage
 ///   screens' *Calculate* and *Recalculate* (⌘R), Ahead with a change being tried,
 ///   saving a baseline without results, and a check-in recording its month's
 ///   answer (``recordCheckInAnswer(on:)``, caught up once the library is
-///   loaded if it's missing: ``recordMissingCheckInAnswer(today:)``). Two
+///   loaded if it's missing: ``recordMissingAnswer(today:)``). Two
 ///   moments record an answer the same way, because the answer is what the
 ///   person is there for: the end of first launch, and the import
 ///   after it that gives the plan its first answer or replaces the starting
@@ -436,7 +436,7 @@ final class PlanStore {
     /// The app can be closed meanwhile, so on iOS the run and its writes ask for
     /// background time (``BackgroundActivity``); an answer that still didn't
     /// get recorded is caught up at the next launch
-    /// (``recordMissingCheckInAnswer(today:)``).
+    /// (``recordMissingAnswer(today:)``).
     func recordCheckInAnswer(on date: CalendarDate) {
         guard let main = library.settings.mainPlan, library.library.plans[main] != nil else {
             checkInAnswer = nil

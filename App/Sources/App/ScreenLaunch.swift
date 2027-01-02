@@ -20,7 +20,7 @@ import SwiftUI
 /// transactions; `prices` and `allTransactions`, the pages
 /// over the accounts; `walletAccount`, a wallet, `paidInCash` and `countCash`, what it is for;
 /// `settings`, Settings in a sheet; `files`, the Files page, and
-/// `filesAdded`, with `us`, right after ``PreviewFiles`` were added to it).
+/// with `us` `filesAdded`, right after ``PreviewFiles`` were added to it, or `filesKnown`, without those that ask something).
 /// The main plan is calculated at once, with fewer runs than it says, so the plan's screens fill in quickly; not with `-screenNoRun`.
 /// `-screenLibrary empty` opens first launch instead, on the step `-screen`
 /// names (``OnboardingStep``: `welcome`, `numbers` or `answer`), with
@@ -98,6 +98,8 @@ struct ScreenLaunch {
         case files
         /// The US library's, right after ``PreviewFiles`` were added to it.
         case filesAdded
+        /// The same with only the files whose accounts it knows, for the website.
+        case filesKnown
         /// Settings, in its sheet.
         case settings
     }
@@ -276,9 +278,11 @@ struct ScreenLaunch {
             navigation.accountsPath.append(screen == .prices ? AccountsPage.prices : .transactions(nil))
         case .files:
             navigation.showFiles()
-        case .filesAdded:
+        case .filesAdded, .filesKnown:
             navigation.showFiles()
-            if let files = try? PreviewFiles.write() { model.files.add(files) }
+            if let files = try? PreviewFiles.write(screen == .filesKnown ? PreviewFiles.known : PreviewFiles.all) {
+                model.files.add(files)
+            }
         case .settings:
             navigation.showSettings()
         }

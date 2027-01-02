@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Planner
 import Testing
 import Tracker
 @testable import CanIRetireYet
@@ -92,6 +93,39 @@ struct FilesStoreTests {
         model.files.undo()
         await model.files.settle()
         #expect(model.library.library.valuations(for: "401k") == PreviewLibrary.us.valuations(for: "401k"))
+    }
+
+    @Test func aFileOpenedDuringFirstLaunchIsAddedAfterIt() async throws {
+        let model = await model()
+        model.navigation.finishesOnboarding = true
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent(PreviewFiles.checking.name)
+        try Data(PreviewFiles.checking.text.utf8).write(to: url)
+        model.files.add([url])
+        await model.files.settle()
+        #expect(model.files.latest == nil)
+        model.navigation.finishesOnboarding = false
+        // The model notices by itself.
+        for _ in 0..<100 where model.files.latest == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(model.files.latest?.counts["checking"] == 10)
+    }
+
+    @Test func anAccountTakesWhatItHoldsOffARoundAmount() async throws {
+        let suite = "files-\(#function)"
+        UserDefaults().removePersistentDomain(forName: suite)
+        var library = Library()
+        library.settings.baseCurrency = .usd
+        StarterSetup.addEstimates(StarterAnswers(cash: 40_000), to: &library, on: "2026-10-15")
+        let model = AppModel.preview(library, defaults: suite)
+        await model.start()
+        let estimate = try #require(model.library.library.openStartingEstimates.first)
+        try await add([PreviewFiles.checking], to: model)
+        #expect(model.library.library.valuations(for: estimate.id).last?.balance == PreviewLibrary.d("23218.85"))
+        model.files.undo()
+        await model.files.settle()
+        #expect(model.library.library.valuations(for: estimate.id).map(\.balance) == [40_000])
     }
 
     @Test func theWordsSayWhatIsMissing() {

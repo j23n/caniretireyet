@@ -18,9 +18,25 @@ struct LanesCard: View {
     /// Where the lanes are on a wide page, for every row and the months alike.
     private static let name: CGFloat = 190, line: CGFloat = 200, value: CGFloat = 110
 
+    /// The narrowest card with a column for each part. A small Mac window or
+    /// half an iPad's screen hasn't got the room, and the lanes need it.
+    private static let columns: CGFloat = 840
+
     var body: some View {
+        if isWide {
+            ViewThatFits(in: .horizontal) {
+                card(inColumns: true)
+                    .frame(minWidth: Self.columns, idealWidth: Self.columns, maxWidth: .infinity)
+                card(inColumns: false)
+            }
+        } else {
+            card(inColumns: false)
+        }
+    }
+
+    private func card(inColumns: Bool) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            if isWide {
+            if inColumns {
                 HStack(spacing: Metrics.l) {
                     Color.clear.frame(width: Self.name, height: 1)
                     LaneMonths(lanes: overview.lanes)
@@ -32,9 +48,9 @@ struct LanesCard: View {
                     .padding(.bottom, Metrics.xs)
             }
             ForEach(overview.rows) { row in
-                if row.id != overview.rows.first?.id || isWide { Divider() }
+                if row.id != overview.rows.first?.id || inColumns { Divider() }
                 LaneRowButton(row: row) {
-                    if isWide { wide(row) } else { narrow(row) }
+                    if inColumns { wide(row) } else { narrow(row) }
                 }
             }
         }
@@ -98,6 +114,9 @@ struct LanesCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .layoutPriority(1)
+        } else {
+            // Keeps its column.
+            Text(verbatim: "")
         }
     }
 
