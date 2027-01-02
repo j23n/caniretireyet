@@ -128,6 +128,43 @@ struct FilesStoreTests {
         #expect(model.library.library.valuations(for: estimate.id).map(\.balance) == [40_000])
     }
 
+    @Test func aSetBalanceCorrectsTheDifference() async throws {
+        let model = await model()
+        try await add([PreviewFiles.checking], to: model)
+        let account = try #require(model.library.account("checking"))
+        #expect(model.library.canSetBalance(account))
+        let day: CalendarDate = "2026-12-31"
+        model.files.setBalance(16_700, of: "checking", on: day, saying: "Set")
+        await model.files.settle()
+        let correction = try #require(model.library.library.lines(for: "checking").first(where: \.isCorrection))
+        #expect(correction.amount == PreviewLibrary.d("-81.15"))
+        #expect(model.library.library.valuations(for: "checking").last?.balance == 16_700)
+        #expect(model.library.isSetBalance(ValuationKey(account: "checking", date: day)))
+        #expect(model.library.account("checking")?.values == account.values)
+        #expect(MonthLineEdit(correction).phrase.isEmpty)
+
+        model.files.removeBalance(of: "checking", on: day)
+        await model.files.settle()
+        #expect(model.library.library.valuations(for: "checking").last?.balance == PreviewLibrary.d("16781.15"))
+        model.files.undo()
+        await model.files.settle()
+        #expect(model.library.library.valuations(for: "checking").last?.balance == 16_700)
+    }
+
+    @Test func theWordsOfASetBalance() {
+        let words = FilesWords(today: "2027-01-14", locale: Locale(identifier: "en_US"))
+        let checking = Account(id: "a", name: "Checking", kind: .cash, currency: .usd, opened: "2026-01-01")
+        let card = Account(id: "b", name: "Card", kind: .creditCard, currency: .usd, opened: "2026-01-01")
+        let worked = Records.WorkedOutBalance(amount: 2300, addsUp: false)
+        #expect(words.balance(nil, workedOut: worked, in: checking)?.text == "Your transactions come to $2,300.00.")
+        #expect(words.balance(2260, workedOut: worked, in: checking)?.text.contains("The difference of $40.00 is added") == true)
+        #expect(words.balance(nil, workedOut: .init(amount: -50, addsUp: false), in: card)?.text == "Your transactions come to $50.00.")
+        #expect(words.balance(2260, workedOut: .init(amount: 2300, addsUp: true), in: checking)?.text.contains("nothing to correct") == true)
+        #expect(words.balance(5, workedOut: .init(addsUp: false), in: checking) == nil)
+        #expect(words.balanceSet(2260, on: "2027-01-14", in: checking).text == "Checking is now $2,260.00")
+        #expect(words.balanceSet(2260, on: "2027-01-02", in: checking).text == "Checking is $2,260.00 on Jan 2")
+    }
+
     @Test func theWordsSayWhatIsMissing() {
         let words = FilesWords(today: "2027-01-14", locale: Locale(identifier: "en_US"))
         #expect(words.day("2027-01-13") == "Jan 13")

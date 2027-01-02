@@ -406,7 +406,17 @@ struct AccountAction: Identifiable, Hashable {
 struct AccountActionSheet: View {
     let action: AccountAction
 
+    @Environment(LibraryStore.self) private var library
+
     var body: some View {
+        if case .editValue(let key) = action.kind, library.isSetBalance(key) {
+            BalanceSheet(account: key.account, date: key.date)
+        } else {
+            sheet
+        }
+    }
+
+    private var sheet: some View {
         NavigationStack {
             switch action.kind {
             case .updateValue:

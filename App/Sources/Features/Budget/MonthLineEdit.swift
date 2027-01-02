@@ -56,7 +56,8 @@ struct MonthLineEdit: Hashable, Sendable {
         category = line.category
         parts = line.countedParts
         note = line.note ?? ""
-        phrase = line.suggestedPhrase
+        // No other line is like a correction.
+        phrase = line.isCorrection ? "" : line.suggestedPhrase
     }
 
     /// Whether it's saved split over ``parts``. Something that isn't

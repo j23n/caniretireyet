@@ -726,7 +726,7 @@ struct AccountLatestValuesCard: View {
     var body: some View {
         let rows = data.latestValues
         // Amounts end where the ones with a chevron do, or at the card's edge when none has one.
-        let anyOpens = library.canEdit && rows.contains { data.isEditable($0) }
+        let anyOpens = library.canEdit && rows.contains { data.isEditable($0) || library.isSetBalance($0.id) }
         Card {
             if rows.isEmpty {
                 Text(data.noValuesText)
@@ -757,7 +757,7 @@ struct AccountLatestValuesCard: View {
 
     @ViewBuilder
     private func row(_ row: AccountValuationRow, keepsRoom: Bool) -> some View {
-        if data.isEditable(row), library.canEdit {
+        if data.isEditable(row) || library.isSetBalance(row.id), library.canEdit {
             Button { edits.action = AccountAction(.editValue(row.id), data.account.id) } label: { label(row, opens: true) }
                 .buttonStyle(.plain)
                 .accessibilityHint("Changes this value")

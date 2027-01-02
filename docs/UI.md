@@ -474,15 +474,36 @@ Everything the app knows comes from files of banks and brokers, and from a few t
   - **Which account?** for a file the app can't place: its name, a few of its rows, the accounts it fits first, and *New Account…*, filled in from the file.
   - **Missing days**, when an account's balance moved between two files: what's missing and by how much, *Add Files…*, or what it was (spending, or moved between your accounts).
   - **One payment or two?**, for a payment that two files have in different words.
-  - **What was in it?**, for an account whose files have no balances: its balance on the last day.
+  - **Set Balance**, for an account whose files have no balances: what was in it on their last day ([Setting a balance](#setting-a-balance)).
   - **What's in its columns?**, for a table the app can't read: its first rows, and a menu for each column. The next file from there is read the same way.
   - A file that can't be read says why in one line ("It's a PDF. Download a CSV file instead.").
 - **What happened** floats over the page as a pill with *Undo* ("3 files added", "Counted once", "Already here. Nothing changed."). It stays until the next change or until it's closed. *Undo* takes back exactly what the change did, and leaves what came after.
 - **After every change** today's prices are fetched (Settings can turn this off) and the plan's answer is worked out and recorded for the day.
-- **An account's files** are on its sheet: each with its days and how many transactions it brought, and *Remove*.
+- **An account's files** are on its sheet: each with its days and how many transactions it brought, and *Remove*. *Set Balance…* is under them.
 - **Typed values.** An account without files (a pension, a home) has *Update* on its page: what it's worth now, and what was paid in since the last value. The rest is markets.
 - **The first time**, with no accounts, the files start them: "3 accounts found", each with its days, then *Add an Account Without Files…*. First launch's rough amounts give way to the accounts that stand for them: each new account takes what it holds off the amount it belongs to, and once they hold half of it the rest goes too, and its guess of a month to what the files say once they have three whole months, unless you changed it. Past prices that the files need are fetched by themselves. *Undo* takes that back too.
 - **Transactions** of the files are in [Budget](#budget), to sort, and on the account's page. A month whose files end early says "up to Dec 20" in Budget.
+
+### Setting a balance
+
+*Set Balance…* is for an account with a bank's files whose transactions don't lead to what it really has (`BalanceSheet`). It's under ⋯ on the account's page and on the sheet of its files.
+
+```
+Cancel            Set Balance              Save
+╭──────────────────────────────────────────────╮
+│ Balance                         [ 2260   $ ] │
+│ On                              [ Jan 2, 2027 ] │
+╰──────────────────────────────────────────────╯
+Your transactions come to $2,300.00. The difference
+of $40.00 is added as a transaction. It isn't counted
+as spent or as income until you sort it.
+```
+
+- **The balance and its day,** today to begin with. A card's is what's owed.
+- **What the transactions come to** on that day is in the field until you type, and under it.
+- **The difference** is a transaction of that day, "Balance correction", in the account's transactions. It opens as any other does, to sort it or remove it. Files added later make it smaller, or take its place ([RECORDS.md](RECORDS.md#how-the-library-follows)).
+- **Nothing to correct:** on a day between two balances of the bank that its transactions agree with, it says so, and *Save* is off.
+- **A set balance** opens the same sheet from the account's values, with *Remove This Balance*.
 
 ## Accounts
 
@@ -559,7 +580,7 @@ Everything the app knows comes from files of banks and brokers, and from a few t
   - **Every value** is a page of its own, by year on iPhone and a table on the Mac: date, value, what the kind records, note. Swipe or right-click one to delete it (the confirmation says what that does to what the next value saved). A file's value is read-only: a wrong one is fixed in its file and imported again. Without values: "No values yet. Import a file for this account: a bank statement, a broker's export, or a spreadsheet you keep for it." A current account's page has them under *About this account*.
   - A cash or savings account's values show what they record: money in, money out, a savings account's interest, and what moved between your own accounts, the part of the change those don't explain (saved − money in − the one-off + money out; [ACCOUNTS.md](ACCOUNTS.md#moved-between-your-accounts)). A value from before money in and out were recorded (an account's first, or an older one) shows what it saved alone. A note under the list says what *moved* means.
   - **About this account** is one row that says what the account counts in ("In your budget and your plan", "In your plan, from age 67", "Open from May 2016 to November 2025") and opens in place, open at first on a wide page: kind, institution, country, currency, its tax on withdrawals for an asset plans count that has one ("Tax on withdrawals: 15%"), how it's recorded, its asset mix, whether it's in net worth, your plan (and from what age) and your budget (not for a closed one), when it opened and closed, tags and notes. A cash or savings account adds what came in and went out over the last twelve months, when anything did.
-  - **⋯** in the toolbar holds what's done now and then: *Edit Account…*, *Add Trade…*, *Type a Past Value…*, *Add Files…*, *Close Account…* or *Reopen Account*, and *Delete Account…*.
+  - **⋯** in the toolbar holds what's done now and then: *Edit Account…*, *Add Trade…*, *Type a Past Value…* or, with a bank's files, *Set Balance…* ([Setting a balance](#setting-a-balance)), *Add Files…*, *Close Account…* or *Reopen Account*, and *Delete Account…*.
   - **Empty accounts.** Once an open account has held nothing for 45 days, its page says: "This account has been empty since 1 Jan 2022. Close it?" with *Close Account…*, which opens the Close sheet on that day.
   - **A closed account** says when it closed and where its money went ("Closed 30 November 2025", "Its money went to Conto Fineco.") in place of its value, with *Reopen Account* under its chart.
   - **Typed values.** An open account that takes typed values ([ACCOUNTS.md](ACCOUNTS.md#typed-values): set to *Typed by you*, or a starting estimate) has *Type a Past Value…* under ⋯, for a day before today; today's value goes in with *Update* ([Files](#files)). It opens a sheet, *Type a Value*, half height on iPhone: the date (today by default, never after today, nor after the account closed), the balance, prefilled from the last value (*Owed* for a loan or mortgage, typed as what's owed), and the last value with its date. After the account's first value, **Since the last value** asks what moved, each field required and empty until typed, 0 when nothing moved: *You added* (*Paid in* for a pension fund or TFR) for an investment, pension, property or other account, with "What you put in since the last value, less what you took out. The rest of the change is markets. If nothing, type 0."; *Came in*, *Went out* and *Interest* for savings, with "Came in and went out are money from and to outside your accounts, such as pay and bills; moves between your own accounts don't count. If nothing, type 0." Starting estimates, belongings and debts ask for the balance only. A date that already has a value says "There's already a value on this date. Saving replaces it."; a date before the opening date says "Saving moves the opening date from … to …". Save writes it as a `manual` value, with a `typed-value` backup, and waits for the write. When something is missing or can't be saved, it says what at the top of the sheet and scrolls there. Tapping a typed value (double-click or *Edit Value…* on the Mac) opens the same sheet as *Edit Value*, which keeps its note. The footer of its values says "Values come from your files and what you type. Tap a typed value to change it, or swipe a wrong one to delete it."; without values, "No values yet. Update the value, or import a file for this account."

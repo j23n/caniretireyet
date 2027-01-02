@@ -175,6 +175,7 @@ private struct AccountMenu: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(FilesStore.self) private var files
+    @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
         let id = data.account.id
@@ -185,7 +186,9 @@ private struct AccountMenu: View {
                     if data.recordsTrades {
                         Button("Add Trade…", systemImage: "plus") { addsTrade = true }
                     }
-                    if data.offersUpdateValue {
+                    if library.canSetBalance(data.account) {
+                        Button("Set Balance…", systemImage: "equal.circle") { navigation.show(.balance(id, nil)) }
+                    } else if data.offersUpdateValue {
                         Button("Type a Past Value…", systemImage: "calendar") {
                             edits.action = AccountAction(.updateValue, id)
                         }

@@ -172,6 +172,8 @@ private struct LaneRowButton<Label: View>: View {
         switch row.status {
         case .missing(let gap): navigation.show(.gap(gap.key))
         case .repeated(let pair): navigation.show(.payment(pair.key))
+        case .needsBalance(let date) where library.canSetBalance(row.account):
+            navigation.show(.balance(row.id, date))
         case .needsBalance, .onItsWay, .upTo, .updated, .empty:
             if row.hasFiles {
                 navigation.show(.account(row.id))
