@@ -9,6 +9,9 @@ enum PreviewFiles {
     /// a file without a table.
     static let all = [checking, brokerage, savings, notes]
 
+    /// Those that ``PreviewLibrary/us`` knows the accounts of.
+    static let known = [checking, savings]
+
     static let checking = file("checking-activity.csv", """
     Posting Date,Description,Amount,Balance
     12/01/2026,MAPLE COURT APTS RENT,"-2,300.00","11,552.15"
@@ -45,12 +48,12 @@ enum PreviewFiles {
 
     private static func file(_ name: String, _ text: String) -> File { File(name: name, text: text) }
 
-    /// Writes ``all`` to a folder of their own, as if they'd been downloaded.
-    static func write() throws -> [URL] {
+    /// Writes `files` to a folder of their own, as if they'd been downloaded.
+    static func write(_ files: [File] = all) throws -> [URL] {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("made-up-files-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return try all.map { file in
+        return try files.map { file in
             let url = folder.appendingPathComponent(file.name)
             try Data(file.text.utf8).write(to: url)
             return url

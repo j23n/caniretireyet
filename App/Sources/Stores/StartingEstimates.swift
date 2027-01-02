@@ -7,12 +7,16 @@ extension Library {
     /// Replaces first launch's round amounts with the accounts that stand for
     /// them (`replacement(of:)`): each closes the day before their values
     /// start, continued by its successor, or goes when they reach back to
-    /// its day. Plans pay into the account that takes its place. Estimates
-    /// stay that nothing replaces, or only accounts that hold a small part
-    /// of them.
-    mutating func replaceStartingEstimates(on date: CalendarDate) {
+    /// its day. Plans pay into the account that takes its place. Of an
+    /// estimate that new accounts hold only a small part of, the rest stays
+    /// (`remainder(of:since:on:)`). `before` is the library without them.
+    mutating func replaceStartingEstimates(since before: Library, on date: CalendarDate) {
         for estimate in openStartingEstimates {
-            guard holdEnough(toReplace: estimate, on: date), let replacement = replacement(of: estimate) else { continue }
+            guard let rest = remainder(of: estimate, since: before, on: date) else { continue }
+            guard rest == 0, let replacement = replacement(of: estimate) else {
+                lower(estimate, to: rest, since: before)
+                continue
+            }
             handOverContributions(of: estimate, replacement: replacement)
             switch replacement {
             case .remove:
@@ -39,11 +43,12 @@ extension Library {
 }
 
 extension Records {
-    /// What files bring to the accounts and the plan of first launch.
-    mutating func replaceGuesses(month guess: String?, today: CalendarDate) {
+    /// What files and typed values bring to the accounts and the plan of
+    /// first launch, since the library was `earlier`.
+    mutating func replaceGuesses(month guess: String?, since earlier: Library, today: CalendarDate) {
         let before = library()
         var after = before
-        after.replaceStartingEstimates(on: today)
+        after.replaceStartingEstimates(since: earlier, on: today)
         after.replaceGuessedMonth(guess)
         if after != before { record(after, over: before) }
     }

@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Planner
 import Testing
 import Tracker
 @testable import CanIRetireYet
@@ -92,6 +93,22 @@ struct FilesStoreTests {
         model.files.undo()
         await model.files.settle()
         #expect(model.library.library.valuations(for: "401k") == PreviewLibrary.us.valuations(for: "401k"))
+    }
+
+    @Test func anAccountTakesWhatItHoldsOffARoundAmount() async throws {
+        let suite = "files-\(#function)"
+        UserDefaults().removePersistentDomain(forName: suite)
+        var library = Library()
+        library.settings.baseCurrency = .usd
+        StarterSetup.addEstimates(StarterAnswers(cash: 40_000), to: &library, on: "2026-10-15")
+        let model = AppModel.preview(library, defaults: suite)
+        await model.start()
+        let estimate = try #require(model.library.library.openStartingEstimates.first)
+        try await add([PreviewFiles.checking], to: model)
+        #expect(model.library.library.valuations(for: estimate.id).last?.balance == PreviewLibrary.d("23218.85"))
+        model.files.undo()
+        await model.files.settle()
+        #expect(model.library.library.valuations(for: estimate.id).map(\.balance) == [40_000])
     }
 
     @Test func theWordsSayWhatIsMissing() {

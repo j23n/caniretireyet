@@ -325,19 +325,38 @@ extension Library {
         return (valuations(for: account.id).map(\.date) + trades).min()
     }
 
-    /// Whether the accounts that replace `estimate` hold at least half of
-    /// it on `date`. With less, the files of another one are still to come,
-    /// and without the estimate most of the money would be gone.
-    public func holdEnough(toReplace estimate: Account, on date: CalendarDate) -> Bool {
+    /// What's left of `estimate` on `date`, now that accounts have values
+    /// which they didn't have in `before`. Nothing once the accounts that
+    /// replace it hold at least half of what was estimated. With less, the
+    /// files of another one are still to come, so the rest of it stays and
+    /// no money counts twice. `nil` when nothing of it changes.
+    public func remainder(of estimate: Account, since before: Library, on date: CalendarDate) -> Decimal? {
         let valuator = Valuator(library: self)
-        guard let guess = valuator.value(of: estimate.id, on: date)?.knownValue else { return false }
-        let held = accountsReplacing(estimate).reduce(Decimal(0)) { sum, account in
-            guard let value = valuator.value(of: account.id, on: date) else { return sum }
+        guard let guess = valuator.value(of: estimate.id, on: date)?.knownValue else { return nil }
+        var new = Decimal(0), earlier = Decimal(0)
+        for account in accountsReplacing(estimate) {
+            guard let value = valuator.value(of: account.id, on: date) else { continue }
             // Before prices are fetched, what something cost stands for what it's worth.
             let unpriced = value.isComplete ? 0 : value.valuation?.positions.reduce(Decimal(0)) { $0 + ($1.costBasis ?? 0) } ?? 0
-            return sum + max(abs(value.knownValue), unpriced)
+            let held = max(abs(value.knownValue), unpriced)
+            let worth = valuator.fx.convert(held, from: account.currency, to: estimate.currency, on: date) ?? held
+            if before.accounts[account.id].flatMap(before.firstKnownDay) == nil { new += worth } else { earlier += worth }
         }
-        return held * 2 >= abs(guess)
+        let size = abs(guess)
+        guard new > 0 else { return earlier > 0 && earlier >= size ? 0 : nil }
+        if (new + earlier) * 2 >= size + earlier { return 0 }
+        return guess < 0 ? new - size : size - new
+    }
+
+    /// Lowers `estimate` to `amount` from the day the accounts that hold the
+    /// rest of it are first known, or from its own first day.
+    public mutating func lower(_ estimate: Account, to amount: Decimal, since before: Library) {
+        let first = accountsReplacing(estimate)
+            .filter { before.accounts[$0.id].flatMap(before.firstKnownDay) == nil }
+            .compactMap(firstKnownDay).min() ?? estimate.opened
+        let day = Swift.max(first, estimate.opened)
+        for valuation in valuations(for: estimate.id) where valuation.date >= day { removeValuation(valuation.key) }
+        upsert(Valuation(account: estimate.id, date: day, balance: amount))
     }
 
     /// How the accounts that can replace `estimate` replace it

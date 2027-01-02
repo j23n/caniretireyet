@@ -114,6 +114,9 @@ struct LanesCard: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .layoutPriority(1)
+        } else {
+            // Keeps its column.
+            Text(verbatim: "")
         }
     }
 
