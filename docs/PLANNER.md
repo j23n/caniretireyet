@@ -278,10 +278,11 @@ The earliest retirement age is a birthday. **The earliest Monday** (`PlanAnswer.
 
 ### What you usually spend
 
-`SpendingHabits` is the average a month for each group of categories over the last year of closed months. A month counts when at least nine tenths of its spending is sorted and every account's spending is known, and there are no habits with fewer than three such months. They're used for two things:
+The plan's spending is an amount you set. What you spent is offered for it, never put in by itself: `AverageMonth` is the average of the last 12 whole months, or of as many as there are, from three on. The average, not the middle month: a holiday or an insurance paid once a year is part of what a year costs.
 
-- **The first budget** (`PlanSpending.divide(into:rest:)`). A plan without budgets, or with dated lines alone (`hasBudgets`), gets a line for each group, from what you usually spend, or from what you typed instead. The total while working becomes their sum. The total in retirement stays, divided the same way, and lines with dates stay too.
-- **Finding a budget that isn't used** (`spareBudget(_:)`): the group with the most left in a usual month, or everything else, against what's usually spent outside the groups and not sorted, when that's at least a twentieth of its budget and a hundredth of all spending. A group with nothing spent on it, or with lines that start or end, is left out, and so is everything else in a plan without budgets, or when something was spent on a group that only has lines with dates. `countOn(_:)` lowers its budget to what you usually spend, and in retirement in proportion.
+- **Which months:** up to the last whole month of the bank lines (`Library.wholeMonths(_:)`), or without lines the last one a check-in closed. A month is left out when an account's spending isn't known, a card's statement is missing, or an amount couldn't be converted.
+- **What the plan has on its own is left out,** so nothing counts twice: lines with dates in the months they're in force, the cost of an event in its month, and payments on a loan or a mortgage the plan counts as a debt.
+- **Taking it** (`PlanSpending.setWorking(from:)`) sets the spending while working, to the ten. Spending in retirement goes along while the two are the same.
 
 ### Changing a budget
 

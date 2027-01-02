@@ -12,7 +12,6 @@ final class BudgetStore {
     /// The library's state the months below are for.
     @ObservationIgnored private var revision: Int?
     @ObservationIgnored private var months: [YearMonth: BudgetMonth] = [:]
-    @ObservationIgnored private var habits: SpendingHabits??
     @ObservationIgnored private var regular: RegularPayments?
 
     init(library: LibraryStore) {
@@ -26,7 +25,6 @@ final class BudgetStore {
         guard revision != now else { return }
         revision = now
         months = [:]
-        habits = nil
         regular = nil
     }
 
@@ -87,13 +85,12 @@ final class BudgetStore {
         return years.filter { !$0.isEmpty || $0.year == range.upperBound.year }
     }
 
-    /// What's usually spent a month on each group.
-    var spendingHabits: SpendingHabits? {
+    /// What a month cost on average in the last year, as `plan`'s spending
+    /// counts it.
+    func averageMonth(for plan: PlanDocument) -> AverageMonth? {
         follow()
-        if let habits { return habits }
-        let found = SpendingHabits(months(SpendingHabits.months(in: library.library)))
-        habits = .some(found)
-        return found
+        return AverageMonth(months(AverageMonth.months(in: library.library)), for: plan,
+                            accounts: library.valuator.accounts)
     }
 
     /// What's paid at a steady interval, as of ``latestMonth``.

@@ -21,23 +21,26 @@ public struct TypicalMonth: Hashable, Sendable {
     static let window = 12
 }
 
-extension Valuator {
-    /// The typical month of `library`'s bank lines. A file often starts or
-    /// ends within a month, so the first month counts when its lines start
-    /// in its first days, and the last once they reach its last ones.
-    /// `nil` without a whole month that spent something.
-    public func typicalMonth(in library: Library) -> TypicalMonth? {
-        let dates = library.months.values.flatMap(\.lines).filter { !$0.isRemoved }.map(\.date)
-        guard let first = dates.min(), let last = dates.max() else { return nil }
+extension Library {
+    /// The latest `count` whole months of the bank lines, the latest first.
+    /// A file often starts or ends within a month, so the first month counts
+    /// when its lines start in its first days, and the last once they reach
+    /// its last ones. None without lines.
+    public func wholeMonths(_ count: Int) -> [YearMonth] {
+        let dates = months.values.flatMap(\.lines).filter { !$0.isRemoved }.map(\.date)
+        guard let first = dates.min(), let last = dates.max() else { return [] }
         let start = first.day <= 5 ? first.yearMonth : first.yearMonth.next
         let end = last.adding(days: 5).yearMonth > last.yearMonth ? last.yearMonth : last.yearMonth.adding(months: -1)
-        guard start <= end else { return nil }
-        var months: [YearMonth] = []
-        var month = end
-        while month >= start, months.count < TypicalMonth.window {
-            months.append(month)
-            month = month.adding(months: -1)
-        }
+        return (0..<count).map { end.adding(months: -$0) }.filter { $0 >= start }
+    }
+}
+
+extension Valuator {
+    /// The typical month of `library`'s whole months
+    /// (``Model/Library/wholeMonths(_:)``). `nil` without one that spent
+    /// something.
+    public func typicalMonth(in library: Library) -> TypicalMonth? {
+        let months = library.wholeMonths(TypicalMonth.window)
         let counted = budgetMonths(months, in: library).filter { $0.recordedSpent > 0 }
         guard !counted.isEmpty else { return nil }
         return TypicalMonth(months: counted.map(\.month).sorted(),
