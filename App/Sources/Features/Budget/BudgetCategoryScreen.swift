@@ -1,59 +1,38 @@
 import Model
-import Planner
 import SwiftUI
 import Tracker
 
-/// A category's page over Budget (UI.md, "A category"): what it spent
-/// against its budget, the budget with a way to change it and to keep what's
-/// left for later, its months, what's inside it, and its transactions.
-/// *Edit* opens the category itself. `nil` is everything else.
+/// A category's page over Spending (UI.md, "A category"): what it cost in the
+/// month and on average, its months, what's inside it, and its transactions.
+/// *Edit* opens the category itself. `nil` is what has no category.
 struct BudgetCategoryScreen: View {
     let category: CategoryID?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(PlanStore.self) private var plans
-    @Environment(TrialStore.self) private var trials
     @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @State private var error: String?
     @State private var isEditing = false
 
     private var words: BudgetWords {
-        BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale,
-                    spending: saved?.spending)
+        BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
     }
 
-    private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
-
-    /// The library's category; `nil` for everything else, and for a line of
-    /// the plan alone.
+    /// The library's category; `nil` for what has none.
     private var listed: SpendingCategory? {
         library.settings.allCategories.first { $0.id == category }
     }
 
     var body: some View {
-        let shown = Shown(category, place: navigation.budgetPlace, budgets: budgets,
-                          plan: saved.flatMap { trials.plan($0.id) }, settings: library.settings)
+        let shown = Shown(category, place: navigation.budgetPlace, budgets: budgets)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 tiles(shown)
-                if shown.budget > 0 || shown.filling != nil { budgetCard(shown) }
-                if let filling = shown.filling { fillingCard(filling, shown) } else { monthsCard(shown) }
+                monthsCard(shown)
                 insideCard(shown)
                 transactionsCard(shown)
-                if shown.filling != nil, shown.budget > 0 {
-                    AmountSentenceText("""
-                        Your plan already counts \(amount: words.amount(shown.budget)) a month for \
-                        \(words.name(category)), so saving up doesn’t move your last Monday.
-                        """)
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, Metrics.l)
-                }
             }
             .padding(Metrics.l)
         }
@@ -93,28 +72,17 @@ struct BudgetCategoryScreen: View {
     private struct Shown {
         /// The month shown, or the last one of the year shown.
         let month: BudgetMonth
-        /// Whether Budget shows a year.
+        /// Whether Spending shows a year.
         let isYear: Bool
         /// The months of the month's year.
         let year: [BudgetMonth]
         /// The year before's, up to the same month.
         let before: [BudgetMonth]
-        let budget: Decimal
         let spent: Decimal
-        let filling: FillingUp?
-        let fullAt: Decimal?
-        /// What each month of ``year`` had for it: the budget it closed
-        /// with, else the plan's now. Everything else has ``budget`` in all of
-        /// them, since what's in it goes by the categories budgeted now.
-        let budgets: [YearMonth: Decimal]
-        /// The categories it has: the group, or for everything else those
-        /// without a budget.
-        let groups: [CategoryID]
         private let category: CategoryID?
 
         @MainActor
-        init(_ category: CategoryID?, place: BudgetPlace, budgets: BudgetStore, plan: PlanDocument?,
-             settings: LibrarySettings) {
+        init(_ category: CategoryID?, place: BudgetPlace, budgets: BudgetStore) {
             self.category = category
             isYear = place.part == .year
             let years = budgets.years
@@ -128,38 +96,14 @@ struct BudgetCategoryScreen: View {
             year = years.first { $0.year == last.year }?.months.filter { $0.month <= last } ?? [month]
             let yearBefore = years.first { $0.year == last.year - 1 }?.months ?? []
             before = yearBefore.filter { $0.month.month <= last.month }
-            let budget = budgets.budget(for: last, plan: plan)
-            let planned = Set((budget?.amounts ?? [:]).filter { $0.value > 0 }.keys)
-            if let category {
-                groups = [category]
-                self.budget = budget?.amounts[category] ?? 0
-                self.budgets = Dictionary(uniqueKeysWithValues: year.map {
-                    ($0.month, budgets.budget(for: $0.month, plan: plan)?.amounts[category] ?? 0)
-                })
-                filling = budgets.filling(of: category, through: last, plan: plan)
-                fullAt = settings.category(category).fullAt
-            } else {
-                let listed = place.part == .year ? year : [month]
-                groups = Set(listed.flatMap { $0.spending.entries.map(\.category) }).subtracting(planned).sorted()
-                self.budget = budget?.rest ?? 0
-                let rest = self.budget
-                self.budgets = Dictionary(uniqueKeysWithValues: year.map { ($0.month, rest) })
-                filling = nil
-                fullAt = nil
-            }
-            spent = Self.spent(on: category, groups: planned, in: month)
-            self.planned = planned
+            spent = Self.spent(on: category, in: month)
         }
 
-        /// The groups with a budget.
-        private let planned: Set<CategoryID>
-
         /// What a month spent on it.
-        func spent(in month: BudgetMonth) -> Decimal { Self.spent(on: category, groups: planned, in: month) }
+        func spent(in month: BudgetMonth) -> Decimal { Self.spent(on: category, in: month) }
 
-        private static func spent(on category: CategoryID?, groups: Set<CategoryID>, in month: BudgetMonth) -> Decimal {
-            if let category { return month.spending.amount(of: category) }
-            return month.spent - groups.reduce(0) { $0 + month.spending.amount(of: $1) }
+        private static func spent(on category: CategoryID?, in month: BudgetMonth) -> Decimal {
+            category.map { month.spending.amount(of: $0) } ?? month.notSorted
         }
 
         /// What `months` spent on it, on average from the first with something in it.
@@ -169,7 +113,7 @@ struct BudgetCategoryScreen: View {
         }
 
         /// Whose transactions are listed: the month's, or the year's.
-        var listed: [BudgetMonth] { isYear || filling != nil ? year.reversed() : [month] }
+        var listed: [BudgetMonth] { isYear ? year.reversed() : [month] }
     }
 
     // MARK: The tiles
@@ -180,69 +124,18 @@ struct BudgetCategoryScreen: View {
             : AnyLayout(HStackLayout(spacing: Metrics.m))
         let average = shown.average(shown.year)
         return layout {
-            if let filling = shown.filling {
-                HalfTile(title: "Saved up") {
-                    AmountText(job(shown)?.left ?? filling.saved, tabular: false)
-                } caption: {
-                    if job(shown) == nil { Text(verbatim: full(filling)) } else { Text("from what pay gave it") }
-                }
-                HalfTile(title: "A month in \(shown.month.month.year)") {
-                    AmountText(average, tabular: false)
-                } caption: {
-                    Text("spent, on average")
-                }
-            } else {
-                HalfTile(title: words.month(shown.month.month)) {
-                    AmountText(shown.spent, tabular: false)
-                } caption: {
-                    standing(BudgetUse(spent: shown.spent, budget: shown.budget))
-                }
-                HalfTile(title: "A month in \(shown.month.month.year)") {
-                    AmountText(average, tabular: false)
-                } caption: {
-                    compared(average, before: shown.average(shown.before), year: shown.month.month.year - 1)
-                }
+            HalfTile(title: words.month(shown.month.month)) {
+                AmountText(shown.spent, tabular: false)
+            } caption: {
+                Text("spent")
+            }
+            HalfTile(title: "A month in \(shown.month.month.year)") {
+                AmountText(average, tabular: false)
+            } caption: {
+                compared(average, before: shown.average(shown.before), year: shown.month.month.year - 1)
             }
         }
         .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// What it has while pay gets a job, which is what there is now, so
-    /// only the latest month shows it.
-    private func job(_ shown: Shown) -> PayPlan.Job? {
-        guard !shown.isYear, let pay = budgets.payPlan, pay.month == shown.month.month else { return nil }
-        let target = category.map(JobTarget.group) ?? .everythingElse
-        return pay.jobs.first { $0.target == target }
-    }
-
-    /// What it has now isn't what its month left over: pay may have filled
-    /// it up since.
-    private func now(_ job: PayPlan.Job) -> String {
-        if job.over.rounded(scale: 0) > 0 { return "Over now" }
-        guard let pay = budgets.payPlan, let month = pay.payMonth, pay.given[job.target] > 0 else { return "Left now" }
-        return "Left now, with \(PayJobWords(library: library, budgets: budgets, locale: locale).pay(month))"
-    }
-
-    private func full(_ filling: FillingUp) -> String {
-        if filling.isFull { return "full" }
-        guard filling.fullAt != nil else { return "no limit" }
-        return filling.fullIn.map { "full in \(words.month($0))" } ?? "not full yet"
-    }
-
-    @ViewBuilder
-    private func standing(_ use: BudgetUse) -> some View {
-        if use.budget <= 0 {
-            Text("no budget")
-        } else {
-            switch use.standing {
-            case .onBudget: Text("on budget")
-            case .left(let left): AmountSentenceText("\(amount: words.amount(left)) left")
-            case .over(let over):
-                AmountSentenceText("\(amount: words.amount(over)) over budget")
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Palette.negative)
-            }
-        }
     }
 
     @ViewBuilder
@@ -257,187 +150,22 @@ struct BudgetCategoryScreen: View {
         }
     }
 
-    // MARK: The budget
-
-    private func budgetCard(_ shown: Shown) -> some View {
-        Card {
-            HStack(spacing: Metrics.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Budget")
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
-                    AmountSentenceText("\(amount: words.amount(shown.budget)) a month")
-                        .font(.app(.headline))
-                        .foregroundStyle(Palette.ink)
-                }
-                .accessibilityElement(children: .combine)
-                Spacer(minLength: Metrics.s)
-                Button("Change") { navigation.budgetSheet = .change }
-                    .buttonStyle(.bordered)
-                    .disabled(saved == nil || !library.canEdit)
-            }
-            if shown.filling == nil, let job = job(shown) {
-                Divider()
-                HStack {
-                    Text(verbatim: now(job))
-                        .foregroundStyle(Palette.ink)
-                        .privacySensitiveInFeedback()
-                    Spacer(minLength: Metrics.s)
-                    AmountText(abs(job.left))
-                        .font(.app(.headline))
-                        .foregroundStyle(job.over.rounded(scale: 0) > 0 ? Palette.negative : Palette.ink)
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if let category = listed?.id {
-                Divider()
-                Toggle("Keep what’s left for later", isOn: keeps(category))
-                    .toggleStyle(.rowSwitch)
-                    .disabled(!library.canEdit)
-                if let filling = shown.filling {
-                    Divider()
-                    HStack(spacing: Metrics.m) {
-                        Text("Full at")
-                            .foregroundStyle(Palette.ink)
-                            .accessibilityHidden(true)
-                        Spacer(minLength: Metrics.s)
-                        BudgetAmountField(title: "Full at", amount: shown.fullAt, prompt: "No limit", width: 116) {
-                            setFull($0, category)
-                        }
-                    }
-                    if let since = filling.months.first?.month {
-                        Text(verbatim: "Counted since \(words.month(since)).")
-                            .font(.app(.footnote))
-                            .foregroundStyle(Palette.secondaryInk)
-                            .privacySensitiveInFeedback()
-                    }
-                } else {
-                    Text("It fills up month after month, for a big trip or a yearly bill.")
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if let time = workedFor {
-                Divider()
-                Text(verbatim: time)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .privacySensitiveInFeedback()
-            }
-            if let error {
-                Text(verbatim: error)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.critical)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private func keeps(_ id: CategoryID) -> Binding<Bool> {
-        Binding { library.settings.category(id).fillsUp } set: { isOn in
-            change(id) { category in
-                category.fillsUpSince = isOn ? budgets.fillingStart(in: budgets.latestMonth.year) : nil
-                if !isOn { category.fullAt = nil }
-            }
-        }
-    }
-
-    private func setFull(_ amount: Decimal?, _ id: CategoryID) {
-        change(id) { $0.fullAt = amount.flatMap { $0 > 0 ? $0 : nil } }
-    }
-
-    private func change(_ id: CategoryID, _ edit: (inout SpendingCategory) -> Void) {
-        var category = library.settings.category(id)
-        edit(&category)
-        do {
-            try library.update { $0.settings.updateCategory(category) }
-            error = nil
-        } catch {
-            self.error = LibraryStore.describe(error)
-        }
-    }
-
-    /// "You work 14 months longer to pay for it.", from the plan's results.
-    private var workedFor: String? {
-        guard let category, trials.trial == nil, let saved, let results = plans.results(of: saved.id),
-              let time = results.groupTimes?.first(where: { $0.group == category }),
-              let stop = results.headline.earliestMonday,
-              let weeks = time.weeks(until: stop, from: results.start.date), weeks > 0 else { return nil }
-        return "You work \(StopWords.length(ofWeeks: weeks, locale: locale)) longer to pay for it."
-    }
-
     // MARK: Its months
 
     @ViewBuilder
     private func monthsCard(_ shown: Shown) -> some View {
         if shown.year.count > 1 {
-            let color = words.tint(category).accent
             let bars = shown.year.map { month in
                 let spent = max(0, shown.spent(in: month))
-                let budget = shown.budgets[month.month] ?? 0
-                let over: Decimal = if case .over(let over) = BudgetUse(spent: spent, budget: budget).standing,
-                                       budget > 0 { over } else { 0 }
-                return MonthBars.Bar(month: month.month, parts: [(spent - over, color), (over, Palette.negative)],
+                return MonthBars.Bar(month: month.month, amount: spent,
                                      spoken: "\(amount: words.amount(spent)) spent")
             }
             Card {
-                MonthBars(bars: bars, line: shown.budget > 0 ? shown.budget : nil)
-                if shown.budget > 0 {
-                    Text(verbatim: shown.budgets.values.allSatisfy { $0 == shown.budget }
-                         ? "The dashed line is your budget."
-                         : "The dashed line is your budget in \(words.month(shown.month.month)).")
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
-                }
+                MonthBars(bars: bars, color: words.tint(category).accent)
             } header: {
                 SectionHeader("Month by month") { period(String(shown.month.month.year)) }
             }
         }
-    }
-
-    /// What was saved up each month, and what was spent on top of it.
-    private func fillingCard(_ filling: FillingUp, _ shown: Shown) -> some View {
-        let color = words.tint(category).accent
-        let months = filling.months.filter { $0.month.year == shown.month.month.year }
-        let bars = months.map { month in
-            MonthBars.Bar(month: month.month, parts: [(month.saved, color), (max(0, month.spent), color.opacity(0.35))],
-                          spoken: "\(amount: words.amount(month.saved)) saved up, \(amount: words.amount(month.spent)) spent")
-        }
-        return Card {
-            MonthBars(bars: bars, line: filling.fullAt, height: 120)
-            FlowRows {
-                legend("Saved up", color)
-                legend("Spent that month", color.opacity(0.35))
-            }
-            if let sentence = largest(months) {
-                AmountSentenceText(sentence)
-                    .font(.app(.footnote))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } header: {
-            SectionHeader("Filling up") { period(String(shown.month.month.year)) }
-        }
-    }
-
-    private func legend(_ title: LocalizedStringKey, _ color: Color) -> some View {
-        HStack(spacing: Metrics.xs) {
-            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 9, height: 9)
-                .accessibilityHidden(true)
-            Text(title)
-        }
-        .font(.app(.caption))
-        .foregroundStyle(Palette.secondaryInk)
-    }
-
-    /// "July cost 1.670 €. What was saved up covered it, and 50 € was left."
-    private func largest(_ months: [FillingUp.Month]) -> AmountSentence? {
-        guard let most = months.filter({ $0.taken > 0 || $0.over > 0 }).max(by: { $0.spent < $1.spent }) else { return nil }
-        let start: AmountSentence = "\(words.month(most.month)) cost \(amount: words.amount(most.spent))."
-        if most.over > 0 { return start + " That’s \(amount: words.amount(most.over)) more than was saved up." }
-        return start + " What was saved up covered it, and \(amount: words.amount(most.saved)) was left."
     }
 
     // MARK: What's in it
@@ -445,7 +173,7 @@ struct BudgetCategoryScreen: View {
     @ViewBuilder
     private func insideCard(_ shown: Shown) -> some View {
         let parts = inside(shown)
-        if parts.count > 1 || parts.contains(where: { $0.category != category }) {
+        if let category, parts.count > 1 || parts.contains(where: { $0.category != category }) {
             Card {
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(parts, id: \.category) { part in
@@ -475,10 +203,8 @@ struct BudgetCategoryScreen: View {
 
     /// What it splits into over the months listed, the most spent first.
     private func inside(_ shown: Shown) -> [(category: CategoryID, amount: Decimal)] {
-        let entries = shown.listed.flatMap { month in
-            category.map { month.spending.categories(in: $0) }
-                ?? month.spending.entries.filter { shown.groups.contains($0.category) }
-        }
+        guard let category else { return [] }
+        let entries = shown.listed.flatMap { $0.spending.categories(in: category) }
         return Dictionary(entries.map { ($0.category, $0.amount) }, uniquingKeysWith: +)
             .filter { $0.value != 0 }
             .sorted { ($1.value, $0.key) < ($0.value, $1.key) }
@@ -494,9 +220,7 @@ struct BudgetCategoryScreen: View {
     @ViewBuilder
     private func transactionsCard(_ shown: Shown) -> some View {
         let lines = shown.listed.flatMap { month in
-            category.map { month.lines(.category($0)) }
-                ?? (month.lines(.notSorted) + month.lines(in: shown.groups))
-                    .sorted { ($1.line.date, $0.line.key) < ($0.line.date, $1.line.key) }
+            month.lines(category.map { BudgetLineFilter.category($0) } ?? .notSorted)
         }
         let unsorted = category == nil ? shown.listed.flatMap(SortQueue.unsorted).count : 0
         Card {
@@ -579,7 +303,7 @@ struct BudgetLineRow: View {
     }
 }
 
-/// The editor of a transaction opened from Budget (``MonthLineEditor``), in
+/// The editor of a transaction opened from Spending (``MonthLineEditor``), in
 /// the month of its account whose value counts it.
 struct BankLineScreen: View {
     let key: BankLineKey
@@ -620,6 +344,6 @@ struct BankLineScreen: View {
     NavigationStack { BudgetCategoryScreen(category: "groceries") }.previewEnvironment()
 }
 
-#Preview("Everything else") {
+#Preview("No category") {
     NavigationStack { BudgetCategoryScreen(category: nil) }.previewEnvironment()
 }

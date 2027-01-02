@@ -115,9 +115,9 @@ struct AccountFormTests {
         }
     }
 
-    /// *Include in the budget* writes only what differs from the kind, and
+    /// *Count in Spending* writes only what differs from the kind, and
     /// a choice already made stays.
-    @Test func whetherAnAccountIsInTheBudget() {
+    @Test func whetherAnAccountCountsInSpending() {
         var form = newAccount(.savings)
         #expect(form.takesBudget && !form.isOnBudget)
         form.chosenIsOnBudget = true

@@ -140,7 +140,7 @@
           }
         },
         "lines": {
-          "description": "What the spending is for (PLANNER.md, Spending lines). Those without dates are parts of working and retired and change no result; what they leave is everything else. Adding up to more is a warning (planner.spendingLinesAboveTotal), and the totals count. Those with dates are on top. Each has its own id (warning planner.spendingLineIDs).",
+          "description": "What the spending is for (PLANNER.md, Spending lines). Those without dates are parts of working and retired, and the plan doesn't read them. Those with dates are on top of both. Each has its own id (warning planner.spendingLineIDs).",
           "type": "array",
           "items": { "$ref": "#/$defs/spendingLine" }
         },

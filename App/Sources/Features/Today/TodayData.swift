@@ -267,8 +267,6 @@ struct TodayAttentionItem: Hashable, Sendable, Identifiable {
         case instruments
         /// *Fill In Past Prices* (*Prices*), for past prices and rates.
         case fillPastPrices
-        /// *Give It a Job*, for the latest pay.
-        case giveJobs
     }
 
     var id: String

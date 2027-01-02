@@ -28,7 +28,7 @@ Each place answers one question, and each number has one home. Other places show
 | Place | Its question |
 | --- | --- |
 | Today | When can I stop, and what changed? |
-| Budget | Where does my money go? |
+| Spending | Where does my money go? |
 | So far | Am I on track? |
 | Ahead | What would change the date? |
 | Accounts | What do I have? |
@@ -36,7 +36,7 @@ Each place answers one question, and each number has one home. Other places show
 **iPhone:** a tab bar with these five tabs.
 
 ```
-   ◉ Today    ◔ Budget    ◷ So far    ↗ Ahead    ▥ Accounts
+   ◉ Today    ◔ Spending    ◷ So far    ↗ Ahead    ▥ Accounts
 ```
 
 - **Files** are in a card on Today under the answer, with *Add Files…*; the card opens their page over Today ([Files](#files)).
@@ -47,7 +47,7 @@ Each place answers one question, and each number has one home. Other places show
 
 ```
 Today
-Budget
+Spending
 So far
 Files                                ← the files you added, and what they ask
 
@@ -96,7 +96,7 @@ Accounts                  97.330     ← the total of the open accounts
 On the Mac, your last Monday in the menu bar, always in sight. It's off until *Show your last Monday in the menu bar* is on in Settings, and dragging it out of the menu bar turns it off. A click opens a panel:
 
 - "Your last Monday", the date on the dusk, as Today has it. It opens the plan.
-- "Budget in November": what's left over, what was spent and the bar, as on Today. It opens Budget.
+- "Spent in November": what it was, and a bar with a piece for each category. It opens Spending.
 - *Add Files…*, *Sort 5 Transactions* while the latest month has some to sort, and *Open Last Monday*. Each brings the app's window to the front, or opens one.
 
 Hidden amounts are hidden here too, and the date stays. It shows while the app runs, also without a window.
@@ -134,7 +134,7 @@ The home screen. It answers "When can I stop, and what changed?": your last Mond
 │ │ 10 years of spending   ▇▇▇▇▇▇▇▇▇░░░  │ │
 │ ╰──────────────────────────────────────╯ │
 │ AT A GLANCE                              │
-│ ╭ Budget ──────────────────────────── › ╮ │
+│ ╭ Spending ────────────────────────── › ╮ │
 │ │ 271 € left over                      │ │
 │ │ in September                         │ │
 │ │ ◯ ◯ ◯ ◯ ◯ ◯ ◯                        │ │
@@ -158,9 +158,8 @@ Then, between the latest and *At a glance*, the offer of the yearly notes once t
 - **The latest** (`TodayLatest`). What's new since the month before; not shown before there are two values.
   - **🗓️ What changed in September**, titled by the days it covers ("What changed since 15 Aug" when they don't start at the end of a month): a bar for each step from what came in to what net worth gained, each from where the one before left off (`WhatChangedSteps`): *Came in* (a pension's contributions with it), *Tax*, *Spent*, *One-off*, *You saved*, then *Markets*, *New accounts*, *Lost value* and *Other*, and *Net worth*, the change. Only those that aren't zero, and at most eight: with more than seven, what's neither saved nor markets folds into *Other*. When the pay covers other days, or there's none, the bars start at *You saved*. It opens [What changed](#what-changed).
   - **The next milestone**: the main plan's ([Milestones](#milestones)), with how far there and when it typically comes, or the ones passed lately. It opens So far.
-  - **A budget to try**, only where the page has two columns: "🍝 Eat out for 50 € less a month, 12 Mondays sooner", a third less for eating out, shopping or travel, whichever comes first with a budget, rounded down to 1, 2 or 5 and zeros (Planner's `PlanDocument.spendLess`). It opens Budget with the change being tried ([Trying a budget](#trying-a-budget)). Not shown when it wouldn't bring the date closer, or while another change is being tried.
 - **At a glance** (`TodayGlance`). A card for each other place, with the one thing it says now; a tap opens it.
-  - **Budget**: what the latest month has left over ("271 € left over", "in September. Bills went 42 € over."), and a ring for each category: how much of its budget is spent, or how full it is, and red all around when it went over. Without budgets, what was spent.
+  - **Spending**: what the latest month cost ("3.762 € spent", "in September"), and a ring for each category, as full as its share of the largest one's.
   - **So far**: where the year stands against January's plan ("3.456 € ahead", "of what you planned in January, with 31% of your pay saved") and the year's two lines, small.
   - **Ahead**: *Try a change* and three ideas the plan doesn't have yet, each with how far it moves the date ("Rent out a room ← 13 mo"). The days come from `IdeaStore`, which Ahead's own list uses too. They're worked out one after the other in the background once the plan's day is known, and show as they arrive. Once you've stopped, *Your life ahead*.
   - **Accounts**: net worth, how it changed in a year and how much of it your plan counts ("+36.210 € in a year, 141.455 € of it in your plan"), and what each group makes up, as a strip with its amounts.
@@ -184,31 +183,23 @@ What the bars on Today open: the same bars, larger, with what was saved said as 
 - While amounts are hidden, the ring and the steps keep their proportions; in a feedback screenshot they hide, and so do the titles.
 - **Saving as time.** What was saved, said as time of the main plan's retirement spending a year (`SavingAsTime`, in Glance). This page says it with the amount and what markets did: "You saved 1.500 €, about 2½ weeks of expenses. Markets added about 7 more." (or "Markets took about a week."). Days below a week, then weeks, months and years, in halves below 3¾ and whole above, all "about". What markets added is counted in the saving's unit and said only when it rounds to at least a half of it; what they took is said in its own unit, from a day. Nothing without a main plan with spending, or when nothing was saved. An amount hides with the eye and the time stays, which doesn't give it away on its own; in a feedback screenshot the sentence hides as a whole.
 
-## Budget
+## Spending
 
-Where a month's money went, against the plan's budget ([PROGRESS.md](PROGRESS.md#the-budget-month)). Budget opens on the latest month with something to show. Until there's any spending, *Month* and *Year* say "No spending yet" and offer *Add Files…*.
+Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It looks back only: nothing on it says what you should spend. What the plan counts on for the years ahead is an amount on [Ahead](#changing-the-plan). Spending opens on the latest month with something to show. Until there's any, it says "No spending yet" and offers *Add Files…*.
 
-A budget belongs to a category, such as *Groceries*. What's inside it, such as *Supermarket*, only shows where the money went. The budgets are the plan's spending, so changing one moves your last Monday. Going over one is information: the page shows the amount, and doesn't block or scold.
+**Month**, with arrows back to the first month with a record of an account that [counts in Spending](ACCOUNTS.md#counted-in-spending):
 
-**Month**, with arrows back to the first month with a record of an account in the budget:
-
-- **What's left over**, large: "271 € left over", "42 € over" or "Right on budget". Beside it is what was spent, "of 4.333 €", with a bar that has a piece for each category in its color, and what was put aside.
-- **Spending by category**, a row for each category with a budget: its emoji, its name, what was spent "of 520 €" and a bar. One that's over says "42 € over" and its bar shows it. Within a twentieth of the budget nothing is said. A category that [fills up](#a-category) shows what's saved up of what it's full at. *Everything else* has what no category's budget is for, and *Sort 5* while some transactions have no category. A row opens [the category](#a-category). *Edit* beside the title opens [the categories](#categories) in a sheet, to add, change or hide them.
+- **What was spent**, large, under a bar that has a piece for each category in its color.
+- **Spending by category**, a row for each category with something spent on it, the most first: its emoji, its name, the amount and a bar against the largest one. *No category yet* comes last, with what no transaction's category explains, and *Sort 5* is under the rows while some transactions have none. A row opens [the category](#a-category). *Edit* beside the title opens [the categories](#categories) in a sheet, to add, change or hide them.
 - **What's missing** is said under them: a card whose statement hasn't come, an account whose balance changed and nothing says why, an amount that couldn't be converted, a one-off that isn't counted.
 - **+** in the toolbar types something [paid in cash](#paid-in-cash).
 - **Regular payments**: "8 a month, 1.418 €" ([below](#regular-payments)).
-- **Give pay a job**: "Off. Say what your pay is for once it's in", or since when it's on ([below](#giving-pay-a-job)).
-- **Your plan uses this budget**: "4.333 € a month until your last Monday, 13 February 2040. Change it and the date moves with it.", with *Change Budget*. On a wide page [the budgets to change](#change-budget) are beside the month instead.
 
-A closed month is held against the budget it closed with. An earlier one without a budget of its own is held against today's.
-
-**Year**: "2026 so far", with a bar for each month and the budget as a dashed line. A bar opens its month. The rows are a month's average. Under them is [where your money went](#where-your-money-went). Once a year has enough months, a card names the category that costs less than its budget, how much, and what counting on it would do to the date, in Mondays.
-
-A plan with one total offers *Set Budgets* ([the first budget](#the-first-budget)). Without a plan the page shows the spending alone, and says that budgets belong to a plan.
+**Year**: "2026 so far", "45.144 € spent, 4.104 € a month", and a bar for each month, which opens it. The rows are a month's average. Under them is [where your money went](#where-your-money-went).
 
 ### Where your money went
 
-In Budget's *Year*, under the categories, when the year has money in and out recorded: where what came in went ([PROGRESS.md](PROGRESS.md#where-your-money-went)).
+In Spending's *Year*, under the categories, when the year has money in and out recorded: where what came in went ([PROGRESS.md](PROGRESS.md#where-your-money-went)).
 
 - **The period:** the year ("2026 so far"), its latest month ("October"), or, for this year, the last 12 months. One without money in and out recorded isn't offered.
 - **The sentence:** "57.600 € came in. You saved 14.800 € of it, spent 33.000 € and paid 9.800 € in tax."
@@ -224,46 +215,23 @@ A badge shows a group's emoji and name on its pastel color, with its own ink, as
 
 ### A category
 
-What a row of Budget opens, in a sheet on iPhone and beside the month on a wide page.
+What a row of Spending opens, in a sheet.
 
-- **A month**, with what's left or over, and a year's average against the year before's.
-- **Its budget**, with *Change*, and **Keep what's left for later**: what a month doesn't spend stays for the next ones, "for a big trip or a yearly bill". *Full at* says how much is enough, or *No limit*. The page then says what's saved up, from when it counts, and when it's full. What a month spends from it doesn't count against that month ([PROGRESS.md](PROGRESS.md#filling-up)).
-- **How much longer you work for it**: "You work 14 months longer to pay for it." Each category's is worked out after the plan's date, one after the other.
-- **Month by month**: the year's bars with the budget as a dashed line. A bar's part over the budget that month had is red. *Everything else* is held against today's budget, because its categories are the ones without a budget now. One that fills up shows what's saved up and what each month spent, and says how the largest month was paid.
+- **The month**, and a month's average over the year against the year before's ("42 € less than in 2025").
+- **Month by month**: the year's bars.
 - **What's inside it**, such as *Supermarket* and *Bakery*, with what was spent on each.
 - **Its transactions**, newest first. One opens its editor, which can change its category, split it, or say that it wasn't spending.
-- **Edit** opens the category's own page: its name, its emoji, its color, whether it's offered when sorting, and what's inside it, with *Add Category…* for another one. *Everything else* has none, since it isn't a category.
-
-### Change Budget
-
-An amount a month for each category and for *Everything else*, with − and + beside a field to type in. A step is 10 a month, and 20 above 600. Under the name is what you usually spend. A cost that starts or ends, such as a mortgage, is a line under its category; it's on top of the budget and changes in the plan.
-
-- **Your last Monday** is at the top and follows each change.
-- **Together** adds the budgets up, "4.283 €, 50 € less than now".
-- **After you stop, too** makes the spending once you've stopped follow, by the same amounts. It starts on while the two are the same, and stays as you set it while the page is open.
-- **Try It** closes the sheet and leaves the change on trial. *Cancel* forgets it.
-
-A change counts from this month on. Once you've stopped working, the budgets are the spending in retirement.
-
-### Trying a budget
-
-A changed budget is tried first: Budget shows it against the month, and the bar over the page says what it does to your last Monday, "12 Mondays sooner", with *Undo* and *Keep* ([Undo and Keep](#undo-and-keep)). It adds up with what's tried on Ahead.
-
-This is the one place that counts in Mondays. Everywhere else a change is said as a date, or as "9 months later".
-
-### The first budget
-
-*Set Budgets*, for a plan with one total: each category starts with what you usually spend on it, rounded, once three months or more say so. Change what you like. The page says what they come to against the plan's total, and what that does to your last Monday. *Use This Budget* puts them into the plan. The spending after you stop stays the same, divided the same way.
+- **Edit** opens the category's own page: its name, its emoji, its color, whether it's offered when sorting, and what's inside it, with *Add Category…* for another one. *No category yet* has none, since it isn't a category.
 
 ### Sorting
 
-What *Sort 5* opens: the spending without a category in the months shown, all of it on one page ([IMPORT.md](IMPORT.md#categories)), on the Mac in a sheet. Budget and the [Files](#files) page offer it.
+What *Sort 5* opens: the spending without a category in the months shown, all of it on one page ([IMPORT.md](IMPORT.md#categories)), on the Mac in a sheet. Spending and the [Files](#files) page offer it.
 
 - **On top** how many are left, "5 transactions to sort", then "All sorted".
 - **A row for each**, the newest first: who it's from and the amount, under them the suggested category with a question mark, "Eating out?", and the day. A tap on the check at its end says yes. Where nothing is suggested, the row says *Choose* instead. One that's sorted stays in the list, with a filled check.
 - *Accept 4 Suggestions*, at the bottom, says yes to all of them. Saying yes remembers nothing for the next file; choosing in the sheet can.
 - **Undo.** The last step floats over the page, "Sorted to Eating out", with *Undo*, until the next one replaces it ([Floating lines](#design-system)). It takes back the others that went along and what was remembered too, and then offers the step before.
-- The transactions you leave count under *Everything else*.
+- The transactions you leave count under *No category yet*.
 
 What no transaction says, such as a typed total, can't be sorted here.
 
@@ -285,25 +253,13 @@ For a shop that sells more than one thing. The bank's amount stays; only what it
 - *Split 3 Ways* saves it, once every part has something and no two are for the same. *Don't Split It* puts all of it in the largest part's category.
 - In a list it's one line, "Shopping and Toys". A list for one category has only its part, "Toys, part of it".
 
-### Giving pay a job
-
-For someone who gives every dollar a job as it comes in, and doesn't plan a month ahead. It's off until it's turned on, and runs on the bank's files: a new income line is new pay, with nothing else to enter ([PROGRESS.md](PROGRESS.md#giving-pay-a-job)).
-
-- **Turning it on.** The row *Give pay a job* on Budget opens *Give Pay a Job*: what it is, and where you start. What's in the accounts on budget is split into the latest pay, what the categories have left, what's saved up, and **Cushion**, which is the rest. *Start with November's Pay* goes on to that pay. Later the same page says since when it's on, with *Turn Off…*, which forgets every job and changes nothing else.
-- **Give It a Job.** "Still without a job 638 €" over a bar of the pay, "6.100 € came in, 15 Nov and 30 Nov". *Back to its budget* has each category, filled in with what it used and what it went over: "39 € left", "42 € over". *Kept* has what saves up, tax and accounts that get money every month ("As every month"), the plan's next two one-off costs ("32.000 € in 2031") and the cushion. Each has − and + around an amount to type. *The last 638 €* puts all of the rest in one place. Money may stay without a job, and more can be given than came in: the page says so and doesn't block. Nothing is saved until *Done*.
-- **Your last Monday** is under it. It stays where it is while spending gets no more than its budget. Beyond that it says how many Mondays later, as for a one-off cost.
-- **Budget's latest month** then shows what there is now: what's in the accounts and as of when, *Left to spend* with "214 € of 617 €" for each category, and *Kept*. Pay that has no job is a card with *Give It a Job*. Earlier months, *Year* and *Retirement* are as before.
-- **Over.** A category that's over has *Cover*: from another category that has enough, from what's kept, from the cushion, or the pay: while some has no job, *Give It a Job* fills it up, else it stays over until the next pay. Something kept opens where to move it, with what's over filled in, or no amount yet.
-- **On a wide page** *Give It a Job* is beside the month while pay waits, in the place of the budgets to change.
-- **New pay is offered a job** on Budget, on Today's *What's to do* ("November's pay is in", *Start*). A quarter of the pay or more has to be without a job, so a little left on purpose isn't asked about again.
-
 ### Regular payments
 
 What's paid at a steady interval, found in the bank's transactions ([PROGRESS.md](PROGRESS.md#regular-payments)). *Every month* and *Once a year*, each with its total and the largest first. A row says who it's paid to, its category and what changed: "4 € more since September", or "on average" for a bill that is another amount each time. One opens its latest transaction. While amounts are hidden, they're in order of their names.
 
 ## So far
 
-How you've been doing, from your own records, always against the main plan (or the first plan, when none is the main one), one year at a time. It answers "Am I on track?" on one page: the year against January's plan, three tiles, how much of your pay you kept, when your date moved, and the milestones on the way to your last Monday. See [PROGRESS.md](PROGRESS.md). The plan appears only as what you're measured against and as a dashed line ("your plan's 28%"), never as what's measured, so editing the plan doesn't change the past, only the lines it's set against. Money in and out is the library's, the same under every plan. Where the money went is on Budget ([below its year](#where-your-money-went)).
+How you've been doing, from your own records, always against the main plan (or the first plan, when none is the main one), one year at a time. It answers "Am I on track?" on one page: the year against January's plan, three tiles, how much of your pay you kept, when your date moved, and the milestones on the way to your last Monday. See [PROGRESS.md](PROGRESS.md). The plan appears only as what you're measured against and as a dashed line ("your plan's 28%"), never as what's measured, so editing the plan doesn't change the past, only the lines it's set against. Money in and out is the library's, the same under every plan. Where the money went is on Spending ([below its year](#where-your-money-went)).
 
 - **Where it opens.** At the top, on this year. Today's tiles open it there, the *Your year* note opens it on last year, and Ahead's "21.572 € ahead ›" opens it. A year in [*In and out*](#in-and-out) opens that year at the top.
 - **Nothing to show yet:** without values, "So far starts with your first values. Add a file to see them."; without a plan, "So far follows your main plan. Create one on Ahead."
@@ -372,7 +328,7 @@ How much of what came in after tax you kept: a bar for each month of the year, o
 - **Reading it.** The pointer, or a finger touched and held then dragged, reads a bar as the History chart's callout does: "Came in 5.240 €", "Pension 520 €", "Tax −4.310 €", "Spent −3.000 €", "One-offs 20.000 €" when there are some, what they add up to, "You saved −1.550 €", and the savings rate, or why there's none. The rate leaves one-offs out. A value is counted in the month of its date, so a value that covers two months holds two months' money, and the callout says so ("31 Oct · covers Sep – Oct"). Rates stay with the eye; amounts hide.
 - **Years.** Every year with money in and out recorded, once there are two. A tap on one opens it at the top of the page.
 - **Not enough data.** When the year reaches back before the first record: "Money in and out is recorded since 30 Jun 2026: 3 months so far." A year without any says "No money in and out was recorded in 2024." Before anything is recorded, a card says how it gets recorded, with *Open Accounts*.
-- **Off while a typed value lacks what moved.** While an open savings or investment account in net worth has a typed value after its first that lacks what moved ([ACCOUNTS.md](ACCOUNTS.md#typed-values)), one card, **Money in and out is off**, is in its place, *You saved* leaves out its rate, and Budget leaves out *Where your money went*: "Your savings rate and your money in and out are built on what came in, what went out and what you added. Some values typed for these accounts don't say what moved since the one before, so they're off.", those accounts by name, each opening its page, and "To turn it on, open each account and tap its typed values to add what moved, or set its Values to From imported files and import its statements."
+- **Off while a typed value lacks what moved.** While an open savings or investment account in net worth has a typed value after its first that lacks what moved ([ACCOUNTS.md](ACCOUNTS.md#typed-values)), one card, **Money in and out is off**, is in its place, *You saved* leaves out its rate, and Spending leaves out *Where your money went*: "Your savings rate and your money in and out are built on what came in, what went out and what you added. Some values typed for these accounts don't say what moved since the one before, so they're off.", those accounts by name, each opening its page, and "To turn it on, open each account and tap its typed values to add what moved, or set its Values to From imported files and import its statements."
 - **VoiceOver** reads the chart as a chart, its rates as an audio graph; its summary names the months below zero ("In Jul 2026 more was spent than came in.") and those without a rate, each with why ("No rate in Aug 2026 (nothing came in)."). Each year has an action that opens it.
 
 ### When your date moved
@@ -476,7 +432,7 @@ Everything the app knows comes from files of banks and brokers, and from a few t
 - **An account's files** are on its sheet: each with its days and how many transactions it brought, and *Remove*. *Set Balance…* is under them.
 - **Typed values.** An account without files (a pension, a home) has *Update* on its page: what it's worth now, and what was paid in since the last value. The rest is markets.
 - **The first time**, with no accounts, the files start them: "3 accounts found", each with its days, then *Add an Account Without Files…*. First launch's rough amounts give way to the accounts that stand for them: each new account takes what it holds off the amount it belongs to, and once they hold half of it the rest goes too, and its guess of a month to what the files say once they have three whole months, unless you changed it. Past prices that the files need are fetched by themselves. *Undo* takes that back too.
-- **Transactions** of the files are in [Budget](#budget), to sort, and on the account's page. A month whose files end early says "up to Dec 20" in Budget.
+- **Transactions** of the files are in [Spending](#spending), to sort, and on the account's page. A month whose files end early says "up to Dec 20" in Spending.
 
 ### Setting a balance
 
@@ -573,7 +529,7 @@ as spent or as income until you sort it.
   - **What it's made of:** an account that records trades shows what it holds and its latest trades ([Trade history](#trade-history)); one with a bank's lines its latest four transactions with *Search All*; every other one, savings too, its latest values: "Month by month" for savings and debts, else "Its values". A value says what it records, "400 € moved in, 100 € interest", "650 € paid off", "3.000 € paid in, markets +1.200 €", and *See All* opens every one of them.
   - **Every value** is a page of its own, by year on iPhone and a table on the Mac: date, value, what the kind records, note. Swipe or right-click one to delete it (the confirmation says what that does to what the next value saved). A file's value is read-only: a wrong one is fixed in its file and imported again. Without values: "No values yet. Import a file for this account: a bank statement, a broker's export, or a spreadsheet you keep for it." A current account's page has them under *About this account*.
   - A cash or savings account's values show what they record: money in, money out, a savings account's interest, and what moved between your own accounts, the part of the change those don't explain (saved − money in − the one-off + money out; [ACCOUNTS.md](ACCOUNTS.md#moved-between-your-accounts)). A value from before money in and out were recorded (an account's first, or an older one) shows what it saved alone. A note under the list says what *moved* means.
-  - **About this account** is one row that says what the account counts in ("In your budget and your plan", "In your plan, from age 67", "Open from May 2016 to November 2025") and opens in place, open at first on a wide page: kind, institution, country, currency, its tax on withdrawals for an asset plans count that has one ("Tax on withdrawals: 15%"), how it's recorded, its asset mix, whether it's in net worth, your plan (and from what age) and your budget (not for a closed one), when it opened and closed, tags and notes. A cash or savings account adds what came in and went out over the last twelve months, when anything did.
+  - **About this account** is one row that says what the account counts in ("In Spending and your plan", "In your plan, from age 67", "Open from May 2016 to November 2025") and opens in place, open at first on a wide page: kind, institution, country, currency, its tax on withdrawals for an asset plans count that has one ("Tax on withdrawals: 15%"), how it's recorded, its asset mix, whether it's in net worth, your plan (and from what age) and Spending (not for a closed one), when it opened and closed, tags and notes. A cash or savings account adds what came in and went out over the last twelve months, when anything did.
   - **⋯** in the toolbar holds what's done now and then: *Edit Account…*, *Add Trade…*, *Type a Past Value…* or, with a bank's files, *Set Balance…* ([Setting a balance](#setting-a-balance)), *Add Files…*, *Close Account…* or *Reopen Account*, and *Delete Account…*.
   - **Empty accounts.** Once an open account has held nothing for 45 days, its page says: "This account has been empty since 1 Jan 2022. Close it?" with *Close Account…*, which opens the Close sheet on that day.
   - **A closed account** says when it closed and where its money went ("Closed 30 November 2025", "Its money went to Conto Fineco.") in place of its value, with *Reopen Account* under its chart.
@@ -585,7 +541,7 @@ as spent or as income until you sort it.
   4. **Taxes** (an asset counted in plans): *Tax on withdrawals*, in per cent from 0 to 100, empty by default (`withdrawalTaxRate`): the share of every amount plans take from the account that goes to tax, in place of the tax on investments ([PLANNER.md](PLANNER.md#the-model-in-brief)). The footer says "The share of every amount plans take from this account that goes to tax, in place of the tax on investments, such as for a pension fund taxed when it pays out. Leave it empty for an account taxed only on its gains." Emptying it clears the rate; while plans leave the account out the field is hidden and the rate is kept. Changing the account to a debt drops it, and plans ignore a rate that a debt's file holds. Editing the account shows the same field.
   5. **Loss of value** (belongings): *Loses a year*, in per cent, empty or 0 for none (`depreciation`). Changing the account to another kind drops it. Between its values, its value is estimated from it, and the loss it gives is lost value, neither spent nor saved; the next value from a file or typed corrects the estimate, and only the difference is saved ([PROGRESS.md](PROGRESS.md#data-this-needs-from-day-one)). Editing the account shows the same field.
   6. **Values** (every kind but a current account, a credit card or a tax pot): *From imported files* (the default) or *Typed by you*, as in Edit account below. An investment account typed by you is recorded as a balance.
-- **Edit account.** The same fields, with the kind as a picker. *Include in the budget* says whether what goes in and out counts in [Budget](#budget) ([ACCOUNTS.md](ACCOUNTS.md#on-and-off-budget)); a new account asks it too, and the kind decides what it starts as and whether it's asked at all. For every kind but a current account, a credit card or a tax pot it has **Values**: *From imported files* (the default) or *Typed by you* (`values`, [ACCOUNTS.md](ACCOUNTS.md#typed-values)), changeable any time, with a footer that says what a typed value records besides the balance: for savings "Each value you type after the first also asks what came in, what went out and the interest since the last one, so So far keeps counting them."; for an investment, pension, property or other account "Each value you type after the first also asks what you added since the last one, so the rest of the change counts as markets."; for belongings and debts "Typed values are balances only." An investment account with trades doesn't show it; one without switches to a balance when typed. A starting estimate doesn't show it: it takes typed values until it's closed. Changing the kind to one that doesn't take typed values drops the choice.
+- **Edit account.** The same fields, with the kind as a picker. *Count in Spending* says whether what's paid from it counts in [Spending](#spending) ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)); a new account asks it too, and the kind decides what it starts as and whether it's asked at all. For every kind but a current account, a credit card or a tax pot it has **Values**: *From imported files* (the default) or *Typed by you* (`values`, [ACCOUNTS.md](ACCOUNTS.md#typed-values)), changeable any time, with a footer that says what a typed value records besides the balance: for savings "Each value you type after the first also asks what came in, what went out and the interest since the last one, so So far keeps counting them."; for an investment, pension, property or other account "Each value you type after the first also asks what you added since the last one, so the rest of the change counts as markets."; for belongings and debts "Typed values are balances only." An investment account with trades doesn't show it; one without switches to a balance when typed. A starting estimate doesn't show it: it takes typed values until it's closed. Changing the kind to one that doesn't take typed values drops the choice.
 - **Close account.** A sheet asks for:
   - the closing date;
   - "Where did the money go?", which sets the successor account;
@@ -609,7 +565,7 @@ Cash has an account of its own, a [wallet](ACCOUNTS.md#the-wallet). Its page has
 
 #### Paid in cash
 
-The amount, on large keys on iPhone and iPad and in a field on the Mac, then *What was it for?*: tapping a category saves it. It's today's, or another day's since the wallet was last counted. The page then says where it went, with *Undo*, and takes the next one. Three more places open it in a sheet: the *Paid in cash* widget, + on [Budget](#budget) (with its name, *Paid in Cash*, on the Mac), and ⌘⇧P. With one wallet it opens at once, with several with a menu for which, and without one it offers *Add a Wallet*.
+The amount, on large keys on iPhone and iPad and in a field on the Mac, then *What was it for?*: tapping a category saves it. It's today's, or another day's since the wallet was last counted. The page then says where it went, with *Undo*, and takes the next one. Three more places open it in a sheet: the *Paid in cash* widget, + on [Spending](#spending) (with its name, *Paid in Cash*, on the Mac), and ⌘⇧P. With one wallet it opens at once, with several with a menu for which, and without one it offers *Add a Wallet*.
 
 #### Counting your cash
 
@@ -778,7 +734,7 @@ A card under your life ahead opens it: "A month at 68", with a slider for the ag
 
 Six things that would change the date. On iPhone each is a white tile that opens a sheet. On the Mac and iPad they're a panel: the levers and the ideas are on it, with *See What Stopping Sooner Takes…* between them, *Stocks and cash* and *How sure it has to be* open in a popover, and the rest in a sheet.
 
-Everything tried adds up, also with a budget tried on Budget, and nothing is saved until *Keep* ([Undo and Keep](#undo-and-keep)). Your last Monday, the chart and the numbers show the plan with it: your date after a moment, the chart once the plan has run, first with fewer runs, then with all. Under your last Monday each change tried has a row, with a button that takes that one back. A budget's row stands for the spending in retirement that goes with it.
+Everything tried adds up, and nothing is saved until *Keep* ([Undo and Keep](#undo-and-keep)). Your last Monday, the chart and the numbers show the plan with it: your date after a moment, the chart once the plan has run, first with fewer runs, then with all. Under your last Monday each change tried has a row, with a button that takes that one back.
 
 #### Stop on a day you pick
 
@@ -796,7 +752,7 @@ Six things many people wonder about: a four-day week, another child, a year off,
 
 #### Add a cost or income
 
-One thing you'll pay for or get: *Cost* or *Income*, a name with an emoji (six to pick from for each), *Once* or *Every Month*, how much, from when, with your age then, and for something monthly until when ("The plan's end" at the slider's right). The plan tries it from the moment the sheet opens, or, while another plan's change is being tried, from the first touch, as that ends the other. Closing the sheet without having touched it takes it back out. *Keep* puts it into the plan: a cost once as an event, a monthly one as a spending line on top of the budgets, an income as an event or other income. It keeps its emoji, and the chapters show it. It's in *Your life ahead*'s *Add* menu too, as *Cost or Income…*.
+One thing you'll pay for or get: *Cost* or *Income*, a name with an emoji (six to pick from for each), *Once* or *Every Month*, how much, from when, with your age then, and for something monthly until when ("The plan's end" at the slider's right). The plan tries it from the moment the sheet opens, or, while another plan's change is being tried, from the first touch, as that ends the other. Closing the sheet without having touched it takes it back out. *Keep* puts it into the plan: a cost once as an event, a monthly one as a spending line on top of the plan's spending, an income as an event or other income. It keeps its emoji, and the chapters show it. It's in *Your life ahead*'s *Add* menu too, as *Cost or Income…*.
 
 #### Stocks and cash
 
@@ -813,7 +769,7 @@ What you hold until you stop, and after ([PLANNER.md](PLANNER.md#shares-until-yo
 
 What's tried ends in one way everywhere: a bar over the bottom of the page or the sheet, with what it does to your last Monday on the left, and *Undo* and *Keep*.
 
-- **What it says:** how far the date moves and the new date ("9 months later", "November 12, 2040, at 52"); for a day you pick, that day and how sure it is ("April 13, 2037, at 49", "Works in 5 of 10 futures"); or why the plan can't run. Over Budget it counts in Mondays ("12 Mondays sooner").
+- **What it says:** how far the date moves and the new date ("9 months later", "November 12, 2040, at 52"); for a day you pick, that day and how sure it is ("April 13, 2037, at 49", "Works in 5 of 10 futures"); or why the plan can't run.
 - **Undo** forgets everything tried. **Keep** saves it into the plan, and closes the sheet it's in. Holding *Keep* (the arrow beside it on the Mac) offers *Keep as a New Plan…*, which asks for a name and leaves this plan as it was; it comes with [Plus](#plus).
 - One plan is tried at a time. What's tried stays while you move between pages, and is forgotten when the app closes. When the plan is changed elsewhere, on another device for example, it moves onto the new plan. It ends, and the bar says so, when something it changed is gone.
 
@@ -1003,7 +959,7 @@ Each page of Settings has a row: its emoji, its name, and what's set there now (
 
 ### Categories
 
-In Settings, and from *Edit* on [Budget](#budget).
+In Settings, and from *Edit* on [Spending](#spending).
 
 - **A card for each category**, in its color, with what's inside it. Tapping one shows them under it, with *Add to Food…* and *Change Food…*. *Change Food…*, or tapping one inside it, opens its page: its name, its emoji, its color, and *Offer it when sorting*. *Add Category…* adds one.
 - **Hidden** ones are listed apart. Hiding a category hides what's inside it too. What's in them stays there.
@@ -1017,7 +973,7 @@ In Settings, and from *Edit* on [Budget](#budget).
 
 The app is a free download with a paid tier, Plus, bought in the app with StoreKit 2.
 
-- **Free:** tracking, budgets, files, widgets, and one plan with its answer, and So far (each year against the plan as it was when the year began).
+- **Free:** tracking, spending by category, files, widgets, and one plan with its answer, and So far (each year against the plan as it was when the year began).
 - **Plus:** more plans (*New Plan* and *Duplicate* when there's a plan already, and *Save as a New Plan…* or *Keep as a New Plan…*), *Try a change*'s levers and ideas, stopping on a day you pick, and *Export Calculations…*. `PlusFeature` is the one place that says so. Without Plus the levers rest at the plan's values, with *Move the Levers…*.
 - **Products:** *Yearly*, an auto-renewing subscription (about 35 EUR/USD) with the first month free for new subscribers, and *Lifetime*, a one-time purchase (about 100 EUR/USD). The trial is a month so you see a month's files change your date before you pay. The prices are the App Store's, in your storefront's currency.
 - **The paywall** opens only from an action that needs Plus, or from Settings' *Get Plus…*; never at first launch. Its title names what was asked for ("Trying changes comes with Plus"), then what's free, what Plus adds (a line each), *Yearly* ("First month free, then 34,99 € a year", or "34,99 € a year" once you've had the month, asked again each time it opens) and *Lifetime* ("99,99 € once"), that the subscription renews until cancelled and that your plans and files stay yours either way, and *Restore Purchases*. *Not Now* closes it. Once Plus is bought, restored or approved, it closes and what was asked for goes on (the levers move, the plan is made).
@@ -1150,22 +1106,21 @@ First launch left on its answer (the app closed after *Continue*) isn't shown ag
 ## Tiles
 
 A figure at a glance: tiles sized on the home screen's grid of icons, as widgets are, 2 × 2 (small) or 2 × 4 (wide), in rows (`TileGrid`): two small tiles to a row on iPhone in portrait, and four or six on a wider page, never three or five, so a wide tile or two stacked half tiles always line up with the rows around them, and a tile stays near its iPhone size (at least 160 points wide) instead of growing with the page; a page with room for three but not four (the smaller iPhones in landscape) keeps two wider slots. A row that isn't full leaves its last slots empty. A row is as tall as a small tile is wide, at most 176 points, so a wider slot (the iPad upright, where a row still has two) doesn't make tiles taller; or taller when larger type needs it. Every tile reads the same way: a heading that says what the figure is on its own, the figure, and a line under the figure (`TileCaption`) that says what it's of or when, never beside it, so neither is cut. A line that pairs two parts ("▲ +36.210 € in a year", "91% there" and "early 2029", a bar's name and its amount) puts the second under the first in a slot too narrow for both (`LineOrStack`), and a milestone's name wraps, so no text is cut short. A figure that says it all with a few words is a half tile (1 × 2, `HalfTile`): its heading, the figure and its line, two stacked in a small tile's slot. A full tile takes its whole row, as a chart does. A tile has the card's corners and a pastel tint (`TileTint`: butter, mint, lilac, peach, sky and pink, each with its own ink and accent, in light and dark), or the plain card. Text is in the tint's ink, secondary text a little lighter, and a step smaller than a card's, as a widget's is ([Type](#design-system)): the heading a semibold footnote, lines subheadlines, the line under the figure a footnote, and every tile's figure the same size (`Font.figure`), so a row of tiles reads as one; bars and lines are in its accent, which reaches 3:1 on the tint. A tile's label leads with an emoji that says what it is: one per kind of milestone, 🎉 when one is passed, and one for each figure (🐷 the savings rate, 💰 what was saved, 🌤️ what moved it, 📈 or 📉 markets, 💶 what came in (💵 in dollars, 💷 in pounds, 💴 in yen), 🛒 what was spent, 🎯 how sure, 🏁 what's left, 🛍️ what you could spend, 🌱 interest). A tile that opens something is a button to where its numbers are explained. Where they are:
-- **Today:** the next milestone, and *What changed* and a budget to try in the same style, in the columns of *The latest*. The page behind *What changed* has your pay and your net worth (wide each).
+- **Today:** the next milestone, and *What changed* in the same style, in the columns of *The latest*. The page behind *What changed* has your pay and your net worth (wide each).
 - **So far:** what you saved and what markets did, a quarter of a row each, and how far your last Monday moved, half a row; on iPhone two beside each other over the third. The milestones' sheet has the next milestone and saving nothing more wide, and a wide tile for each kind of milestone.
 - **Ahead:** *What your plan says*, four of a size: spending you can afford, if you stopped saving now, needed to stop today and money left at the end.
 - **An account** (iPhone and iPad): what its latest value saved, and its interest, as half tiles across the row.
 
 ## Widgets
 
-The glance: how am I doing, without opening the app. On the home screen of the iPhone and iPad, the iPhone's lock screen, and the Mac's desktop and Notification Center. Tapping one opens the app where it belongs: *Last Monday* and *Net worth* on Today, *Next milestone* on the main plan, *Your month* and *Left in the budget* on Budget, and *Paid in cash* on [its page](#paid-in-cash).
+The glance: how am I doing, without opening the app. On the home screen of the iPhone and iPad, the iPhone's lock screen, and the Mac's desktop and Notification Center. Tapping one opens the app where it belongs: *Last Monday* and *Net worth* on Today, *Next milestone* on the main plan, *Your month* on Spending, and *Paid in cash* on [its page](#paid-in-cash).
 
 | Widget | Sizes | What it shows |
 | --- | --- | --- |
 | **Last Monday** | small, medium; lock screen inline and rectangular | your last Monday, as the main plan works it out: "27 Mar 2051", with "At 63, 2 weeks sooner" when the date moved since the month before, else "At 63, in 9 of 10 futures" ("You could stop today" or "Not yet" when there's no date). The small one sits on the app icon's dusk; the medium one has the date in full ("27 March 2051"), the age and how sure, and how it moved ("2 weeks sooner since September"). On the lock screen: "Last Monday 27 Mar 2051" in a line, or "Last Monday", the date, and the age with how it moved |
 | **Net worth** | small, medium, large; lock screen rectangular and circular | the total today, as on Today, this year's change (or the latest change), and the last 12 months' month ends as a line in ink. The medium one adds "Last Monday 27 Mar 2051 · at 63" ("Your last Monday appears here." before there's one); the large one is everything at once, with the last Monday and how it moved. On the lock screen, the changes in per cent |
 | **Next milestone** | small; lock screen rectangular | the main plan's next milestone ([Milestones](#milestones)): "400.000 €", its bar, "78% there", "Typically by mid 2027". On the lock screen without its amount: "A round amount" |
-| **Your month** | medium, large | the month against [its budget](#budget): "271 € left over", "You spent 3.762 € of 4.333 € and put 300 € aside.", the bar with a piece for each category, and the days to go. The large one has a row for each of six categories |
-| **Left in the budget** | medium; lock screen rectangular and circular | "Left in December · 8 days to go", and three categories, each with a bar and what's left or over: those over their budget, then those with the smallest share of it left. A category that's about on budget, such as rent, comes last. On the lock screen the first of them by its name, in per cent, or the share left of the whole budget as a ring |
+| **Your month** | medium, large | what [the month](#spending) cost: "Spent in December", the amount, the bar with a piece for each category, and the days to go. The large one has a row for each of six categories |
 | **Paid in cash** | small; lock screen circular | "Paid something in cash?". It shows nothing of yours |
 
 - **Where the numbers come from:** Today's. Net worth today, as of the day the app last wrote the snapshot ("Today", or "8 Oct" when it hasn't been opened since: nothing changes your values without the app), and the main plan's latest results, or else the answer recorded last. Results calculated before the base currency changed aren't shown, as in the app. The widgets never open the library or run the plan: the app writes a small snapshot of what they show into an App Group whenever the library or the answer changes, and they draw it. What depends on the day, like the days to the check-in, is worked out each day from its dates.

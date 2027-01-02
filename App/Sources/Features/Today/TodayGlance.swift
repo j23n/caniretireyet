@@ -18,7 +18,7 @@ struct TodayGlance: View {
                 .padding(.horizontal, Metrics.xs)
             if pageWidth >= TodayLatest.twoColumns {
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
-                    BudgetGlance(plan: plan)
+                    BudgetGlance()
                     SoFarGlance(plan: plan)
                 }
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
@@ -26,7 +26,7 @@ struct TodayGlance: View {
                     AccountsGlance(today: today)
                 }
             } else {
-                BudgetGlance(plan: plan)
+                BudgetGlance()
                 SoFarGlance(plan: plan)
                 AheadGlance(plan: plan)
                 AccountsGlance(today: today)
@@ -89,13 +89,10 @@ private struct GlanceWords: View {
     }
 }
 
-// MARK: - Budget
+// MARK: - Spending
 
-/// What's left over of the latest month, what went over, and a ring for
-/// each category.
+/// What the latest month cost, and a ring for each category.
 private struct BudgetGlance: View {
-    let plan: PlanDocument?
-
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
@@ -103,43 +100,24 @@ private struct BudgetGlance: View {
 
     var body: some View {
         let month = budgets.month(budgets.latestMonth)
-        let plan = plan ?? library.sortedPlans.first
-        GlanceCard(title: "Budget", systemImage: AppSymbol.budget) {
+        GlanceCard(title: "Spending", systemImage: AppSymbol.budget) {
             navigation.showBudget(month.isEmpty ? BudgetPlace() : BudgetPlace(month: month.month))
         } content: {
             if month.isEmpty {
                 GlanceWords(figure: "Where your money goes", line: "It starts with your bank's transactions.")
             } else {
-                let words = BudgetWords(settings: library.settings, currency: library.baseCurrency, locale: locale,
-                                        spending: plan?.spending)
-                let result = budgets.result(month.month, plan: plan)
-                GlanceWords(figure: figure(month, result, words: words), line: line(month, result, words: words))
-                BudgetRings(rows: rows(month, result), words: words)
+                let words = BudgetWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
+                GlanceWords(figure: "\(amount: words.amount(month.spent)) spent",
+                            line: AmountSentence("in \(words.month(month.month))"))
+                BudgetRings(rows: BudgetRow.rows([month]), words: words)
                     .padding(.top, Metrics.xs)
             }
         }
     }
-
-    private func figure(_ month: BudgetMonth, _ result: BudgetResult?, words: BudgetWords) -> AmountSentence {
-        result.map { words.leftOver($0.leftOver) } ?? "\(amount: words.amount(month.spent)) spent"
-    }
-
-    /// The month is named when its category isn't over, so the card always
-    /// says which one it's about.
-    private func line(_ month: BudgetMonth, _ result: BudgetResult?, words: BudgetWords) -> AmountSentence {
-        let name = "in \(words.month(month.month))"
-        guard let result else { return AmountSentence(name) }
-        return AmountSentence(name) + (words.wentOver(result).map { ". " + $0 } ?? AmountSentence())
-    }
-
-    private func rows(_ month: BudgetMonth, _ result: BudgetResult?) -> [BudgetRow] {
-        guard let result else { return BudgetRow.rows([month]) }
-        return BudgetRow.rows(result, fullAt: library.settings.fullAt)
-    }
 }
 
-/// A ring for each category with its emoji inside: how much of its budget
-/// is spent, or how full it is, and red all around when it went over.
+/// A ring for each category with its emoji inside: what was spent on it, as
+/// a share of the category with the most.
 struct BudgetRings: View {
     let rows: [BudgetRow]
     let words: BudgetWords
@@ -153,7 +131,7 @@ struct BudgetRings: View {
         let largest = rows.map(\.amount).max() ?? 0
         HStack(spacing: 6) {
             ForEach(shown) { row in
-                ring(row, bar: row.bar(largest: largest))
+                ring(row, share: row.share(of: largest))
                     .frame(maxWidth: Self.size)
                     .aspectRatio(1, contentMode: .fit)
             }
@@ -164,13 +142,13 @@ struct BudgetRings: View {
         .accessibilityHidden(true)
     }
 
-    private func ring(_ row: BudgetRow, bar: (within: Double, over: Double)) -> some View {
+    private func ring(_ row: BudgetRow, share: Double) -> some View {
         ZStack {
             Circle()
                 .stroke(Palette.gridline, lineWidth: 4)
             Circle()
-                .trim(from: 0, to: bar.over > 0 ? 1 : bar.within)
-                .stroke(bar.over > 0 ? Palette.negative : words.tint(row.category).accent,
+                .trim(from: 0, to: share)
+                .stroke(words.tint(row.category).accent,
                         style: StrokeStyle(lineWidth: 4, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text(verbatim: words.emoji(row.category))
@@ -310,7 +288,7 @@ private struct AheadGlance: View {
     /// `option` with what it does to the date, lighter while that's from
     /// before the plan's or the library's latest change.
     private func chip(_ option: PlanIdea.Option, basis: IdeaStore.Basis?) -> some View {
-        let found = plan.flatMap { ideas.found(.idea(option.idea), in: $0.id) }
+        let found = plan.flatMap { ideas.found(option.idea, in: $0.id) }
         return HStack(spacing: 6) {
             Text(verbatim: option.idea.emoji)
                 .accessibilityHidden(true)

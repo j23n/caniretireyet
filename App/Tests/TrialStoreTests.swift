@@ -112,7 +112,7 @@ struct TrialStoreTests {
     @Test func theBarsLinesInWords() {
         let english = Locale(identifier: "en_US")
         func lines(_ effect: TrialEffect) -> TrialWords.Lines {
-            TrialWords.lines(effect, inMondays: false, birthDate: "1988-05-04", locale: english)
+            TrialWords.lines(effect, birthDate: "1988-05-04", locale: english)
         }
         #expect(lines(TrialEffect(before: .monday("2040-02-13"), after: .monday("2040-11-12"), start: "2026-11-30"))
                 == TrialWords.Lines(title: "9 months later", detail: "November 12, 2040, at 52"))

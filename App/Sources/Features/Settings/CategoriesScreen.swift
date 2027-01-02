@@ -2,8 +2,8 @@ import Importer
 import Model
 import SwiftUI
 
-/// Settings › Categories, and *Edit* on Budget (UI.md, "Categories"): the
-/// categories with a budget, each with the ones inside it, which only say
+/// Settings › Categories, and *Edit* on Spending (UI.md, "Categories"): the
+/// categories, each with the ones inside it, which only say
 /// where the money went. One opens to be renamed, recolored or hidden from
 /// the lists to choose from. A category isn't deleted, because transactions
 /// keep it: hiding it is enough. *What sorting remembers* lists the rules.
@@ -24,7 +24,7 @@ struct CategoriesScreen: View {
                 Button("Add Category…") { newCategory = NewCategoryDraft() }
                     .disabled(!library.canEdit)
             } footer: {
-                Text("You can set a budget for each of these. What’s inside them only shows where the money went, "
+                Text("Spending shows what each of these cost. What’s inside them only says more about it, "
                     + "and you can leave it unused.")
             }
             if !cards.hidden.isEmpty {
@@ -112,8 +112,8 @@ private struct CategoryLabel: View {
 }
 
 /// One category: its name, emoji and color, and whether it's offered when
-/// you sort. One inside another has the other's color. Opened from Budget
-/// it also lists what's inside it. Saved when you leave it.
+/// you sort. One inside another has the other's color. Opened from
+/// Spending/// it also lists what's inside it. Saved when you leave it.
 struct CategoryEditor: View {
     @Environment(LibraryStore.self) private var library
     @State private var draft: SpendingCategory
@@ -188,11 +188,11 @@ struct CategoryEditor: View {
         } header: {
             Text("Inside it")
         } footer: {
-            Text("What’s inside only shows where the money went. It has no budget of its own.")
+            Text("What’s inside only says more about where the money went. It counts as this category.")
         }
     }
 
-    /// The one it's inside; `nil` for one with its own budget.
+    /// The one it's inside; `nil` for one that isn't inside another.
     private var group: SpendingCategory? {
         let id = library.settings.group(of: original.id)
         return id == original.id ? nil : library.settings.category(id)

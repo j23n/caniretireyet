@@ -16,7 +16,7 @@
 // - What depends on the day a widget is drawn is worked out then, from the
 //   snapshot's dates: `RetirementCountdown` ("15 y 6 m").
 // - `GlanceLink` is where tapping a widget goes: Today, the plan, Files
-//   or the budget.
+//   or Spending.
 // - `GlanceText` has the words that don't involve amounts ("9 of 10",
 //   "55 → 54 in June"); amounts are formatted where they're shown.
 //

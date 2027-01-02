@@ -102,14 +102,11 @@ extension BudgetMonth {
 
 extension Library {
     /// The months the budget's screens can go to: from the first with a line
-    /// or a value of an account on budget, now or when a month was closed,
-    /// to the one they open on (``latestBudgetMonth(today:)``).
+    /// or a value of an account on budget to the one they open on
+    /// (``latestBudgetMonth(today:)``).
     public func budgetMonths(today: CalendarDate) -> ClosedRange<YearMonth> {
         let last = latestBudgetMonth(today: today)
-        let closed = Set(projections.keys.flatMap { headlines(for: $0) }.flatMap { $0.budget?.accounts ?? [] })
-        let counted = Set(accounts.values
-            .filter { $0.kind.keepsBankLines && $0.valuationMode == .balance }
-            .filter { $0.isOnBudget || closed.contains($0.id) }.map(\.id))
+        let counted = Set(accounts.values.filter(\.countsInBudget).map(\.id))
         let first = months.filter { _, file in
             file.lines.contains { counted.contains($0.account) }
                 || file.valuations.contains { counted.contains($0.account) }

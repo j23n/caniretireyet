@@ -1,8 +1,8 @@
 import Model
 import SwiftUI
 
-/// A month's money as one bar: a piece for each category in its color, and
-/// what's left in gray. The widgets have it too. While amounts are hidden it
+/// What a month cost as one bar: a piece for each category in its color. The
+/// widgets have it too. While amounts are hidden it
 /// keeps its shape, as every chart does.
 struct BudgetStrip: View {
     struct Piece: Hashable, Identifiable {
@@ -10,9 +10,6 @@ struct BudgetStrip: View {
         let amount: Decimal
         let color: Color
     }
-
-    /// What's put aside for later.
-    nonisolated static let asideColor = CategoryTint(.teal).accent.opacity(0.45)
 
     let pieces: [Piece]
     /// What the whole bar stands for.

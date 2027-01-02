@@ -2,7 +2,7 @@ import Foundation
 import Model
 import Planner
 
-/// The day you could stop as Budget and the pages behind Ahead show it: with
+/// The day you could stop as the pages behind Ahead show it: with
 /// the change being tried, else the plan's latest.
 struct StopDayShown: Equatable {
     /// `nil` before the plan has an answer.

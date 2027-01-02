@@ -11,7 +11,7 @@ public enum GlanceLink: String, Hashable, Sendable, CaseIterable {
     case files
     /// Your year: last year on So far (UI.md, "So far").
     case yourYear = "your-year"
-    /// A month's budget: Budget, or in today's design So far.
+    /// What a month cost: Spending.
     case budget
     /// What was paid in cash, to type.
     case cash = "paid-in-cash"

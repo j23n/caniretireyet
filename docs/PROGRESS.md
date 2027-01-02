@@ -223,7 +223,7 @@ What came in over a period, and where it went: tax, what was spent in each group
 
 ## The budget month
 
-A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#on-and-off-budget)): what came in, what went out by group of categories, and what was kept (Tracker's `BudgetMonth`, `Valuator.budgetMonth(_:in:)`; `retire budget`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
+A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)): what came in, what went out by group of categories, and what was kept (Tracker's `BudgetMonth`, `Valuator.budgetMonth(_:in:)`; `retire budget`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
 
 - **Came in** is income and interest. **One-offs**, such as an inheritance, are apart, in neither came in nor kept.
 - **Spent** is the spending lines, less what came back, in the base currency at each line's date. Money moved to a loan, a mortgage or a card is spent too: it's what the month's money went to. A payment to a mortgage counts in *Rent or mortgage* unless its line names another category. Money a loan or a mortgage pays out is a move, neither came in nor spent; what a card sends back lowers what was spent.

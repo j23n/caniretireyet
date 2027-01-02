@@ -3,8 +3,8 @@ import Model
 import Tracker
 
 /// What the widgets show: net worth today and how it changed since the last
-/// recorded day before, the asset mix, the main plan's answer and the
-/// month's budget (UI.md, "Widgets").
+/// recorded day before, the asset mix, the main plan's answer and
+/// what the month cost (UI.md, "Widgets").
 ///
 /// The app writes it whenever the library or the answer changes; the widget
 /// extension reads it and never opens the library. Amounts are in
@@ -28,7 +28,7 @@ public struct GlanceSnapshot: Hashable, Sendable, Codable {
     /// The way there so far, for the notes (UI.md, "Notifications"); `nil`
     /// in a snapshot written before it was added.
     public var journey: JourneyGlance?
-    /// The latest month's money and budget; `nil` before there's one, and in
+    /// What the latest month cost; `nil` before there's one, and in
     /// a snapshot written before it was added.
     public var budget: BudgetGlance?
 

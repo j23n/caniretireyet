@@ -5,12 +5,9 @@ import SwiftUI
 
 /// How every try ends (UI.md, "Undo and Keep"): what the changes being
 /// tried do to your last Monday, with *Undo* and *Keep*. It's there while
-/// there's a trial (``TrialStore``), over Budget, Ahead and Ahead's sheets,
-/// and says why when one ended on its own. Holding *Keep*, or its arrow on
+/// there's a trial (``TrialStore``), over Ahead and its sheets, and says why when one ended on its own. Holding *Keep*, or its arrow on
 /// the Mac, offers *Keep as a New Plan…*.
 struct TrialBar: View {
-    /// Whether the move is told in Mondays, as a budget's is.
-    var inMondays = false
     /// Called once the changes are kept, such as to close a sheet.
     var onKeep: () -> Void = {}
 
@@ -148,7 +145,7 @@ struct TrialBar: View {
     }
 
     private func lines(_ effect: TrialEffect) -> TrialWords.Lines {
-        TrialWords.lines(effect, inMondays: inMondays, birthDate: library.settings.person?.birthDate, locale: locale)
+        TrialWords.lines(effect, birthDate: library.settings.person?.birthDate, locale: locale)
     }
 
     private func color(_ effect: TrialEffect) -> Color {
@@ -175,10 +172,9 @@ struct TrialBar: View {
 
 extension View {
     /// The bar that ends what's tried, over the bottom of a page.
-    func trialBar(inMondays: Bool = false, padding: CGFloat = Metrics.l, onKeep: @escaping () -> Void = {})
-        -> some View {
+    func trialBar(padding: CGFloat = Metrics.l, onKeep: @escaping () -> Void = {}) -> some View {
         safeAreaInset(edge: .bottom) {
-            TrialBar(inMondays: inMondays, onKeep: onKeep)
+            TrialBar(onKeep: onKeep)
                 .padding(.horizontal, padding)
                 .padding(.bottom, Metrics.s)
         }
@@ -195,14 +191,14 @@ enum TrialWords {
 
     /// "9 months later" over "November 12, 2040, at 52"; for a day picked
     /// "April 13, 2037, at 49" over "Works in 5 of 10 futures".
-    static func lines(_ effect: TrialEffect, inMondays: Bool, birthDate: CalendarDate?, locale: Locale = .current)
+    static func lines(_ effect: TrialEffect, birthDate: CalendarDate?, locale: Locale = .current)
         -> Lines {
         func dated(_ date: CalendarDate) -> String {
             let day = AmountFormat.longDate(date, locale: locale)
             return birthDate.map { "\(day), at \($0.wholeYears(to: date))" } ?? day
         }
         if let pick = effect.pick { return Lines(title: dated(pick.day), detail: works(pick)) }
-        return Lines(title: text(effect, inMondays: inMondays, locale: locale), detail: effect.after.date.map(dated))
+        return Lines(title: text(effect, locale: locale), detail: effect.after.date.map(dated))
     }
 
     /// "Works in 5 of 10 futures", rounded down, so it never says more than
@@ -213,11 +209,10 @@ enum TrialWords {
         return of100 % 10 == 0 ? "Works in \(of100 / 10) of 10 futures" : "Works in \(of100) of 100 futures"
     }
 
-    static func text(_ effect: TrialEffect, inMondays: Bool = true, locale: Locale = .current) -> String {
+    static func text(_ effect: TrialEffect, locale: Locale = .current) -> String {
         if let sooner = effect.mondaysSooner {
             if sooner == 0 { return "The date stays the same" }
-            let length = inMondays ? Wording.count(abs(sooner), "Monday")
-                : StopWords.length(ofWeeks: abs(sooner), locale: locale)
+            let length = StopWords.length(ofWeeks: abs(sooner), locale: locale)
             return length + (sooner > 0 ? " sooner" : " later")
         }
         switch effect.after {

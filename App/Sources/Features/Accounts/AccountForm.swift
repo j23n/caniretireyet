@@ -112,9 +112,9 @@ struct AccountForm: Hashable, Sendable {
     var includedInPlan: Bool
     /// Whether "include in plans" was set by hand; otherwise it follows the kind.
     var isPlanInclusionChosen: Bool
-    /// Whether money in and out of it counts in the budget.
+    /// Whether money in and out of it counts in Spending.
     var isOnBudget: Bool
-    /// Whether "include in the budget" was set by hand; otherwise it follows the kind.
+    /// Whether "count in Spending" was set by hand; otherwise it follows the kind.
     var isBudgetChosen: Bool
     /// The mix of a balance account; empty for the kind's default.
     var assetMix: AccountsAssetMixForm
@@ -266,7 +266,7 @@ struct AccountForm: Hashable, Sendable {
         }
     }
 
-    /// Whether the budget counts it; setting it stops it following the kind.
+    /// Whether Spending counts it; setting it stops it following the kind.
     var chosenIsOnBudget: Bool {
         get { isOnBudget }
         set {
@@ -275,7 +275,7 @@ struct AccountForm: Hashable, Sendable {
         }
     }
 
-    /// Whether it asks if the budget counts it: an account recorded as a
+    /// Whether it asks if Spending counts it: an account recorded as a
     /// balance that money is spent from or saved in.
     var takesBudget: Bool { !recordsTrades && Self.takesBudget(kind) }
 

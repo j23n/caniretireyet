@@ -7,7 +7,7 @@ import Tracker
 /// The iPhone's tabs (UI.md, "Navigation").
 enum AppTab: String, Hashable, Sendable, CaseIterable {
     case today
-    /// A month's or a year's spending against its budget.
+    /// A month's or a year's spending.
     case budget
     /// How you've been doing: the year, the savings rate, money in and out.
     case soFar
@@ -140,7 +140,7 @@ enum PlanPage: Hashable, Sendable {
     case comparePlans
 }
 
-/// What Budget shows: a month or a year.
+/// What Spending shows: a month or a year.
 struct BudgetPlace: Hashable, Sendable {
     enum Part: Hashable, Sendable {
         case month, year
@@ -153,37 +153,19 @@ struct BudgetPlace: Hashable, Sendable {
     var year: Int?
 }
 
-/// A sheet over Budget (``AppNavigation/budgetSheet``).
+/// A sheet over Spending (``AppNavigation/budgetSheet``).
 enum BudgetSheet: Hashable, Sendable, Identifiable {
-    /// A group of spending, or everything else (`nil`), in the month or the
-    /// year Budget shows.
+    /// A group of spending, or what has no category (`nil`), in the month or
+    /// the year Spending shows.
     case category(CategoryID?)
-    /// Changing the plan's budgets, on iPhone; on the Mac and iPad it's
-    /// beside Budget.
-    case change
     /// Sorting the spending of some months that has no category.
     case sort([YearMonth])
     /// What's paid every month and once a year.
     case regular
     /// The categories, to add, change or hide.
     case categories
-    /// What giving pay a job is, to turn it on or off.
-    case payJobs
-    /// Giving the latest pay its jobs, on iPhone; on the Mac and iPad it's
-    /// beside Budget.
-    case giveJobs
-    /// Moving money from one job to another.
-    case move(MoneyMove)
 
     var id: Self { self }
-}
-
-/// Moving money between jobs (``BudgetSheet/move(_:)``).
-enum MoneyMove: Hashable, Sendable {
-    /// For a job that's over: where the money comes from.
-    case cover(JobTarget)
-    /// From a job that has some: where it goes.
-    case take(JobTarget)
 }
 
 /// A page pushed over the accounts, or over one's own.
@@ -233,9 +215,9 @@ final class AppNavigation {
     var accountsPath = NavigationPath()
     /// The pages pushed over a plan on Ahead (``PlanPage``).
     var planPath = NavigationPath()
-    /// The month or the year Budget shows.
+    /// The month or the year Spending shows.
     var budgetPlace = BudgetPlace()
-    /// The sheet over Budget.
+    /// The sheet over Spending.
     var budgetSheet: BudgetSheet?
     /// The pages pushed on Today's stack (iPhone): a ``TodayPage``, or an
     /// account.
@@ -287,7 +269,7 @@ final class AppNavigation {
         sidebarSelection = .soFar
     }
 
-    /// Shows Budget at `place`, with `sheet` over it when one is given.
+    /// Shows Spending at `place`, with `sheet` over it when one is given.
     func showBudget(_ place: BudgetPlace = BudgetPlace(), sheet budgetSheet: BudgetSheet? = nil) {
         budgetPlace = place
         tab = .budget

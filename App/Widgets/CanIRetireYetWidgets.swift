@@ -11,7 +11,6 @@ struct CanIRetireYetWidgets: WidgetBundle {
         NetWorthWidget()
         MilestoneWidget()
         MonthWidget()
-        BudgetLeftWidget()
         CashWidget()
     }
 }

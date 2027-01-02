@@ -133,8 +133,8 @@ struct AccountPageWords {
 
     // MARK: About it
 
-    /// What it counts in, on the row that opens its details: "In your
-    /// budget and your plan", "In your plan, from age 60", "Open from May
+    /// What it counts in, on the row that opens its details: "In
+    /// Spending and your plan", "In your plan, from age 60", "Open from May
     /// 2016 to November 2025".
     func about(_ account: Account) -> String {
         if let closed = account.closed {
@@ -142,8 +142,8 @@ struct AccountPageWords {
                 + GlanceText.monthAndYear(closed, locale: locale)
         }
         switch (account.isOnBudget, account.includedInPlan) {
-        case (true, true): return "In your budget and your plan"
-        case (true, false): return "In your budget, not in your plan"
+        case (true, true): return "In Spending and your plan"
+        case (true, false): return "In Spending, not in your plan"
         case (false, true):
             guard !account.kind.isLiability else { return "In your plan" }
             return "In your plan, " + (account.availableFromAge.map { "from age \($0)" } ?? "at any age")

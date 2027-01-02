@@ -446,7 +446,7 @@ struct TriedWords {
         case .takeHome(let from, let to):
             return door(.levers, "Take-home pay", moved(from, to))
         case .budget(let from, let to):
-            return Line(emoji: "🛍️", color: .orange, title: "Your budget", detail: moved(from, to))
+            return Line(emoji: "🛍️", color: .orange, title: "Your spending", detail: moved(from, to))
         case .retiredSpending(let from, let to):
             return door(.levers, "Spending, in retirement", moved(from, to))
         case .mix:

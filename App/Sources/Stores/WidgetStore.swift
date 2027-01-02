@@ -67,13 +67,9 @@ final class WidgetStore {
         return plans.mainHeadline.flatMap(LastMonday.init)
     }
 
-    /// The month Budget opens on, against the main plan's budget or the
-    /// first one's, without a change that's only being tried.
+    /// The month Spending opens on.
     private func budget() -> BudgetGlance? {
-        let month = budgets.month(budgets.latestMonth)
-        let plan = library.mainPlan ?? library.sortedPlans.first
-        return BudgetGlance(month, result: budgets.result(month.month, plan: plan), settings: library.settings,
-                            spending: plan?.spending)
+        BudgetGlance(budgets.month(budgets.latestMonth), settings: library.settings)
     }
 
     /// The way there so far (UI.md, "Notifications"): the main plan's

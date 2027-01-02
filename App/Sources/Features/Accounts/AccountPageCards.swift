@@ -514,7 +514,7 @@ struct AccountHoldingsCard: View {
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
                 if let share = row.share {
-                    BudgetRowBar(bar: (within: share, over: 0), color: data.account.group.color)
+                    BudgetRowBar(share: share, color: data.account.group.color)
                         .frame(maxWidth: 170)
                         .padding(.top, Metrics.xs)
                 }

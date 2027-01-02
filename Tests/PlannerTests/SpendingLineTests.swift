@@ -103,12 +103,13 @@ struct SpendingLineTests {
             Planner.validate(plan: Self.worker(lines), library: Self.library).map(\.code)
                 .filter { $0.contains("pending") }
         }
-        #expect(codes([Self.line("home", 20_000, 10_000)]).isEmpty)
-        #expect(codes([Self.line("home", -1, 0)]) == ["planner.negativeSpending"])
+        #expect(codes([Self.line("home", -1, 0, until: "2026-12-31")]) == ["planner.negativeSpending"])
         #expect(codes([Self.line("home", 1, 1, from: "2027-01-01", until: "2026-12-31")])
             == ["planner.spendingLineDates"])
-        #expect(codes([Self.line("home", 1, 1), Self.line("home", 2, 2)]) == ["planner.spendingLineIDs"])
-        #expect(codes([Self.line("home", 20_001, 1)]) == ["planner.spendingLinesAboveTotal"])
+        #expect(codes([Self.line("home", 1, 1, until: "2045-01-01"), Self.line("home", 2, 2, until: "2046-01-01")])
+            == ["planner.spendingLineIDs"])
+        // Those without dates change nothing, whatever they say.
+        #expect(codes([Self.line("home", 20_001, -1), Self.line("home", 2, 2)]).isEmpty)
         // On top of the totals, there's nothing to add up to.
         #expect(codes([Self.line("home", 90_000, 90_000, until: "2045-01-01")]).isEmpty)
     }

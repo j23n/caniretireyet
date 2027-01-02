@@ -237,15 +237,11 @@ struct BudgetMonthTests {
         #expect(Self.month("2026-11", library).spent == 100)
     }
 
-    /// A closed month keeps the accounts it was closed with, whatever is on
-    /// budget now.
-    @Test func aClosedMonthKeepsItsAccounts() {
+    /// Every month counts the accounts on budget now.
+    @Test func everyMonthCountsTheSameAccounts() {
         var library = Self.library([], lines: Self.november)
-        library.settings.mainPlan = "base"
-        let budget = MonthBudget(month: "2026-11", amounts: ["groceries": 520], accounts: ["conto"])
-        library.record(Headline(date: "2026-12-02", budget: budget, engine: "1", planHash: "a"), for: "base")
         library.accounts["conto"]?.includeIn = IncludeIn(budget: false)
-        #expect(Self.month("2026-11", library).accounts == ["conto"])
+        #expect(Self.month("2026-11", library).accounts == ["carta", "comune"])
         #expect(Self.month("2026-12", library).accounts == ["carta", "comune"])
     }
 

@@ -18,11 +18,11 @@ final class AppModel {
     let plans: PlanStore
     /// Adding files, and what they leave open.
     let files: FilesStore
-    /// The change to the plan's budgets being tried.
+    /// The change to the plan being tried.
     let trials: TrialStore
     /// What ideas do to the day you could stop.
     let ideas: IdeaStore
-    /// The budget, month by month.
+    /// What was spent, month by month.
     let budgets: BudgetStore
     let widgets: WidgetStore
     let notes: NoteStore

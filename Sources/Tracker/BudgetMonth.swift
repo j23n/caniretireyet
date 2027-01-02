@@ -122,6 +122,12 @@ extension BudgetMonth {
     }
 }
 
+extension Account {
+    /// Whether the budget's months count its money: on budget, with a balance
+    /// and bank lines.
+    var countsInBudget: Bool { isOnBudget && kind.keepsBankLines && valuationMode == .balance }
+}
+
 extension Library {
     /// The latest month closed by a check-in: with its 16th between two of
     /// them, so a value recorded early in a month doesn't close it. `nil`
@@ -152,33 +158,22 @@ extension Valuator {
     /// (``BudgetMonth/months(after:through:)``), in equal parts, and so does
     /// what its balance changed by that nothing explains. A card counts by
     /// its lines in the months they cover, else by its payments
-    /// (``CardLines``). A closed month keeps the accounts it was closed with
-    /// (``Model/Library/closedBudget(for:)``).
+    /// (``CardLines``). Every month counts the accounts that count now
+    /// (`Account.isOnBudget`).
     public func budgetMonth(_ month: YearMonth, in library: Library) -> BudgetMonth {
-        let counted = budgetAccounts(for: month, in: library)
-        return budgetMonth(month, records: BudgetRecords(accounts: counted, in: library), in: library)
+        budgetMonths([month], in: library)[0]
     }
 
     /// Several months of `library` (``budgetMonth(_:in:)``), in the order
     /// given, which reads the lines and the balances once.
     public func budgetMonths(_ months: [YearMonth], in library: Library) -> [BudgetMonth] {
-        var records: [[AccountID]: BudgetRecords] = [:]
-        return months.map { month in
-            let counted = budgetAccounts(for: month, in: library)
-            let ids = counted.map(\.id)
-            let found = records[ids] ?? BudgetRecords(accounts: counted, in: library)
-            records[ids] = found
-            return budgetMonth(month, records: found, in: library)
-        }
+        let records = BudgetRecords(accounts: budgetAccounts, in: library)
+        return months.map { budgetMonth($0, records: records, in: library) }
     }
 
-    /// The accounts `month` counts, sorted by ID.
-    private func budgetAccounts(for month: YearMonth, in library: Library) -> [Account] {
-        let closed = library.closedBudget(for: month).map { Set($0.accounts) }
-        return accounts.values
-            .filter(\.kind.keepsBankLines)
-            .filter { $0.valuationMode == .balance && closed?.contains($0.id) ?? $0.isOnBudget }
-            .sorted { $0.id < $1.id }
+    /// The accounts that count, sorted by ID.
+    private var budgetAccounts: [Account] {
+        accounts.values.filter(\.countsInBudget).sorted { $0.id < $1.id }
     }
 
     private func budgetMonth(_ month: YearMonth, records: BudgetRecords, in library: Library) -> BudgetMonth {

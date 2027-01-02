@@ -4,7 +4,7 @@ import Model
 import SwiftUI
 
 /// The Mac's menu bar item (UI.md, "The menu bar item"): your last
-/// Monday, and under it the month's budget and ways into the app. It shows
+/// Monday, and under it what the month cost and ways into the app. It shows
 /// once it's turned on in Settings; dragging it out of the menu bar turns it off.
 struct MenuBarItem: Scene {
     let model: AppModel
@@ -52,7 +52,7 @@ private struct MenuBarLabel: View {
 }
 
 /// What a click on the menu bar item shows: your last Monday, the latest
-/// month's budget, and ways into the app.
+/// month's spending, and ways into the app.
 struct MenuBarPanel: View {
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -123,16 +123,13 @@ struct MenuBarPanel: View {
     @ViewBuilder
     private var month: some View {
         if library.phase == .ready, case let month = budgets.month(budgets.latestMonth), !month.isEmpty {
-            let words = BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale,
-                                    spending: (library.mainPlan ?? library.sortedPlans.first)?.spending)
+            let words = BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
             Button { open { $0.showBudget(BudgetPlace(month: month.month)) } } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Budget in \(words.month(month.month))")
+                    Text(verbatim: "Spent in \(words.month(month.month))")
                         .font(.app(.footnote).weight(.semibold))
                         .foregroundStyle(Palette.secondaryInk)
-                    BudgetTileFigures(month: month,
-                                      result: budgets.result(month.month, plan: library.mainPlan ?? library.sortedPlans.first),
-                                      words: words)
+                    BudgetTileFigures(month: month, words: words)
                         .foregroundStyle(Palette.ink)
                 }
                 .padding(Metrics.m)

@@ -59,7 +59,7 @@ struct RootView: View {
 
     /// A widget or a note was tapped: net worth and the date open Today,
     /// the answer the main plan, the files the files, *Your year* last year
-    /// on So far, a month's budget Budget, and *Paid in cash*
+    /// on So far, a month's spending Spending, and *Paid in cash*
     /// its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()

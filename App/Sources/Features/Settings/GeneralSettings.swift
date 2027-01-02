@@ -27,7 +27,7 @@ struct SettingsSwitches: View {
         row(LockMethod.device.title, detail: lock.needsPasscode ? LockMethod.needsPasscode : Self.whenItAsks,
             isWarning: lock.needsPasscode, isOn: $lock.asks)
         #if os(macOS)
-        row("Show your last Monday in the menu bar", detail: "A click shows this month’s budget too",
+        row("Show your last Monday in the menu bar", detail: "A click shows what the month cost too",
             isOn: $preferences.showsMenuBarItem)
         #else
         // The lock covers the app there too.

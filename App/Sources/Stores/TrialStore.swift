@@ -5,8 +5,8 @@ import Planner
 
 /// The changes being tried (UI.md, "Undo and Keep"): a plan with changes
 /// that aren't saved, and what they do to the day you could stop. The app
-/// has one for every place that tries something, Budget and Ahead, so a year
-/// off and a smaller budget are tried together, and the same *Undo* and
+/// has one for every place that tries something, so a year off and working
+/// less are tried together, and the same *Undo* and
 /// *Keep* (``TrialBar``) end them.
 ///
 /// One plan is tried at a time. It's kept in memory only, so it survives

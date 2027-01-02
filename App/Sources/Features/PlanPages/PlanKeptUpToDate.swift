@@ -1,14 +1,13 @@
 import Model
 import SwiftUI
 
-// Budget and the pages behind Ahead show the same results as Ahead, which
+// The pages behind Ahead and Today show the same results as Ahead, which
 // isn't on screen while one of them is. So whichever is shown keeps them up
 // to date.
 
 extension View {
     /// Calculates `session`'s plan when its results are missing or out of
-    /// date, then how much longer you work for each group of its spending,
-    /// while the view is on screen.
+    /// date, while the view is on screen.
     func keepsUpToDate(_ session: PlanSession) -> some View {
         modifier(PlanKeptUpToDate(session: session))
     }
@@ -42,11 +41,7 @@ private struct PlanKeptUpToDate: ViewModifier {
             guard !Task.isCancelled else { return }
             await session.refresh()
             guard !Task.isCancelled else { return }
-            if session.baseIsUpToDate {
-                await plans.findGroupTimes(of: session.planID)
-            } else {
-                session.calculateIfNeeded()
-            }
+            if !session.baseIsUpToDate { session.calculateIfNeeded() }
         }
     }
 }
