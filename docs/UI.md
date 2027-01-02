@@ -468,7 +468,7 @@ Everything the app knows comes from files of banks and brokers, and from a few t
 └──────────────────────────────────────────┘
 ```
 
-- **The lanes** (`LanesCard`, Tracker's `FilesOverview` and `FileLanes`). A row for each open account, in the accounts' order: its name and value, its days as a lane from the first month a file covers, at most a year, to today, and one line (`FilesWords.line`): "Up to Dec 31", "Missing Dec 1 – 9", "$400 on its way from Checking", "One payment or two?", "Its files have no balance", "Updated Sep 30" for a typed value, "Nothing yet". What was just added is drawn stronger, days that are missing are a dashed gap, and a typed value is a dot. A row opens what it asks, or the account's files.
+- **The lanes** (`LanesCard`, Tracker's `FilesOverview` and `FileLanes`). A row for each open account, in the accounts' order: its name and value, its days as a lane from the first month a file covers, at most a year, to today, and one line (`FilesWords.line`): "Up to Dec 31", "Missing Dec 1 – 9", "$400 on its way from Checking", "One payment or two?", "Its files have no balance", "Updated Sep 30" for a typed value, "Nothing yet". What was just added is drawn stronger, days that are missing are a dashed gap, and a typed value is a dot. A row opens what it asks, or the account's files. The name, the lane, the line and the value are columns where the card has 840 points, and under each other where it hasn't.
 - **Your last Monday**, small, with how it moved.
 - **What only you can say** comes first, each a card or a sheet, and never more than one thing:
   - **Which account?** for a file the app can't place: its name, a few of its rows, the accounts it fits first, and *New Account…*, filled in from the file.
