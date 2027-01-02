@@ -18,11 +18,8 @@ html{scroll-behavior:smooth}
 body{margin:0;background:#0B1D3A}
 a{color:#FFE08A}a:hover{color:#FFFFFF}
 #money a{color:#1D4FA0}
-/* The app's screenshots: an iPhone's in a frame, a Mac window as it is. */
+/* The app's screenshots, in an iPhone's frame. */
 .phone{box-sizing:border-box;display:block;width:360px;max-width:100%;height:auto;margin:0 auto;padding:10px;border-radius:52px;background:#050D1C;box-shadow:0 30px 70px rgba(0,0,0,.35)}
-.window{display:block;width:1000px;max-width:100%;height:auto;filter:drop-shadow(0 24px 32px rgba(11,29,58,.28))}
-.narrow-only{display:none}
-@media (max-width: 720px){.window{display:none}.narrow-only{display:block}}
 </style>
 </head>
 <body>
@@ -107,17 +104,13 @@ a{color:#FFE08A}a:hover{color:#FFFFFF}
         <div style="flex: 1 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
           <span style="font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: 15px; color: #2A63B8">New in the beta</span>
           <h2 style="margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 800; font-size: clamp(36px, 4.6vw, 60px); line-height: 1.02; letter-spacing: -0.02em">See where the money went.</h2>
-          <p style="margin: 0; color: #3D4F6E; font-size: 19px; max-width: 56ch">Your bank statements already say where each dollar went. Last Monday sorts each line into a category, and shows each category next to the budget you gave it. Change a budget, and see how many Mondays sooner or later you could stop.</p>
+          <p style="margin: 0; color: #3D4F6E; font-size: 19px; max-width: 56ch">Your bank statements already say where each dollar went. Last Monday sorts each line into a category, and shows what each month and year cost. There’s no budget to keep. Once a month is over, you see what it cost next to what your plan counts on.</p>
         </div>
         <ul style="flex: 0 1 380px; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; font-size: 16px; color: #24344F">
           <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Categories suggested as each file is added</li>
-          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>A budget for each category, and what is left of it</li>
-          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Budgets that fill up over the months, for a big trip or a yearly bill</li>
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Every month and year by category, back to your first statement</li>
+          <li style="display: flex; gap: 10px"><span style="color: #1A8A5A; font-weight: 700">✓</span>Your average month, ready to use in your plan</li>
         </ul>
-      </div>
-      <div style="display: flex; justify-content: center">
-        <img class="phone narrow-only" src="images/iphone-us-budget.webp" width="340" height="739" alt="Budget on iPhone: what a month cost, and each category against its budget" loading="lazy">
-        <img class="window" src="images/mac-us-budget.webp" width="1000" height="710" alt="Budget on the Mac: what a month cost, and each category against its budget" loading="lazy">
       </div>
     </div>
   </section>
