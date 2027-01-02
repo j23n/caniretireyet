@@ -85,7 +85,7 @@ struct FilesWords {
             + "It isn’t counted as spent or as income until you sort it."
     }
 
-    /// "Checking is now $2,260.00", "Checking had $2,260.00 on Jan 2".
+    /// "Checking is now $2,260.00", "Checking is $2,260.00 on Jan 2".
     func balanceSet(_ amount: Decimal, on date: CalendarDate, in account: Account) -> AmountSentence {
         let shown = money(amount, in: account)
         if date == today { return "\(account.name) is now \(amount: shown)" }
