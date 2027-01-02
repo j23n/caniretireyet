@@ -58,6 +58,7 @@ struct MenuBarPanel: View {
     @Environment(BudgetStore.self) private var budgets
     @Environment(WidgetStore.self) private var widgets
     @Environment(AppNavigation.self) private var navigation
+    @Environment(FilesStore.self) private var files
     @Environment(\.openWindow) private var openWindow
     @Environment(\.locale) private var locale
 
@@ -148,7 +149,7 @@ struct MenuBarPanel: View {
         let month = budgets.month(budgets.latestMonth)
         let unsorted = library.phase == .ready ? SortQueue.unsorted(month).count : 0
         return VStack(spacing: 0) {
-            row("Import…") { open { $0.startImport() } }
+            row("Add Files…") { open { _ in files.pick() } }
             if unsorted > 0 {
                 Divider()
                 row("Sort \(Wording.count(unsorted, "Transaction"))") {

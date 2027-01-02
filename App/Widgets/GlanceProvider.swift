@@ -90,7 +90,6 @@ extension GlanceSnapshot {
                                      thisYear: 0.142, history: history),
             allocation: allocation,
             retirement: RetirementGlance(answer: answer, history: answers),
-            checkIn: CheckInGlance(last: last, next: today.endOfMonth),
             milestone: MilestoneGlance(kind: .roundAmount, amount: 400_000, progress: 0.78,
                                        typically: today.adding(months: 20)),
             journey: JourneyGlance(birthDate: stop.adding(months: -12 * 54)), budget: .placeholder(today: today))

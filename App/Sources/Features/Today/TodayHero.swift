@@ -35,12 +35,12 @@ struct TodayHero: View {
 }
 
 extension LastMondayMove {
-    /// How the main plan's date moved since the check-in before the latest.
+    /// How the main plan's date moved with the files added last.
     @MainActor
-    init?(_ answer: RetirementAnswer, of plan: PlanID, library: LibraryStore, plans: PlanStore) {
-        guard let latest = library.latestCheckIn else { return nil }
-        self.init(answer: answer, history: plans.recordedHeadlines(for: plan).map { AnswerPoint($0) },
-                  latestCheckIn: latest)
+    init?(_ answer: RetirementAnswer, of plan: PlanID, plans: PlanStore) {
+        let history = plans.recordedHeadlines(for: plan).map { AnswerPoint($0) }
+        guard let latest = history.last?.date else { return nil }
+        self.init(answer: answer, history: history, before: latest)
     }
 }
 
@@ -79,7 +79,7 @@ private struct AnswerStatus: View {
 /// dusk (UI.md, "Today"); the whole card opens the plan. In white: the day
 /// and month in large type and the year under them in the sun's light,
 /// "At 63 · in 9 of 10 futures", "About 25 years from now.", a chip with
-/// how it moved since the check-in before, and a calculation going on or
+/// how it moved with the files added last, and a calculation going on or
 /// why the plan can't be calculated; the horizon and the sun under them.
 /// Beside tiles it fills their height, and the horizon stays at its
 /// bottom.
@@ -173,7 +173,7 @@ struct TodayAnswerCard: View {
                 }
             }
             .privacySensitiveInFeedback()
-            if let move = LastMondayMove(answer, of: plan.id, library: library, plans: plans) {
+            if let move = LastMondayMove(answer, of: plan.id, plans: plans) {
                 TodayMoveChip(move: move, onDusk: true)
                     .padding(.top, Metrics.s)
             }
@@ -268,7 +268,7 @@ struct WayFlag: Hashable, Identifiable {
                   let date = CalendarDate(year: year, month: event.month ?? 7, day: 1) else { return nil }
             return flag(AmountSentence(event.name), String(year), date)
         }
-        let reached = milestones.compactMap { flag(text.name($0.milestone), PlanMilestoneText.when($0.date), $0.date) }
+        let reached = milestones.compactMap { flag(text.label($0.milestone), PlanMilestoneText.when($0.date), $0.date) }
         var flags: [WayFlag] = []
         for flag in planned.sorted(by: { $0.date < $1.date }) + reached.sorted(by: { $0.date < $1.date }) {
             let isClear = flag.share >= edge && flag.share <= 1 - lastEdge
@@ -355,7 +355,7 @@ private struct TodayWayCard: View {
                 Text(verbatim: TodayText.ageAndFutures(lastMonday))
                     .font(.app(.subheadline).weight(.semibold))
                     .privacySensitiveInFeedback()
-                if let move = LastMondayMove(answer, of: plan.id, library: library, plans: plans) {
+                if let move = LastMondayMove(answer, of: plan.id, plans: plans) {
                     TodayMoveChip(move: move, onDusk: true)
                 }
                 AnswerStatus(plan: plan.id)

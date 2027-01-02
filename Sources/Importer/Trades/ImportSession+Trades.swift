@@ -108,7 +108,7 @@ extension ImportSession {
     // MARK: - The account
 
     /// The names in the account column, each once.
-    private var accountNames: [String] {
+    var accountNames: [String] {
         guard let column = bindings.columns.sorted(by: { $0.key < $1.key })
             .first(where: { profile.columns[$0.value].field == .account })?.key else { return [] }
         var seen = Set<String>()

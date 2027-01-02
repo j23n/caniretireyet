@@ -287,7 +287,7 @@ struct TypedValuesTests {
         func detail(_ id: AccountID) throws -> AccountDetailData {
             let account = try #require(library.accounts[id])
             return AccountDetailData(account: account, library: library, valuator: valuator,
-                                     today: PreviewLibrary.latestCheckIn, stalenessThreshold: 45)
+                                     today: PreviewLibrary.latestCheckIn)
         }
         let home = try detail("casa")
         #expect(home.offersUpdateValue)
@@ -322,20 +322,6 @@ struct TypedValuesTests {
         #expect(library.accountsTurningOffTrends.map(\.id) == ["conto-deposito"])
         library.accounts["conto-deposito"]?.closed = "2026-09-30"
         #expect(library.accountsTurningOffTrends.isEmpty)
-    }
-
-    @Test func needsAttentionSaysHowToFillAnAccountWithoutValues() {
-        var library = PreviewLibrary.library
-        library.accounts["boat"] = Account(id: "boat", name: "Boat", kind: .belongings, currency: .eur,
-                                           opened: "2026-01-01", values: .typed)
-        library.accounts["second-bank"] = Account(id: "second-bank", name: "Second bank", kind: .cash,
-                                                  currency: .eur, opened: "2026-01-01")
-        let items = TodayAttention.items(library: library, valuator: Valuator(library: library),
-                                            on: PreviewLibrary.latestCheckIn, stalenessThreshold: 45)
-        #expect(items.first { $0.id == "stale.boat" }?.detail == "No value yet")
-        #expect(items.first { $0.id == "stale.boat" }?.action == "Update")
-        #expect(items.first { $0.id == "stale.second-bank" }?.action == "Update")
-        #expect(items.first { $0.id == "stale.boat" }?.target == .update("boat"))
     }
 
     /// *Fix* opens the page that lists the trades.

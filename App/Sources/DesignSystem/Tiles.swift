@@ -162,7 +162,7 @@ extension TileCaption where Content == Text {
 /// few words under the figure, so a figure that says it all takes half a
 /// small tile's height.
 ///
-///     HalfTile(tint: .sky, title: "Next check-in", emoji: "🗓️") {
+///     HalfTile(tint: .sky, title: "Last added", emoji: "🗓️") {
 ///         Text("31 Oct")
 ///     } caption: {
 ///         Text("in 6 days")

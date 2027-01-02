@@ -7,7 +7,7 @@
 A private app for iPhone and Mac with two halves:
 
 1. **Tracker.** Once a month you check in and record what each account is worth. Cash accounts, pension funds, property and debts are recorded as a balance. For ETFs, crypto and gold you record the quantity, and the app multiplies it by the price. An investment account can instead record its trades (buys, sells, deposits, dividends), and its holdings, purchase cost and realised gains are worked out from them ([TRADES.md](TRADES.md)). Accounts are opened and closed over the years, and their history is kept either way.
-2. **Planner.** Scenarios that start from your latest check-in and simulate the years ahead, covering:
+2. **Planner.** Scenarios that start from your latest values and simulate the years ahead, covering:
    - work and savings, from income after tax;
    - spending in retirement;
    - pensions, after tax, from your pension statements;
@@ -23,10 +23,10 @@ All data is on each device, in an encrypted store ([RECORDS.md](RECORDS.md)). Wi
 - **Only facts are saved.** What the person's files say, and what the person says about them. Everything else is worked out, so files can come in any order, at any time.
 - **The data outlives the app.** A readable copy is written every day, and everything can be exported as CSV files.
 - **Offline-first and private.** There is no server, no analytics and no third-party SDKs. Of your data, only instrument symbols ever leave the device, when prices are fetched, and an instrument's ISIN, ticker or name when you search for its symbol. The app also asks Apple's App Store what Plus costs and whether you've bought it ([UI.md](UI.md#plus)); none of the library's data goes with it. (Debug builds can also send feedback you write, with a screenshot whose amounts, names, dates and notes are hidden, to the developer's private GitHub inbox; release builds can't: [App/README.md](../App/README.md#feedback).)
-- **The monthly check-in should take under five minutes.** You import the month's files and prices are fetched for you. Accounts with no file to import, such as a home, a pension fund or a savings account without exports, can have a balance typed, if you choose so for them; current accounts can't. A typed value after an account's first records what moved too, so Trends keeps counting it.
+- **Adding files should take under a minute.** You pick them and look; prices are fetched for you. There's no check-in: nothing is due, and no day is special. Accounts without files, such as a home or a pension fund, have a value typed; current accounts can't. A typed value after an account's first records what was paid in too, so Trends keeps counting it.
 - **Files stay free.** The app is a free download with a paid tier, Plus ([UI.md](UI.md#plus)). Nothing in the library depends on it, a plan made with it stays when it ends, and the CLI has every feature.
-- **History is never lost.** Closing an account removes it from today's totals and from check-ins, but not from the charts.
-- **Plans start from real data.** The planner's starting portfolio is your latest check-in, not a number you type in.
+- **History is never lost.** Closing an account removes it from today's totals, but not from the charts.
+- **Plans start from real data.** The planner's starting portfolio is your latest values, not a number you type in.
 - **Honest numbers.** Results show ranges and a confidence level, and every assumption is visible and editable. They are estimates, not tax advice.
 
 ## 2. Scope
@@ -37,16 +37,16 @@ All data is on each device, in an encrypted store ([RECORDS.md](RECORDS.md)). Wi
 
 - Accounts: create, edit, close and reopen them. Closed accounts stay in the history.
 - Holdings: ETFs and stocks, crypto, and precious metals are recorded as quantity × price. Cash, pension funds, TFR, property and debts are recorded as a balance.
-- Multiple currencies, with one base currency for the library (the euro in the example library), which plans run in. Every check-in stores the prices and FX rates it used.
-- Monthly check-in:
-  - the month's files imported: bank statements, broker exports, spreadsheets;
+- Multiple currencies, with one base currency for the library (the euro in the example library), which plans run in. The prices and FX rates of each day used are stored.
+- Files, whenever you have them ([UI.md](UI.md#files)):
+  - any CSV files of banks and brokers, of any stretch of time, with nothing to fill in when the file says it all;
   - prices and FX rates fetched automatically where possible;
-  - a balance typed for the accounts you chose to type (a home, a pension fund, a mortgage: never a current account);
-  - a look at what changed, then save.
+  - a value typed for the accounts without files (a home, a pension fund, a mortgage: never a current account);
+  - what only you can say, such as what a missing day was, asked one thing at a time.
 - Overview:
   - net worth over time;
   - breakdowns by category, asset class, currency and institution;
-  - the change since the last check-in, split into market movement and saved;
+  - how it changed lately, split into market movement and saved;
   - accounts that haven't been updated recently.
 - Import from any spreadsheet or CSV export: you map the columns, the importer handles the file's date and number formats, and the mapping can be saved and reused ([IMPORT.md](IMPORT.md)).
 - What was saved into each account, recorded from the imported files or worked out from its records. Savings and returns can then be measured later ([PROGRESS.md](PROGRESS.md)).
@@ -72,7 +72,7 @@ All data is on each device, in an encrypted store ([RECORDS.md](RECORDS.md)). Wi
   - charts.
 - Progress ([PROGRESS.md](PROGRESS.md)):
   - your history and your projection on one chart;
-  - the headline answer recorded at every check-in;
+  - the headline answer recorded whenever it's worked out after a change;
   - baselines (saved projections), with your actual line drawn over them.
 
 ### Budgets
@@ -95,7 +95,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 
 ### Non-goals
 
-- Connecting to banks or brokers (PSD2 and similar). Monthly check-ins from files you download are a deliberate design choice, not a gap.
+- Connecting to banks or brokers (PSD2 and similar). Files you download are a deliberate design choice, not a gap.
 - Spending limits: a budget says what the plan counts on, and the app never stops or scolds anyone for going over it, also while pay gets a job ([Budgets](#budgets)).
 - Investment advice or tax filing.
 - Android, Windows or web versions.
@@ -109,7 +109,7 @@ These are listed as M3 and M4 in §6: explaining the gap to a baseline, the RW/I
 | Sync | Optional and end-to-end encrypted: the store is on each device, and the devices sync through sealed objects in the person's private CloudKit database, or in a folder or a Nextcloud account that they choose, merged with Automerge ([SYNC.md](SYNC.md)). The screens are SyncKit's, the same in every j23n app. | No server, it works offline, and nobody but the person's devices can read the data, Apple included. |
 | History model | Point-in-time valuations (balances and quantities) by default. An investment account can opt in to trades (`"valuation": "trades"`): its holdings, average cost, cash and realised gains are worked out from buys, sells, deposits and the like, and its imports record the trades and the cash a broker statement shows ([TRADES.md](TRADES.md)). | Valuations match the monthly workflow, and closing an account never touches its history. Trades give an exact purchase cost (*costo medio ponderato*), realised gains, dividends and exact flows for a broker account, which the tax on sales needs. Both styles work for a trades account: record every deposit, or import the cash from statements. |
 | Money | `Decimal` for every recorded amount, stored as strings in JSON. | No floating-point rounding errors in the tracker. |
-| Currencies | Each account has its own currency; the base currency is EUR. Each check-in stores the prices and FX rates it used. | Past net worth can always be recomputed, even if a price source goes away. |
+| Currencies | Each account has its own currency; the base currency is EUR. The prices and FX rates used are stored. | Past net worth can always be recomputed, even if a price source goes away. |
 | Planner | Yearly steps in today's money, in the base currency, deterministic plus Monte Carlo, with a seeded random-number generator. | This approach is standard and easy to explain. It is also fast enough to recompute live while you drag a slider. |
 | Taxes | No tax law. Income from work and pensions is entered after tax; investments pay one rate on gains and income, and an optional wealth tax, both set by hand. | An earlier version modelled the Italian, Swiss and German systems in detail. They were hard to get right, harder to check, and still estimates; a few rates you can see beat rules you can't. The research is kept in [research/tax](research/tax/). |
 | Code layout | A Swift package of platform-independent modules, plus a thin app target. | Most of the logic can be built and tested on Linux, in CI and in cloud sessions. Only the UI needs Xcode. |
@@ -175,7 +175,7 @@ The iPhone uses a tab bar and the Mac uses a sidebar. The iPad gets the sidebar 
   - the main plan's answer to *Can I retire yet?*, first when there is one: the time to go as a headline, with a ring for how close you are to retiring today;
   - net worth today, in a tile under the answer when there is one;
   - a chart over time, stacked by category;
-  - the change since the last check-in, split into market and saved;
+  - how it changed lately, split into market and saved;
   - the change this year, split the same way, with the savings rate when money in and out are recorded;
   - breakdowns;
   - accounts that haven't been updated recently;
@@ -183,19 +183,14 @@ The iPhone uses a tab bar and the Mac uses a sidebar. The iPad gets the sidebar 
   - whether you're ahead of or behind the year's baseline, as Progress measures it, and whether you're past the coast point, in the *On track?* tile beside net worth;
   - how close your plan assets are to what retiring today needs, taken from the active plan ([PLANNER.md](PLANNER.md#assets-needed-to-retire-today)), as the ring beside the answer.
 - **Accounts.** A grouped list, with the closed accounts on one line at the bottom that opens into them. An account's page shows its value and chart, what was put in this year and what it grew by, and what it's made of: its holdings and trades, what came in and went out, or its values.
-- **Check-in.** The main action. The steps are:
-  1. Choose the date (default: today).
-  2. Import the month's files. Each import is written with its own backup.
-  3. Update the accounts whose values you type, if they changed.
-  4. Look at the new total, the changes, and the accounts no file covered. Prices and FX rates are fetched for you.
-  5. Save.
+- **Files.** The main action: *Add Files…*, any files at any time. They find their accounts, prices and FX rates are fetched, and the answer is worked out again. The page shows which days each account's files cover, and asks what only you can say. Everything can be undone.
 - **Plan.** Three parts:
   - *Plan*: the answer, then your life as a strip of chapters (working, retired before the pensions, with them), each with the money running through it and where it stands at its end, and the chosen chapter in words, with its settings, where the plan changes; the charts behind the answer fold away;
   - *Progress*: whether you're on track, then year by year your money against what January expected and how the answer moved, and your actual numbers against baselines.
   - *Trends*: how you've actually been doing over the whole history, from your own records: the savings rate, money in and out, what you saved against what markets added, how the earliest age moved, and each year graded in words against what its baseline planned.
 
   What-ifs are a sheet on iPhone and the inspector on the Mac. Plans can be duplicated as what-if scenarios. The screens are designed in [UI.md](UI.md).
-- **Settings.** Library location, price sources, notifications (a monthly note and a few yearly ones), app lock, and a description of the file format.
+- **Settings.** Library location, price sources, notifications (a few yearly notes), app lock, and a description of the file format.
 
 On the Mac there are also tables of values and trades, and "Show library in Finder".
 
@@ -208,12 +203,12 @@ On the Mac there are also tables of values and trades, and "Show library in Find
 - **ETFs on European exchanges:** there's no reliable free official API. We'll start with Yahoo Finance's public chart endpoint. It's unofficial and can break, so providers are pluggable, and a paid one with your own key (EODHD, Twelve Data) can be added.
 - **Finding a symbol.** Nobody should have to know that VWCE trades as `VWCE.DE` on XETRA. Yahoo Finance's search endpoint (`v1/finance/search?q=<ISIN, ticker or name>&quotesCount=10&newsCount=0`, `Prices.YahooSymbolSearch`) lists an instrument's listings: symbol, name, exchange, kind and, when it says, currency. The instrument editor's *Find…*, the import's *Find Price Sources…* for the instruments it created ([UI.md](UI.md#import-mac-first)) and `retire instruments find <instrument> [--set <symbol>]` search by the ISIN, else the ticker, else the name, and suggest the first listing in the instrument's currency (`SymbolCandidate.preferred(among:currency:)`), which you confirm.
 - **Inflation:** a consumer-price index, fetched with the FX rates for the months the library is missing: the library's (`inflationIndex` in `library.json`, by default the index of the tax residence, else of the base currency; [library.schema.json](schema/library.schema.json)). Each index has a provider (`InflationIndexProvider`): Eurostat's HICP (`prc_hicp_minr`, all items, 2015 = 100) covers every EU country, Iceland, Norway, Switzerland, the candidate countries and the euro area (`hicp-de`, `hicp-ch`, `hicp-ea`, …); the BLS public API (version 1, no key, at most ten years a request, asked for with a POST that carries the years, since a GET answers with the last three whatever it asks for) has the United States' CPI-U (`cpi-us`: series `CUUR0000SA0`, all items, not seasonally adjusted, 1982–84 = 100); the ONS time-series download has the United Kingdom's CPI (`cpi-gb`: series D7BT of MM23, all items, 2015 = 100), the whole series as CSV, of which the monthly rows are read. Other indices are added as providers.
-- **Dates:** each value is the latest on or before the check-in date and is recorded on that date. The price list shows the day it's from, e.g. Friday's close for a Sunday check-in.
-- Fetched prices are cached on the device. Only the prices used in a check-in are written to the library.
+- **Dates:** each price is the latest on or before the date and is recorded on that date, e.g. Friday's close on a Sunday.
+- Fetched prices are cached on the device. Only the prices used are written to the library.
 - **Rate limits.** Free APIs allow only a few calls a minute, so at most four instruments are fetched at once (`PriceService.maxConcurrentFetches`), and instruments with the same price source share one request.
-- **One pipeline.** A check-in, *Update Prices*, *Test price fetch* and filling in the past all work out a `PriceNeeds` (each instrument, currency and index month with the dates it needs a value on), fetch it with `PriceService.fetch(_:in:refresh:progress:)`, and save the records with `FetchedPrices.merge(into:policy:)`. One rule decides what a fetched record does to one the library has for the same day: it's added when there's none; a value typed in by hand stays unless you choose to replace it; otherwise the policy says whether a fetched or imported value is replaced (a check-in, *Update Prices*) or kept (filling in the past, `retire prices --apply` without `--overwrite`).
+- **One pipeline.** Adding files, *Update Prices*, *Test price fetch* and filling in the past all work out a `PriceNeeds` (each instrument, currency and index month with the dates it needs a value on), fetch it with `PriceService.fetch(_:in:refresh:progress:)`, and save the records with `FetchedPrices.merge(into:policy:)`. One rule decides what a fetched record does to one the library has for the same day: it's added when there's none; a value typed in by hand stays unless you choose to replace it; otherwise the policy says whether a fetched or imported value is replaced (adding files, *Update Prices*) or kept (filling in the past, `retire prices --apply` without `--overwrite`).
 - **Past prices.** An import, or history added by hand, can leave years of positions without a price for their dates: gold bought long ago stays at its purchase price in every month since. *Fill In Past Prices* (*Prices*, the import's last step, a note under a chart, `retire prices --fill-history`) finds every date the library values a position on without a price for that day (each valuation, and the month ends it's carried over to in months without one of its own), the FX rates those dates need, and the missing inflation months, and fetches them in as few requests as possible:
-  - **One history per instrument.** Each provider says where its prices come from, best first, and each source is asked once for the whole range of dates it covers (a check-in is a range of one date):
+  - **One history per instrument.** Each provider says where its prices come from, best first, and each source is asked once for the whole range of dates it covers (today's prices are a range of one date):
 
     | Provider | History | Reaches back |
     | --- | --- | --- |
@@ -230,7 +225,7 @@ On the Mac there are also tables of values and trades, and "Show library in Find
   - **Then one request per currency** for the FX rates missing and those that convert a price into its instrument's currency; a rate the library has for the day is used as it is. **One request per index.**
   - **Nothing is replaced.** Only dates without a record are filled: a price typed in, read from a file (an import) or fetched before stays. The records are written in one edit, into each date's month file, after a `fill-history` backup, with the source that answered (`yahoo` for gold from `GC=F`).
   - **What's left** is listed per instrument with the dates still missing and why (no price source, a symbol Yahoo Finance doesn't know, no listing yet), with *Set Price…* for a date and *Choose a Price Source*.
-  - A check-in on a past date uses the same sources for the instruments whose provider has no price for that date.
+  - A past date uses the same sources for the instruments whose provider has no price for that date.
 
 ### Importing
 
@@ -257,7 +252,7 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
   - **Net-worth tests:** unit tests for the math.
   - **Planner checks:** cases worked out by hand, and invariants (more savings never lowers the chance of success, and the like).
   - **Importer:** a folder of sample files in awkward formats.
-  - **Every number, golden:** `retire audit --json --plan base` of the example library (each check-in's net worth, *What moved it*, savings rates, *This year* and saving pace; Progress's years, *Where your money came from*, the milestones, and the plan's answer from a run of 50) against `Tests/RetireCLITests/Golden/example-library-audit.json`. A change that moves a number shows as a diff; `UPDATE_GOLDEN=1 swift test --filter RetireCLITests.AuditGoldenTests` writes the file again. `retire audit --check` runs the consistency checks (Tracker's `AuditChecks`) on any library.
+  - **Every number, golden:** `retire audit --json --plan base` of the example library (each recorded day's net worth, *What moved it*, savings rates, *This year* and saving pace; Progress's years, *Where your money came from*, the milestones, and the plan's answer from a run of 50) against `Tests/RetireCLITests/Golden/example-library-audit.json`. A change that moves a number shows as a diff; `UPDATE_GOLDEN=1 swift test --filter RetireCLITests.AuditGoldenTests` writes the file again. `retire audit --check` runs the consistency checks (Tracker's `AuditChecks`) on any library.
 - One-time setup on your Mac:
   1. Join the **Apple Developer Program**, which is paid. iCloud requires it, and without it apps you install on your iPhone stop working after 7 days.
   2. Install Xcode and XcodeGen (`brew install xcodegen`).
@@ -279,13 +274,13 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
 ### M1: Tracker MVP
 
 - Accounts and instruments: create, edit, close and reopen.
-- The check-in flow: the month's files imported, prices and FX rates fetched.
-- The Overview: net-worth history, breakdowns, and the change since the last check-in split into market and saved. Plus the account detail screen.
+- Adding files, with prices and FX rates fetched.
+- The Overview: net-worth history, breakdowns, and how it changed lately split into market and saved. Plus the account detail screen.
 - What was saved, recorded with each value or worked out per kind of account.
-- Live sync: a check-in on the iPhone appears on the Mac, and edits made directly to files are picked up.
+- Live sync: files added on the iPhone appear on the Mac, and edits made directly to files are picked up.
 - The importer: the engine, the mapping and preview flow in the app, saved profiles, and `retire import`.
 
-**Done when:** your spreadsheet history is in the app, and you've done a real check-in on the iPhone and seen it on the Mac.
+**Done when:** your spreadsheet history is in the app, and you've added files on the iPhone and seen them on the Mac.
 
 ### M2: Planner MVP
 
@@ -299,9 +294,9 @@ The importer works with any spreadsheet or export instead of a fixed layout. Det
   - a fan chart of the portfolio;
   - income sources and taxes per year;
   - what-if sliders.
-- Progress: the past-and-future chart, the headline recorded at each check-in, yearly and hand-saved baselines, and your actual line over a baseline.
+- Progress: the past-and-future chart, the headlines recorded, yearly and hand-saved baselines, and your actual line over a baseline.
 
-**Done when:** the plan starts from your latest check-in, and the engine matches the reference cases calculated by hand.
+**Done when:** the plan starts from your latest values, and the engine matches the reference cases calculated by hand.
 
 ### M3: Hardening and polish
 

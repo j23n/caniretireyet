@@ -59,7 +59,8 @@ struct CanIRetireYetApp: App {
             if phase == .active { Task { await model.lock.becameActive() } }
         }
         .commands {
-            AppCommands(preferences: model.preferences, navigation: model.navigation)
+            AppCommands(preferences: model.preferences, navigation: model.navigation,
+                        files: model.files)
             #if FEEDBACK
             FeedbackCommands(center: model.feedback)
             #endif

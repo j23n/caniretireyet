@@ -50,11 +50,10 @@ final class WidgetStore {
     /// Today, with its amounts in the base currency, as the snapshot's.
     func snapshot(today: CalendarDate = .today()) -> GlanceSnapshot? {
         guard library.phase == .ready else { return nil }
-        let checkIn = CheckInGlance(last: library.latestCheckIn, today: today)
         let answer = plans.mainHeadline
         // Net worth today, as Today has it.
         var snapshot = GlanceSnapshot(library: library.library, valuator: library.valuator, asOf: today,
-                                      answer: answer, checkIn: checkIn)
+                                      answer: answer)
         snapshot.milestone = nextMilestone()
         snapshot.journey = journey(asOf: today)
         snapshot.budget = budget()

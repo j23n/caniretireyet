@@ -84,7 +84,7 @@ extension TradeTypeDisplay {
 enum TradeWording {
     /// The short name of an instrument: its ticker, a crypto's unit, else its name.
     static func instrumentLabel(_ id: InstrumentID, in library: Library) -> String {
-        CheckInWording.instrumentLabel(id, instrument: library.instruments[id])
+        PriceWords.instrumentLabel(id, instrument: library.instruments[id])
     }
 
     /// What a trade was, without its price: "Buy 0,10383916 BTC", "Sell 8,5

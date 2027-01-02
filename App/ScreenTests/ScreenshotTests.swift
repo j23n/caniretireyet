@@ -182,10 +182,8 @@ struct ScreenshotTests {
         try await keep("accounts", .example, .accounts)
     }
 
-    /// *Month by month*, *Prices* and every account's transactions, which open
-    /// over the accounts.
-    @Test(arguments: [("statements", ScreenLaunch.Screen.statements), ("prices", .prices),
-                      ("transactions-all", .allTransactions)])
+    /// *Prices* and every account's transactions, which open over the accounts.
+    @Test(arguments: [("prices", ScreenLaunch.Screen.prices), ("transactions-all", .allTransactions)])
     func pagesOverTheAccounts(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
         try await keep(name, .us, screen)
     }
@@ -234,23 +232,28 @@ struct ScreenshotTests {
         try await keep("holding", .us, .holding)
     }
 
-    /// Bringing accounts up to date: what each asks.
-    @Test(arguments: ["checking", "savings", "brokerage", "401k"])
-    func update(_ account: String) async throws {
-        try await page("update-\(account)", stack: false) {
-            UpdateAccountsSheet(accounts: [AccountID(rawValue: account), "roth-ira"])
-        }
+    /// The Files page before and after made-up files were added
+    /// (``PreviewFiles``), and Today after them.
+    @Test func files() async throws {
+        try await keep("files", .us, .files)
+        try await keep("files-added", .us, .filesAdded, isReady: { $0.files.latest != nil && !$0.files.isAdding })
+        let model = ScreenLaunch(.us, screen: .filesAdded).model()
+        await model.start()
+        while model.files.latest == nil { try await Task.sleep(for: .milliseconds(200)) }
+        model.navigation.showToday()
+        try await ScreenCapture.keep(root(model), named: "today-files-added") { true }
     }
 
-    /// Accounts brought up to date today, each with *Undo*.
-    @Test(arguments: [("today-updated", ScreenLaunch.Screen.today), ("statements-updated", .statements)])
-    func updated(_ name: String, _ screen: ScreenLaunch.Screen) async throws {
-        let model = ScreenLaunch(.us, screen: screen, calculates: false).model()
+    /// The Files page's sheets: an account's files, typing a value, and whose a file is.
+    @Test func fileSheets() async throws {
+        let model = ScreenLaunch(.us, screen: .filesAdded, calculates: false).model()
         await model.start()
-        try model.updates.recordNoTransactions(of: "brokerage")
-        try model.updates.recordBalance(31000, change: 123.65, of: "savings")
-        try model.updates.askAgain(about: "401k")
-        try await ScreenCapture.keep(root(model), named: name) { true }
+        while model.files.latest == nil { try await Task.sleep(for: .milliseconds(200)) }
+        var sheets: [(String, FilesSheet)] = [("files-account", .account("checking")), ("files-value", .value("401k"))]
+        if let waiting = model.files.overview().unfiled.first { sheets.append(("files-whose", .filing(waiting.id))) }
+        for (name, sheet) in sheets {
+            try await ScreenCapture.keep(FilesSheetView(sheet: sheet).appEnvironment(model), named: name) { true }
+        }
     }
 
     @Test func addTrade() async throws {
@@ -285,21 +288,12 @@ struct ScreenshotTests {
         try await keep("accounts-long-name", .longAccountName, .accounts)
     }
 
-    /// The October check-in under way (`CheckInPreviewData`), after this
-    /// month's files were imported: net worth and its change, the accounts
-    /// the files updated and those they didn't. On iPhone in a full-screen
-    /// cover; on the Mac the sidebar's Check-in page.
-    @Test func checkIn() async throws {
-        try await keep("check-in", .example, .checkIn)
-    }
-
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .checkIn, .checkInReady])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .filesKnown])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
         let name = switch screen {
-        case .checkIn: "check-in"
-        case .checkInReady: "check-in-ready"
+        case .filesKnown: "files"
         default: screen.rawValue
         }
         // On the Mac the ideas beside the chart are worked out one after the
@@ -310,9 +304,7 @@ struct ScreenshotTests {
         let settle: Duration = .seconds(2)
         #endif
         try await keep("us-" + name, .us, screen, settle: settle, isReady: { model in
-            // Every number is in, and the date they give is worked out.
-            screen != .checkInReady || model.checkIn.missing?.isEmpty == true
-                && model.checkIn.outlook.answer != nil && !model.checkIn.outlook.isWorking
+            screen != .filesKnown || model.files.latest != nil && !model.files.isAdding
         })
     }
 

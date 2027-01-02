@@ -16,7 +16,7 @@ import Storage
 ///   screens' *Calculate* and *Recalculate* (⌘R), Ahead with a change being tried,
 ///   saving a baseline without results, and a check-in recording its month's
 ///   answer (``recordCheckInAnswer(on:)``, caught up once the library is
-///   loaded if it's missing: ``recordMissingCheckInAnswer(today:)``). Two
+///   loaded if it's missing: ``recordMissingAnswer(today:)``). Two
 ///   moments record an answer the same way, because the answer is what the
 ///   person is there for: the end of first launch, and the import
 ///   after it that gives the plan its first answer or replaces the starting
@@ -66,7 +66,7 @@ final class PlanStore {
     /// state of the library (``planProgress(of:document:)``).
     @ObservationIgnored private let progressMemo = PlanProgressMemo()
     /// The check-in each plan's missing answer was last caught up for
-    /// (``recordMissingCheckInAnswer(today:)``), so it's tried once.
+    /// (``recordMissingAnswer(today:)``), so it's tried once.
     @ObservationIgnored private var caughtUpAnswers: [PlanID: CalendarDate] = [:]
     /// The library whose kept results were restored, so it's done once per library opened.
     @ObservationIgnored private var restoredLibrary: URL?
@@ -428,17 +428,15 @@ final class PlanStore {
         library.library.headlines(for: plan)
     }
 
-    /// After a check-in: starts the main plan's run that records this
-    /// month's answer, and returns at once. ``checkInAnswer`` follows it: its
+    /// After files were added or a value was typed: starts the main plan's run
+    /// that records the day's answer, and returns at once. ``checkInAnswer`` follows it: its
     /// progress is ``progress(of:_:)`` with `.checkIn`, then the headline.
     /// Nothing happens without a main plan.
     ///
-    /// This is the one run that starts without a button: recording the
-    /// month's answer is what a check-in is for. The confirmation says the
-    /// app can be closed meanwhile, so on iOS the run and its writes ask for
+    /// The app can be closed meanwhile, so on iOS the run and its writes ask for
     /// background time (``BackgroundActivity``); an answer that still didn't
     /// get recorded is caught up at the next launch
-    /// (``recordMissingCheckInAnswer(today:)``).
+    /// (``recordMissingAnswer(today:)``).
     func recordCheckInAnswer(on date: CalendarDate) {
         guard let main = library.settings.mainPlan, library.library.plans[main] != nil else {
             checkInAnswer = nil
@@ -446,7 +444,7 @@ final class PlanStore {
         }
         let answer = CheckInAnswerRun(date: date, plan: main)
         checkInAnswer = answer
-        let activity = BackgroundActivity(named: "Record this month's answer")
+        let activity = BackgroundActivity(named: "Record the new answer")
         Task { [weak self] in
             defer { activity.end() }
             guard let self else { return }
@@ -458,19 +456,17 @@ final class PlanStore {
         }
     }
 
-    /// Records the main plan's answer for the latest check-in when it's
-    /// missing: the app was closed or stopped before that check-in's run
-    /// finished. The root view calls it once the library is loaded.
+    /// Records the main plan's answer with the latest files when it's
+    /// missing: the app was closed or stopped before that run finished. The root view calls it once the library is loaded.
     ///
     /// It runs as ``recordCheckInAnswer(on:)`` does, at most once per plan
     /// and date while the app runs, so a plan that fails isn't run again
     /// and again. Nothing happens without a main plan, for a read-only
-    /// library, when a headline on or after the latest check-in is recorded
-    /// (also from the other device), or when the latest check-in is in the
-    /// future (a typo).
-    func recordMissingCheckInAnswer(today: CalendarDate = .today()) {
+    /// library, when a headline on or after that day is recorded (also from
+    /// the other device), or when the day is in the future (a typo).
+    func recordMissingAnswer(today: CalendarDate = .today()) {
         guard library.canEdit, let main = library.settings.mainPlan, library.library.plans[main] != nil,
-              let latest = library.latestCheckIn, latest <= today, checkInAnswer?.isRunning != true,
+              let latest = library.lastAddedDay ?? library.latestCheckIn, latest <= today, checkInAnswer?.isRunning != true,
               !library.library.headlines(for: main).contains(where: { $0.date >= latest }),
               caughtUpAnswers[main] != latest
         else { return }
@@ -494,7 +490,7 @@ final class PlanStore {
             headline.budget = library.library.budgetToKeep(for: main, on: date)
             try library.record(headline, for: main)
         } catch {
-            library.reportError("This month's answer couldn't be recorded. \(LibraryStore.describe(error))")
+            library.reportError("The new answer couldn't be recorded. \(LibraryStore.describe(error))")
         }
         if !library.library.valuesAreStartingEstimates(on: date),
            !library.library.baselines(for: main).contains(where: { $0.isYearly(of: date.year) }) {

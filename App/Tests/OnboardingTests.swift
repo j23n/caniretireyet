@@ -322,15 +322,15 @@ struct OnboardingTests {
         var library = library(home: nil)
         let plan = try #require(PlanEditing.starterPlan(
             id: "p", name: "P", library: library, asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
-        #expect(FirmerDateCard.steps(library: library, plan: plan, sendsNote: false).map(\.step)
-            == [.bankFile, .retiredSpending, .home, .note])
+        #expect(FirmerDateCard.steps(library: library, plan: plan).map(\.step)
+            == [.bankFile, .retiredSpending, .home])
         library.upsert(BankLine(account: "bank", date: "2026-10-01", id: "a", amount: -20,
                                 statementClass: .spending))
         var changed = plan
         changed.spending.retired = 18_000
-        let steps = FirmerDateCard.steps(library: library, plan: changed, sendsNote: true)
-        #expect(steps.map(\.step) == [.bankFile, .brokerFile, .retiredSpending, .home, .note])
-        #expect(steps.filter(\.isDone).map(\.step) == [.bankFile, .retiredSpending, .note])
+        let steps = FirmerDateCard.steps(library: library, plan: changed)
+        #expect(steps.map(\.step) == [.bankFile, .brokerFile, .retiredSpending, .home])
+        #expect(steps.filter(\.isDone).map(\.step) == [.bankFile, .retiredSpending])
     }
 
     /// Today shows it while the estimates are open, until it's hidden.
@@ -362,13 +362,10 @@ struct OnboardingTests {
         library.settings.mainPlan = "p"
         let model = AppModel.preview(library, defaults: "firmer-date-home-tests")
         model.preferences.showsFirmerDate = true
-        model.preferences.notes.monthly = false
-        #expect(FirmerDateCard.isShown(library: library, preferences: model.preferences))
-        model.preferences.notes.monthly = true
         #expect(!FirmerDateCard.isShown(library: library, preferences: model.preferences))
     }
 
-    // MARK: After an import
+    // MARK: After the first files
 
     /// The file's month is offered only while the plan has first launch's
     /// pay and spending, however they were changed.
@@ -395,27 +392,5 @@ struct OnboardingTests {
         var fromFile = plan
         fromFile.setMonthly(from: TypicalMonth(months: ["2026-09"], cameIn: 3_400, spent: 2_000), asOf: "2026-10-15")
         #expect(fromFile.monthFingerprint != plan.monthFingerprint)
-    }
-
-    @MainActor
-    @Test func theFilesMonthStandsNextToTheGuess() throws {
-        let plan = try #require(PlanEditing.starterPlan(
-            id: "p", name: "P", library: library(), asOf: "2026-10-15", payPerMonth: 3_000, spendingPerMonth: 2_000))
-        let month = TypicalMonth(months: ["2026-07", "2026-08", "2026-09"], cameIn: 3_012, spent: 2_344)
-        #expect(ImportAnswerFollowUp.monthLines(month, plan: plan, currency: .eur, locale: english).map(\.text) == [
-            "You said you spend about €2,000 a month. Your file says €2,340, in a typical month of 3.",
-            "You said you take home €3,000. Your file says €3,010.",
-        ])
-    }
-
-    @MainActor
-    @Test func theAnswerAfterAnImportComparesWithTheFirstSketch() {
-        let sketch = RetirementAnswer(confidence: 0.9, earliestAge: 60)
-        #expect(ImportAnswerFollowUp.change(from: sketch, to: RetirementAnswer(confidence: 0.9, earliestAge: 58))
-            == "2 years sooner than your first sketch.")
-        #expect(ImportAnswerFollowUp.change(from: sketch, to: RetirementAnswer(confidence: 0.9, earliestAge: 61))
-            == "A year later than your first sketch.")
-        #expect(ImportAnswerFollowUp.change(from: sketch, to: sketch) == "The same age as your first sketch.")
-        #expect(ImportAnswerFollowUp.change(from: nil, to: sketch) == nil)
     }
 }

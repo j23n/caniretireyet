@@ -10,13 +10,12 @@ struct AccountValuesScreen: View {
     let id: AccountID
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AppPreferences.self) private var preferences
     @State private var edits = AccountEdits()
 
     var body: some View {
         if let account = library.account(id) {
             content(AccountDetailData(account: account, library: library.library, valuator: library.valuator,
-                                      today: .today(), stalenessThreshold: preferences.stalenessThreshold))
+                                      today: .today()))
                 .personalNavigationTitle(account.name, hidden: "Values")
                 #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -100,7 +99,7 @@ struct AccountValuesScreen: View {
             } footer: {
                 if !data.valuations.isEmpty {
                     Text(data.valuesSource
-                        + (data.account.acceptsTypedValues ? " \(InputWords.tap) a typed value to change it, or swipe a "
+                        + (data.account.acceptsTypedValues ? " Tap a typed value to change it, or swipe a "
                             + "wrong one to delete it." : " Swipe a wrong one to delete it.")
                         + (data.movedNote.map { " " + $0 } ?? ""))
                 }

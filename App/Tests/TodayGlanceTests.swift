@@ -104,6 +104,6 @@ struct TodayGlanceTests {
 
     @Test func soFarSaysNothingOfAnUnmeasuredYear() {
         #expect(SoFarWords.figure(nil, currency: .usd, locale: english).text == "Your year so far")
-        #expect(SoFarWords.line(nil, locale: english).text == "It starts with your first check-in.")
+        #expect(SoFarWords.line(nil, locale: english).text == "It starts with your first files.")
     }
 }

@@ -13,7 +13,7 @@ import Tracker
 struct AccountsNavigationTests {
     private func list(_ library: Library = PreviewLibrary.library, group: AccountGroup? = nil) -> AccountList {
         AccountList(library: library, valuator: Valuator(library: library), group: group,
-                    today: PreviewLibrary.latestCheckIn, stalenessThreshold: 45, includesSparklines: false)
+                    today: PreviewLibrary.latestCheckIn, includesSparklines: false)
     }
 
     @Test func aGroupListsOnlyItsAccounts() throws {
@@ -73,32 +73,19 @@ struct AccountsNavigationTests {
         #expect(navigation.accountsPath.isEmpty)
     }
 
-    /// On the Mac and iPad an import is a page over the accounts, and a
-    /// second file goes to the import that's open.
-    @Test func anImportOpensOverTheAccounts() {
+    /// Files have a page of their own in the sidebar, and open over Today with tabs.
+    @Test func filesOpenInTheSidebarOrOverToday() {
         let navigation = AppNavigation()
         navigation.layout = .sidebar
-        navigation.startImport(URL(filePath: "/tmp/one.csv"))
-        #expect(navigation.sidebarSelection == .accounts)
-        #expect(navigation.accountsPath.count == 1)
-        navigation.startImport(URL(filePath: "/tmp/two.csv"))
-        #expect(navigation.accountsPath.count == 1)
-        #expect(navigation.pendingImport == URL(filePath: "/tmp/two.csv"))
-    }
-
-    /// *Add Files…* leads back to *Month by month*.
-    @Test func anImportOpensOverStatements() {
-        let navigation = AppNavigation()
-        navigation.layout = .sidebar
-        navigation.showStatements()
-        navigation.startImport()
-        #expect(navigation.accountsPath == NavigationPath([AccountsPage.statements, .importData]))
-        navigation.startImport(URL(filePath: "/tmp/one.csv"))
-        #expect(navigation.accountsPath == NavigationPath([AccountsPage.statements, .importData]))
-        // From anywhere else it's over the accounts alone.
-        navigation.showAccounts()
-        navigation.startImport()
-        #expect(navigation.accountsPath == NavigationPath([AccountsPage.importData]))
+        navigation.showFiles()
+        #expect(navigation.sidebarSelection == .files)
+        navigation.layout = .tabs
+        navigation.tab = .budget
+        navigation.showFiles()
+        #expect(navigation.tab == .today)
+        #expect(navigation.todayPath.count == 1)
+        navigation.showFiles()
+        #expect(navigation.todayPath.count == 1)
     }
 
     @Test func pricesOpenOnAccounts() {

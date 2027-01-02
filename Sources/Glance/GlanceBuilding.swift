@@ -10,9 +10,7 @@ extension GlanceSnapshot {
     ///     Overview. The change is the last check-in's on or before it.
     ///   - answer: the main plan's latest answer, as the Overview has it
     ///     (the Planner's `LatestAnswer`); `nil` without one.
-    ///   - checkIn: when the next check-in is due.
-    public init(library: Library, valuator: Valuator, asOf: CalendarDate, answer: RetirementAnswer?,
-                checkIn: CheckInGlance) {
+    public init(library: Library, valuator: Valuator, asOf: CalendarDate, answer: RetirementAnswer?) {
         let yearAgo = asOf.adding(years: -1)
         var netWorth: NetWorthGlance?
         var allocation: [AllocationSlice] = []
@@ -35,20 +33,8 @@ extension GlanceSnapshot {
             }
         }
 
-        var checkIn = checkIn
-        checkIn.typesValues = Self.typesValues(in: library, on: asOf)
         self.init(currency: library.settings.baseCurrency, netWorth: netWorth, allocation: allocation,
-                  retirement: retirement, checkIn: checkIn)
-    }
-
-    /// Whether every account open on `date` and counted in net worth takes
-    /// typed values, and there is one (``CheckInGlance/typesValues``).
-    /// Starting estimates don't count: they take typed values whichever
-    /// way you chose to keep up, so a library of only estimates doesn't
-    /// type its values until you make them your accounts.
-    static func typesValues(in library: Library, on date: CalendarDate) -> Bool {
-        let counted = library.accounts(openOn: date).filter { $0.includedInNetWorth && !$0.isStartingEstimate }
-        return !counted.isEmpty && counted.allSatisfy(\.acceptsTypedValues)
+                  retirement: retirement)
     }
 }
 

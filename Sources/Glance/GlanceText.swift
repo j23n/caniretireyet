@@ -45,13 +45,8 @@ public enum GlanceText {
         if let covered = coveredMonth(from: from, to: to) {
             return "in \(month(covered, relativeTo: today, locale: locale))"
         }
-        func day(_ date: CalendarDate) -> String {
-            let style = date.year == today.year
-                ? Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
-                : Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(locale)
-            return date.dateValue.formatted(style)
-        }
-        return "\(day(from)) – \(day(to))"
+        return "\(shortDay(from, relativeTo: today, locale: locale)) – "
+            + shortDay(to, relativeTo: today, locale: locale)
     }
 
     /// The month a change between two check-ins covers: `to`'s, when `from`
@@ -66,6 +61,15 @@ public enum GlanceText {
         date.year == today.year
             ? date.dateValue.formatted(Date.FormatStyle.dateTime.month(.wide).locale(locale))
             : monthAndYear(date, locale: locale)
+    }
+
+    /// "Dec 2", or "Dec 2, 2025" when it isn't in `today`'s year.
+    public static func shortDay(_ date: CalendarDate, relativeTo today: CalendarDate,
+                                locale: Locale = .current) -> String {
+        let style = date.year == today.year
+            ? Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
+            : Date.FormatStyle.dateTime.day().month(.abbreviated).year().locale(locale)
+        return date.dateValue.formatted(style)
     }
 
     /// "April 2042".

@@ -7,12 +7,6 @@ import Model
 public struct EngagementNote: Hashable, Sendable, Identifiable {
     /// Which note it is.
     public enum Kind: String, Hashable, Sendable, CaseIterable {
-        /// The month's note: the answer and the ask to check in.
-        case monthly
-        /// The month's note after a month or two without a check-in.
-        case catchUp
-        /// After three months without a check-in, the note every third month.
-        case quarterly
         /// The year in review, on 3 January.
         case yourYear
         case birthday
@@ -28,28 +22,15 @@ public struct EngagementNote: Hashable, Sendable, Identifiable {
     public var body: String
     /// Where tapping it goes.
     public var link: GlanceLink
-    /// Whether it carries the answer's chart when touched and held: the
-    /// monthly note that tells the answer.
-    public var showsChart: Bool
 
-    public init(kind: Kind, time: NoteTime, title: String, body: String, link: GlanceLink,
-                showsChart: Bool = false) {
+    public init(kind: Kind, time: NoteTime, title: String, body: String, link: GlanceLink) {
         self.kind = kind
         self.time = time
         self.title = title
         self.body = body
         self.link = link
-        self.showsChart = showsChart
     }
 
-    /// The same for the same kind on the same day: "monthly-2026-10-31".
+    /// The same for the same kind on the same day: "birthday-2026-10-20".
     public var id: String { "\(kind.rawValue)-\(time.date)" }
-
-    /// Whether it asks for a check-in, so it offers *Import Files*.
-    public var asksForCheckIn: Bool {
-        switch kind {
-        case .monthly, .catchUp, .quarterly: true
-        default: false
-        }
-    }
 }

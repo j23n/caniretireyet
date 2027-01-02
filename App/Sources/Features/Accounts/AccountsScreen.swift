@@ -4,8 +4,8 @@ import Tracker
 
 /// What you have (UI.md, "Accounts"): net worth over time, then every
 /// account by group, and beside them on a wide page, else under them, what
-/// you hold over all of them, the latest transactions, and the way to *Add
-/// files* and *Month by month* (``AccountsSide``).
+/// you hold over all of them, the latest transactions, and the way to the
+/// files (``AccountsSide``).
 ///
 /// - Header: one card with net worth today, its changes and its chart
 ///   (``AccountsHeader``).
@@ -14,9 +14,7 @@ import Tracker
 ///   every one of its accounts.
 /// - Rows (``AccountListRow``): the name and the institution, how the value
 ///   changed since the check-in before, and the value; on a wide page with
-///   the line of its last year. One whose latest value is too old says from
-///   when it is and has *Update* (not one that holds nothing:
-///   ``AccountStaleness``). The context menu has *Edit Account…* and *Close
+///   the line of its last year. The context menu has *Edit Account…* and *Close
 ///   Account…*.
 /// - Closed accounts are one line at the bottom, which opens in place; while
 ///   searching, the ones found show.
@@ -26,7 +24,7 @@ import Tracker
 struct AccountsScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(AppPreferences.self) private var preferences
+    @Environment(FilesStore.self) private var files
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @AppStorage("accounts.showsClosed") private var showsClosed = false
@@ -45,8 +43,7 @@ struct AccountsScreen: View {
     var body: some View {
         let isWhole = group == nil && query.isEmpty && !library.hasNoAccounts
         let list = AccountList(library: library.library, valuator: library.valuator, query: query, group: group,
-                               today: .today(), stalenessThreshold: preferences.stalenessThreshold,
-                               includesSparklines: hasColumns(isWhole: isWhole))
+                               today: .today(), includesSparklines: hasColumns(isWhole: isWhole))
         page(list, isWhole: isWhole)
             .searchable(text: $query, prompt: "Search accounts")
             .overlay {
@@ -222,9 +219,9 @@ struct AccountsScreen: View {
             ContentUnavailableView {
                 Label("No accounts yet", systemImage: AppSymbol.accounts)
             } description: {
-                Text("Import your bank statements or broker exports, or add your first account by hand.")
+                Text("Add CSV files from your bank or broker, or your first account by hand.")
             } actions: {
-                Button("Import Files…") { navigation.startImport() }
+                Button("Add Files…") { files.pick() }
                     .buttonStyle(.borderedProminent)
                 Button("Add an Account") { navigation.newAccount() }
             }
@@ -293,8 +290,7 @@ private struct AccountRowWords<Detail: View>: View {
 
 /// One open account in a list: its name and institution, how it changed
 /// since the check-in before, and its value, which never wraps; a long name
-/// does. One whose value is too old says from when it is, with *Update* in
-/// place of the change; one updated today says that. With `columns`, on a
+/// does. With `columns`, on a
 /// wide page, the line of its last year, the change and the value each have
 /// a column.
 struct AccountListRow: View {
@@ -308,9 +304,6 @@ struct AccountListRow: View {
     var columns: Columns?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AccountUpdateStore.self) private var updates
-    @Environment(AppNavigation.self) private var navigation
-    @Environment(\.locale) private var locale
 
     var body: some View {
         HStack(spacing: Metrics.m) {
@@ -320,10 +313,7 @@ struct AccountListRow: View {
                     Spacer(minLength: Metrics.s)
                     Sparkline(points: item.sparkline)
                 }
-                Group {
-                    if item.stale != nil { updateButton } else { change }
-                }
-                .frame(width: 96, alignment: .trailing)
+                change.frame(width: 96, alignment: .trailing)
                 link {
                     AmountText(columns.widest)
                         .hidden()
@@ -340,16 +330,15 @@ struct AccountListRow: View {
                         value
                         change.font(.app(.footnote))
                     }
-                    if item.stale == nil { RowChevron() }
+                    RowChevron()
                 }
-                if item.stale != nil { updateButton }
             }
         }
         .padding(.vertical, Metrics.s)
         .frame(minHeight: Metrics.touchTarget)
     }
 
-    /// The account's page behind `content`. *Update* is beside it, not in it.
+    /// The account's page behind `content`.
     private func link(@ViewBuilder _ content: () -> some View) -> some View {
         NavigationLink(value: item.account.id) {
             HStack(spacing: Metrics.s, content: content)
@@ -361,26 +350,10 @@ struct AccountListRow: View {
 
     private var words: some View {
         AccountRowWords(name: item.account.name) {
-            if item.stale != nil {
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.xs) {
-                    Image(systemName: "clock")
-                        .accessibilityHidden(true)
-                    Text(verbatim: from)
-                }
-                .foregroundStyle(Palette.warning)
-            } else if updates.done(on: .today()).contains(where: { $0.account == item.account.id && !$0.isWaiting }) {
-                Text("Updated today")
-            } else if let institution = item.account.institution, !institution.isEmpty {
+            if let institution = item.account.institution, !institution.isEmpty {
                 Text(verbatim: institution)
             }
         }
-    }
-
-    /// "From September".
-    private var from: String {
-        let words = UpdateWords(today: .today(), locale: locale)
-        return library.valuator.snapshot(of: item.account.id, on: item.date).map { "From \(words.month($0.date))" }
-            ?? "No value yet"
     }
 
     private var value: some View {
@@ -397,16 +370,6 @@ struct AccountListRow: View {
                 .lineLimit(1)
                 .fixedSize()
         }
-    }
-
-    private var updateButton: some View {
-        Button("Update") { navigation.update([item.account.id]) }
-            .buttonStyle(.bordered)
-            .buttonBorderShape(.capsule)
-            .tint(Palette.accent)
-            .disabled(!library.canEdit)
-            .fixedSize()
-            .accessibilityLabel("Update \(item.account.name)")
     }
 }
 

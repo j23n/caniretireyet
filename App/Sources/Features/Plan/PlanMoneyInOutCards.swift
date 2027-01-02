@@ -10,8 +10,7 @@ struct PlanMoneyInOutEmptyCard: View {
 
     var body: some View {
         Card {
-            Text("Each check-in records the money that came into and went out of your cash and savings accounts, "
-                + "from their second value on. Your savings rate and your money in and out show here from then.")
+            Text("Your savings rate and your money in and out show here once you have added your bank's files.")
                 .font(Font.app(.subheadline))
                 .foregroundStyle(Palette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)

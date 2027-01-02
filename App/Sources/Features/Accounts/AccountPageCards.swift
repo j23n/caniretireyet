@@ -9,14 +9,13 @@ import Tracker
 // MARK: - Its value
 
 /// What it's worth, or what's left of a debt, how that changed, how far it
-/// goes, *Update*, and its chart. A closed account's says when it closed and
+/// goes, *Update* where you type it, and its chart. A closed account's says when it closed and
 /// where its money went, and reopens it.
 struct AccountValueCard: View {
     let data: AccountDetailData
     @Binding var edits: AccountEdits
 
     @Environment(LibraryStore.self) private var library
-    @Environment(AccountUpdateStore.self) private var updates
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
@@ -34,9 +33,6 @@ struct AccountValueCard: View {
                 closed
             } else {
                 value
-                if let done = updates.done(on: .today()).first(where: { $0.account == account.id }) {
-                    AccountUpdateRow(done: done)
-                }
                 if account.kind == .wallet { paidInCash }
             }
             // A closed account won't get the second value a chart needs.
@@ -90,7 +86,14 @@ struct AccountValueCard: View {
             }
             .accessibilityElement(children: .combine)
             if !stacks { Spacer(minLength: 0) }
-            if offersUpdate { updateButton }
+            if offersUpdate {
+                Button("Update") { navigation.show(.value(account.id)) }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(Palette.accent)
+                    .disabled(!library.canEdit)
+                    .accessibilityHint("Asks what it’s worth today")
+            }
         }
     }
 
@@ -141,25 +144,18 @@ struct AccountValueCard: View {
         }
     }
 
-    /// "Prices from 30 Nov", or with a clock "Last value in September".
+    /// "Prices from 30 Nov".
     private var status: some View {
-        HStack(alignment: .firstTextBaseline, spacing: Metrics.xs) {
-            if data.stale != nil {
-                Image(systemName: "clock")
-                    .accessibilityHidden(true)
-            }
-            Text(verbatim: words.status(data))
-                .fixedSize(horizontal: false, vertical: true)
-                .privacySensitiveInFeedback()
-        }
-        .font(.app(.footnote))
-        .foregroundStyle(data.stale == nil ? Palette.secondaryInk : Palette.warning)
+        Text(verbatim: words.status(data))
+            .font(.app(.footnote))
+            .foregroundStyle(Palette.secondaryInk)
+            .fixedSize(horizontal: false, vertical: true)
+            .privacySensitiveInFeedback()
     }
 
-    /// Not once it's updated today, which offers *Undo*, nor for an empty
-    /// account, which is offered to be closed.
+    /// For an account whose value you type; the others get theirs from files.
     private var offersUpdate: Bool {
-        data.emptySince == nil && !updates.done(on: .today()).contains { $0.account == account.id }
+        data.emptySince == nil && library.takesTypedValue(account) && library.records.coverage(of: account.id).isEmpty
     }
 
     /// What a wallet's page is opened for most, so it's right under the value.
@@ -171,21 +167,6 @@ struct AccountValueCard: View {
         .buttonStyle(.borderedProminent)
         .disabled(!library.canEdit)
         .accessibilityHint("Asks how much, and what it was for")
-    }
-
-    /// Filled when it's needed: its value is old, or there's none. A
-    /// wallet's filled button is *Paid in Cash*.
-    @ViewBuilder
-    private var updateButton: some View {
-        let button = Button("Update") { navigation.update([account.id]) }
-            .buttonBorderShape(.capsule)
-            .disabled(!library.canEdit)
-            .accessibilityHint("Asks what’s new in this account")
-        if account.kind != .wallet, data.stale != nil || data.latest == nil {
-            button.buttonStyle(.borderedProminent)
-        } else {
-            button.buttonStyle(.bordered).tint(Palette.accent)
-        }
     }
 
     // MARK: Closed

@@ -11,13 +11,8 @@ import Tracker
 /// 3. Whether it counts in net worth and plans, and from what age plans can
 ///    draw on it (a pension fund from 65 by default).
 ///
-/// 4. For every kind but a current account, a credit card or a tax pot,
-///    where its values come from: imported files or typed by you
-///    (``AccountValuesField``).
-///
-/// It starts with no values: they come from importing its files (a bank's
-/// statement, a broker's export, or a spreadsheet you keep for it), or
-/// from *Type a Past Value…* when they're typed.
+/// It starts with no values: they come from its files, or from *Update* when
+/// they're typed.
 ///
 /// ⌘N and the Accounts toolbar present it in a NavigationStack.
 struct NewAccountScreen: View {
@@ -36,22 +31,24 @@ struct NewAccountScreen: View {
     private let close: (() -> Void)?
     /// Given the new account instead of closing, e.g. to make it a file's.
     private let added: ((AccountID) -> Void)?
+    /// What a file says of its account, which the fields start with.
+    private let suggestion: Account?
 
-    init(close: (() -> Void)? = nil, added: ((AccountID) -> Void)? = nil) {
+    init(close: (() -> Void)? = nil, suggestion: Account? = nil, added: ((AccountID) -> Void)? = nil) {
         self.close = close
+        self.suggestion = suggestion
         self.added = added
     }
 
     var body: some View {
         Form {
             Section {
-                AccountKindGrid(selection: $form.chosenKind)
+                AccountKindGrid(selection: $form.chosenKind, kinds: kinds)
             } header: {
                 Text("Kind")
             }
             AccountDetailsFields(form: $form, showsKindPicker: false)
             AccountPlanFields(form: $form)
-            AccountValuesField(form: $form)
             if showsProblems {
                 AccountsProblemsSection(problems: problems)
             }
@@ -75,6 +72,12 @@ struct NewAccountScreen: View {
         #endif
     }
 
+    /// Those that a file like the one it's for can be of, or every one.
+    private var kinds: [AccountKind] {
+        guard let suggestion else { return AccountKind.knownValues }
+        return AccountKind.knownValues.filter(suggestion.kind.hasStatements ? \.hasStatements : \.takesBrokerFiles)
+    }
+
     private var problems: [String] {
         form.problems(locale: locale)
     }
@@ -91,6 +94,13 @@ struct NewAccountScreen: View {
     private func load() {
         guard initialForm == nil else { return }
         form = AccountForm(residence: library.settings.taxResidence, currency: library.baseCurrency, today: .today())
+        if let suggestion {
+            form.chosenKind = suggestion.kind
+            form.name = suggestion.name
+            form.institution = suggestion.institution ?? ""
+            form.currency = suggestion.currency
+            form.opened = suggestion.opened
+        }
         initialForm = form
     }
 
@@ -116,10 +126,11 @@ struct NewAccountScreen: View {
 /// The grid of account kinds (step 1 of adding an account).
 private struct AccountKindGrid: View {
     @Binding var selection: AccountKind
+    let kinds: [AccountKind]
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 92), spacing: Metrics.s)], spacing: Metrics.s) {
-            ForEach(AccountKind.knownValues, id: \.self) { kind in
+            ForEach(kinds, id: \.self) { kind in
                 Button {
                     selection = kind
                 } label: {
@@ -202,26 +213,6 @@ struct AccountDetailsFields: View {
         let currency = form.locksCurrency
             ? " The currency can't change: the account's values and trades are in \(form.currency.rawValue)." : ""
         return "The account counts from the day it opens. The country is the institution's." + currency
-    }
-}
-
-/// *Values*: from imported files, or typed by you (docs/ACCOUNTS.md,
-/// "Typed values"), for an account that offers the choice
-/// (``AccountForm/offersTypedValues``), with what a typed value records.
-struct AccountValuesField: View {
-    @Binding var form: AccountForm
-
-    var body: some View {
-        if form.offersTypedValues {
-            Section {
-                Picker("Values", selection: $form.values) {
-                    Text("From imported files").tag(ValueEntry.imported)
-                    Text("Typed by you").tag(ValueEntry.typed)
-                }
-            } footer: {
-                Text(verbatim: TypedValueText.valuesFooter(form.typedWhatMoved))
-            }
-        }
     }
 }
 

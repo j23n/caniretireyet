@@ -180,7 +180,7 @@ enum SortWords {
     static func did(_ edit: MonthLineEdit, count: Int, library: Library) -> String {
         if edit.isSplit { return "Split \(edit.parts.count) ways" }
         guard edit.statementClass == .spending else {
-            let kind = MonthText.kind(edit.statementClass, other: edit.other.flatMap { library.accounts[$0]?.name })
+            let kind = LineText.kind(edit.statementClass, other: edit.other.flatMap { library.accounts[$0]?.name })
             return [.transfer, .ignore].contains(edit.statementClass) ? kind : "Marked as \(kind.lowercased())"
         }
         let category = edit.category.map { library.settings.category($0).name } ?? "nothing"

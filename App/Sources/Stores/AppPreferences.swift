@@ -9,24 +9,15 @@ import Tracker
 /// in `UserDefaults`, except whether amounts are hidden right now.
 @Observable @MainActor
 final class AppPreferences {
-    /// Days after which an account's latest value counts as stale (default 45).
-    var stalenessThreshold: Int {
-        didSet { defaults.set(stalenessThreshold, forKey: Keys.stalenessThreshold) }
+    /// Whether prices and exchange rates are fetched.
+    var fetchesPrices: Bool {
+        didSet { defaults.set(fetchesPrices, forKey: Keys.fetchesPrices) }
     }
 
-    /// Whether prices and FX rates are fetched when a check-in opens.
-    var fetchPricesOnCheckIn: Bool {
-        didSet { defaults.set(fetchPricesOnCheckIn, forKey: Keys.fetchPricesOnCheckIn) }
-    }
-
-    /// Which notes this device shows and when (UI.md, "Notifications").
+    /// Which notes this device shows (UI.md, "Notifications").
     /// This device only, so you aren't told twice.
     var notes: NoteSettings {
         didSet {
-            defaults.set(notes.monthly, forKey: Keys.reminderEnabled)
-            defaults.set(notes.day, forKey: Keys.reminderDay)
-            defaults.set(notes.hour, forKey: Keys.reminderHour)
-            defaults.set(notes.minute, forKey: Keys.reminderMinute)
             defaults.set(notes.yourYear, forKey: Keys.notesYourYear)
             defaults.set(notes.birthday, forKey: Keys.notesBirthday)
             defaults.set(notes.recordsAnniversary, forKey: Keys.notesRecordsAnniversary)
@@ -38,13 +29,6 @@ final class AppPreferences {
     /// (UI.md, "Today", "Keep your goal in view").
     var notesOffered: Bool {
         didSet { defaults.set(notesOffered, forKey: Keys.notesOffered) }
-    }
-
-    /// The date of a check-in that was opened and not saved yet: closed with
-    /// some of its numbers in, it goes on from there
-    /// (`CheckInStore.unfinished`).
-    var unfinishedCheckIn: CalendarDate? {
-        didSet { defaults.set(unfinishedCheckIn?.description, forKey: Keys.unfinishedCheckIn) }
     }
 
     /// Whether Today shows how to make the date firmer (UI.md, "Today"):
@@ -105,25 +89,15 @@ final class AppPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        stalenessThreshold = defaults.object(forKey: Keys.stalenessThreshold) as? Int
-            ?? Valuator.defaultStalenessThreshold
-        fetchPricesOnCheckIn = defaults.object(forKey: Keys.fetchPricesOnCheckIn) as? Bool ?? true
+        fetchesPrices = defaults.object(forKey: Keys.fetchesPrices) as? Bool ?? true
         futureHorizon = FutureHorizon(stored: defaults.string(forKey: Keys.futureHorizon))
-        let standard = NoteSettings.standard
-        let monthly = defaults.bool(forKey: Keys.reminderEnabled)
         notes = NoteSettings(
-            monthly: monthly,
-            day: defaults.object(forKey: Keys.reminderDay) as? Int ?? standard.day,
-            hour: defaults.object(forKey: Keys.reminderHour) as? Int ?? standard.hour,
-            minute: defaults.object(forKey: Keys.reminderMinute) as? Int ?? standard.minute,
-            // Until it's set, *Your year* is on when the monthly note is:
-            // notes were allowed then.
-            yourYear: defaults.object(forKey: Keys.notesYourYear) as? Bool ?? monthly,
+            // Until it's set, it's on for who had the monthly note of earlier versions.
+            yourYear: defaults.object(forKey: Keys.notesYourYear) as? Bool ?? defaults.bool(forKey: Keys.monthlyNote),
             birthday: defaults.bool(forKey: Keys.notesBirthday),
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
         notesOffered = defaults.bool(forKey: Keys.notesOffered)
-        unfinishedCheckIn = defaults.string(forKey: Keys.unfinishedCheckIn).flatMap { CalendarDate($0) }
         showsFirmerDate = defaults.object(forKey: Keys.showsFirmerDate) as? Bool
         guessedMonth = defaults.string(forKey: Keys.guessedMonth)
         showsMenuBarItem = defaults.bool(forKey: Keys.showsMenuBarItem)
@@ -138,18 +112,13 @@ final class AppPreferences {
     }
 
     private enum Keys {
-        static let stalenessThreshold = "stalenessThreshold"
-        static let fetchPricesOnCheckIn = "fetchPricesOnCheckIn"
-        static let reminderEnabled = "checkInReminder.enabled"
-        static let reminderDay = "checkInReminder.day"
-        static let reminderHour = "checkInReminder.hour"
-        static let reminderMinute = "checkInReminder.minute"
+        static let fetchesPrices = "fetchPricesOnCheckIn"
+        static let monthlyNote = "checkInReminder.enabled"
         static let notesYourYear = "notes.yourYear"
         static let notesBirthday = "notes.birthday"
         static let notesRecordsAnniversary = "notes.recordsAnniversary"
         static let notesPlanCheckUp = "notes.planCheckUp"
         static let notesOffered = "notes.offered"
-        static let unfinishedCheckIn = "checkIn.unfinished"
         static let showsFirmerDate = "today.showsFirmerDate"
         static let guessedMonth = "plan.guessedMonth"
         static let futureHorizon = "charts.futureHorizon"

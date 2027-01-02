@@ -276,18 +276,4 @@ enum TypedValueText {
                 + "between your own accounts don't count. If nothing, type 0."
         }
     }
-
-    /// Under *Values* in Edit Account, with *Typed by you* offered.
-    static func valuesFooter(_ whatMoved: TypedWhatMoved) -> String {
-        switch whatMoved {
-        case .nothing:
-            "Typed values are balances only."
-        case .added:
-            "Each value you type after the first also asks what you added since the last one, so the rest of "
-                + "the change counts as markets."
-        case .moneyInOut:
-            "Each value you type after the first also asks what came in, what went out and the interest since "
-                + "the last one, so they still count in your year."
-        }
-    }
 }

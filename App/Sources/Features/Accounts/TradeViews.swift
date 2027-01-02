@@ -414,7 +414,7 @@ private struct TradesPiecesPreview: View {
         let valuator = PreviewLibrary.valuator
         let list = TradeList(account: "directa", library: library, valuator: valuator, locale: locale)
         let data = AccountDetailData(account: library.accounts["directa"]!, library: library, valuator: valuator,
-                                     today: PreviewLibrary.latestCheckIn, stalenessThreshold: 45)
+                                     today: PreviewLibrary.latestCheckIn)
         List {
             Section("Trades") {
                 ForEach(list.items.prefix(5)) { item in

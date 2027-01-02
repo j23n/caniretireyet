@@ -325,13 +325,13 @@ struct PlanYearCardView: View {
         }
     }
 
-    /// The day and where its value comes from ("31 Mar 2026 · check-in"),
+    /// The day and where its value comes from ("31 Mar 2026 · recorded"),
     /// then as the net-worth chart reads its history, the money, and what
     /// was planned and the gap in rows, all short, then a milestone reached
     /// there and what changed that day.
     @ViewBuilder
     private func callout(for found: Reading) -> some View {
-        let source = card.checkIns.contains(found.point.date) ? "check-in" : "from prices"
+        let source = card.checkIns.contains(found.point.date) ? "recorded" : "from prices"
         ChartCalloutDate(found.point.date, precision: .day, detail: source)
         ChartCalloutTotal(found.point.value, currency: card.currency)
         if !found.point.isComplete {

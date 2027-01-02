@@ -43,6 +43,15 @@ public struct StatementLine: Hashable, Sendable, Identifiable {
         case passThrough(row: Int)
         /// Nothing else said: spending, which money in lowers.
         case sign
+
+        /// Whether no other file can say it better: you chose it, a rule of
+        /// yours has its words, or it names where the money went.
+        var isSure: Bool {
+            switch self {
+            case .chosen, .rule, .account, .cash: true
+            case .trade, .paired, .words, .paidBefore, .recurring, .passThrough, .sign: false
+            }
+        }
     }
 
     /// Why the import leaves out the line's answer as money moved, a

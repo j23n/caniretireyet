@@ -75,14 +75,14 @@ enum PlanMoney {
         return "\(months.count) months from \(from) to \(to) have no inflation values yet"
     }
 
-    /// The note under a chart whose actual values leave out check-ins
+    /// The note under a chart whose actual values leave out days
     /// without an exchange rate into the plan's currency, e.g. "Your actual
-    /// values leave out 3 check-ins without an EUR–CHF exchange rate (Mar –
+    /// values leave out 3 days without an EUR–CHF exchange rate (Mar –
     /// May 2024): add the rates to see them."; `nil` when none is missing.
     static func missingRatesNote(_ dates: [CalendarDate], base: CurrencyCode, currency: CurrencyCode,
                                  locale: Locale = .current) -> String? {
         guard !dates.isEmpty else { return nil }
-        let count = dates.count == 1 ? "1 check-in" : "\(dates.count) check-ins"
+        let count = dates.count == 1 ? "1 day" : "\(dates.count) days"
         return "Your actual values leave out \(count) without a \(base.rawValue)–\(currency.rawValue) exchange rate "
             + "(\(span(dates, locale: locale))): add the rates to see them."
     }

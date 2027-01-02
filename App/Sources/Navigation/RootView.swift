@@ -14,6 +14,7 @@ struct RootView: View {
     @Environment(PlusStore.self) private var plus
     @Environment(EncryptedSyncStore.self) private var encryptedSync
     @Environment(AppLock.self) private var lock
+    @Environment(FilesStore.self) private var files
     @Environment(\.scenePhase) private var scenePhase
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -57,27 +58,27 @@ struct RootView: View {
     }
 
     /// A widget or a note was tapped: net worth and the date open Today,
-    /// the answer the main plan, the check-in the check-in, *Your year* last
-    /// year on So far, a month's budget Budget, and *Paid in cash*
+    /// the answer the main plan, the files the files, *Your year* last year
+    /// on So far, a month's budget Budget, and *Paid in cash*
     /// its page.
     private func open(_ link: GlanceLink) {
         adoptLaunchLayout()
         switch link {
         case .today: navigation.showToday()
         case .plan: navigation.showPlan()
-        case .checkIn: navigation.startCheckIn()
+        case .files: navigation.showFiles()
         case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
         case .budget: navigation.showBudget()
         case .cash: navigation.payInCash()
         }
     }
 
-    /// A CSV or TSV file opened from Files or Finder starts an import (on
-    /// iPhone, "Import with profile…").
+    /// A bank's or broker's file opened from another app, Files or Finder is
+    /// added, like one picked in the app.
     private func openFile(_ url: URL) {
-        guard ["csv", "tsv", "txt"].contains(url.pathExtension.lowercased()) else { return }
+        guard AddedFileReader.canRead(url) else { return }
         adoptLaunchLayout()
-        navigation.startImport(url)
+        files.add([url])
     }
 
     /// At launch the layout may not be set yet, so on iPhone it's set here,
@@ -166,8 +167,8 @@ private struct LayoutFromSizeClass: ViewModifier {
     }
 }
 
-/// Sheets and covers over the whole app, and dropping a CSV file anywhere
-/// to import it.
+/// Sheets over the whole app, and adding files: picking them, or dropping
+/// them anywhere.
 ///
 /// Plus's paywall shows here, over the main navigation only, so never
 /// during first launch (UI.md, "Plus").
@@ -200,29 +201,15 @@ private struct AppPresentation: ViewModifier {
             .sheet(item: $plus.offer, onDismiss: { self.plus.offerClosed() }) { offer in
                 PlusPaywall(feature: offer.feature)
             }
-            #if os(iOS)
-            .fullScreenCover(isPresented: $navigation.isCheckInPresented) {
-                NavigationStack {
-                    CheckInScreen()
-                }
-            }
-            #endif
-            .dropDestination(for: URL.self) { urls, _ in
-                let files = urls.filter { $0.pathExtension.lowercased() == "csv" }
-                guard let file = files.first else { return false }
-                navigation.startImport(file, with: Array(files.dropFirst()))
-                return true
-            }
+            .modifier(AddingFiles())
     }
 }
 
 /// The content of an app-wide sheet.
 private struct AppSheetView: View {
     let sheet: AppSheet
-    @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        @Bindable var navigation = navigation
         switch sheet {
         case .settings:
             SettingsRoot()
@@ -236,15 +223,8 @@ private struct AppSheetView: View {
             }
         case .cash:
             NavigationStack { PaidInCashScreen() }
-        case .update(let accounts):
-            UpdateAccountsSheet(accounts: accounts)
-        case .importFile(let file):
-            NavigationStack {
-                ImportScreen(file: file)
-                    // Sync or Backups, pushed over the import when one of its
-                    // banners shows it: the import stays as it was under it.
-                    .navigationDestination(item: $navigation.libraryPage) { LibraryPageView(page: $0) }
-            }
+        case .files(let sheet):
+            FilesSheetView(sheet: sheet)
         }
     }
 }
@@ -256,7 +236,7 @@ struct LibraryPageView: View {
     var body: some View {
         switch page {
         case .sync: SyncPage()
-        case .files: BackupsScreen()
+        case .backups: BackupsScreen()
         }
     }
 }

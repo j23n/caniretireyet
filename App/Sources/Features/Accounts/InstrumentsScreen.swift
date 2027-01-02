@@ -20,7 +20,6 @@ import Tracker
 struct InstrumentsScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PriceStore.self) private var prices
-    @Environment(AppPreferences.self) private var preferences
     @State private var editing: InstrumentEditTarget?
     @State private var settingPrice: SetPriceTarget?
     @State private var selection: InstrumentID?
@@ -31,8 +30,8 @@ struct InstrumentsScreen: View {
     init() {}
 
     /// The line under the list.
-    static let footer = "Prices are also fetched at every check-in. "
-        + "Net worth uses the price on or before each check-in's date. "
+    static let footer = "Prices are also fetched when you add files. "
+        + "Net worth uses the price on or before each day. "
         + "Fill In Past Prices fetches those missing for earlier dates."
 
     var body: some View {
@@ -123,7 +122,7 @@ struct InstrumentsScreen: View {
             TableColumn("Latest price") { (instrument: Instrument) in
                 HStack(spacing: Metrics.xs) {
                     InstrumentLatestPriceLabel(latest: latest(of: instrument),
-                                               threshold: preferences.stalenessThreshold)
+                                               threshold: Valuator.defaultStalenessThreshold)
                     InstrumentUpdateIndicator(line: updateLine(of: instrument))
                 }
             }
@@ -174,7 +173,7 @@ struct InstrumentsScreen: View {
                         InstrumentEditor(instrumentID: instrument.id)
                     } label: {
                         InstrumentListRow(instrument: instrument, latest: latest(of: instrument),
-                                          threshold: preferences.stalenessThreshold,
+                                          threshold: Valuator.defaultStalenessThreshold,
                                           update: updateLine(of: instrument))
                     }
                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
@@ -238,7 +237,7 @@ struct InstrumentsScreen: View {
 
     private func latest(of instrument: Instrument) -> InstrumentLatestPrice? {
         InstrumentLatestPrice(of: instrument, prices: library.valuator.prices, today: .today(),
-                              stalenessThreshold: preferences.stalenessThreshold)
+                              stalenessThreshold: Valuator.defaultStalenessThreshold)
     }
 
     /// The instrument's line in the latest price update, if it's in it.
@@ -355,7 +354,6 @@ struct InstrumentEditor: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(PriceStore.self) private var prices
-    @Environment(AppPreferences.self) private var preferences
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
 
@@ -599,7 +597,7 @@ struct InstrumentEditor: View {
     }
 
     private func sourceFooter(_ form: InstrumentForm) -> String {
-        let text = "Where its price comes from at each check-in and with Update Prices. Without one, you type "
+        let text = "Where its price comes from when you add files and with Update Prices. Without one, you type "
             + "the price in. Only the symbol, the date and what you search for with Find… leave this device."
         guard let hint = form.symbolHint else { return text }
         return hint + " " + text
@@ -639,8 +637,8 @@ struct InstrumentEditor: View {
                 LabeledContent("Latest") {
                     InstrumentLatestPriceLabel(
                         latest: InstrumentLatestPrice(of: existing, prices: library.valuator.prices, today: .today(),
-                                                      stalenessThreshold: preferences.stalenessThreshold),
-                        threshold: preferences.stalenessThreshold)
+                                                      stalenessThreshold: Valuator.defaultStalenessThreshold),
+                        threshold: Valuator.defaultStalenessThreshold)
                 }
             }
             if let typedPrice {

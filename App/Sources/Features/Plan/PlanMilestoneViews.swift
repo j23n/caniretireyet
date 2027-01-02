@@ -63,7 +63,7 @@ struct PlanAllMilestones: View {
         let more: String = showsAllReached ? "Show Fewer" : "Show All \(reached.count)"
         return VStack(alignment: .leading, spacing: Metrics.s) {
             if reached.isEmpty {
-                Text("None yet since your first check-in. The next one shows above.")
+                Text("None yet. The next one shows above.")
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)

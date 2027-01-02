@@ -74,7 +74,7 @@ struct PastPricePlan: Hashable, Sendable {
         }
         lines += needs.indices.map { need in
             PastPriceLine(item: .index(need.index), kind: .index, title: InflationIndexText.title(of: need.index),
-                          source: InflationIndexText.source(of: need.index).map(CheckInPriceList.sourceName),
+                          source: InflationIndexText.source(of: need.index).map(PriceWords.sourceName),
                           dates: need.months.map(\.lastDay))
         }
         lines += needs.manualInstruments.sorted(by: byName).map { need in

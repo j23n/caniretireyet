@@ -50,20 +50,20 @@ struct LastMondayMoveTests {
     let history = [AnswerPoint(date: "2026-08-31", earliestAge: 64), AnswerPoint(date: "2026-09-30", earliestAge: nil),
                    AnswerPoint(date: "2026-10-21", earliestAge: 63)]
 
-    @Test func comparesWithTheCheckInBeforeTheLatest() throws {
+    @Test func comparesWithTheAnswerBeforeTheLatest() throws {
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03")
         // September recorded no age, so August is the one before.
-        let move = try #require(LastMondayMove(answer: answer, history: history, latestCheckIn: "2026-10-21"))
+        let move = try #require(LastMondayMove(answer: answer, history: history, before: "2026-10-21"))
         #expect(move == LastMondayMove(since: "2026-08-31", years: -1))
         #expect(move.isSooner)
-        #expect(GlanceText.move(move, relativeTo: "2026-10-23", locale: english) == "A year sooner since August")
+        #expect(GlanceText.move(move, relativeTo: "2026-10-23", locale: english) == "A year sooner since 31 Aug")
     }
 
     @Test func saysWhenItStayedOrMovedLater() {
         #expect(GlanceText.move(LastMondayMove(since: "2026-09-30", years: 0), relativeTo: "2026-10-23",
-                                locale: english) == "The same as in September")
+                                locale: english) == "The same as on 30 Sep")
         #expect(GlanceText.move(LastMondayMove(since: "2025-12-31", years: 2), relativeTo: "2026-01-31",
-                                locale: english) == "2 years later since December 2025")
+                                locale: english) == "2 years later since 31 Dec 2025")
     }
 
     @Test func countsWeeksWhenBothSayAMonday() throws {
@@ -71,22 +71,22 @@ struct LastMondayMoveTests {
         let before = AnswerPoint(date: "2026-09-30", earliestAge: 63, earliestMonday: "2051-04-10")
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03",
                                       earliestMonday: "2051-03-27")
-        let move = try #require(LastMondayMove(answer: answer, history: [before], latestCheckIn: "2026-10-31"))
+        let move = try #require(LastMondayMove(answer: answer, history: [before], before: "2026-10-31"))
         #expect(move.weeks == -2)
         #expect(move.isSooner && !move.isSame)
-        #expect(GlanceText.move(move, relativeTo: "2026-10-31", locale: english) == "2 weeks sooner since September")
+        #expect(GlanceText.move(move, relativeTo: "2026-10-31", locale: english) == "2 weeks sooner since 30 Sep")
 
         // A birthday crossed by a week isn't a year.
         let later = LastMondayMove(since: "2026-09-30", years: 1, weeks: 1)
-        #expect(GlanceText.move(later, relativeTo: "2026-10-31", locale: english) == "1 week later since September")
+        #expect(GlanceText.move(later, relativeTo: "2026-10-31", locale: english) == "1 week later since 30 Sep")
         let same = LastMondayMove(since: "2026-09-30", years: 0, weeks: 0)
-        #expect(GlanceText.move(same, relativeTo: "2026-10-31", locale: english) == "The same as in September")
+        #expect(GlanceText.move(same, relativeTo: "2026-10-31", locale: english) == "The same as on 30 Sep")
     }
 
     @Test func noneWithoutAnEarlierAge() {
         let answer = RetirementAnswer(confidence: 0.9, earliestAge: 63, earliestDate: "2051-04-03")
-        #expect(LastMondayMove(answer: answer, history: Array(history.suffix(2)), latestCheckIn: "2026-10-21") == nil)
+        #expect(LastMondayMove(answer: answer, history: Array(history.suffix(2)), before: "2026-10-21") == nil)
         #expect(LastMondayMove(answer: RetirementAnswer(confidence: 0.9), history: history,
-                               latestCheckIn: "2026-10-21") == nil)
+                               before: "2026-10-21") == nil)
     }
 }

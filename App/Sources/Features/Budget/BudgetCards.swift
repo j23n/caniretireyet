@@ -69,6 +69,8 @@ struct BudgetMonthCard: View {
     let month: BudgetMonth
     let result: BudgetResult?
     let words: BudgetWords
+    /// The day the files go to, when they don't have all of the month yet.
+    var upTo: CalendarDate?
     let back: (() -> Void)?
     let on: (() -> Void)?
 
@@ -76,6 +78,12 @@ struct BudgetMonthCard: View {
         Card {
             PeriodTitle(title: words.month(month.month), leftOver: result?.leftOver, words: words,
                         previous: "Previous month", next: "Next month", back: back, on: on)
+            if let upTo {
+                Text(verbatim: "up to \(AmountFormat.shortDate(upTo, locale: words.locale))")
+                    .font(.app(.footnote))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .privacySensitiveInFeedback()
+            }
             BudgetStrip(pieces: words.pieces(month, result), whole: result?.budget ?? month.spent)
             LineOrStack(spent, of, spread: true)
             if let result {
