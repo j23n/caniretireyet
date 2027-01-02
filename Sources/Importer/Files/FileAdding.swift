@@ -48,7 +48,10 @@ extension Records {
             if let here = imports[file.id], here.unfiled == nil { result.known.append(file.name) } else { new.append(file) }
         }
         var reader = FileReader(library: library, earlier: earlierFiles, today: today)
-        for (file, reading) in zip(new, reader.read(new.map { ($0.name, $0.data) })) {
+        let readings = reader.read(new.map { ($0.name, $0.data) })
+        // The longest first, so that a part of it says nothing new wherever it was given.
+        let order = new.indices.sorted { (readings[$1].rowCount, $0) < (readings[$0].rowCount, $1) }
+        for (file, reading) in order.map({ (new[$0], readings[$0]) }) {
             switch reading {
             case .read(let read):
                 take(read, file.id, library: library, reader: reader, addedAt: addedAt, into: &result)

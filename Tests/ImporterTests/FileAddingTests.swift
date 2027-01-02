@@ -81,10 +81,12 @@ import Model
     }
 
     @Test func aPartOfAFileAddedWithItChangesNothing() {
-        var records = records([])
         let part = file("checking-part.csv", "12/05/2026,Grocer,-96.00,900.00", "12/15/2026,Payroll Acme,2000.00,2900.00")
-        let added = add([december, part], to: &records)
-        #expect(added.added.count == 1 && added.known == ["checking-part.csv"])
+        for files in [[december, part], [part, december]] {
+            var records = records([])
+            let added = add(files, to: &records)
+            #expect(added.added == [december.id] && added.known == ["checking-part.csv"])
+        }
     }
 
     @Test func twoUnreadableFilesOfOneNameStayApart() {

@@ -104,6 +104,11 @@ public enum FileReading: Sendable {
     case unknown(UnknownFile)
     case unread(UnreadFile)
 
+    /// How many transactions or trades it has.
+    var rowCount: Int {
+        if case .read(let file) = self { file.lines.count + file.trades.count } else { 0 }
+    }
+
     public var name: String {
         switch self {
         case .read(let file): file.name
