@@ -106,8 +106,7 @@ extension Records {
         }
         if before.isCorrection, change.after?.isRemoved ?? true {
             // Without it, the balance you set doesn't hold either.
-            typedValues[ValuationKey(account: key.account, date: key.date)] = nil
-            choices[key] = nil
+            removeBalance(of: key.account, on: key.date)
             return
         }
         var choice = choices[key] ?? LineChoice()
@@ -143,8 +142,7 @@ extension Records {
         guard let value = change.after else {
             guard change.before?.source != .onItsWay else { return }
             if typedValues[key]?.isCorrection == true {
-                // What the files say for the day counts again.
-                typedValues[key] = nil
+                removeBalance(of: key.account, on: key.date)
                 return
             }
             let isTyped = typedValues[key].map { !$0.isHidden } ?? false

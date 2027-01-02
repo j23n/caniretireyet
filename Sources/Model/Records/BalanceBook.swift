@@ -62,10 +62,10 @@ struct BalanceBook {
                 byDate[value.date] = Known(date: value.date, amount: amount, given: value)
             }
         }
-        for typed in typed where !typed.isCorrection {
+        for typed in typed {
             if typed.isHidden {
                 byDate[typed.value.date] = nil
-            } else if let amount = typed.value.balance ?? typed.value.cash {
+            } else if !typed.isCorrection, let amount = typed.value.balance ?? typed.value.cash {
                 byDate[typed.value.date] = Known(date: typed.value.date, amount: amount, typed: typed)
             }
         }

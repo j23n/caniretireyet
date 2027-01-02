@@ -123,7 +123,7 @@ extension Records {
                 byDate[value.date] = value
             }
         }
-        for typed in typed { byDate[typed.value.date] = typed.isHidden ? nil : typed.value }
+        for typed in typed { byDate[typed.value.date] = typed.hasValue ? typed.value : nil }
         var values = byDate.values.sorted { $0.date < $1.date }
         guard !paidIn.isEmpty else { return values }
         for place in values.indices.dropFirst() where values[place].saved == nil && account.asksForSaved(of: values[place]) {

@@ -421,6 +421,26 @@ struct RecordsTests {
         records.record(after, over: sorted)
         #expect(correction(records) == nil)
         #expect(records.typedValues.values.allSatisfy { !$0.isHidden })
+        // Set again, it starts without what was said about it.
+        records.setBalance(2260, of: Self.checking, on: "2026-02-10")
+        #expect(correction(records)?.category == nil && correction(records)?.statementClass == .ignore)
+    }
+
+    @Test("A file's balance that was deleted stays deleted after a balance set in its place is removed")
+    func setOverDeleted() {
+        var records = records()
+        records.add([january()])
+        let before = records.library()
+        var after = before
+        after.removeValuation(ValuationKey(account: Self.checking, date: "2026-01-31"))
+        records.record(after, over: before)
+        let deleted = records
+        let worked = records.workedOutBalance(of: Self.checking, on: "2026-01-31")
+        records.setBalance(2260, of: Self.checking, on: "2026-01-31")
+        #expect(value(records.library(), Self.checking, "2026-01-31")?.balance == 2260)
+        #expect(records.workedOutBalance(of: Self.checking, on: "2026-01-31") == worked)
+        records.removeBalance(of: Self.checking, on: "2026-01-31")
+        #expect(records == deleted)
     }
 
     @Test("What was paid in makes the rest of a typed value interest, or what markets did")

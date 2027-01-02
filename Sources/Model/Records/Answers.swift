@@ -75,8 +75,13 @@ public struct TypedValue: Codable, Hashable, Sendable {
     public var isHidden: Bool
     /// Whether the account's transactions have to lead to it: what they're
     /// off by becomes a transaction of its own (``DataSource/correction``),
-    /// until files bring what was missing.
+    /// until files bring what was missing. One that's hidden too was set over
+    /// a value taken away, which stays away when the balance is removed.
     public var isCorrection: Bool
+
+    /// Whether it says what the account was worth, not only that another
+    /// value doesn't count.
+    public var hasValue: Bool { isCorrection || !isHidden }
 
     public init(_ value: Valuation, from: CalendarDate? = nil, batch: ImportMark? = nil, isHidden: Bool = false,
                 isCorrection: Bool = false) {

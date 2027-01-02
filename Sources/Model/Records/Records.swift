@@ -115,6 +115,14 @@ extension CoveredDays {
     }
 }
 
+extension TypedValue {
+    /// What's left of a balance you set once it's removed: that the value
+    /// it was set over is taken away, if it was.
+    var withoutCorrection: TypedValue? {
+        isHidden ? TypedValue(Valuation(account: value.account, date: value.date), isHidden: true) : nil
+    }
+}
+
 // MARK: - What you say
 
 extension Records {
@@ -139,8 +147,20 @@ extension Records {
     /// a transaction of its own (``DataSource/correction``), which changes
     /// with the files added later, and goes once they add up.
     public mutating func setBalance(_ balance: Decimal, of account: AccountID, on date: CalendarDate, batch: ImportMark? = nil) {
+        let key = ValuationKey(account: account, date: date)
+        let isHidden = typedValues[key]?.isHidden ?? false
         type(balance, of: account, on: date, batch: batch)
-        typedValues[ValuationKey(account: account, date: date)]?.isCorrection = true
+        typedValues[key]?.isCorrection = true
+        typedValues[key]?.isHidden = isHidden
+    }
+
+    /// Takes a balance you set back, with what you said about its
+    /// correction. What the files say for the day counts again.
+    public mutating func removeBalance(of account: AccountID, on date: CalendarDate) {
+        let key = ValuationKey(account: account, date: date)
+        guard let set = typedValues[key], set.isCorrection else { return }
+        typedValues[key] = set.withoutCorrection
+        choices[BankLineKey(account: account, date: date, id: .correction)] = nil
     }
 
     /// What an account's transactions lead to on a day, without the balance
@@ -166,9 +186,8 @@ extension Records {
     public func workedOutBalance(of account: AccountID, on date: CalendarDate) -> WorkedOutBalance {
         guard let known = accounts[account] else { return WorkedOutBalance(addsUp: false, hasEarlier: false) }
         let book = AccountBook(self)
-        let typed = typedValues.values.filter {
-            $0.value.account == account && !($0.isCorrection && $0.value.date >= date)
-        }
+        let typed = typedValues.values.filter { $0.value.account == account }
+            .compactMap { $0.isCorrection && $0.value.date >= date ? $0.withoutCorrection : $0 }
         let balances = BalanceBook(known, entries: book.entries[account] ?? [], files: book.files, typed: typed,
                                    choices: choices)
         return WorkedOutBalance(amount: balances.workedOut(on: date), addsUp: balances.addsUp(around: date),

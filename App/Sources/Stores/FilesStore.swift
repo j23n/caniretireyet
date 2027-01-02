@@ -275,7 +275,7 @@ final class FilesStore {
     }
 
     func removeBalance(of account: AccountID, on date: CalendarDate) {
-        change(saying: "Balance removed") { $0.typedValues[ValuationKey(account: account, date: date)] = nil }
+        change(saying: "Balance removed") { $0.removeBalance(of: account, on: date) }
     }
 
     /// Takes the last change back.
