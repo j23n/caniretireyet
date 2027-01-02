@@ -481,7 +481,7 @@ Everything the app knows comes from files of banks and brokers, and from a few t
 - **After every change** today's prices are fetched (Settings can turn this off) and the plan's answer is worked out and recorded for the day.
 - **An account's files** are on its sheet: each with its days and how many transactions it brought, and *Remove*.
 - **Typed values.** An account without files (a pension, a home) has *Update* on its page: what it's worth now, and what was paid in since the last value. The rest is markets.
-- **The first time**, with no accounts, the files start them: "3 accounts found", each with its bank and days, then *Add an Account Without Files…*, *Add More…* and *Continue*. First launch's rough amounts give way to the accounts that stand for them: each new account takes what it holds off the amount it belongs to, and once they hold half of it the rest goes too, and its guess of a month to what the files say once they have three whole months, unless you changed it. Past prices that the files need are fetched by themselves. *Undo* takes that back too.
+- **The first time**, with no accounts, the files start them: "3 accounts found", each with its days, then *Add an Account Without Files…*. First launch's rough amounts give way to the accounts that stand for them: each new account takes what it holds off the amount it belongs to, and once they hold half of it the rest goes too, and its guess of a month to what the files say once they have three whole months, unless you changed it. Past prices that the files need are fetched by themselves. *Undo* takes that back too.
 - **Transactions** of the files are in [Budget](#budget), to sort, and on the account's page. A month whose files end early says "up to Dec 20" in Budget.
 
 ## Accounts

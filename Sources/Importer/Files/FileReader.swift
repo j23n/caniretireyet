@@ -69,7 +69,9 @@ public struct FileReader: Sendable {
 
     /// Reads a file whose columns were set by hand.
     public mutating func read(_ name: String, _ session: ImportSession, account: AccountID? = nil) -> FileReading {
-        read(name, session, profiles: [], account: account)
+        var session = session
+        settleDates(&session)
+        return read(name, session, profiles: [], account: account)
     }
 
     private mutating func read(_ name: String, _ session: ImportSession, profiles: [ImportProfile],

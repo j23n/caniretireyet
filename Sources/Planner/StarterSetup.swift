@@ -336,10 +336,14 @@ extension Library {
         var new = Decimal(0), earlier = Decimal(0)
         for account in accountsReplacing(estimate) {
             guard let value = valuator.value(of: account.id, on: date) else { continue }
+            func converted(_ amount: Decimal, from currency: CurrencyCode) -> Decimal {
+                valuator.fx.convert(amount, from: currency, to: estimate.currency, on: date) ?? amount
+            }
             // Before prices are fetched, what something cost stands for what it's worth.
-            let unpriced = value.isComplete ? 0 : value.valuation?.positions.reduce(Decimal(0)) { $0 + ($1.costBasis ?? 0) } ?? 0
-            let held = max(abs(value.knownValue), unpriced)
-            let worth = valuator.fx.convert(held, from: account.currency, to: estimate.currency, on: date) ?? held
+            let unpriced = value.isComplete ? 0 : value.valuation?.positions.reduce(Decimal(0)) { sum, position in
+                sum + converted(position.costBasis ?? 0, from: instruments[position.instrument]?.currency ?? account.currency)
+            } ?? 0
+            let worth = max(converted(abs(value.knownValue), from: value.currency), unpriced)
             if before.accounts[account.id].flatMap(before.firstKnownDay) == nil { new += worth } else { earlier += worth }
         }
         let size = abs(guess)

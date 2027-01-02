@@ -142,10 +142,11 @@ final class FilesStore {
         unknown.merge(result.value.unknown) { $1 }
         leftOut.merge(result.value.leftOut) { $1 }
         unknownTypes.merge(result.value.unknownTypes) { $1 }
-        let names = Set((failed + result.value.unread).map(\.name))
-        unread.removeAll { names.contains($0.file.name) }
+        // The same file again takes the place of its card.
+        let again = failed + result.value.unread
+        unread.removeAll { card in again.contains { $0.id == card.file.id && ($0.id != nil || $0.name == card.file.name) } }
         unread += failed.map { Unread(file: $0) }
-        unread += result.value.unread.map { file in Unread(file: file, data: files.first { $0.name == file.name }) }
+        unread += result.value.unread.map { file in Unread(file: file, data: files.first { $0.id == file.id }) }
         let count = result.value.added.count
         if count > 0 {
             latest = Latest(batch: batch, counts: result.counts)

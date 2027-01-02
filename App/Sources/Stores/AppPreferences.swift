@@ -92,7 +92,8 @@ final class AppPreferences {
         fetchesPrices = defaults.object(forKey: Keys.fetchesPrices) as? Bool ?? true
         futureHorizon = FutureHorizon(stored: defaults.string(forKey: Keys.futureHorizon))
         notes = NoteSettings(
-            yourYear: defaults.bool(forKey: Keys.notesYourYear),
+            // Until it's set, it's on for who had the monthly note of earlier versions.
+            yourYear: defaults.object(forKey: Keys.notesYourYear) as? Bool ?? defaults.bool(forKey: Keys.monthlyNote),
             birthday: defaults.bool(forKey: Keys.notesBirthday),
             recordsAnniversary: defaults.bool(forKey: Keys.notesRecordsAnniversary),
             planCheckUp: defaults.bool(forKey: Keys.notesPlanCheckUp))
@@ -112,6 +113,7 @@ final class AppPreferences {
 
     private enum Keys {
         static let fetchesPrices = "fetchPricesOnCheckIn"
+        static let monthlyNote = "checkInReminder.enabled"
         static let notesYourYear = "notes.yourYear"
         static let notesBirthday = "notes.birthday"
         static let notesRecordsAnniversary = "notes.recordsAnniversary"

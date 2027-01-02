@@ -95,6 +95,23 @@ struct FilesStoreTests {
         #expect(model.library.library.valuations(for: "401k") == PreviewLibrary.us.valuations(for: "401k"))
     }
 
+    @Test func aFileOpenedDuringFirstLaunchIsAddedAfterIt() async throws {
+        let model = await model()
+        model.navigation.finishesOnboarding = true
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent(PreviewFiles.checking.name)
+        try Data(PreviewFiles.checking.text.utf8).write(to: url)
+        model.files.add([url])
+        await model.files.settle()
+        #expect(model.files.latest == nil)
+        model.navigation.finishesOnboarding = false
+        // The model notices by itself.
+        for _ in 0..<100 where model.files.latest == nil { try await Task.sleep(for: .milliseconds(50)) }
+        #expect(model.files.latest?.counts["checking"] == 10)
+    }
+
     @Test func anAccountTakesWhatItHoldsOffARoundAmount() async throws {
         let suite = "files-\(#function)"
         UserDefaults().removePersistentDomain(forName: suite)

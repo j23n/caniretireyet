@@ -86,10 +86,13 @@ public struct UnreadFile: Hashable, Sendable {
         case rows
     }
 
+    /// The file, once it was read: two can have the same name.
+    public var id: ImportID?
     public var name: String
     public var reason: Reason
 
-    public init(name: String, reason: Reason) {
+    public init(id: ImportID? = nil, name: String, reason: Reason) {
+        self.id = id
         self.name = name
         self.reason = reason
     }
