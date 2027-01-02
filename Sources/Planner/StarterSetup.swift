@@ -1,5 +1,6 @@
 import Foundation
 import Model
+import Tracker
 
 /// What first launch asks (UI.md, "Empty states and first launch"): round
 /// amounts of what you have today and still owe, what you take home, pay
@@ -306,15 +307,37 @@ extension Library {
             .sorted { $0.name < $1.name }
     }
 
-    /// The open accounts with values that can replace `estimate`: not
+    /// The open accounts with values or trades that can replace `estimate`: not
     /// estimates themselves, of a kind that replaces it
     /// (``Account/kindsReplacingEstimate``), by name.
     public func accountsReplacing(_ estimate: Account) -> [Account] {
         let kinds = estimate.kindsReplacingEstimate
         return accounts.values
             .filter { !$0.isStartingEstimate && !$0.isClosed && kinds.contains($0.kind) }
-            .filter { !valuations(for: $0.id).isEmpty }
+            .filter { firstKnownDay(of: $0) != nil }
             .sorted { $0.name < $1.name }
+    }
+
+    /// The day what `account` holds is first known: of its first value, or
+    /// of its first trade when it records them.
+    private func firstKnownDay(of account: Account) -> CalendarDate? {
+        let trades = account.recordsTrades ? trades(for: account.id).map(\.date) : []
+        return (valuations(for: account.id).map(\.date) + trades).min()
+    }
+
+    /// Whether the accounts that replace `estimate` hold at least half of
+    /// it on `date`. With less, the files of another one are still to come,
+    /// and without the estimate most of the money would be gone.
+    public func holdEnough(toReplace estimate: Account, on date: CalendarDate) -> Bool {
+        let valuator = Valuator(library: self)
+        guard let guess = valuator.value(of: estimate.id, on: date)?.knownValue else { return false }
+        let held = accountsReplacing(estimate).reduce(Decimal(0)) { sum, account in
+            guard let value = valuator.value(of: account.id, on: date) else { return sum }
+            // Before prices are fetched, what something cost stands for what it's worth.
+            let unpriced = value.isComplete ? 0 : value.valuation?.positions.reduce(Decimal(0)) { $0 + ($1.costBasis ?? 0) } ?? 0
+            return sum + max(abs(value.knownValue), unpriced)
+        }
+        return held * 2 >= abs(guess)
     }
 
     /// How the accounts that can replace `estimate` replace it
@@ -322,7 +345,7 @@ extension Library {
     /// one of its own kind (else any) whose values start first.
     public func replacement(of estimate: Account) -> EstimateReplacement? {
         let starts = accountsReplacing(estimate).compactMap { account in
-            valuations(for: account.id).map(\.date).min().map { (account, $0) }
+            firstKnownDay(of: account).map { (account, $0) }
         }
         guard let first = starts.map(\.1).min() else { return nil }
         if first <= estimate.opened { return .remove }

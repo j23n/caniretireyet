@@ -24,7 +24,7 @@ enum PlanInterpreter {
         }
         let startDate = plan.startDate(in: library, today: options.today)
         if plan.portfolio.effectiveStart == .latestCheckIn, library.latestValuationDate == nil {
-            warning("planner.noCheckIn", "There is no check-in yet, so the plan starts today with nothing saved.",
+            warning("planner.noCheckIn", "Nothing is recorded yet, so the plan starts today with nothing saved.",
                     .portfolio)
         }
         let currentAge = birthDate.wholeYears(to: startDate)
