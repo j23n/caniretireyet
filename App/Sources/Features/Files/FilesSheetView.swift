@@ -497,6 +497,7 @@ private struct ValueSheet: View {
                                     text: $paidIn, prompt: "Optional", suffix: symbol)
                 }
             }
+            .labeledContentStyle(.cardField)
             .onCard()
         } confirm: {
             Button("Save") {
@@ -560,9 +561,13 @@ struct BalanceSheet: View {
                                 } ?? "",
                                 suffix: AmountFormat.symbol(for: account.currency, locale: locale))
                 Divider()
-                DatePicker("On", selection: day, in: ...CalendarDate.today().dateValue, displayedComponents: .date)
-                    .personalControl()
+                LabeledContent("On") {
+                    DatePicker("On", selection: day, in: ...CalendarDate.today().dateValue, displayedComponents: .date)
+                        .labelsHidden()
+                        .personalControl()
+                }
             }
+            .labeledContentStyle(.cardField)
             .onCard()
             if let workedOut, let line = words.balance(amount, workedOut: workedOut, in: account) {
                 AmountSentenceText(line)

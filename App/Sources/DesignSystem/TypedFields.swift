@@ -69,6 +69,22 @@ struct FormTextField: View {
     }
 }
 
+/// A row of fields on a card, outside a form: the label on the left and
+/// the field on the right. Without a form, the Mac centers the two.
+struct CardFieldStyle: LabeledContentStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Metrics.m) {
+            configuration.label
+            Spacer(minLength: 0)
+            configuration.content
+        }
+    }
+}
+
+extension LabeledContentStyle where Self == CardFieldStyle {
+    static var cardField: CardFieldStyle { CardFieldStyle() }
+}
+
 /// An amount typed on a card, outside a form: the currency's symbol, then
 /// the field, in a rounded outline (`typedFieldOutline(isFocused:)`). Not
 /// `.privacySensitive()`: what you type shows while amounts are hidden.
