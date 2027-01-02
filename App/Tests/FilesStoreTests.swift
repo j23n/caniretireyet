@@ -136,7 +136,9 @@ struct FilesStoreTests {
         let day: CalendarDate = "2026-12-31"
         model.files.setBalance(16_700, of: "checking", on: day, saying: "Set")
         await model.files.settle()
-        let correction = try #require(model.library.library.lines(for: "checking").first(where: \.isCorrection))
+        let lines = model.library.library.lines(for: "checking")
+        let corrected = lines.first { $0.isCorrection }
+        let correction = try #require(corrected)
         #expect(correction.amount == PreviewLibrary.d("-81.15"))
         #expect(model.library.library.valuations(for: "checking").last?.balance == 16_700)
         #expect(model.library.isSetBalance(ValuationKey(account: "checking", date: day)))
