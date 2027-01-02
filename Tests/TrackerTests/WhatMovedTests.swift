@@ -84,6 +84,9 @@ struct WhatMovedTests {
         spending.recordedSpent = 3340
         #expect(moved.spent(in: spending)?.elsewhere == 490)
         #expect(moved.spent(in: spending)?.isDebtAlone == false)
+        // Spending didn't count the payment.
+        spending.recordedSpent = 2000
+        #expect(moved.spent(in: spending) == WhatMoved.SpentInMonth(spent: 2000, elsewhere: -850))
         // Another month, and days that don't start with it.
         var other = spending
         other.month = "2026-02"

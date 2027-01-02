@@ -170,19 +170,25 @@ enum TodayMoved {
     }
 
     /// What the line between *Spent* and *You saved* is, in words, under
-    /// the bars; `nil` without one.
-    static func elsewhereWords(_ month: WhatMoved.SpentInMonth?, currency: CurrencyCode,
+    /// the bars (``whatChanged(_:month:)``'s `lines`); `nil` without one.
+    static func elsewhereWords(_ month: WhatMoved.SpentInMonth?, in lines: [TodayMovedLine], currency: CurrencyCode,
                                locale: Locale = .current) -> AmountSentence? {
-        guard let month, month.elsewhere != 0 else { return nil }
-        guard month.debtPaid > 0 else {
-            return AmountSentence("Elsewhere is money that Spending doesn’t count, such as what was paid from "
+        guard let month, let line = lines.first(where: { [.debtPaid, .elsewhere].contains($0.kind) }) else {
+            return nil
+        }
+        var words = AmountSentence()
+        if month.debtPaid > 0 {
+            let debt = AmountFormat.amount(month.debtPaid, currency: currency, locale: locale)
+            words = "\(amount: debt) of what was spent paid off debt, which counts as saved."
+            if !month.isDebtAlone {
+                words.append(words: " The rest of Elsewhere is money that Spending doesn’t count.")
+            }
+        } else {
+            words.append(words: "Elsewhere is money that Spending doesn’t count, such as what was paid from "
                 + "another account.")
         }
-        let debt = AmountFormat.amount(month.debtPaid, currency: currency, locale: locale)
-        var words: AmountSentence = "\(amount: debt) of what was spent paid off debt, which counts as saved."
-        if !month.isDebtAlone {
-            words.append(words: " The rest of Elsewhere is money that Spending doesn’t count.")
-        }
+        // A one-off shares the column when there are too many.
+        if line.amount != month.elsewhere { words.append(words: " A one-off is in Elsewhere too.") }
         return words
     }
 

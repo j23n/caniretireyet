@@ -168,13 +168,15 @@ struct WhatChangedScreen: View {
 
     var body: some View {
         let month = spendingStore.spent(in: moved)
+        let lines = TodayMoved.whatChanged(moved, month: month)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Card {
-                    WhatChangedSteps(lines: TodayMoved.whatChanged(moved, month: month), height: 200)
+                    WhatChangedSteps(lines: lines, height: 200)
                     SavingAsTimeText(saved: moved.saved, markets: moved.markets,
                                      yearlySpending: library.mainPlan?.spending.retired)
-                    if let words = TodayMoved.elsewhereWords(month, currency: library.baseCurrency, locale: locale) {
+                    if let words = TodayMoved.elsewhereWords(month, in: lines, currency: library.baseCurrency,
+                                                              locale: locale) {
                         AmountSentenceText(words)
                             .font(.app(.footnote))
                             .foregroundStyle(Palette.secondaryInk)

@@ -139,11 +139,14 @@ struct TodayMovedTests {
         #expect(lines.map(\.kind) == [.cameIn, .tax, .spent, .elsewhere, .saved, .markets, .other, .total])
         #expect(lines[3].amount == 750)
         #expect(TodayMoved.levels(lines)[3] == 1_880)
+        #expect(TodayMoved.elsewhereWords(month, in: lines, currency: .eur)?.text
+            .hasSuffix("counts as saved. A one-off is in Elsewhere too.") == true)
     }
 
     @Test func wordsSayWhatTheRestIs() throws {
         func words(_ month: WhatMoved.SpentInMonth?) -> String? {
-            TodayMoved.elsewhereWords(month, currency: .eur, locale: Locale(identifier: "en_US"))?.text
+            TodayMoved.elsewhereWords(month, in: TodayMoved.payLines(pay, month: month), currency: .eur,
+                                      locale: Locale(identifier: "en_US"))?.text
         }
         #expect(words(nil) == nil)
         #expect(words(WhatMoved.SpentInMonth(spent: 3_000, elsewhere: 0)) == nil)

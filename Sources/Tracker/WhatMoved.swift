@@ -153,7 +153,9 @@ extension WhatMoved {
         /// counts it as spent. Below zero, money was spent that Spending
         /// doesn't count.
         public let elsewhere: Decimal
-        /// What loans and mortgages were paid down by, at least zero.
+        /// What loans and mortgages were paid down by, as part of what's
+        /// ``elsewhere``: zero while that isn't above zero, as when they
+        /// were paid from an account that Spending doesn't count.
         public let debtPaid: Decimal
 
         /// Whether paying off debt is all of ``elsewhere``.
@@ -172,7 +174,8 @@ extension WhatMoved {
     public func spent(in month: SpendingMonth) -> SpentInMonth? {
         guard let pay, !month.isEmpty, to.yearMonth == month.month, from == month.month.previous.lastDay,
               (pay.from ?? from) == from, (pay.through ?? to) == to else { return nil }
-        return SpentInMonth(spent: month.spent, elsewhere: month.spent - pay.spent, debtPaid: max(debtPaid, 0))
+        let elsewhere = month.spent - pay.spent
+        return SpentInMonth(spent: month.spent, elsewhere: elsewhere, debtPaid: elsewhere > 0 ? max(debtPaid, 0) : 0)
     }
 }
 
