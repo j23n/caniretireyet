@@ -10,18 +10,24 @@ import Tracker
 
 // MARK: - Spending
 
-/// What the latest month cost, in the Mac's menu bar panel, and its bar.
+/// What the last whole month cost of what was planned, in the Mac's menu
+/// bar panel, and its bar.
 struct BudgetTileFigures: View {
     let month: BudgetMonth
+    let planned: Decimal?
     let words: BudgetWords
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            AmountText(month.spent, tabular: false)
+            AmountSentenceText("\(amount: words.amount(month.spent)) spent")
                 .font(.figure)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-            BudgetStrip(pieces: words.pieces(month), whole: month.spent, height: 10)
+            AmountSentenceText(words.planned(planned, in: month))
+                .font(.app(.footnote))
+                .opacity(0.8)
+                .fixedSize(horizontal: false, vertical: true)
+            BudgetStrip(pieces: words.pieces(month), whole: planned ?? month.spent, height: 10)
                 .padding(.top, Metrics.s)
         }
     }

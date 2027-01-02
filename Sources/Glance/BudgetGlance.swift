@@ -2,10 +2,10 @@ import Foundation
 import Model
 import Tracker
 
-/// What a month cost, for the widgets (UI.md, "Widgets").
+/// What a month cost and what was planned for it, for the widgets (UI.md,
+/// "Widgets").
 public struct BudgetGlance: Hashable, Sendable, Codable {
-    /// The latest month with something to show, which needn't be the
-    /// calendar's.
+    /// The last whole month.
     public var month: YearMonth
     /// Every group with spending, the most spent first.
     public var groups: [GroupGlance]
@@ -13,16 +13,21 @@ public struct BudgetGlance: Hashable, Sendable, Codable {
     public var rest: Decimal
     /// Everything spent, without tax.
     public var spent: Decimal
+    /// What the main plan had for the month; `nil` without a plan, and in a
+    /// snapshot written before there was one.
+    public var planned: Decimal?
 
-    public init(month: YearMonth, groups: [GroupGlance], rest: Decimal = 0, spent: Decimal) {
+    public init(month: YearMonth, groups: [GroupGlance], rest: Decimal = 0, spent: Decimal, planned: Decimal? = nil) {
         self.month = month
         self.groups = groups
         self.rest = rest
         self.spent = spent
+        self.planned = planned
     }
 
-    /// `month` as Spending shows it; `nil` for one with nothing recorded.
-    public init?(_ month: BudgetMonth, settings: LibrarySettings) {
+    /// `month` as Spending shows it, with what was `planned` for it; `nil`
+    /// for one with nothing recorded.
+    public init?(_ month: BudgetMonth, planned: Decimal? = nil, settings: LibrarySettings) {
         guard !month.isEmpty else { return nil }
         let groups = month.spending.entries.filter { $0.amount > 0 }
             .sorted { ($1.amount, $0.category) < ($0.amount, $1.category) }
@@ -32,12 +37,7 @@ public struct BudgetGlance: Hashable, Sendable, Codable {
                                    color: category.effectiveColor, spent: entry.amount)
             }
         self.init(month: month.month, groups: groups, rest: month.spent - groups.reduce(0) { $0 + $1.spent },
-                  spent: month.spent)
-    }
-
-    /// The days left of ``month`` after `today`; `nil` once it's over.
-    public func daysToGo(on today: CalendarDate) -> Int? {
-        today.yearMonth == month ? today.days(to: month.lastDay) : nil
+                  spent: month.spent, planned: planned)
     }
 }
 

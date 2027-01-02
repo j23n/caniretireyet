@@ -51,8 +51,8 @@ private struct MenuBarLabel: View {
     }
 }
 
-/// What a click on the menu bar item shows: your last Monday, the latest
-/// month's spending, and ways into the app.
+/// What a click on the menu bar item shows: your last Monday, the last
+/// whole month's spending, and ways into the app.
 struct MenuBarPanel: View {
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -122,14 +122,14 @@ struct MenuBarPanel: View {
 
     @ViewBuilder
     private var month: some View {
-        if library.phase == .ready, case let month = budgets.month(budgets.latestMonth), !month.isEmpty {
+        if library.phase == .ready, case let month = budgets.month(budgets.lastWholeMonth), !month.isEmpty {
             let words = BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
             Button { open { $0.showBudget(BudgetPlace(month: month.month)) } } label: {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: "Spent in \(words.month(month.month))")
+                    Text("Spending")
                         .font(.app(.footnote).weight(.semibold))
                         .foregroundStyle(Palette.secondaryInk)
-                    BudgetTileFigures(month: month, words: words)
+                    BudgetTileFigures(month: month, planned: budgets.planned(in: month), words: words)
                         .foregroundStyle(Palette.ink)
                 }
                 .padding(Metrics.m)

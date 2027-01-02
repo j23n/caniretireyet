@@ -3,21 +3,14 @@ import Model
 import SwiftUI
 import WidgetKit
 
-// What the latest month cost (UI.md, "Widgets"), in all and by category. It
-// opens Spending. While the device is locked the bar keeps its shape and
+// What the last whole month cost (UI.md, "Widgets"), of what was planned and
+// by category. It opens Spending. While the device is locked the bar keeps its shape and
 // amounts draw as placeholders.
 
 extension BudgetGlance {
     /// "December".
     func monthName(locale: Locale) -> String {
         AmountFormat.monthName(month.firstDay, locale: locale)
-    }
-
-    /// "8 days to go", "Last day"; `nil` once the month is over.
-    func toGo(on today: CalendarDate) -> String? {
-        daysToGo(on: today).map { days in
-            days == 0 ? "Last day" : "\(days) day\(days == 1 ? "" : "s") to go"
-        }
     }
 }
 
@@ -27,15 +20,15 @@ struct MonthWidget: Widget {
     static let kind = "Month"
 
     var body: some WidgetConfiguration {
-        glance(kind: Self.kind, name: "Your month", description: "What you spent this month, by category.",
+        glance(kind: Self.kind, name: "Your month", description: "What you spent last month, by category, and what was planned.",
                families: [.medium, .large], link: .budget) { entry, family in
             MonthSpending(entry: entry, showsGroups: family == .large)
         }
     }
 }
 
-/// "Spent in November", what it was, the bar, and in the large size a row
-/// for each category.
+/// "Spent in November", what it was and what was planned, the bar, and in
+/// the large size a row for each category.
 struct MonthSpending: View {
     var entry: GlanceEntry
     var showsGroups: Bool
@@ -55,23 +48,21 @@ struct MonthSpending: View {
 
     private func content(_ month: BudgetGlance, _ money: WidgetMoney) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                WidgetLabel(title: "Spent in \(month.monthName(locale: locale))", systemImage: "chart.pie")
-                Spacer(minLength: 0)
-                if let toGo = month.toGo(on: entry.today) {
-                    Text(verbatim: toGo)
-                        .font(.caption)
-                        .foregroundStyle(Palette.secondaryInk)
-                        .lineLimit(1)
-                }
-            }
+            WidgetLabel(title: "Spent in \(month.monthName(locale: locale))", systemImage: "chart.pie")
             AmountSentenceText("\(amount: money.amount(month.spent))")
                 .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .padding(.top, 6)
-            BudgetStrip(pieces: pieces(month), whole: month.spent, height: 10)
+            if let planned = month.planned {
+                AmountSentenceText("\(amount: money.amount(planned)) was planned")
+                    .font(.caption)
+                    .foregroundStyle(Palette.secondaryInk)
+                    .lineLimit(1)
+                    .padding(.top, 2)
+            }
+            BudgetStrip(pieces: pieces(month), whole: month.planned ?? month.spent, height: 10)
                 .padding(.top, 10)
             if showsGroups {
                 ForEach(month.groups.prefix(6)) { group in

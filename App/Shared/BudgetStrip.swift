@@ -1,9 +1,9 @@
 import Model
 import SwiftUI
 
-/// What a month cost as one bar: a piece for each category in its color. The
-/// widgets have it too. While amounts are hidden it
-/// keeps its shape, as every chart does.
+/// What a month cost as one bar: a piece for each category in its color,
+/// against what was planned where there's a plan. The widgets have it too.
+/// While amounts are hidden it keeps its shape, as every chart does.
 struct BudgetStrip: View {
     struct Piece: Hashable, Identifiable {
         let id: String
@@ -12,7 +12,8 @@ struct BudgetStrip: View {
     }
 
     let pieces: [Piece]
-    /// What the whole bar stands for.
+    /// What the whole bar stands for. Pieces that come to more fill it, and
+    /// a line shows where this ends.
     let whole: Decimal
     var height: CGFloat = 14
 
@@ -29,6 +30,14 @@ struct BudgetStrip: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .overlay(alignment: .leading) {
+                if whole > 0, whole < total {
+                    Rectangle()
+                        .fill(Palette.ink)
+                        .frame(width: 2)
+                        .offset(x: proxy.size.width * CGFloat((whole / total).doubleValue) - 1)
+                }
+            }
         }
         .frame(height: height)
         .background(Palette.gridline)

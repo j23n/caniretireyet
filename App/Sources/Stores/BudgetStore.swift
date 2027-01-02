@@ -51,6 +51,22 @@ final class BudgetStore {
         return library.library.latestBudgetMonth(today: .today())
     }
 
+    /// The last whole month, which Today, the menu bar and the widget look
+    /// back at.
+    var lastWholeMonth: YearMonth {
+        follow()
+        return library.library.lastWholeMonth(today: .today())
+    }
+
+    /// What the main plan has for `month`; `nil` without a plan that spends
+    /// anything.
+    func planned(in month: BudgetMonth) -> Decimal? {
+        guard let plan = library.mainPlan ?? library.sortedPlans.first else { return nil }
+        let planned = plan.plannedSpending(in: month, accounts: library.valuator.accounts,
+                                           birthDate: library.settings.person?.birthDate)
+        return planned > 0 ? planned : nil
+    }
+
     /// The `count` months up to `last`, oldest first.
     func months(_ count: Int, through last: YearMonth) -> [BudgetMonth] {
         months((0..<count).reversed().map { last.adding(months: -$0) })

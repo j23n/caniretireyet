@@ -96,7 +96,7 @@ Accounts                  97.330     ← the total of the open accounts
 On the Mac, your last Monday in the menu bar, always in sight. It's off until *Show your last Monday in the menu bar* is on in Settings, and dragging it out of the menu bar turns it off. A click opens a panel:
 
 - "Your last Monday", the date on the dusk, as Today has it. It opens the plan.
-- "Spent in November": what it was, and a bar with a piece for each category. It opens Spending.
+- *Spending*: what the last whole month cost and what was planned for it, and a bar with a piece for each category, as on Today. It opens the month on Spending.
 - *Add Files…*, *Sort 5 Transactions* while the latest month has some to sort, and *Open Last Monday*. Each brings the app's window to the front, or opens one.
 
 Hidden amounts are hidden here too, and the date stays. It shows while the app runs, also without a window.
@@ -135,9 +135,11 @@ The home screen. It answers "When can I stop, and what changed?": your last Mond
 │ ╰──────────────────────────────────────╯ │
 │ AT A GLANCE                              │
 │ ╭ Spending ────────────────────────── › ╮ │
-│ │ 271 € left over                      │ │
-│ │ in September                         │ │
-│ │ ◯ ◯ ◯ ◯ ◯ ◯ ◯                        │ │
+│ │ 2.762 € spent                        │ │
+│ │ of 3.000 € planned for September     │ │
+│ │ ▇▇▇▇▇▇▇▇ ▇▇▇▇▇ ▇▇▇▇ ▇▇▇ ▇▇ ▇ ░░░     │ │
+│ │ ◯   ◯   ◯   ◯   ◯   ◯   ◯            │ │
+│ │ 850 512 401 …                        │ │
 │ ╰──────────────────────────────────────╯ │
 │ ╭ So far ──────────────────────────── › ╮ │
 │ ╭ Ahead ───────────────────────────── › ╮ │
@@ -159,7 +161,7 @@ Then, between the latest and *At a glance*, the offer of the yearly notes once t
   - **🗓️ What changed in September**, titled by the days it covers ("What changed since 15 Aug" when they don't start at the end of a month): a bar for each step from what came in to what net worth gained, each from where the one before left off (`WhatChangedSteps`): *Came in* (a pension's contributions with it), *Tax*, *Spent*, *One-off*, *You saved*, then *Markets*, *New accounts*, *Lost value* and *Other*, and *Net worth*, the change. Only those that aren't zero, and at most eight: with more than seven, what's neither saved nor markets folds into *Other*. When the pay covers other days, or there's none, the bars start at *You saved*. It opens [What changed](#what-changed).
   - **The next milestone**: the main plan's ([Milestones](#milestones)), with how far there and when it typically comes, or the ones passed lately. It opens So far.
 - **At a glance** (`TodayGlance`). A card for each other place, with the one thing it says now; a tap opens it.
-  - **Spending**: what the latest month cost ("3.762 € spent", "in September"), and a ring for each category, as full as its share of the largest one's.
+  - **Spending**: what the last whole month cost of what was planned for it ("2.762 € spent", "of 3.000 € planned for September"; over it, "in September, 3.000 € was planned"; without a plan, "in September"). A bar has a piece for each category, as long as the planned amount, and when the month cost more, a line on it shows where the plan ends. Under it a ring for each category, as full as its share of the largest one's, with its amount. The last whole month is over and has files for all of it, or a check-in closed it (`Library.lastWholeMonth(today:)`); the card opens it. What's planned is one number, the plan's spending for a month ([PLANNER.md](PLANNER.md#a-month-thats-over)): no category has one.
   - **So far**: where the year stands against January's plan ("3.456 € ahead", "of what you planned in January, with 31% of your pay saved") and the year's two lines, small.
   - **Ahead**: *Try a change* and three ideas the plan doesn't have yet, each with how far it moves the date ("Rent out a room ← 13 mo"). The days come from `IdeaStore`, which Ahead's own list uses too. They're worked out one after the other in the background once the plan's day is known, and show as they arrive. Once you've stopped, *Your life ahead*.
   - **Accounts**: net worth, how it changed in a year and how much of it your plan counts ("+36.210 € in a year, 141.455 € of it in your plan"), and what each group makes up, as a strip with its amounts.
@@ -185,7 +187,7 @@ What the bars on Today open: the same bars, larger, with what was saved said as 
 
 ## Spending
 
-Where a month's money went ([PROGRESS.md](PROGRESS.md#the-budget-month)). It looks back only: nothing on it says what you should spend. What the plan counts on for the years ahead is an amount on [Ahead](#changing-the-plan). Spending opens on the latest month with something to show. Until there's any, it says "No spending yet" and offers *Add Files…*.
+Where a month's money went ([PROGRESS.md](PROGRESS.md#a-month-of-spending)). It looks back only: nothing on it says what you should spend. What the plan counts on for the years ahead is an amount on [Ahead](#changing-the-plan). Spending opens on the latest month with something to show. Until there's any, it says "No spending yet" and offers *Add Files…*.
 
 **Month**, with arrows back to the first month with a record of an account that [counts in Spending](ACCOUNTS.md#counted-in-spending):
 
@@ -1120,7 +1122,7 @@ The glance: how am I doing, without opening the app. On the home screen of the i
 | **Last Monday** | small, medium; lock screen inline and rectangular | your last Monday, as the main plan works it out: "27 Mar 2051", with "At 63, 2 weeks sooner" when the date moved since the month before, else "At 63, in 9 of 10 futures" ("You could stop today" or "Not yet" when there's no date). The small one sits on the app icon's dusk; the medium one has the date in full ("27 March 2051"), the age and how sure, and how it moved ("2 weeks sooner since September"). On the lock screen: "Last Monday 27 Mar 2051" in a line, or "Last Monday", the date, and the age with how it moved |
 | **Net worth** | small, medium, large; lock screen rectangular and circular | the total today, as on Today, this year's change (or the latest change), and the last 12 months' month ends as a line in ink. The medium one adds "Last Monday 27 Mar 2051 · at 63" ("Your last Monday appears here." before there's one); the large one is everything at once, with the last Monday and how it moved. On the lock screen, the changes in per cent |
 | **Next milestone** | small; lock screen rectangular | the main plan's next milestone ([Milestones](#milestones)): "400.000 €", its bar, "78% there", "Typically by mid 2027". On the lock screen without its amount: "A round amount" |
-| **Your month** | medium, large | what [the month](#spending) cost: "Spent in December", the amount, the bar with a piece for each category, and the days to go. The large one has a row for each of six categories |
+| **Your month** | medium, large | what the last whole month cost, as on [Today](#today): "Spent in December", the amount, "1.900 € was planned", and the bar with a piece for each category. The large one has a row for each of six categories |
 | **Paid in cash** | small; lock screen circular | "Paid something in cash?". It shows nothing of yours |
 
 - **Where the numbers come from:** Today's. Net worth today, as of the day the app last wrote the snapshot ("Today", or "8 Oct" when it hasn't been opened since: nothing changes your values without the app), and the main plan's latest results, or else the answer recorded last. Results calculated before the base currency changed aren't shown, as in the app. The widgets never open the library or run the plan: the app writes a small snapshot of what they show into an App Group whenever the library or the answer changes, and they draw it. What depends on the day, like the days to the check-in, is worked out each day from its dates.

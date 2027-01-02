@@ -91,7 +91,8 @@ private struct GlanceWords: View {
 
 // MARK: - Spending
 
-/// What the latest month cost, and a ring for each category.
+/// What the last whole month cost of what was planned, as a bar, and a ring
+/// for each category.
 private struct BudgetGlance: View {
     @Environment(LibraryStore.self) private var library
     @Environment(BudgetStore.self) private var budgets
@@ -99,7 +100,7 @@ private struct BudgetGlance: View {
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let month = budgets.month(budgets.latestMonth)
+        let month = budgets.month(budgets.lastWholeMonth)
         GlanceCard(title: "Spending", systemImage: AppSymbol.budget) {
             navigation.showBudget(month.isEmpty ? BudgetPlace() : BudgetPlace(month: month.month))
         } content: {
@@ -107,8 +108,11 @@ private struct BudgetGlance: View {
                 GlanceWords(figure: "Where your money goes", line: "It starts with your bank's transactions.")
             } else {
                 let words = BudgetWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
+                let planned = budgets.planned(in: month)
                 GlanceWords(figure: "\(amount: words.amount(month.spent)) spent",
-                            line: AmountSentence("in \(words.month(month.month))"))
+                            line: words.planned(planned, in: month))
+                BudgetStrip(pieces: words.pieces(month), whole: planned ?? month.spent, height: 10)
+                    .padding(.top, Metrics.xs)
                 BudgetRings(rows: BudgetRow.rows([month]), words: words)
                     .padding(.top, Metrics.xs)
             }
@@ -116,8 +120,8 @@ private struct BudgetGlance: View {
     }
 }
 
-/// A ring for each category with its emoji inside: what was spent on it, as
-/// a share of the category with the most.
+/// A ring for each category with its emoji inside and what was spent on it
+/// underneath: as full as its share of the category with the most.
 struct BudgetRings: View {
     let rows: [BudgetRow]
     let words: BudgetWords
@@ -131,9 +135,18 @@ struct BudgetRings: View {
         let largest = rows.map(\.amount).max() ?? 0
         HStack(spacing: 6) {
             ForEach(shown) { row in
-                ring(row, share: row.share(of: largest))
-                    .frame(maxWidth: Self.size)
-                    .aspectRatio(1, contentMode: .fit)
+                VStack(spacing: 2) {
+                    ring(row, share: row.share(of: largest))
+                        .aspectRatio(1, contentMode: .fit)
+                    Text(verbatim: AmountFormat.number(row.amount, maxDigits: 0, locale: words.locale))
+                        .font(.app(.caption2))
+                        .foregroundStyle(Palette.secondaryInk)
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .privacySensitiveAmount()
+                }
+                .frame(maxWidth: Self.size)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

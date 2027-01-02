@@ -41,9 +41,7 @@ extension AverageMonth {
             $0.spent > 0 && $0.unrecorded.isEmpty && $0.cardsWaiting.isEmpty && $0.unconverted.isEmpty
         }
         guard known.count >= Self.fewestMonths else { return nil }
-        let ownDebts = Set(accounts.values.filter {
-            ($0.kind == .loan || $0.kind == .mortgage) && $0.includedInPlan && !plan.portfolio.exclude.contains($0.id)
-        }.map(\.id))
+        let ownDebts = plan.ownDebts(accounts)
         var spent: Decimal = 0
         var leftOut: Decimal = 0
         for month in known {
@@ -63,16 +61,6 @@ extension AverageMonth {
         let whole = library.wholeMonths(mostMonths)
         guard whole.isEmpty, let last = library.latestClosedMonth else { return whole }
         return (0..<mostMonths).map { last.adding(months: -$0) }
-    }
-}
-
-extension BudgetMonth {
-    /// What the month's lines paid to `debts`.
-    fileprivate func paid(to debts: Set<AccountID>) -> Decimal {
-        lines.reduce(0) { sum, line in
-            guard let other = line.line.otherAccount, debts.contains(other) else { return sum }
-            return sum + line.spent
-        }
     }
 }
 

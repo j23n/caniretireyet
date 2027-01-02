@@ -58,6 +58,16 @@ struct BudgetWords {
         (year.months.last?.month.month ?? 12) < 12 ? "\(year.year) so far" : "\(year.year)"
     }
 
+    /// Under what a month cost: "of 3.800 € planned for December", or "in
+    /// December" without a plan. Over the plan: "in December, 3.800 € was
+    /// planned".
+    func planned(_ planned: Decimal?, in month: BudgetMonth) -> AmountSentence {
+        let name = self.month(month.month)
+        guard let planned else { return AmountSentence("in \(name)") }
+        return month.spent > planned ? "in \(name), \(amount: amount(planned)) was planned"
+            : "of \(amount: amount(planned)) planned for \(name)"
+    }
+
     /// "N" for November, under a bar.
     static func letter(_ month: YearMonth, locale: Locale = .current) -> String {
         month.firstDay.dateValue.formatted(.dateTime.month(.narrow).locale(locale))

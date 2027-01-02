@@ -67,9 +67,10 @@ final class WidgetStore {
         return plans.mainHeadline.flatMap(LastMonday.init)
     }
 
-    /// The month Spending opens on.
+    /// The last whole month, as on Today.
     private func budget() -> BudgetGlance? {
-        BudgetGlance(budgets.month(budgets.latestMonth), settings: library.settings)
+        let month = budgets.month(budgets.lastWholeMonth)
+        return BudgetGlance(month, planned: budgets.planned(in: month), settings: library.settings)
     }
 
     /// The way there so far (UI.md, "Notifications"): the main plan's

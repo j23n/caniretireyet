@@ -97,7 +97,7 @@ extension GlanceSnapshot {
 }
 
 extension BudgetGlance {
-    /// Made-up numbers for this month: the mockups'.
+    /// Made-up numbers for last month: the mockups'.
     static func placeholder(today: CalendarDate) -> BudgetGlance {
         let spent: [(CategoryID, Decimal)] = [
             ("home", 780), ("groceries", 393), ("eating-out", 154), ("travel", 140), ("shopping", 122),
@@ -108,7 +108,8 @@ extension BudgetGlance {
             return GroupGlance(id: id, name: group.name, emoji: group.effectiveEmoji, color: group.effectiveColor,
                                spent: spent)
         }
-        return BudgetGlance(month: today.yearMonth, groups: groups, spent: spent.reduce(0) { $0 + $1.1 })
+        return BudgetGlance(month: today.yearMonth.adding(months: -1), groups: groups,
+                            spent: spent.reduce(0) { $0 + $1.1 }, planned: 1_900)
     }
 }
 

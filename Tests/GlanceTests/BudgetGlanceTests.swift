@@ -16,8 +16,8 @@ struct BudgetGlanceTests {
         let library = try Fixtures.exampleLibrary()
         let id = library.latestBudgetMonth(today: "2026-09-30")
         let month = Valuator(library: library).budgetMonth(id, in: library)
-        let glance = try #require(BudgetGlance(month, settings: library.settings))
-        #expect((glance.month, glance.spent) == (id, month.spent))
+        let glance = try #require(BudgetGlance(month, planned: 3_000, settings: library.settings))
+        #expect((glance.month, glance.spent, glance.planned) == (id, month.spent, 3_000))
         #expect(glance.groups.reduce(glance.rest) { $0 + $1.spent } == month.spent)
         let spent = glance.groups.map(\.spent)
         #expect(!spent.isEmpty && spent == spent.sorted(by: >) && spent.allSatisfy { $0 > 0 })
@@ -27,13 +27,6 @@ struct BudgetGlanceTests {
         let library = Library(settings: LibrarySettings(baseCurrency: .eur))
         let month = Valuator(library: library).budgetMonth("2026-12", in: library)
         #expect(BudgetGlance(month, settings: library.settings) == nil)
-    }
-
-    @Test func theDaysToGoAreThisMonthsOnly() {
-        let month = BudgetGlance(month: "2026-12", groups: [], spent: 70)
-        #expect(month.daysToGo(on: "2026-12-23") == 8)
-        #expect(month.daysToGo(on: "2026-12-31") == 0)
-        #expect(month.daysToGo(on: "2027-01-01") == nil)
     }
 }
 
@@ -59,7 +52,7 @@ struct BudgetSnapshotTests {
     @Test func theMonthRoundTrips() throws {
         var snapshot = plain
         snapshot.budget = BudgetGlance(month: "2026-12", groups: [group("home", 780), group("health", 12.5)],
-                                       rest: 3, spent: 795.5)
+                                       rest: 3, spent: 795.5, planned: 1_900)
         #expect(GlanceFile.snapshot(from: try GlanceFile.data(for: snapshot)) == snapshot)
     }
 

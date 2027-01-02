@@ -49,6 +49,15 @@ struct SpendingWordsTests {
         #expect(words.spent(in: BudgetYear(year: 1999, months: empty)) == nil)
     }
 
+    @Test func whatWasPlanned() throws {
+        let month = try #require(months(["2026-11"]).first)
+        #expect(words.planned(nil, in: month).text == "in November")
+        let more = month.spent + 100
+        #expect(words.planned(more, in: month).text == "of \(words.amount(more)) planned for November")
+        let less = month.spent - 100
+        #expect(words.planned(less, in: month).text == "in November, \(words.amount(less)) was planned")
+    }
+
     @Test func aMonthsName() {
         #expect(words.month("2026-11") == "November" && words.month("2025-11") == "November 2025")
         #expect(BudgetWords.letter("2026-11", locale: words.locale) == "N")

@@ -40,6 +40,26 @@ struct TypicalMonthTests {
         #expect(typical(library)?.months == ["2026-02", "2026-03"])
     }
 
+    @Test func theLastWholeMonthIsOver() {
+        // March's lines reach its 28th, and April has only begun.
+        var library = library(spent: [1900, 4500, 2100])
+        #expect(library.lastWholeMonth(today: "2026-04-02") == "2026-03")
+        // Within March it's February, even once its lines reach the end.
+        #expect(library.lastWholeMonth(today: "2026-03-30") == "2026-02")
+        library.upsert(BankLine(account: "conto", date: "2026-04-08", id: "apr", amount: -50,
+                                statementClass: .spending))
+        #expect(library.latestBudgetMonth(today: "2026-04-10") == "2026-04")
+        #expect(library.lastWholeMonth(today: "2026-04-10") == "2026-03")
+    }
+
+    @Test func withoutAWholeMonthItsTheLatest() {
+        var library = library(spent: [])
+        #expect(library.lastWholeMonth(today: "2026-04-10") == "2026-04")
+        library.upsert(BankLine(account: "conto", date: "2026-03-08", id: "mar", amount: -50,
+                                statementClass: .spending))
+        #expect(library.lastWholeMonth(today: "2026-04-10") == "2026-03")
+    }
+
     @Test func aFewDaysSayNothing() {
         var library = library(spent: [])
         #expect(typical(library) == nil)

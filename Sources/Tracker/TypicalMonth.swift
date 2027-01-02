@@ -33,6 +33,14 @@ extension Library {
         let end = last.adding(days: 5).yearMonth > last.yearMonth ? last.yearMonth : last.yearMonth.adding(months: -1)
         return (0..<count).map { end.adding(months: -$0) }.filter { $0 >= start }
     }
+
+    /// The last month that's over and whole, to look back at: closed by a
+    /// check-in, or with bank lines for all of it. Before there's one, the
+    /// latest with something to show (``latestBudgetMonth(today:)``).
+    public func lastWholeMonth(today: CalendarDate) -> YearMonth {
+        let whole = wholeMonths(2).first { $0 < today.yearMonth }
+        return [whole, latestClosedMonth].compactMap { $0 }.max() ?? latestBudgetMonth(today: today)
+    }
 }
 
 extension Valuator {
