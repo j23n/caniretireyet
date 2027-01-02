@@ -58,6 +58,12 @@ final class SpendingStore {
         return library.library.lastWholeMonth(today: .today())
     }
 
+    /// What was spent in the days of `moved` as Spending's card on Today
+    /// says it, when that's the month they cover.
+    func spent(in moved: WhatMoved) -> WhatMoved.SpentInMonth? {
+        moved.spent(in: month(lastWholeMonth))
+    }
+
     /// What the main plan has for `month`; `nil` without a plan that spends
     /// anything.
     func planned(in month: SpendingMonth) -> Decimal? {

@@ -116,7 +116,7 @@ enum TodayText {
 /// tax and spent are below zero.
 struct TodayMovedLine: Hashable, Sendable, Identifiable {
     enum Kind: Hashable, Sendable {
-        case cameIn, pension, tax, spent, saved, markets, oneOff, startedWith, lost, other, total
+        case cameIn, pension, tax, spent, debtPaid, elsewhere, saved, markets, oneOff, startedWith, lost, other, total
     }
 
     let kind: Kind
@@ -133,6 +133,8 @@ struct TodayMovedLine: Hashable, Sendable, Identifiable {
         case .pension: "Pension"
         case .tax: "Tax"
         case .spent: "Spent"
+        case .debtPaid: "Debt paid"
+        case .elsewhere: "Elsewhere"
         case .saved: "You saved"
         case .markets: "Markets"
         case .oneOff: "One-off"
@@ -150,15 +152,38 @@ enum TodayMoved {
     /// What came in, the tax and what was spent, which leave what the pay
     /// saved, then the one-offs, then what was saved. The pension
     /// contributions are a line of their own when there are some; tax and
-    /// the one-offs only when there are some.
-    static func payLines(_ pay: WhatMoved.Pay) -> [TodayMovedLine] {
+    /// the one-offs only when there are some. With `month`, what was spent
+    /// is Spending's amount, and what makes the two differ is a line of its
+    /// own before what was saved: *Debt paid*, or *Elsewhere* when that
+    /// isn't all of it.
+    static func payLines(_ pay: WhatMoved.Pay, month: WhatMoved.SpentInMonth? = nil) -> [TodayMovedLine] {
         var lines = [TodayMovedLine(kind: .cameIn, amount: pay.moneyIn)]
         if pay.pension != 0 { lines.append(TodayMovedLine(kind: .pension, amount: pay.pension)) }
         if pay.tax != 0 { lines.append(TodayMovedLine(kind: .tax, amount: -pay.tax)) }
-        lines.append(TodayMovedLine(kind: .spent, amount: -pay.spent))
+        lines.append(TodayMovedLine(kind: .spent, amount: -(month?.spent ?? pay.spent)))
         if pay.oneOffs != 0 { lines.append(TodayMovedLine(kind: .oneOff, amount: pay.oneOffs)) }
+        if let month, month.elsewhere != 0 {
+            lines.append(TodayMovedLine(kind: month.isDebtAlone ? .debtPaid : .elsewhere, amount: month.elsewhere))
+        }
         lines.append(TodayMovedLine(kind: .saved, amount: pay.saved, isSum: true))
         return lines
+    }
+
+    /// What the line between *Spent* and *You saved* is, in words, under
+    /// the bars; `nil` without one.
+    static func elsewhereWords(_ month: WhatMoved.SpentInMonth?, currency: CurrencyCode,
+                               locale: Locale = .current) -> AmountSentence? {
+        guard let month, month.elsewhere != 0 else { return nil }
+        guard month.debtPaid > 0 else {
+            return AmountSentence("Elsewhere is money that Spending doesn’t count, such as what was paid from "
+                + "another account.")
+        }
+        let debt = AmountFormat.amount(month.debtPaid, currency: currency, locale: locale)
+        var words: AmountSentence = "\(amount: debt) of what was spent paid off debt, which counts as saved."
+        if !month.isDebtAlone {
+            words.append(words: " The rest of Elsewhere is money that Spending doesn’t count.")
+        }
+        return words
     }
 
     /// The most lines between what was saved and markets, and net worth,
@@ -186,7 +211,7 @@ enum TodayMoved {
     }
 
     /// The most columns *What changed* has before what's neither saved nor
-    /// markets folds into one *Other*, which leaves at most eight.
+    /// markets folds into one *Other*.
     static let columns = 7
 
     /// *What changed*, from what came in to net worth's change: the pay's
@@ -194,10 +219,10 @@ enum TodayMoved {
     /// was saved, then what else moved net worth. Without a pay over the
     /// same days, or one that saved another amount, what moved net worth
     /// alone, so the columns always lead into each other.
-    static func whatChanged(_ moved: WhatMoved) -> [TodayMovedLine] {
+    static func whatChanged(_ moved: WhatMoved, month: WhatMoved.SpentInMonth? = nil) -> [TodayMovedLine] {
         let worth = netWorthLines(moved)
         guard let pay = moved.pay, pay.saved == moved.saved else { return worth }
-        var lines = payLines(pay).compactMap { line -> TodayMovedLine? in
+        var lines = payLines(pay, month: month).compactMap { line -> TodayMovedLine? in
             switch line.kind {
             case .pension: nil
             case .cameIn: TodayMovedLine(kind: .cameIn, amount: pay.moneyIn + pay.pension)
@@ -205,6 +230,13 @@ enum TodayMoved {
             }
         }
         lines += worth.dropFirst()
+        // With both, a one-off and *Elsewhere* share a column: Spending
+        // counts neither.
+        if lines.count > columns, let oneOff = lines.firstIndex(where: { $0.kind == .oneOff }),
+           [.debtPaid, .elsewhere].contains(lines[oneOff + 1].kind) {
+            let amount = lines[oneOff].amount + lines[oneOff + 1].amount
+            lines.replaceSubrange(oneOff...(oneOff + 1), with: [TodayMovedLine(kind: .elsewhere, amount: amount)])
+        }
         guard lines.count > columns else { return lines }
         let folded = lines.filter { [.startedWith, .lost, .other].contains($0.kind) }
         guard folded.count > 1 else { return lines }
@@ -239,7 +271,8 @@ enum TodayMoved {
 
     /// The pay tile's ring: what the pay saved, what was spent and paid in
     /// tax, each as a share of what came in, as far as they're above zero.
-    /// The one-offs aren't in it: they didn't come in.
+    /// The one-offs aren't in it: they didn't come in. Debt paid off is in
+    /// what was saved, as in the rate in its middle.
     static func ring(_ pay: WhatMoved.Pay) -> [(kind: TodayMovedLine.Kind, share: Double)] {
         let parts: [(TodayMovedLine.Kind, Decimal)] = [(.saved, pay.savedFromPay), (.spent, pay.spent),
                                                        (.tax, pay.tax)]

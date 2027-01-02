@@ -13,6 +13,7 @@ struct TodayLatest: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
@@ -29,7 +30,7 @@ struct TodayLatest: View {
         NavigationLink {
             WhatChangedScreen(moved: moved, today: today)
         } label: {
-            WhatChangedTile(moved: moved, today: today)
+            WhatChangedTile(moved: moved, month: spendingStore.spent(in: moved), today: today)
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows all of it")
@@ -63,6 +64,8 @@ struct TodayLatest: View {
 /// left off, with its name and amount under it.
 struct WhatChangedTile: View {
     let moved: WhatMoved
+    /// What Spending says was spent in the same month.
+    let month: WhatMoved.SpentInMonth?
     let today: CalendarDate
 
     @Environment(\.locale) private var locale
@@ -76,7 +79,7 @@ struct WhatChangedTile: View {
                 Spacer(minLength: Metrics.s)
                 RowChevron()
             }
-            WhatChangedSteps(lines: TodayMoved.whatChanged(moved))
+            WhatChangedSteps(lines: TodayMoved.whatChanged(moved, month: month))
                 .padding(.top, Metrics.m)
         }
         .accessibilityElement(children: .combine)
@@ -158,21 +161,29 @@ struct WhatChangedScreen: View {
     let today: CalendarDate
 
     @Environment(LibraryStore.self) private var library
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
 
     var body: some View {
+        let month = spendingStore.spent(in: moved)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 Card {
-                    WhatChangedSteps(lines: TodayMoved.whatChanged(moved), height: 200)
+                    WhatChangedSteps(lines: TodayMoved.whatChanged(moved, month: month), height: 200)
                     SavingAsTimeText(saved: moved.saved, markets: moved.markets,
                                      yearlySpending: library.mainPlan?.spending.retired)
+                    if let words = TodayMoved.elsewhereWords(month, currency: library.baseCurrency, locale: locale) {
+                        AmountSentenceText(words)
+                            .font(.app(.footnote))
+                            .foregroundStyle(Palette.secondaryInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 TileGrid {
                     if let pay = moved.pay {
-                        TodayPayTile(moved: moved, pay: pay)
+                        TodayPayTile(moved: moved, pay: pay, month: month)
                             .tileSize(.wide)
                     }
                     TodayMovedTile(moved: moved)
