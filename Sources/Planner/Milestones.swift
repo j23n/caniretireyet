@@ -243,7 +243,7 @@ public struct MilestoneLadder: Hashable, Sendable {
     /// The milestones `plan` reached through `date`: plan assets on the line
     /// Progress draws, from the first record of one (a value, or a trade)
     /// through the latest check-in on or before `date`, at each check-in
-    /// the check-in list shows (``Valuator/moneyCheckInDates(in:through:)``, of plan assets,
+    /// with months (``Valuator/moneyCheckInDates(in:through:)``, of plan assets,
     /// as the line has them) and the end of every month without one
     /// (PROGRESS.md, "Milestones"),
     /// with the crossover of each day as it stood then

@@ -3,7 +3,7 @@ import Model
 import Testing
 @testable import CanIRetireYet
 
-/// A trade typed in on a brokerage month (UI.md, "A brokerage month"): the
+/// A trade typed in with *Add Trade* (``TradeDraft``): the
 /// trade it makes and the cash it moves, on made-up numbers.
 struct TradeDraftTests {
     private func d(_ text: String) -> Decimal { PreviewLibrary.d(text) }

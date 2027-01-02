@@ -52,7 +52,7 @@ struct PlanProgressBackendTests {
 
     /// A value of a pension fund alone in the middle of a month, such as
     /// the last one of an account that closed then, isn't a check-in the
-    /// check-in list shows: the line skips its day, so money moved from the
+    /// months of money in and out show: the line skips its day, so money moved from the
     /// bank, whose value is still the month before's, doesn't count twice.
     @Test func aValueOfAnAccountWithoutMonthsAddsNoDay() throws {
         var library = self.library

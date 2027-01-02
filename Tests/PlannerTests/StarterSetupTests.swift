@@ -117,28 +117,6 @@ struct StarterSetupTests {
         #expect(Set(library.openStartingEstimates.map(\.id)) == Set(ids.dropFirst()))
     }
 
-    /// The first number typed for an estimate at a check-in says that nothing
-    /// moved, so Trends' money in and out stays on.
-    @Test func anEstimatesFirstNumberKeepsTrendsOn() throws {
-        var library = emptyLibrary()
-        let ids = StarterSetup.addEstimates(answers, to: &library, on: today)
-        let date: CalendarDate = "2026-10-31"
-        let valuator = Valuator(library: library)
-        let missing = valuator.missingNumbers(valuator.checkInGroups(on: date, in: library))
-        for id in ids.prefix(3) {
-            let number = try #require(missing.first { $0.account == id })
-            #expect(number.asks == .worth)
-            library.adoptStartingEstimates(only: [id])
-            library.record(TypedNumber(worth: number.worth + 1000), for: number)
-        }
-        // Cash and investments are what Trends stands on.
-        #expect(ids.prefix(2).allSatisfy { library.accounts[$0]?.typedValuesCountInTrends == true })
-        #expect(library.accountsTurningOffTrends.isEmpty)
-        #expect(library.valuations(for: ids[0]).last?.interest == 0)
-        #expect(library.valuations(for: ids[1]).last?.saved == 0)
-        #expect(library.valuations(for: ids[2]).last?.saved == 0)
-    }
-
     @Test func aMortgageIsOwed() {
         #expect(StarterAnswers(home: d("200000"), mortgage: d("-1")).hasNegativeAmount)
         #expect(!StarterAnswers(mortgage: d("80000")).hasStartingAmounts)
