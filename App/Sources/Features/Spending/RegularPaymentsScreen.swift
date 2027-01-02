@@ -6,7 +6,7 @@ import Tracker
 /// found in the bank's transactions. One opens its latest transaction.
 struct RegularPaymentsScreen: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(\.locale) private var locale
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.dismiss) private var dismiss
@@ -16,7 +16,7 @@ struct RegularPaymentsScreen: View {
     }
 
     var body: some View {
-        let payments = budgets.regularPayments
+        let payments = spendingStore.regularPayments
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 if payments.isEmpty {

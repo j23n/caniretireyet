@@ -74,7 +74,7 @@ struct KnownKeysTests {
                  successor: "b", tags: ["t"], notes: "n", depreciation: d("0.15"), values: .typed,
                  withdrawalTaxRate: d("0.2"), noTradesThrough: "2024-12-26", asksAgain: "2025-01-26"),
          Account.knownKeys),
-        (IncludeIn(netWorth: true, plan: false, budget: true), IncludeIn.knownKeys),
+        (IncludeIn(netWorth: true, plan: false, spending: true), IncludeIn.knownKeys),
         (Instrument(id: "vwce", name: "V", kind: .etf, currency: .eur, unit: .share, assetClasses: .single(.equity),
                     isin: "X", ticker: "V", priceSource: PriceSource(provider: .yahoo, symbol: "V")),
          Instrument.knownKeys),

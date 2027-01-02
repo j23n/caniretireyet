@@ -4,9 +4,9 @@ import Testing
 import TestSupport
 import Tracker
 
-/// What a budget month says about each of its lines (PROGRESS.md, "The
-/// budget month"), in a made-up household.
-struct BudgetLineTests {
+/// What a month says about each of its lines (PROGRESS.md, "A
+/// month of spending"), in a made-up household.
+struct MonthLineTests {
     private static func line(_ date: CalendarDate, _ id: BankLineID, _ amount: Decimal, _ statementClass: StatementClass,
                              _ category: CategoryID? = nil, to other: AccountID? = nil, of account: AccountID = "conto",
                              removed: Bool? = nil, confirmed: Bool? = true) -> BankLine {
@@ -14,7 +14,7 @@ struct BudgetLineTests {
                  otherAccount: other, category: category, removed: removed, confirmed: confirmed)
     }
 
-    private static func month(_ lines: [BankLine]) -> BudgetMonth {
+    private static func month(_ lines: [BankLine]) -> SpendingMonth {
         var library = Library(accounts: [
             Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
             Account(id: "dollars", name: "Dollars", kind: .cash, currency: "USD", opened: "2020-01-01"),
@@ -23,7 +23,7 @@ struct BudgetLineTests {
             Account(id: "carta", name: "Carta", kind: .creditCard, currency: .eur, opened: "2020-01-01"),
         ])
         lines.forEach { library.upsert($0) }
-        return Valuator(library: library).budgetMonth("2026-11", in: library)
+        return Valuator(library: library).spendingMonth("2026-11", in: library)
     }
 
     private static let november = month([
@@ -45,7 +45,7 @@ struct BudgetLineTests {
         line("2026-12-01", "after", -7, .spending, "bakery"),
     ])
 
-    private static func kind(_ id: BankLineID) -> BudgetLine.Kind? { november.lines.first { $0.line.id == id }?.kind }
+    private static func kind(_ id: BankLineID) -> MonthLine.Kind? { november.lines.first { $0.line.id == id }?.kind }
 
     /// A split line is one line, and a list for one of its categories has
     /// only what it spent there.
@@ -76,7 +76,7 @@ struct BudgetLineTests {
         line.split(into: [.init(amount: d("-66.67"), category: "shopping"),
                           .init(amount: d("-33.33"), category: "health")])
         library.upsert(line)
-        let month = Valuator(library: library).budgetMonth("2026-11", in: library)
+        let month = Valuator(library: library).spendingMonth("2026-11", in: library)
         #expect(month.spending.entries.count == 2)
         #expect(month.spending.sorted == month.recordedSpent)
     }
@@ -97,13 +97,13 @@ struct BudgetLineTests {
         #expect(Self.november.lines.reduce(0) { $0 + $1.spent } == Self.november.recordedSpent)
         #expect(Self.november.lines.first { $0.line.id == "back" }?.spent == -20)
         let library = try Fixtures.exampleLibrary()
-        let month = Valuator(library: library).budgetMonth("2026-09", in: library)
+        let month = Valuator(library: library).spendingMonth("2026-09", in: library)
         #expect(!month.lines.isEmpty)
         #expect(month.lines.reduce(0) { $0 + $1.spent } <= month.recordedSpent)
     }
 
     @Test func filters() {
-        func ids(_ filter: BudgetLineFilter) -> [BankLineID] { Self.november.lines(filter).map(\.line.id) }
+        func ids(_ filter: MonthLineFilter) -> [BankLineID] { Self.november.lines(filter).map(\.line.id) }
         #expect(ids(.all).count == 13 && !ids(.all).contains("twice"))
         #expect(ids(.toCheck) == ["what"])
         #expect(ids(.notSorted) == ["wedding", "what"])
@@ -123,7 +123,7 @@ struct BudgetLineTests {
             Self.line("2026-11-10", "received", 10, .transfer, to: "conto", of: "carta"),
             Self.line("2026-11-10", "paid", -10, .transfer, to: "carta"),
         ])
-        func kind(_ id: BankLineID) -> BudgetLine.Kind? { month.lines.first { $0.line.id == id }?.kind }
+        func kind(_ id: BankLineID) -> MonthLine.Kind? { month.lines.first { $0.line.id == id }?.kind }
         #expect(month.cardsByPayment.isEmpty)
         #expect(kind("paid") == .moved("carta") && kind("received") == .moved("conto"))
         #expect(kind("shop") == .spent("supermarket") && kind("refund") == .spent("supermarket"))

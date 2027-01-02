@@ -113,9 +113,9 @@ struct AccountForm: Hashable, Sendable {
     /// Whether "include in plans" was set by hand; otherwise it follows the kind.
     var isPlanInclusionChosen: Bool
     /// Whether money in and out of it counts in Spending.
-    var isOnBudget: Bool
+    var isSpendingAccount: Bool
     /// Whether "count in Spending" was set by hand; otherwise it follows the kind.
-    var isBudgetChosen: Bool
+    var isSpendingChosen: Bool
     /// The mix of a balance account; empty for the kind's default.
     var assetMix: AccountsAssetMixForm
     /// An estimated loss of value a year, in per cent as typed
@@ -158,8 +158,8 @@ struct AccountForm: Hashable, Sendable {
         isNetWorthInclusionChosen = false
         includedInPlan = true
         isPlanInclusionChosen = false
-        isOnBudget = AccountKind.cash.isOnBudgetByDefault
-        isBudgetChosen = false
+        isSpendingAccount = AccountKind.cash.isSpendingAccountByDefault
+        isSpendingChosen = false
         assetMix = AccountsAssetMixForm()
         depreciation = ""
         withdrawalTaxRate = ""
@@ -187,8 +187,8 @@ struct AccountForm: Hashable, Sendable {
         isNetWorthInclusionChosen = true
         includedInPlan = account.includedInPlan
         isPlanInclusionChosen = true
-        isOnBudget = account.isOnBudget
-        isBudgetChosen = account.includeIn?.budget != nil
+        isSpendingAccount = account.isSpendingAccount
+        isSpendingChosen = account.includeIn?.spending != nil
         assetMix = AccountsAssetMixForm(account.assetClasses, locale: locale)
         depreciation = account.depreciation.map { AmountInput.text(for: $0 * 100, locale: locale) } ?? ""
         withdrawalTaxRate = account.withdrawalTaxRate.map { AmountInput.text(for: $0 * 100, locale: locale) } ?? ""
@@ -218,7 +218,7 @@ struct AccountForm: Hashable, Sendable {
         if !isAvailabilityChosen { availableFromAge = AccountDefaults.availableFromAge(for: kind) }
         if !isNetWorthInclusionChosen { includedInNetWorth = AccountDefaults.includedInNetWorth(kind) }
         if !isPlanInclusionChosen { includedInPlan = AccountDefaults.includedInPlan(kind) }
-        if !isBudgetChosen { isOnBudget = kind.isOnBudgetByDefault }
+        if !isSpendingChosen { isSpendingAccount = kind.isSpendingAccountByDefault }
     }
 
     // For pickers and toggles: setting these is choosing by hand.
@@ -267,19 +267,19 @@ struct AccountForm: Hashable, Sendable {
     }
 
     /// Whether Spending counts it; setting it stops it following the kind.
-    var chosenIsOnBudget: Bool {
-        get { isOnBudget }
+    var chosenIsSpendingAccount: Bool {
+        get { isSpendingAccount }
         set {
-            isOnBudget = newValue
-            isBudgetChosen = true
+            isSpendingAccount = newValue
+            isSpendingChosen = true
         }
     }
 
     /// Whether it asks if Spending counts it: an account recorded as a
     /// balance that money is spent from or saved in.
-    var takesBudget: Bool { !recordsTrades && Self.takesBudget(kind) }
+    var canBeSpendingAccount: Bool { !recordsTrades && Self.canBeSpendingAccount(kind) }
 
-    static func takesBudget(_ kind: AccountKind) -> Bool {
+    static func canBeSpendingAccount(_ kind: AccountKind) -> Bool {
         ![.property, .belongings, .mortgage, .loan, .pensionFund, .tfr, .taxPot].contains(kind)
     }
 
@@ -421,7 +421,9 @@ struct AccountForm: Hashable, Sendable {
             included.plan = includedInPlan == byDefault ? nil : includedInPlan
             account.includeIn = included == IncludeIn() ? nil : included
         }
-        if takesBudget, account.isOnBudget != isOnBudget { account.setOnBudget(isOnBudget) }
+        if canBeSpendingAccount, account.isSpendingAccount != isSpendingAccount {
+            account.setSpendingAccount(isSpendingAccount)
+        }
 
         if !takesAssetMix {
             account.assetClasses = original?.assetClasses

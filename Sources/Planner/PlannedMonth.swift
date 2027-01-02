@@ -11,7 +11,7 @@ extension PlanDocument {
     /// retirement, with its phase factor. To the cent, in the base currency.
     ///
     /// - Parameter accounts: the library's accounts, by ID.
-    public func plannedSpending(in month: BudgetMonth, accounts: [AccountID: Account],
+    public func plannedSpending(in month: SpendingMonth, accounts: [AccountID: Account],
                                 birthDate: CalendarDate?) -> Decimal {
         let middle = month.month.firstDay.adding(days: 15)
         let isRetired = hasStoppedWork(by: middle, birthDate: birthDate)
@@ -31,7 +31,7 @@ extension PlanDocument {
     }
 }
 
-extension BudgetMonth {
+extension SpendingMonth {
     /// What the month's lines paid to `debts`.
     func paid(to debts: Set<AccountID>) -> Decimal {
         lines.reduce(0) { sum, line in

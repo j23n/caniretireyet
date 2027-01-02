@@ -8,18 +8,18 @@ enum SortQueue {
     /// What a month still has to sort, newest first: spending that no
     /// category explains. Money that left as a one-off or paid a debt off is
     /// what it says already.
-    static func unsorted(_ month: BudgetMonth) -> [BudgetLine] {
+    static func unsorted(_ month: SpendingMonth) -> [MonthLine] {
         month.lines(.notSorted).filter { $0.line.statementClass == .spending }
     }
 
     /// What several months have to sort, the latest first.
-    static func unsorted(_ months: [BudgetMonth]) -> [BudgetLine] {
+    static func unsorted(_ months: [SpendingMonth]) -> [MonthLine] {
         months.sorted { $0.month > $1.month }.flatMap { unsorted($0) }
     }
 
     /// The latest of `months` with something to sort, and how much; `nil`
     /// without one.
-    static func waiting(in months: Set<YearMonth>, month: (YearMonth) -> BudgetMonth)
+    static func waiting(in months: Set<YearMonth>, month: (YearMonth) -> SpendingMonth)
         -> (month: YearMonth, count: Int)? {
         for id in months.sorted(by: >) {
             let count = unsorted(month(id)).count
@@ -45,13 +45,13 @@ struct SortList: Hashable, Sendable {
     private var keys: Set<BankLineKey> = []
 
     /// Lists those of `unsorted` it doesn't have yet.
-    mutating func add(_ unsorted: [BudgetLine]) {
+    mutating func add(_ unsorted: [MonthLine]) {
         keys.formUnion(unsorted.map(\.id))
     }
 
     /// The list, the newest first. What `unsorted` doesn't have anymore is
     /// sorted, and what `library` doesn't have is gone.
-    func rows(unsorted: [BudgetLine], library: Library, history: CategoryHistory?) -> [Row] {
+    func rows(unsorted: [MonthLine], library: Library, history: CategoryHistory?) -> [Row] {
         let left = Set(unsorted.map(\.id))
         return keys.union(left).compactMap { library.line($0) }
             .filter { !$0.isRemoved }

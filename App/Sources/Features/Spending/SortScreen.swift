@@ -17,7 +17,7 @@ struct SortScreen: View {
     var within: SortDays?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(\.dismiss) private var dismiss
     @State private var list = SortList()
     @State private var steps: [SortStep] = []
@@ -30,8 +30,8 @@ struct SortScreen: View {
         let id: BankLineKey
     }
 
-    private var unsorted: [BudgetLine] {
-        SortQueue.unsorted(budgets.months(months)).filter { only?.contains($0.id) ?? true }
+    private var unsorted: [MonthLine] {
+        SortQueue.unsorted(spendingStore.months(months)).filter { only?.contains($0.id) ?? true }
     }
 
     var body: some View {
@@ -142,7 +142,7 @@ struct SortScreen: View {
     /// The days whose transactions like it go along.
     private var days: SortDays {
         if let within { return within }
-        let first = months.min() ?? budgets.latestMonth, last = months.max() ?? first
+        let first = months.min() ?? spendingStore.latestMonth, last = months.max() ?? first
         return SortDays(after: first.previous.lastDay, through: last.lastDay)
     }
 

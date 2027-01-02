@@ -81,14 +81,14 @@ struct PlanHomeTests {
 
     @Test func theMonthsFollowTheLibrary() throws {
         let model = AppModel.preview(defaults: "plan-home-tests")
-        let budgets = model.budgets
-        #expect(budgets.latestMonth == model.library.library.latestBudgetMonth(today: .today()))
-        let months = budgets.months(3, through: "2026-09")
+        let spendingStore = model.spendingStore
+        #expect(spendingStore.latestMonth == model.library.library.latestSpendingMonth(today: .today()))
+        let months = spendingStore.months(3, through: "2026-09")
         #expect(months.map(\.month) == ["2026-07", "2026-08", "2026-09"])
-        let before = budgets.month("2026-09")
+        let before = spendingStore.month("2026-09")
         try model.library.update { library in
-            for id in library.accounts.keys { library.accounts[id]?.includeIn = IncludeIn(budget: false) }
+            for id in library.accounts.keys { library.accounts[id]?.includeIn = IncludeIn(spending: false) }
         }
-        #expect(budgets.month("2026-09") != before)
+        #expect(spendingStore.month("2026-09") != before)
     }
 }

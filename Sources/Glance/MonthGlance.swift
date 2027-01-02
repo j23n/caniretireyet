@@ -4,7 +4,7 @@ import Tracker
 
 /// What a month cost and what was planned for it, for the widgets (UI.md,
 /// "Widgets").
-public struct BudgetGlance: Hashable, Sendable, Codable {
+public struct MonthGlance: Hashable, Sendable, Codable {
     /// The last whole month.
     public var month: YearMonth
     /// Every group with spending, the most spent first.
@@ -27,7 +27,7 @@ public struct BudgetGlance: Hashable, Sendable, Codable {
 
     /// `month` as Spending shows it, with what was `planned` for it; `nil`
     /// for one with nothing recorded.
-    public init?(_ month: BudgetMonth, planned: Decimal? = nil, settings: LibrarySettings) {
+    public init?(_ month: SpendingMonth, planned: Decimal? = nil, settings: LibrarySettings) {
         guard !month.isEmpty else { return nil }
         let groups = month.spending.entries.filter { $0.amount > 0 }
             .sorted { ($1.amount, $0.category) < ($0.amount, $1.category) }

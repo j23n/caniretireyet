@@ -5,7 +5,7 @@ import Storage
 import Tracker
 
 /// `retire month`: one calendar month of the accounts that count in Spending
-/// (Tracker's `Valuator.budgetMonth(_:in:)`): what came in, what went out by
+/// (Tracker's `Valuator.spendingMonth(_:in:)`): what came in, what went out by
 /// group of categories, and what was kept.
 struct MonthCommand: RetireSubcommand {
     static let configuration = CommandConfiguration(
@@ -36,12 +36,12 @@ struct MonthCommand: RetireSubcommand {
         let month = month.flatMap { YearMonth($0) } ?? context.today.yearMonth
         let names = Dictionary(library.settings.allCategories.map { ($0.id, $0.name) },
                                uniquingKeysWith: { first, _ in first })
-        try context.console.print(Report(month: Valuator(library: library).budgetMonth(month, in: library),
+        try context.console.print(Report(month: Valuator(library: library).spendingMonth(month, in: library),
                                          categoryNames: names), json: json)
     }
 
     struct Report: CommandReport {
-        let month: BudgetMonth
+        let month: SpendingMonth
         /// The categories' names, by ID.
         let categoryNames: [CategoryID: String]
 

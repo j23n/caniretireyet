@@ -36,7 +36,7 @@ extension AverageMonth {
     /// out. `nil` with fewer than three left.
     ///
     /// - Parameter accounts: the library's accounts, by ID.
-    public init?(_ months: [BudgetMonth], for plan: PlanDocument, accounts: [AccountID: Account]) {
+    public init?(_ months: [SpendingMonth], for plan: PlanDocument, accounts: [AccountID: Account]) {
         let known = months.filter {
             $0.spent > 0 && $0.unrecorded.isEmpty && $0.cardsWaiting.isEmpty && $0.unconverted.isEmpty
         }
@@ -91,7 +91,7 @@ extension Valuator {
     /// The average month of `library` for `plan`
     /// (``AverageMonth/init(_:for:accounts:)``).
     public func averageMonth(in library: Library, for plan: PlanDocument) -> AverageMonth? {
-        AverageMonth(budgetMonths(AverageMonth.months(in: library), in: library), for: plan,
+        AverageMonth(spendingMonths(AverageMonth.months(in: library), in: library), for: plan,
                      accounts: accounts)
     }
 }

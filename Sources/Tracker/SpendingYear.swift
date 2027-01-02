@@ -1,9 +1,9 @@
 import Foundation
 import Model
 
-/// A calendar year of the accounts on budget (PROGRESS.md, "The budget
-/// month"): its months next to each other, and what they add up to.
-public struct BudgetYear: Hashable, Sendable {
+/// A calendar year of the spending accounts (PROGRESS.md, "A month of
+/// spending"): its months next to each other, and what they add up to.
+public struct SpendingYear: Hashable, Sendable {
     /// One group's spending in each of the year's ``months``.
     public struct Row: Hashable, Sendable, Identifiable {
         public var group: CategoryID
@@ -22,9 +22,9 @@ public struct BudgetYear: Hashable, Sendable {
     public var year: Int
     /// The months counted, in order: January to the last one with something
     /// to show.
-    public var months: [BudgetMonth]
+    public var months: [SpendingMonth]
 
-    public init(year: Int, months: [BudgetMonth]) {
+    public init(year: Int, months: [SpendingMonth]) {
         self.year = year
         self.months = months.sorted { $0.month < $1.month }
     }
@@ -46,12 +46,12 @@ public struct BudgetYear: Hashable, Sendable {
 }
 
 extension Library {
-    /// The months the budget's screens can go to: from the first with a line
-    /// or a value of an account on budget to the one they open on
-    /// (``latestBudgetMonth(today:)``).
-    public func budgetMonths(today: CalendarDate) -> ClosedRange<YearMonth> {
-        let last = latestBudgetMonth(today: today)
-        let counted = Set(accounts.values.filter(\.countsInBudget).map(\.id))
+    /// The months Spending can go to: from the first with a line
+    /// or a value of a spending account to the one they open on
+    /// (``latestSpendingMonth(today:)``).
+    public func spendingMonths(today: CalendarDate) -> ClosedRange<YearMonth> {
+        let last = latestSpendingMonth(today: today)
+        let counted = Set(accounts.values.filter(\.countsInSpending).map(\.id))
         let first = months.filter { _, file in
             file.lines.contains { counted.contains($0.account) }
                 || file.valuations.contains { counted.contains($0.account) }

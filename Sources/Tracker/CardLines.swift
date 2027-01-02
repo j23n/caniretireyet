@@ -1,7 +1,7 @@
 import Foundation
 import Model
 
-/// How the credit cards on budget count in a budget month (PROGRESS.md,
+/// How the credit cards that count in Spending count in a month (PROGRESS.md,
 /// "Credit cards"): by their own lines in the months those cover in full,
 /// and by the payments from the bank in every other month. The first month
 /// with lines after a missing statement counts by both, since its payment is

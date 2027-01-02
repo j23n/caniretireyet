@@ -4,7 +4,7 @@ import Tracker
 
 /// A category's row on Spending: what was spent on it in a month, or over a
 /// year in a month on average.
-struct BudgetRow: Hashable, Identifiable {
+struct SpendingRow: Hashable, Identifiable {
     /// `nil` for what has no category.
     let category: CategoryID?
     let amount: Decimal
@@ -18,21 +18,21 @@ struct BudgetRow: Hashable, Identifiable {
 
     /// What `months` spent on each category, the most first, then what has
     /// none.
-    static func rows(_ months: [BudgetMonth]) -> [BudgetRow] {
+    static func rows(_ months: [SpendingMonth]) -> [SpendingRow] {
         guard !months.isEmpty else { return [] }
         let count = Decimal(months.count)
         let groups = Dictionary(months.flatMap { $0.spending.entries.map { ($0.category, $0.amount) } },
                                 uniquingKeysWith: +)
         var rows = groups.sorted { ($1.value, $0.key) < ($0.value, $1.key) }
-            .map { BudgetRow(category: $0.key, amount: $0.value / count) }
+            .map { SpendingRow(category: $0.key, amount: $0.value / count) }
         let rest = months.reduce(0) { $0 + $1.notSorted } / count
-        if rest != 0 { rows.append(BudgetRow(category: nil, amount: rest)) }
+        if rest != 0 { rows.append(SpendingRow(category: nil, amount: rest)) }
         return rows
     }
 }
 
 /// The words of Spending (UI.md, "Spending").
-struct BudgetWords {
+struct SpendingWords {
     let settings: LibrarySettings
     let currency: CurrencyCode
     var locale: Locale = .current
@@ -54,14 +54,14 @@ struct BudgetWords {
     }
 
     /// "2026 so far" until December has its amounts, then "2026".
-    static func title(of year: BudgetYear) -> String {
+    static func title(of year: SpendingYear) -> String {
         (year.months.last?.month.month ?? 12) < 12 ? "\(year.year) so far" : "\(year.year)"
     }
 
     /// Under what a month cost: "of 3.800 € planned for December", or "in
     /// December" without a plan. Over the plan: "in December, 3.800 € was
     /// planned".
-    func planned(_ planned: Decimal?, in month: BudgetMonth) -> AmountSentence {
+    func planned(_ planned: Decimal?, in month: SpendingMonth) -> AmountSentence {
         let name = self.month(month.month)
         guard let planned else { return AmountSentence("in \(name)") }
         return month.spent > planned ? "in \(name), \(amount: amount(planned)) was planned"
@@ -74,7 +74,7 @@ struct BudgetWords {
     }
 
     /// Under the year's name: "45.144 € spent, 4.104 € a month".
-    func spent(in year: BudgetYear) -> AmountSentence? {
+    func spent(in year: SpendingYear) -> AmountSentence? {
         let recorded = year.months.drop(while: \.isEmpty)
         guard !recorded.isEmpty else { return nil }
         let spent = recorded.reduce(0) { $0 + $1.spent }
@@ -82,7 +82,7 @@ struct BudgetWords {
     }
 
     /// Beside *Sort*: what has no category.
-    func notSorted(_ months: [BudgetMonth]) -> AmountSentence? {
+    func notSorted(_ months: [SpendingMonth]) -> AmountSentence? {
         let lines = months.flatMap(SortQueue.unsorted)
         guard !lines.isEmpty else { return nil }
         guard months.count == 1 else {
@@ -92,7 +92,7 @@ struct BudgetWords {
     }
 
     /// What a month's amounts leave out.
-    func missing(_ month: BudgetMonth, accounts: [AccountID: Account]) -> [AmountSentence] {
+    func missing(_ month: SpendingMonth, accounts: [AccountID: Account]) -> [AmountSentence] {
         func names(_ ids: [AccountID]) -> String { Wording.list(ids.map { accounts[$0]?.name ?? $0.rawValue }) }
         var notes: [AmountSentence] = []
         if !month.cardsWaiting.isEmpty {
@@ -114,7 +114,7 @@ struct BudgetWords {
     }
 
     /// For a year with months that leave something out.
-    func missing(_ year: BudgetYear) -> [AmountSentence] {
+    func missing(_ year: SpendingYear) -> [AmountSentence] {
         let months = year.months.filter {
             !$0.cardsWaiting.isEmpty || !$0.unrecorded.isEmpty || !$0.unconverted.isEmpty
         }

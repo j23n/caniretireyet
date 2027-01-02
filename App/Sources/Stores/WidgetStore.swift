@@ -23,14 +23,14 @@ final class WidgetStore {
     @ObservationIgnored let snapshotURL: URL?
     @ObservationIgnored private let library: LibraryStore
     @ObservationIgnored private let plans: PlanStore
-    @ObservationIgnored private let budgets: BudgetStore
+    @ObservationIgnored private let spendingStore: SpendingStore
     /// The snapshot last written.
     @ObservationIgnored private var written: GlanceSnapshot?
 
-    init(library: LibraryStore, plans: PlanStore, budgets: BudgetStore, snapshotURL: URL?) {
+    init(library: LibraryStore, plans: PlanStore, spendingStore: SpendingStore, snapshotURL: URL?) {
         self.library = library
         self.plans = plans
-        self.budgets = budgets
+        self.spendingStore = spendingStore
         self.snapshotURL = snapshotURL
     }
 
@@ -56,7 +56,7 @@ final class WidgetStore {
                                       answer: answer)
         snapshot.milestone = nextMilestone()
         snapshot.journey = journey(asOf: today)
-        snapshot.budget = budget()
+        snapshot.month = month()
         return snapshot
     }
 
@@ -68,9 +68,9 @@ final class WidgetStore {
     }
 
     /// The last whole month, as on Today.
-    private func budget() -> BudgetGlance? {
-        let month = budgets.month(budgets.lastWholeMonth)
-        return BudgetGlance(month, planned: budgets.planned(in: month), settings: library.settings)
+    private func month() -> MonthGlance? {
+        let month = spendingStore.month(spendingStore.lastWholeMonth)
+        return MonthGlance(month, planned: spendingStore.planned(in: month), settings: library.settings)
     }
 
     /// The way there so far (UI.md, "Notifications"): the main plan's

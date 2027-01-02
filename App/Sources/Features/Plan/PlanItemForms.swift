@@ -361,7 +361,7 @@ struct PlanWorkingSpendingForm: View {
     @Binding var spending: PlanSpending
     /// The plan it's for, whose own costs the average leaves out.
     let plan: PlanDocument
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(\.baseCurrency) private var currency
     @Environment(\.locale) private var locale
 
@@ -371,7 +371,7 @@ struct PlanWorkingSpendingForm: View {
         } footer: {
             Text("In \(PlanMoney.todaysMoney(currency)).")
         }
-        if let month = budgets.averageMonth(for: plan), month.offered > 0 {
+        if let month = spendingStore.averageMonth(for: plan), month.offered > 0 {
             Section {
                 LabeledContent {
                     AmountSentenceText(.amount(amount(month.offered)))

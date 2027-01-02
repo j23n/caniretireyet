@@ -5,7 +5,7 @@ import TestSupport
 import Tracker
 
 /// A year of months (PROGRESS.md, "A month of spending").
-struct BudgetYearTests {
+struct SpendingYearTests {
     private static func line(_ date: CalendarDate, _ id: BankLineID, _ amount: Decimal,
                              _ category: CategoryID? = nil) -> BankLine {
         BankLine(account: "conto", date: date, id: id, amount: amount,
@@ -26,11 +26,11 @@ struct BudgetYearTests {
         return library
     }()
 
-    private static func month(_ month: YearMonth) -> BudgetMonth {
-        Valuator(library: library).budgetMonth(month, in: library)
+    private static func month(_ month: YearMonth) -> SpendingMonth {
+        Valuator(library: library).spendingMonth(month, in: library)
     }
 
-    private static let year = BudgetYear(year: 2026, months: [month("2026-02"), month("2026-01")])
+    private static let year = SpendingYear(year: 2026, months: [month("2026-02"), month("2026-01")])
 
     @Test func aYearAddsItsMonthsUp() {
         let year = Self.year
@@ -40,7 +40,7 @@ struct BudgetYearTests {
         #expect(year.kept == 2_625)
         #expect(year.notSorted == 60)
         #expect(!year.isEmpty)
-        #expect(BudgetYear(year: 2025, months: [Self.month("2025-12")]).isEmpty)
+        #expect(SpendingYear(year: 2025, months: [Self.month("2025-12")]).isEmpty)
     }
 
     @Test func eachGroupIsARow() {
@@ -54,21 +54,21 @@ struct BudgetYearTests {
     }
 
     @Test func theMonthsToGoTo() {
-        #expect(Self.library.budgetMonths(today: "2026-11-20") == "2026-01"..."2026-02")
-        #expect(Library().budgetMonths(today: "2026-11-20") == "2026-11"..."2026-11")
-        // Records of an account off budget don't give the budget more months.
+        #expect(Self.library.spendingMonths(today: "2026-11-20") == "2026-01"..."2026-02")
+        #expect(Library().spendingMonths(today: "2026-11-20") == "2026-11"..."2026-11")
+        // Records of an account that isn't a spending account don't give it more months.
         var library = Self.library
         library.accounts["fund"] = Account(id: "fund", name: "Fund", kind: .brokerage, currency: .eur,
                                            opened: "2018-01-01")
         library.upsert(Valuation(account: "fund", date: "2018-01-31", cash: 100))
-        #expect(library.budgetMonths(today: "2026-11-20") == "2026-01"..."2026-02")
+        #expect(library.spendingMonths(today: "2026-11-20") == "2026-01"..."2026-02")
         // Nor do those of one that records trades, which no month counts.
         library.accounts["cash"] = Account(id: "cash", name: "Cash", kind: .cash, currency: .eur,
                                            opened: "2018-01-01", valuation: .trades)
         library.upsert(Valuation(account: "cash", date: "2018-01-31", cash: 100))
-        #expect(library.budgetMonths(today: "2026-11-20") == "2026-01"..."2026-02")
+        #expect(library.spendingMonths(today: "2026-11-20") == "2026-01"..."2026-02")
         library.upsert(Valuation(account: "conto", date: "2025-11-30", balance: 100))
-        #expect(library.budgetMonths(today: "2026-11-20") == "2025-11"..."2026-02")
+        #expect(library.spendingMonths(today: "2026-11-20") == "2025-11"..."2026-02")
     }
 
     /// Reading the records once counts each month as on its own.
@@ -76,7 +76,7 @@ struct BudgetYearTests {
         for library in [Self.library, try Fixtures.exampleLibrary()] {
             let valuator = Valuator(library: library)
             let months = (1...12).compactMap { YearMonth(year: 2026, month: $0) }
-            #expect(valuator.budgetMonths(months, in: library) == months.map { valuator.budgetMonth($0, in: library) })
+            #expect(valuator.spendingMonths(months, in: library) == months.map { valuator.spendingMonth($0, in: library) })
         }
     }
 }

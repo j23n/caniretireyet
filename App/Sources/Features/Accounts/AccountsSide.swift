@@ -229,7 +229,7 @@ private struct HeldItemsCard: View {
 private struct LatestTransactionsCard: View {
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
-    @State private var lines: [BudgetLine] = []
+    @State private var lines: [MonthLine] = []
 
     var body: some View {
         let words = TransactionWords(settings: library.settings, accounts: library.library.accounts, locale: locale)

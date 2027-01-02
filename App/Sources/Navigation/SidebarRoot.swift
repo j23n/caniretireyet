@@ -46,8 +46,8 @@ struct SidebarRoot: View {
                 Section {
                     Label("Today", systemImage: AppSymbol.today)
                         .tag(SidebarItem.today)
-                    Label("Spending", systemImage: AppSymbol.budget)
-                        .tag(SidebarItem.budget)
+                    Label("Spending", systemImage: AppSymbol.spending)
+                        .tag(SidebarItem.spending)
                     Label("So far", systemImage: AppSymbol.soFar)
                         .tag(SidebarItem.soFar)
                     Label("Files", systemImage: AppSymbol.files)
@@ -280,9 +280,9 @@ struct SidebarDetail: View {
                     .todayToolbar()
                     .appDestinations()
             }
-        case .budget:
+        case .spending:
             NavigationStack {
-                BudgetScreen()
+                SpendingScreen()
                     .appDestinations()
             }
         case .soFar:

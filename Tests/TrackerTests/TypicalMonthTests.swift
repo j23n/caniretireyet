@@ -48,7 +48,7 @@ struct TypicalMonthTests {
         #expect(library.lastWholeMonth(today: "2026-03-30") == "2026-02")
         library.upsert(BankLine(account: "conto", date: "2026-04-08", id: "apr", amount: -50,
                                 statementClass: .spending))
-        #expect(library.latestBudgetMonth(today: "2026-04-10") == "2026-04")
+        #expect(library.latestSpendingMonth(today: "2026-04-10") == "2026-04")
         #expect(library.lastWholeMonth(today: "2026-04-10") == "2026-03")
     }
 

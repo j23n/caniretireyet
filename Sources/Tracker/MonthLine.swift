@@ -1,9 +1,9 @@
 import Foundation
 import Model
 
-/// A bank line as its month's budget counts it (``BudgetMonth/lines``).
-public struct BudgetLine: Hashable, Sendable, Identifiable {
-    /// What the line is to the budget, which its class alone doesn't say: a
+/// A bank line as its month counts it (``SpendingMonth/lines``).
+public struct MonthLine: Hashable, Sendable, Identifiable {
+    /// What the line is to the month, which its class alone doesn't say: a
     /// transfer to a mortgage is spent, and one to a tax pot is tax.
     public enum Kind: Hashable, Sendable {
         /// Spent, or paid back, on a category; `nil` for one not sorted. A
@@ -28,7 +28,7 @@ public struct BudgetLine: Hashable, Sendable, Identifiable {
     /// money paid back, zero for what isn't spending.
     public var spent: Decimal
     /// What it's split into, for spending split over categories; those of
-    /// the category alone in a list for one (``BudgetMonth/lines(_:)``).
+    /// the category alone in a list for one (``SpendingMonth/lines(_:)``).
     /// Empty for a line that isn't split.
     public var parts: [LinePart] = []
 
@@ -46,7 +46,7 @@ public struct BudgetLine: Hashable, Sendable, Identifiable {
 }
 
 /// Which of a month's lines a list shows.
-public enum BudgetLineFilter: Hashable, Sendable {
+public enum MonthLineFilter: Hashable, Sendable {
     /// Every line but the removed ones.
     case all
     /// What the import suggested and nobody has checked.
@@ -62,17 +62,17 @@ public enum BudgetLineFilter: Hashable, Sendable {
     case removed
 }
 
-extension BudgetMonth {
+extension SpendingMonth {
     /// The month's lines that `filter` shows, newest first. A list for a
     /// category has only what a split line spent on it.
-    public func lines(_ filter: BudgetLineFilter) -> [BudgetLine] {
+    public func lines(_ filter: MonthLineFilter) -> [MonthLine] {
         if case .category(let id) = filter { return lines(in: [id]) }
         return lines.filter { shows($0, filter) }
     }
 
     /// The month's lines in any of `categories`, newest first: each once,
     /// with what a split one spent on them together.
-    public func lines(in categories: [CategoryID]) -> [BudgetLine] {
+    public func lines(in categories: [CategoryID]) -> [MonthLine] {
         lines.filter { line in categories.contains { shows(line, .category($0)) } }.map { line in
             let parts = line.parts.filter { part in categories.contains { isCategory(part.category, in: $0) } }
             guard let largest = LinePart.largest(of: parts), parts.count < line.parts.count else { return line }
@@ -88,7 +88,7 @@ extension BudgetMonth {
         category == id || spending.group(of: category) == id
     }
 
-    private func shows(_ line: BudgetLine, _ filter: BudgetLineFilter) -> Bool {
+    private func shows(_ line: MonthLine, _ filter: MonthLineFilter) -> Bool {
         switch (filter, line.kind) {
         case (.all, let kind): kind != .removed
         case (.toCheck, _): line.isToCheck

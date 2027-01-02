@@ -12,7 +12,7 @@ public enum GlanceLink: String, Hashable, Sendable, CaseIterable {
     /// Your year: last year on So far (UI.md, "So far").
     case yourYear = "your-year"
     /// What a month cost: Spending.
-    case budget
+    case spending = "budget"
     /// What was paid in cash, to type.
     case cash = "paid-in-cash"
 

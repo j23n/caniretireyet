@@ -4,10 +4,10 @@ import Testing
 import TestSupport
 import Tracker
 
-/// A calendar month of the accounts on budget (PROGRESS.md, "The budget
-/// month"), in a made-up household with a current account, a savings
+/// A calendar month of the spending accounts (PROGRESS.md, "A month of
+/// spending"), in a made-up household with a current account, a savings
 /// account and a mortgage.
-struct BudgetMonthTests {
+struct SpendingMonthTests {
     private static func line(_ date: CalendarDate, _ id: BankLineID, _ amount: Decimal, _ statementClass: StatementClass,
                              _ category: CategoryID? = nil, to other: AccountID? = nil, of account: AccountID = "conto",
                              removed: Bool? = nil) -> BankLine {
@@ -29,8 +29,8 @@ struct BudgetMonthTests {
         return library
     }
 
-    private static func month(_ month: YearMonth, _ library: Library) -> BudgetMonth {
-        Valuator(library: library).budgetMonth(month, in: library)
+    private static func month(_ month: YearMonth, _ library: Library) -> SpendingMonth {
+        Valuator(library: library).spendingMonth(month, in: library)
     }
 
     /// November: 3,000 pay, 100 at a supermarket with 20 back, 40 not
@@ -163,9 +163,9 @@ struct BudgetMonthTests {
         #expect(month.isEmpty)
     }
 
-    /// Moving money between accounts on budget is neither spent nor kept;
-    /// from savings, off budget, it comes back out of what was kept.
-    @Test func movesBetweenAccountsOnBudgetAreNothing() {
+    /// Moving money between spending accounts is neither spent nor kept;
+    /// from savings, which don't count, it comes back out of what was kept.
+    @Test func movesBetweenSpendingAccountsAreNothing() {
         var library = Self.library([], lines: [
             Self.line("2026-11-03", "to", -200, .transfer, to: "comune"),
             Self.line("2026-11-03", "from", 200, .transfer, to: "conto", of: "comune"),
@@ -176,7 +176,7 @@ struct BudgetMonthTests {
         #expect(month.moves == [.init(account: "risparmio", amount: -700)])
         #expect(month.cameIn == 0 && month.wentOut == 0)
 
-        library.accounts["risparmio"]?.includeIn = IncludeIn(budget: true)
+        library.accounts["risparmio"]?.includeIn = IncludeIn(spending: true)
         let withSavings = Self.month("2026-11", library)
         #expect(withSavings.moves.isEmpty)
         #expect(withSavings.cameIn == 9)
@@ -184,7 +184,7 @@ struct BudgetMonthTests {
 
     /// An account whose totals were typed says only what moved in and out of
     /// it together: 200 came from the current account's line, and the rest
-    /// went off budget.
+    /// left the spending accounts.
     @Test(arguments: [Decimal(100), 200, 500])
     func anAccountWithTypedTotalsMovesMoneyOn(off amount: Decimal) {
         let library = Self.library([
@@ -213,14 +213,14 @@ struct BudgetMonthTests {
         #expect(month.moves == [.init(account: "prestito", amount: -10_000)])
     }
 
-    /// A tax pot switched on budget: money moved into it is nothing, the
+    /// A tax pot that counts in Spending: money moved into it is nothing, the
     /// bill paid from it is tax, and a refund into it lowers the tax.
-    @Test func aTaxPotOnBudgetPaysTax() {
+    @Test func aTaxPotThatCountsPaysTax() {
         var library = Self.library([
             Valuation(account: "tasse", date: "2026-10-31", balance: 1000),
             Valuation(account: "tasse", date: "2026-11-30", balance: 430, moneyIn: 30, moneyOut: 800),
         ], lines: [Self.line("2026-11-12", "pot", -200, .transfer, to: "tasse")])
-        library.accounts["tasse"]?.includeIn = IncludeIn(budget: true)
+        library.accounts["tasse"]?.includeIn = IncludeIn(spending: true)
         let month = Self.month("2026-11", library)
         #expect(month.tax == 770)
         #expect(month.cameIn == 0 && month.spent == 0)
@@ -237,10 +237,10 @@ struct BudgetMonthTests {
         #expect(Self.month("2026-11", library).spent == 100)
     }
 
-    /// Every month counts the accounts on budget now.
+    /// Every month counts the spending accounts now.
     @Test func everyMonthCountsTheSameAccounts() {
         var library = Self.library([], lines: Self.november)
-        library.accounts["conto"]?.includeIn = IncludeIn(budget: false)
+        library.accounts["conto"]?.includeIn = IncludeIn(spending: false)
         #expect(Self.month("2026-11", library).accounts == ["carta", "comune"])
         #expect(Self.month("2026-12", library).accounts == ["carta", "comune"])
     }
@@ -253,7 +253,7 @@ struct BudgetMonthTests {
     }
 
     @Test func theLatestMonthWithSomethingToShow() {
-        #expect(Self.library([]).latestBudgetMonth(today: "2026-12-10") == "2026-12")
+        #expect(Self.library([]).latestSpendingMonth(today: "2026-12-10") == "2026-12")
         var library = Self.library([
             Valuation(account: "conto", date: "2026-09-30", balance: 100),
             Valuation(account: "conto", date: "2026-10-31", balance: 100),
@@ -263,11 +263,11 @@ struct BudgetMonthTests {
         library.upsert(Valuation(account: "comune", date: "2026-11-05", balance: 100))
         #expect(library.latestClosedMonth == "2026-10")
         #expect(Self.library([Valuation(account: "conto", date: "2026-10-31", balance: 100)]).latestClosedMonth == nil)
-        #expect(library.latestBudgetMonth(today: "2026-12-10") == "2026-10")
+        #expect(library.latestSpendingMonth(today: "2026-12-10") == "2026-10")
         Self.november.forEach { library.upsert($0) }
         // A line is dated 1 December; one after today doesn't count.
-        #expect(library.latestBudgetMonth(today: "2026-12-10") == "2026-12")
-        #expect(library.latestBudgetMonth(today: "2026-11-28") == "2026-11")
+        #expect(library.latestSpendingMonth(today: "2026-12-10") == "2026-12")
+        #expect(library.latestSpendingMonth(today: "2026-11-28") == "2026-11")
     }
 
     /// The example library's September, whose lines add up to its balance.

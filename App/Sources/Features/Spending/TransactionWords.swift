@@ -4,7 +4,7 @@ import Model
 import Tracker
 
 /// The words of a transaction in a list, and the search for one
-/// (``AccountTransactionsScreen``, ``BudgetLineRow``).
+/// (``AccountTransactionsScreen``, ``MonthLineRow``).
 struct TransactionWords {
     let settings: LibrarySettings
     let accounts: [AccountID: Account]
@@ -19,7 +19,7 @@ struct TransactionWords {
 
     /// Under the text: its category, or what else it is. A split one names
     /// each, and says so where only a part of it is listed.
-    func detail(_ line: BudgetLine) -> String {
+    func detail(_ line: MonthLine) -> String {
         let what = line.parts.isEmpty ? detail(line.kind, of: line.line) : names(line.parts)
         return line.isPart ? what + ", part of it" : what
     }
@@ -34,7 +34,7 @@ struct TransactionWords {
     func what(_ line: BankLine) -> (emoji: String, words: String, group: SpendingCategory?) {
         let parts = line.countedParts
         if parts.count > 1 { return ("✂️", names(parts), nil) }
-        let kind: BudgetLine.Kind = switch line.statementClass {
+        let kind: MonthLine.Kind = switch line.statementClass {
         case .spending: .spent(line.category)
         case .income, .interest: .cameIn
         case .tax: .tax
@@ -45,7 +45,7 @@ struct TransactionWords {
         return (emoji(kind), detail(kind, of: line), group(kind))
     }
 
-    func detail(_ kind: BudgetLine.Kind, of line: BankLine) -> String {
+    func detail(_ kind: MonthLine.Kind, of line: BankLine) -> String {
         switch kind {
         case .spent(let category?): settings.category(category).name
         case .spent(nil): "Not sorted"
@@ -63,7 +63,7 @@ struct TransactionWords {
         return "Moved \(isIn ? "from" : "to") \(name)"
     }
 
-    func emoji(_ kind: BudgetLine.Kind) -> String {
+    func emoji(_ kind: MonthLine.Kind) -> String {
         switch kind {
         case .spent(let category?): settings.category(category).effectiveEmoji
         case .spent(nil): "❔"
@@ -78,14 +78,14 @@ struct TransactionWords {
 
     /// The group whose color a transaction has; `nil` for one that isn't
     /// spending, or isn't sorted.
-    func group(_ kind: BudgetLine.Kind) -> SpendingCategory? {
+    func group(_ kind: MonthLine.Kind) -> SpendingCategory? {
         guard case .spent(let category?) = kind else { return nil }
         return settings.category(settings.group(of: category))
     }
 
     /// Those of `lines` with `search` in the bank's text, the note, the
     /// category or its group, whatever the case and accents.
-    func found(_ search: String, in lines: [BudgetLine]) -> [BudgetLine] {
+    func found(_ search: String, in lines: [MonthLine]) -> [MonthLine] {
         let search = search.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !search.isEmpty else { return lines }
         return lines.filter { line in
@@ -99,7 +99,7 @@ struct TransactionWords {
 
     /// Under the first `shown` of `lines`, newest first: "and 43 more, back to
     /// November 2025". `nil` without more.
-    func more(_ lines: [BudgetLine], after shown: Int) -> String? {
+    func more(_ lines: [MonthLine], after shown: Int) -> String? {
         guard lines.count > shown, let oldest = lines.last?.line.date else { return nil }
         return "and \(lines.count - shown) more, back to \(GlanceText.monthAndYear(oldest, locale: locale))"
     }

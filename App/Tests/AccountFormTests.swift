@@ -119,28 +119,28 @@ struct AccountFormTests {
     /// a choice already made stays.
     @Test func whetherAnAccountCountsInSpending() {
         var form = newAccount(.savings)
-        #expect(form.takesBudget && !form.isOnBudget)
-        form.chosenIsOnBudget = true
-        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(budget: true))
-        form.chosenIsOnBudget = false
+        #expect(form.canBeSpendingAccount && !form.isSpendingAccount)
+        form.chosenIsSpendingAccount = true
+        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(spending: true))
+        form.chosenIsSpendingAccount = false
         #expect(form.account(id: "savings", locale: locale).includeIn == nil)
         // Unless chosen, it follows the kind.
         var other = newAccount(.cash)
-        #expect(other.isOnBudget)
+        #expect(other.isSpendingAccount)
         other.setKind(.savings)
-        #expect(!other.isOnBudget)
-        #expect(!AccountForm.takesBudget(.property) && !AccountForm.takesBudget(.pensionFund))
+        #expect(!other.isSpendingAccount)
+        #expect(!AccountForm.canBeSpendingAccount(.property) && !AccountForm.canBeSpendingAccount(.pensionFund))
     }
 
     /// The rest of the form keeps what its file says.
-    @Test func whetherAnAccountIsOnBudgetIsKept() {
+    @Test func whetherItsASpendingAccountIsKept() {
         let savings = Account(id: "savings", name: "Savings", kind: .savings, currency: .eur, opened: "2026-01-01",
-                              includeIn: IncludeIn(budget: true))
+                              includeIn: IncludeIn(spending: true))
         var form = AccountForm(editing: savings, locale: locale)
         form.chosenPlanInclusion = false
-        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(plan: false, budget: true))
+        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(plan: false, spending: true))
         form.chosenPlanInclusion = true
-        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(budget: true))
+        #expect(form.account(id: "savings", locale: locale).includeIn == IncludeIn(spending: true))
     }
 
     /// A tax pot counts in neither net worth nor plans unless chosen by

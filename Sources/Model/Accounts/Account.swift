@@ -152,19 +152,19 @@ extension Account {
         includeIn?.plan ?? kind.isIncludedByDefault
     }
 
-    /// Whether the account is on budget: its money in and out counts toward
+    /// Whether it's a spending account: its money in and out counts toward
     /// the month (docs/ACCOUNTS.md, "Counted in Spending"). By default a
     /// current account or a credit card is, and any other isn't
-    /// (``AccountKind/isOnBudgetByDefault``).
-    public var isOnBudget: Bool {
-        includeIn?.budget ?? kind.isOnBudgetByDefault
+    /// (``AccountKind/isSpendingAccountByDefault``).
+    public var isSpendingAccount: Bool {
+        includeIn?.spending ?? kind.isSpendingAccountByDefault
     }
 
-    /// Puts the account on budget or takes it off, which its file says only
+    /// Makes it a spending account or not, which its file says only
     /// when that isn't its kind's default.
-    public mutating func setOnBudget(_ isOn: Bool) {
+    public mutating func setSpendingAccount(_ isOn: Bool) {
         var included = includeIn ?? IncludeIn()
-        included.budget = isOn == kind.isOnBudgetByDefault ? nil : isOn
+        included.spending = isOn == kind.isSpendingAccountByDefault ? nil : isOn
         includeIn = included == IncludeIn() ? nil : included
     }
 
@@ -315,20 +315,22 @@ extension Account: Codable {
 
 /// An account's `includeIn` object: `{ "netWorth": true, "plan": false }`.
 /// An absent flag follows the account's kind (``Account/includedInNetWorth``,
-/// ``Account/includedInPlan``, ``Account/isOnBudget``).
+/// ``Account/includedInPlan``, ``Account/isSpendingAccount``).
 public struct IncludeIn: Codable, Hashable, Sendable, KnownKeysProviding {
     public var netWorth: Bool?
     public var plan: Bool?
-    public var budget: Bool?
+    /// Whether its money in and out counts in Spending; `budget` in the file.
+    public var spending: Bool?
 
-    public init(netWorth: Bool? = nil, plan: Bool? = nil, budget: Bool? = nil) {
+    public init(netWorth: Bool? = nil, plan: Bool? = nil, spending: Bool? = nil) {
         self.netWorth = netWorth
         self.plan = plan
-        self.budget = budget
+        self.spending = spending
     }
 
     enum CodingKeys: String, CodingKey, CaseIterable {
-        case netWorth, plan, budget
+        case netWorth, plan
+        case spending = "budget"
     }
 
     public static var knownKeys: Set<String> { Set(CodingKeys.allCases.map(\.stringValue)) }

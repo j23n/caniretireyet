@@ -12,7 +12,7 @@ struct FilesScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(FilesStore.self) private var files
     @Environment(PlanStore.self) private var plans
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
@@ -134,12 +134,12 @@ struct FilesScreen: View {
 
     @ViewBuilder
     private var toSort: some View {
-        let months = budgets.unsortedMonths
+        let months = spendingStore.unsortedMonths
         let count = months.reduce(0) { $0 + $1.count }
         if count > 0 {
             CardRows {
                 Button {
-                    navigation.showBudget(BudgetPlace(month: months.last?.month), sheet: .sort(months.map(\.month)))
+                    navigation.showSpending(SpendingPlace(month: months.last?.month), sheet: .sort(months.map(\.month)))
                 } label: {
                     EmojiRow("\(Wording.count(count, "transaction")) to sort", emoji: "🏷️", detail: "No category yet")
                 }

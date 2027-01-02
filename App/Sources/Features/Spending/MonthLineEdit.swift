@@ -115,7 +115,7 @@ struct MonthLineEdit: Hashable, Sendable {
     }
 
     /// The other account `line` keeps: the one chosen for money moved, and
-    /// for spending the debt the line pays, such as a card, which a budget
+    /// for spending the debt the line pays, such as a card, which a
     /// month needs to count the payment or the purchases, not both.
     private func otherAccount(of line: BankLine, in library: Library) -> AccountID? {
         if statementClass == .transfer { return other }

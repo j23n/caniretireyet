@@ -403,7 +403,7 @@ struct AccountInAndOutCard: View {
                         }
                         .frame(height: Self.height, alignment: .bottom)
                         .opacity(isSelected ? 1 : 0.45)
-                        Text(verbatim: BudgetWords.letter(month.month, locale: locale))
+                        Text(verbatim: SpendingWords.letter(month.month, locale: locale))
                             .font(.app(.caption).weight(isSelected ? .bold : .regular))
                             .foregroundStyle(isSelected ? Palette.ink : Palette.secondaryInk)
                     }
@@ -514,7 +514,7 @@ struct AccountHoldingsCard: View {
                     .font(.app(.footnote))
                     .foregroundStyle(Palette.secondaryInk)
                 if let share = row.share {
-                    BudgetRowBar(share: share, color: data.account.group.color)
+                    SpendingRowBar(share: share, color: data.account.group.color)
                         .frame(maxWidth: 170)
                         .padding(.top, Metrics.xs)
                 }
@@ -679,7 +679,7 @@ struct AccountLatestLinesCard: View {
 
     @Environment(LibraryStore.self) private var library
     @Environment(\.locale) private var locale
-    @State private var lines: [BudgetLine] = []
+    @State private var lines: [MonthLine] = []
 
     private static let shown = 4
 

@@ -5,13 +5,13 @@ import Planner
 import Tracker
 
 /// What was spent (UI.md, "Spending"): what came in and what went out
-/// in each month (`BudgetMonth`), worked out once for each state of the library.
+/// in each month (`SpendingMonth`), worked out once for each state of the library.
 @Observable @MainActor
-final class BudgetStore {
+final class SpendingStore {
     @ObservationIgnored private let library: LibraryStore
     /// The library's state the months below are for.
     @ObservationIgnored private var revision: Int?
-    @ObservationIgnored private var months: [YearMonth: BudgetMonth] = [:]
+    @ObservationIgnored private var months: [YearMonth: SpendingMonth] = [:]
     @ObservationIgnored private var regular: RegularPayments?
 
     init(library: LibraryStore) {
@@ -28,27 +28,27 @@ final class BudgetStore {
         regular = nil
     }
 
-    func month(_ month: YearMonth) -> BudgetMonth {
+    func month(_ month: YearMonth) -> SpendingMonth {
         follow()
         if let known = months[month] { return known }
-        let found = library.valuator.budgetMonth(month, in: library.library)
+        let found = library.valuator.spendingMonth(month, in: library.library)
         months[month] = found
         return found
     }
 
     /// Several months, in the order given. Those not known yet are worked
     /// out together, which reads the library once.
-    func months(_ wanted: [YearMonth]) -> [BudgetMonth] {
+    func months(_ wanted: [YearMonth]) -> [SpendingMonth] {
         follow()
         let missing = wanted.filter { months[$0] == nil }
-        for found in library.valuator.budgetMonths(missing, in: library.library) { months[found.month] = found }
+        for found in library.valuator.spendingMonths(missing, in: library.library) { months[found.month] = found }
         return wanted.map { month($0) }
     }
 
     /// The month the screens open on.
     var latestMonth: YearMonth {
         follow()
-        return library.library.latestBudgetMonth(today: .today())
+        return library.library.latestSpendingMonth(today: .today())
     }
 
     /// The last whole month, which Today, the menu bar and the widget look
@@ -60,7 +60,7 @@ final class BudgetStore {
 
     /// What the main plan has for `month`; `nil` without a plan that spends
     /// anything.
-    func planned(in month: BudgetMonth) -> Decimal? {
+    func planned(in month: SpendingMonth) -> Decimal? {
         guard let plan = library.mainPlan ?? library.sortedPlans.first else { return nil }
         let planned = plan.plannedSpending(in: month, accounts: library.valuator.accounts,
                                            birthDate: library.settings.person?.birthDate)
@@ -68,7 +68,7 @@ final class BudgetStore {
     }
 
     /// The `count` months up to `last`, oldest first.
-    func months(_ count: Int, through last: YearMonth) -> [BudgetMonth] {
+    func months(_ count: Int, through last: YearMonth) -> [SpendingMonth] {
         months((0..<count).reversed().map { last.adding(months: -$0) })
     }
 
@@ -82,12 +82,12 @@ final class BudgetStore {
     /// ``latestMonth``.
     var monthRange: ClosedRange<YearMonth> {
         follow()
-        return library.library.budgetMonths(today: .today())
+        return library.library.spendingMonths(today: .today())
     }
 
     /// The years with something to show, oldest first, each with its months
     /// in ``monthRange``. Without any, the latest month's year.
-    var years: [BudgetYear] {
+    var years: [SpendingYear] {
         let range = monthRange
         var all: [YearMonth] = []
         var month = range.lowerBound
@@ -96,7 +96,7 @@ final class BudgetStore {
             month = month.next
         }
         let years = Dictionary(grouping: months(all), by: \.month.year)
-            .map { BudgetYear(year: $0.key, months: $0.value) }
+            .map { SpendingYear(year: $0.key, months: $0.value) }
             .sorted { $0.year < $1.year }
         return years.filter { !$0.isEmpty || $0.year == range.upperBound.year }
     }

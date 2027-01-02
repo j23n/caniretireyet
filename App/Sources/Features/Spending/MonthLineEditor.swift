@@ -312,7 +312,7 @@ struct OtherAccountPicker: View {
 struct NewCategoryDraft: Hashable, Sendable {
     var name = ""
     var emoji = ""
-    /// The category it goes inside; `nil` for one with its own budget.
+    /// The category it goes inside; `nil` for one of its own.
     var group: CategoryID?
 
     /// The name without spaces around it; `nil` when it's empty.

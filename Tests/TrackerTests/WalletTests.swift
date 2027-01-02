@@ -27,8 +27,8 @@ struct WalletTests {
                  category: category, confirmed: true, source: .manual)
     }
 
-    private static func november(_ library: Library) -> BudgetMonth {
-        Valuator(library: library).budgetMonth("2026-11", in: library)
+    private static func november(_ library: Library) -> SpendingMonth {
+        Valuator(library: library).spendingMonth("2026-11", in: library)
     }
 
     private static func value(_ library: Library, _ date: CalendarDate = "2026-11-30") throws -> Valuation {
@@ -127,7 +127,7 @@ struct WalletTests {
         library.countLines(of: "conto")
         let summary = Valuator(library: library).moneyInOut(from: "2026-11-01", through: "2026-11-30")
         #expect(summary.moneyOut == 115 && summary.moneyIn == 0)
-        #expect(Valuator(library: library).budgetMonth("2026-11", in: library).spent == 115)
+        #expect(Valuator(library: library).spendingMonth("2026-11", in: library).spent == 115)
     }
 
     /// Counting it isn't a check-in, and it doesn't have to add up.

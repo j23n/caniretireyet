@@ -36,10 +36,10 @@ extension Library {
 
     /// The last month that's over and whole, to look back at: closed by a
     /// check-in, or with bank lines for all of it. Before there's one, the
-    /// latest with something to show (``latestBudgetMonth(today:)``).
+    /// latest with something to show (``latestSpendingMonth(today:)``).
     public func lastWholeMonth(today: CalendarDate) -> YearMonth {
         let whole = wholeMonths(2).first { $0 < today.yearMonth }
-        return [whole, latestClosedMonth].compactMap { $0 }.max() ?? latestBudgetMonth(today: today)
+        return [whole, latestClosedMonth].compactMap { $0 }.max() ?? latestSpendingMonth(today: today)
     }
 }
 
@@ -49,7 +49,7 @@ extension Valuator {
     /// something.
     public func typicalMonth(in library: Library) -> TypicalMonth? {
         let months = library.wholeMonths(TypicalMonth.window)
-        let counted = budgetMonths(months, in: library).filter { $0.recordedSpent > 0 }
+        let counted = spendingMonths(months, in: library).filter { $0.recordedSpent > 0 }
         guard !counted.isEmpty else { return nil }
         return TypicalMonth(months: counted.map(\.month).sorted(),
                             cameIn: SavingPace.median(counted.map(\.recordedIn)),

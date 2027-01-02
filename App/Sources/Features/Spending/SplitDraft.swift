@@ -23,7 +23,7 @@ struct SplitDraft: Hashable, Sendable {
     /// `line`'s parts, or for one that isn't split an empty part for
     /// `category`, else its own or what `month` spent the most on, and the
     /// rest for the next one in another group.
-    init(_ line: BankLine, category: CategoryID? = nil, month: BudgetMonth, settings: LibrarySettings) {
+    init(_ line: BankLine, category: CategoryID? = nil, month: SpendingMonth, settings: LibrarySettings) {
         total = line.amount
         let parts = line.countedParts
         if let last = parts.last, parts.count > 1 {

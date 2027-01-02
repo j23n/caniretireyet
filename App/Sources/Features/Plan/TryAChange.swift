@@ -476,7 +476,7 @@ struct TriedWords {
             case .pay(_, let year), .noPay(let year), .once(_, let year): year
             case .cost, .income: nil
             }
-        case .idea, .stop, .takeHome, .budget, .retiredSpending, .mix, .confidence, .flexible, .other: nil
+        case .idea, .stop, .takeHome, .workingSpending, .retiredSpending, .mix, .confidence, .flexible, .other: nil
         }
     }
 

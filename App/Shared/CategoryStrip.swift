@@ -4,7 +4,7 @@ import SwiftUI
 /// What a month cost as one bar: a piece for each category in its color,
 /// against what was planned where there's a plan. The widgets have it too.
 /// While amounts are hidden it keeps its shape, as every chart does.
-struct BudgetStrip: View {
+struct CategoryStrip: View {
     struct Piece: Hashable, Identifiable {
         let id: String
         let amount: Decimal

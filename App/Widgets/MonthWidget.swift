@@ -7,7 +7,7 @@ import WidgetKit
 // by category. It opens Spending. While the device is locked the bar keeps its shape and
 // amounts draw as placeholders.
 
-extension BudgetGlance {
+extension MonthGlance {
     /// "December".
     func monthName(locale: Locale) -> String {
         AmountFormat.monthName(month.firstDay, locale: locale)
@@ -21,7 +21,7 @@ struct MonthWidget: Widget {
 
     var body: some WidgetConfiguration {
         glance(kind: Self.kind, name: "Your month", description: "What you spent last month, by category, and what was planned.",
-               families: [.medium, .large], link: .budget) { entry, family in
+               families: [.medium, .large], link: .spending) { entry, family in
             MonthSpending(entry: entry, showsGroups: family == .large)
         }
     }
@@ -36,7 +36,7 @@ struct MonthSpending: View {
 
     var body: some View {
         Group {
-            if let snapshot = entry.snapshot, let month = snapshot.budget {
+            if let snapshot = entry.snapshot, let month = snapshot.month {
                 content(month, WidgetMoney(currency: snapshot.currency, locale: locale))
             } else {
                 WidgetMessage(title: "Your month", systemImage: "chart.pie",
@@ -46,7 +46,7 @@ struct MonthSpending: View {
         .cardBackground()
     }
 
-    private func content(_ month: BudgetGlance, _ money: WidgetMoney) -> some View {
+    private func content(_ month: MonthGlance, _ money: WidgetMoney) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             WidgetLabel(title: "Spent in \(month.monthName(locale: locale))", systemImage: "chart.pie")
             AmountSentenceText("\(amount: money.amount(month.spent))")
@@ -62,7 +62,7 @@ struct MonthSpending: View {
                     .lineLimit(1)
                     .padding(.top, 2)
             }
-            BudgetStrip(pieces: pieces(month), whole: month.planned ?? month.spent, height: 10)
+            CategoryStrip(pieces: pieces(month), whole: month.planned ?? month.spent, height: 10)
                 .padding(.top, 10)
             if showsGroups {
                 ForEach(month.groups.prefix(6)) { group in
@@ -75,10 +75,10 @@ struct MonthSpending: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    private func pieces(_ month: BudgetGlance) -> [BudgetStrip.Piece] {
+    private func pieces(_ month: MonthGlance) -> [CategoryStrip.Piece] {
         month.groups.map {
-            BudgetStrip.Piece(id: $0.id.rawValue, amount: $0.spent, color: CategoryTint($0.color).accent)
-        } + [BudgetStrip.Piece(id: "rest", amount: month.rest, color: CategoryTint.neutral.accent)]
+            CategoryStrip.Piece(id: $0.id.rawValue, amount: $0.spent, color: CategoryTint($0.color).accent)
+        } + [CategoryStrip.Piece(id: "rest", amount: month.rest, color: CategoryTint.neutral.accent)]
     }
 }
 

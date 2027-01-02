@@ -3,7 +3,7 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// Where the year's money went, on Budget's *Year* (UI.md, "Where your money
+/// Where the year's money went, on Spending's *Year* (UI.md, "Where your money
 /// went"): the cash flow over the period chosen: the year, its latest month
 /// or the last 12 months.
 struct YearCashFlow: View {

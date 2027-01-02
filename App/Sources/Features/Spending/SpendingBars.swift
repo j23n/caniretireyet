@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A row's thin bar in its category's color, as a share of its width. While
 /// amounts are hidden it keeps its shape, as every chart does.
-struct BudgetRowBar: View {
+struct SpendingRowBar: View {
     let share: Double
     let color: Color
 
@@ -64,7 +64,7 @@ struct MonthBars: View {
                 .frame(height: max(0, height * CGFloat((bar.amount / largest).doubleValue)))
                 .clipShape(UnevenRoundedRectangle(topLeadingRadius: 3, topTrailingRadius: 3, style: .continuous))
                 .frame(height: height, alignment: .bottom)
-            Text(verbatim: BudgetWords.letter(bar.month, locale: locale))
+            Text(verbatim: SpendingWords.letter(bar.month, locale: locale))
                 .font(.app(.caption))
                 .foregroundStyle(Palette.secondaryInk)
         }

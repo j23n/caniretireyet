@@ -9,7 +9,7 @@ import SyncKitUI
 /// they're in; they navigate through `AppNavigation`.
 struct RootView: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(NoteStore.self) private var notes
     @Environment(PlusStore.self) private var plus
@@ -69,9 +69,9 @@ struct RootView: View {
         case .plan: navigation.showPlan()
         case .files: navigation.showFiles()
         case .yourYear: navigation.showSoFar(year: CalendarDate.today().year - 1)
-        case .budget:
-            let month = library.phase == .ready ? budgets.lastWholeMonth : nil
-            navigation.showBudget(month.map { BudgetPlace(month: $0) } ?? BudgetPlace())
+        case .spending:
+            let month = library.phase == .ready ? spendingStore.lastWholeMonth : nil
+            navigation.showSpending(month.map { SpendingPlace(month: $0) } ?? SpendingPlace())
         case .cash: navigation.payInCash()
         }
     }

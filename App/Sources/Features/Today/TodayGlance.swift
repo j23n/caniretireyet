@@ -18,7 +18,7 @@ struct TodayGlance: View {
                 .padding(.horizontal, Metrics.xs)
             if pageWidth >= TodayLatest.twoColumns {
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
-                    BudgetGlance()
+                    SpendingGlance()
                     SoFarGlance(plan: plan)
                 }
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
@@ -26,7 +26,7 @@ struct TodayGlance: View {
                     AccountsGlance(today: today)
                 }
             } else {
-                BudgetGlance()
+                SpendingGlance()
                 SoFarGlance(plan: plan)
                 AheadGlance(plan: plan)
                 AccountsGlance(today: today)
@@ -93,27 +93,27 @@ private struct GlanceWords: View {
 
 /// What the last whole month cost of what was planned, as a bar, and a ring
 /// for each category.
-private struct BudgetGlance: View {
+private struct SpendingGlance: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
 
     var body: some View {
-        let month = budgets.month(budgets.lastWholeMonth)
-        GlanceCard(title: "Spending", systemImage: AppSymbol.budget) {
-            navigation.showBudget(month.isEmpty ? BudgetPlace() : BudgetPlace(month: month.month))
+        let month = spendingStore.month(spendingStore.lastWholeMonth)
+        GlanceCard(title: "Spending", systemImage: AppSymbol.spending) {
+            navigation.showSpending(month.isEmpty ? SpendingPlace() : SpendingPlace(month: month.month))
         } content: {
             if month.isEmpty {
                 GlanceWords(figure: "Where your money goes", line: "It starts with your bank's transactions.")
             } else {
-                let words = BudgetWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
-                let planned = budgets.planned(in: month)
+                let words = SpendingWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
+                let planned = spendingStore.planned(in: month)
                 GlanceWords(figure: "\(amount: words.amount(month.spent)) spent",
                             line: words.planned(planned, in: month))
-                BudgetStrip(pieces: words.pieces(month), whole: planned ?? month.spent, height: 10)
+                CategoryStrip(pieces: words.pieces(month), whole: planned ?? month.spent, height: 10)
                     .padding(.top, Metrics.xs)
-                BudgetRings(rows: BudgetRow.rows([month]), words: words)
+                CategoryRings(rows: SpendingRow.rows([month]), words: words)
                     .padding(.top, Metrics.xs)
             }
         }
@@ -122,9 +122,9 @@ private struct BudgetGlance: View {
 
 /// A ring for each category with its emoji inside and what was spent on it
 /// underneath: as full as its share of the category with the most.
-struct BudgetRings: View {
-    let rows: [BudgetRow]
-    let words: BudgetWords
+struct CategoryRings: View {
+    let rows: [SpendingRow]
+    let words: SpendingWords
 
     /// The most that fit across an iPhone.
     private static let most = 9
@@ -155,7 +155,7 @@ struct BudgetRings: View {
         .accessibilityHidden(true)
     }
 
-    private func ring(_ row: BudgetRow, share: Double) -> some View {
+    private func ring(_ row: SpendingRow, share: Double) -> some View {
         ZStack {
             Circle()
                 .stroke(Palette.gridline, lineWidth: 4)
@@ -420,8 +420,8 @@ private struct GroupStrip: View {
         let owned = sections.filter { $0.subtotal > 0 }
         let total = owned.reduce(0) { $0 + $1.subtotal }
         VStack(alignment: .leading, spacing: Metrics.s) {
-            BudgetStrip(pieces: owned.map {
-                BudgetStrip.Piece(id: $0.group.rawValue, amount: $0.subtotal, color: $0.group.color)
+            CategoryStrip(pieces: owned.map {
+                CategoryStrip.Piece(id: $0.group.rawValue, amount: $0.subtotal, color: $0.group.color)
             }, whole: total, height: 10)
             .accessibilityHidden(true)
             FlowRows {

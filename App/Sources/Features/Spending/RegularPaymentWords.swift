@@ -18,7 +18,7 @@ struct RegularPaymentWords {
         AmountFormat.amount(amount, currency: currency, locale: locale)
     }
 
-    /// On Budget's row: "8 a month, 1.418 €".
+    /// On Spending's row: "8 a month, 1.418 €".
     func row(_ payments: RegularPayments) -> AmountSentence {
         let shown = payments.monthly.isEmpty ? payments.yearly : payments.monthly
         let sum = payments.monthly.isEmpty ? payments.perYear : payments.perMonth

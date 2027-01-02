@@ -13,8 +13,8 @@ import SwiftUI
 /// `howSure` and `mix`, the changes to try; `retirementMonth`, a month in retirement; `newEvent`, a new event's
 /// sheet with *With this change*; `somethingAhead`, a cost or income to try;
 /// `targetMix`, the Target mix sheet of the first plan with changes with
-/// age; `comparePlans`, the plans side by side; `budget`, `budgetYear`, `budgetCategory`,
-/// `budgetSort`, `budgetRegular` and `budgetCategories`, Spending and its sheets;
+/// age; `comparePlans`, the plans side by side; `spending`, `spendingYear`, `spendingCategory`,
+/// `spendingSort`, `spendingRegular` and `spendingCategories`, Spending and its sheets;
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
 /// transactions; `prices` and `allTransactions`, the pages
@@ -77,8 +77,8 @@ struct ScreenLaunch {
         case comparePlans
         /// Spending: the latest month, the year, groceries, sorting, what's
         /// paid regularly and the categories.
-        case budget, budgetYear, budgetCategory, budgetSort, budgetRegular
-        case budgetCategories
+        case spending, spendingYear, spendingCategory, spendingSort, spendingRegular
+        case spendingCategories
         /// The accounts, with what's to do and what you hold.
         case accounts
         /// *Prices* and every account's transactions, over
@@ -124,7 +124,7 @@ struct ScreenLaunch {
     /// `sample` on `screen`; ``Sample/empty`` opens first launch's welcome.
     init(_ sample: Sample, screen: Screen, calculates: Bool = true, hidesAmounts: Bool = false) {
         library = switch screen {
-        case .budgetSort: Self.unsorted(sample.library)
+        case .spendingSort: Self.unsorted(sample.library)
         case .walletAccount, .paidInCash, .countCash: PreviewLibrary.withWallet
         default: sample.library
         }
@@ -254,13 +254,13 @@ struct ScreenLaunch {
         case .retirementMonth: navigation.showPlan(main, at: PlanRoute(sheet: .retirementMonth))
         case .comparePlans:
             if let main { navigation.showPlanPage(.comparePlans, of: main) }
-        case .budget: navigation.showBudget()
-        case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
-        case .budgetCategory: navigation.showBudget(sheet: .category("groceries"))
-        case .budgetRegular: navigation.showBudget(sheet: .regular)
-        case .budgetCategories: navigation.showBudget(sheet: .categories)
-        case .budgetSort:
-            navigation.showBudget(sheet: .sort(library.months.values.filter { !$0.lines.isEmpty }.map(\.month)
+        case .spending: navigation.showSpending()
+        case .spendingYear: navigation.showSpending(SpendingPlace(part: .year))
+        case .spendingCategory: navigation.showSpending(sheet: .category("groceries"))
+        case .spendingRegular: navigation.showSpending(sheet: .regular)
+        case .spendingCategories: navigation.showSpending(sheet: .categories)
+        case .spendingSort:
+            navigation.showSpending(sheet: .sort(library.months.values.filter { !$0.lines.isEmpty }.map(\.month)
                 .max().map { [$0] } ?? []))
         case .soFar:
             navigation.showSoFar()

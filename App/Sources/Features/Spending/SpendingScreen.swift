@@ -4,10 +4,10 @@ import SwiftUI
 import Tracker
 
 /// Spending (UI.md, "Spending"): what a month or a year cost, by category.
-struct BudgetScreen: View {
+struct SpendingScreen: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(FilesStore.self) private var files
     @Environment(\.pageLayout) private var layout
@@ -15,12 +15,12 @@ struct BudgetScreen: View {
 
     private var saved: PlanDocument? { library.mainPlan ?? library.sortedPlans.first }
 
-    private var words: BudgetWords {
-        BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
+    private var words: SpendingWords {
+        SpendingWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
     }
 
     /// Whether no spending is recorded yet.
-    private var isEmpty: Bool { budgets.years.allSatisfy(\.isEmpty) }
+    private var isEmpty: Bool { spendingStore.years.allSatisfy(\.isEmpty) }
 
     var body: some View {
         @Bindable var navigation = navigation
@@ -39,8 +39,8 @@ struct BudgetScreen: View {
             ToolbarItem(placement: .primaryAction) { paidInCashButton }
             ToolbarItem(placement: .primaryAction) { HideAmountsButton() }
         }
-        .sheet(item: $navigation.budgetSheet) { sheet in
-            BudgetSheetView(sheet: sheet)
+        .sheet(item: $navigation.spendingSheet) { sheet in
+            SpendingSheetView(sheet: sheet)
         }
     }
 
@@ -58,7 +58,7 @@ struct BudgetScreen: View {
     @ViewBuilder
     private var nothing: some View {
         ContentUnavailableView {
-            Label("No spending yet", systemImage: AppSymbol.budget)
+            Label("No spending yet", systemImage: AppSymbol.spending)
         } description: {
             Text("Spending shows where your money goes, from your bank’s transactions.")
         } actions: {
@@ -71,15 +71,15 @@ struct BudgetScreen: View {
     private var page: some View {
         @Bindable var navigation = navigation
         return VStack(alignment: .leading, spacing: Metrics.m) {
-            Picker("Show", selection: $navigation.budgetPlace.part) {
-                Text("Month").tag(BudgetPlace.Part.month)
-                Text("Year").tag(BudgetPlace.Part.year)
+            Picker("Show", selection: $navigation.spendingPlace.part) {
+                Text("Month").tag(SpendingPlace.Part.month)
+                Text("Year").tag(SpendingPlace.Part.year)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
             .frame(maxWidth: layout.isWide ? 330 : .infinity)
             .frame(maxWidth: .infinity)
-            if navigation.budgetPlace.part == .month {
+            if navigation.spendingPlace.part == .month {
                 month
             } else {
                 year
@@ -90,25 +90,25 @@ struct BudgetScreen: View {
     // MARK: A month
 
     private var shownMonth: YearMonth {
-        let range = budgets.monthRange
-        guard let month = navigation.budgetPlace.month else { return range.upperBound }
+        let range = spendingStore.monthRange
+        guard let month = navigation.spendingPlace.month else { return range.upperBound }
         return min(max(month, range.lowerBound), range.upperBound)
     }
 
     @ViewBuilder
     private var month: some View {
-        let shown = shownMonth, range = budgets.monthRange
-        let month = budgets.month(shown)
-        BudgetMonthCard(month: month, words: words, upTo: upTo(shown),
-                        back: shown > range.lowerBound ? { navigation.budgetPlace.month = shown.previous } : nil,
-                        on: shown < range.upperBound ? { navigation.budgetPlace.month = shown.next } : nil)
+        let shown = shownMonth, range = spendingStore.monthRange
+        let month = spendingStore.month(shown)
+        SpendingMonthCard(month: month, words: words, upTo: upTo(shown),
+                        back: shown > range.lowerBound ? { navigation.spendingPlace.month = shown.previous } : nil,
+                        on: shown < range.upperBound ? { navigation.spendingPlace.month = shown.next } : nil)
         if month.isEmpty {
             Card {
                 Text("Nothing was recorded this month.")
                     .foregroundStyle(Palette.secondaryInk)
             }
         } else {
-            BudgetRowsCard(months: [month], period: "this month", words: words)
+            SpendingRowsCard(months: [month], period: "this month", words: words)
         }
         MissingCard(notes: words.missing(month, accounts: library.library.accounts))
         regularPayments
@@ -117,7 +117,7 @@ struct BudgetScreen: View {
     /// The day the files go to, for a month they end in: what came after it isn't here yet.
     private func upTo(_ month: YearMonth) -> CalendarDate? {
         let records = library.records
-        let ends = records.accounts.values.filter { $0.isOnBudget && $0.isOpen(on: month.lastDay) }
+        let ends = records.accounts.values.filter { $0.isSpendingAccount && $0.isOpen(on: month.lastDay) }
             .compactMap { records.coverage(of: $0.id).map(\.last).max() }
         return ends.min().flatMap { month.contains($0) && $0 < month.lastDay ? $0 : nil }
     }
@@ -126,17 +126,18 @@ struct BudgetScreen: View {
 
     @ViewBuilder
     private var year: some View {
-        let years = budgets.years
-        if let index = years.firstIndex(where: { $0.year == navigation.budgetPlace.year }) ?? years.indices.last {
+        let years = spendingStore.years
+        if let index = years.firstIndex(where: { $0.year == navigation.spendingPlace.year }) ?? years.indices.last {
             let year = years[index]
-            BudgetYearCard(year: year, words: words,
-                           back: index > 0 ? { navigation.budgetPlace.year = years[index - 1].year } : nil,
-                           on: index < years.count - 1 ? { navigation.budgetPlace.year = years[index + 1].year } : nil,
+            SpendingYearCard(year: year, words: words,
+                           back: index > 0 ? { navigation.spendingPlace.year = years[index - 1].year } : nil,
+                           on: index < years.count - 1
+                               ? { navigation.spendingPlace.year = years[index + 1].year } : nil,
                            open: { month in
-                navigation.budgetPlace.month = month
-                navigation.budgetPlace.part = .month
+                navigation.spendingPlace.month = month
+                navigation.spendingPlace.part = .month
             })
-            BudgetRowsCard(months: year.months, period: "a month", words: words)
+            SpendingRowsCard(months: year.months, period: "a month", words: words)
             MissingCard(notes: words.missing(year))
             cashFlow(year.year)
         }
@@ -157,13 +158,13 @@ struct BudgetScreen: View {
     /// What's paid at a steady interval, with its page.
     @ViewBuilder
     private var regularPayments: some View {
-        if !budgets.regularPayments.isEmpty {
+        if !spendingStore.regularPayments.isEmpty {
             CardRows {
-                Button { navigation.budgetSheet = .regular } label: {
+                Button { navigation.spendingSheet = .regular } label: {
                     EmojiRow("Regular payments", emoji: "🔁", tint: CategoryTint(.violet),
                              detail: RegularPaymentWords(settings: library.settings,
                                                          currency: library.settings.baseCurrency, locale: locale)
-                                 .row(budgets.regularPayments))
+                                 .row(spendingStore.regularPayments))
                 }
                 .buttonStyle(.plain)
             }
@@ -172,15 +173,15 @@ struct BudgetScreen: View {
 }
 
 /// A sheet over Spending.
-private struct BudgetSheetView: View {
-    let sheet: BudgetSheet
+private struct SpendingSheetView: View {
+    let sheet: SpendingSheet
 
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             switch sheet {
-            case .category(let id): BudgetCategoryScreen(category: id)
+            case .category(let id): SpendingCategoryScreen(category: id)
             case .sort(let months): SortScreen(months: months)
             case .regular: RegularPaymentsScreen()
             case .categories:
@@ -222,9 +223,9 @@ private struct MissingCard: View {
 }
 
 #Preview("Spending") {
-    NavigationStack { BudgetScreen() }.previewEnvironment()
+    NavigationStack { SpendingScreen() }.previewEnvironment()
 }
 
 #Preview("Spending, nothing recorded") {
-    NavigationStack { BudgetScreen() }.previewEnvironment(PreviewLibrary.empty)
+    NavigationStack { SpendingScreen() }.previewEnvironment(PreviewLibrary.empty)
 }

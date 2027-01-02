@@ -32,7 +32,7 @@ struct PlannedMonthTests {
         plan.retirement.age = age
         plan.portfolio.exclude = []
         let valuator = Valuator(library: library)
-        return plan.plannedSpending(in: valuator.budgetMonth("2026-12", in: library), accounts: valuator.accounts,
+        return plan.plannedSpending(in: valuator.spendingMonth("2026-12", in: library), accounts: valuator.accounts,
                                     birthDate: born)
     }
 

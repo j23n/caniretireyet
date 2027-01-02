@@ -13,7 +13,7 @@ struct RegularPaymentWordsTests {
         library.save(lines)
         let last = YearMonth("2026-11")
         let months = (0..<RegularPayments.months).reversed().map { last.adding(months: -$0) }
-        return RegularPayments(Valuator(library: library).budgetMonths(months, in: library),
+        return RegularPayments(Valuator(library: library).spendingMonths(months, in: library),
                                settings: library.settings)
     }
 

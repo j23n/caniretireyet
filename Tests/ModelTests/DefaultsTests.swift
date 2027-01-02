@@ -17,33 +17,33 @@ struct AccountDefaultsTests {
         #expect(bank.isClosed)
     }
 
-    /// Current accounts, credit cards and wallets are on budget unless the file says
+    /// Current accounts, credit cards and wallets are spending accounts unless the file says
     /// otherwise, and nothing else is.
-    @Test func everydayAccountsAreOnBudget() {
+    @Test func everydayAccountsAreSpendingAccounts() {
         for kind in AccountKind.knownValues {
             var account = account(kind)
             let expected = [.cash, .creditCard, .wallet].contains(kind)
-            #expect(account.isOnBudget == expected, "\(kind)")
+            #expect(account.isSpendingAccount == expected, "\(kind)")
             account.includeIn = IncludeIn(netWorth: false, plan: false)
-            #expect(account.isOnBudget == expected, "\(kind)")
-            account.includeIn = IncludeIn(budget: !expected)
-            #expect(account.isOnBudget == !expected, "\(kind)")
+            #expect(account.isSpendingAccount == expected, "\(kind)")
+            account.includeIn = IncludeIn(spending: !expected)
+            #expect(account.isSpendingAccount == !expected, "\(kind)")
             #expect(account.includedInNetWorth == kind.isIncludedByDefault)
         }
     }
 
     /// The file says so only when it isn't the kind's default.
-    @Test func switchingWhetherItsOnBudget() {
+    @Test func switchingWhetherItsASpendingAccount() {
         var savings = account(.savings)
-        savings.setOnBudget(true)
-        #expect(savings.isOnBudget && savings.includeIn == IncludeIn(budget: true))
-        savings.setOnBudget(false)
-        #expect(!savings.isOnBudget && savings.includeIn == nil)
+        savings.setSpendingAccount(true)
+        #expect(savings.isSpendingAccount && savings.includeIn == IncludeIn(spending: true))
+        savings.setSpendingAccount(false)
+        #expect(!savings.isSpendingAccount && savings.includeIn == nil)
         var cash = account(.cash)
         cash.includeIn = IncludeIn(plan: false)
-        cash.setOnBudget(false)
-        #expect(cash.includeIn == IncludeIn(plan: false, budget: false))
-        cash.setOnBudget(true)
+        cash.setSpendingAccount(false)
+        #expect(cash.includeIn == IncludeIn(plan: false, spending: false))
+        cash.setSpendingAccount(true)
         #expect(cash.includeIn == IncludeIn(plan: false))
     }
 

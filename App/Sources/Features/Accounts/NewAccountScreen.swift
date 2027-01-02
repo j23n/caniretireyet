@@ -239,9 +239,9 @@ struct AccountPlanFields: View {
         } footer: {
             Text(plansFooter)
         }
-        if form.takesBudget {
+        if form.canBeSpendingAccount {
             Section {
-                Toggle("Count in Spending", isOn: $form.chosenIsOnBudget)
+                Toggle("Count in Spending", isOn: $form.chosenIsSpendingAccount)
             } footer: {
                 Text("What you pay from this account counts as spent. Current accounts, credit cards and "
                     + "wallets start with this on. Savings and investments start with it off, so money you move there "

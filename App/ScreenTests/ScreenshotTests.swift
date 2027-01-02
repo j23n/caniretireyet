@@ -77,30 +77,30 @@ struct ScreenshotTests {
     // MARK: Spending
 
     /// The latest month, by category.
-    @Test func budget() async throws {
-        try await keep("budget", .us, .budget)
+    @Test func spending() async throws {
+        try await keep("spending", .us, .spending)
     }
 
-    @Test func budgetYear() async throws {
-        try await keep("budget-year", .us, .budgetYear)
+    @Test func spendingYear() async throws {
+        try await keep("spending-year", .us, .spendingYear)
     }
 
     /// Groceries, and what has no category.
     @Test(arguments: ["groceries", nil] as [CategoryID?])
-    func budgetCategory(_ category: CategoryID?) async throws {
-        try await page("budget-category-\(category?.rawValue ?? "rest")", calculates: true) {
-            BudgetCategoryScreen(category: category)
+    func spendingCategory(_ category: CategoryID?) async throws {
+        try await page("spending-category-\(category?.rawValue ?? "rest")", calculates: true) {
+            SpendingCategoryScreen(category: category)
         }
     }
 
     @Test func regularPayments() async throws {
-        try await page("budget-regular") { RegularPaymentsScreen() }
+        try await page("spending-regular") { RegularPaymentsScreen() }
     }
 
     @Test func sorting() async throws {
-        let launch = ScreenLaunch(.us, screen: .budgetSort)
+        let launch = ScreenLaunch(.us, screen: .spendingSort)
         let month = try #require(launch.library.months.values.filter { !$0.lines.isEmpty }.map(\.month).max())
-        try await page("budget-sort", launch: launch) { SortScreen(months: [month]) }
+        try await page("spending-sort", launch: launch) { SortScreen(months: [month]) }
     }
 
     /// A transaction, and splitting it over several categories.
@@ -246,7 +246,7 @@ struct ScreenshotTests {
 
     /// A US person's app, in dollars (``PreviewLibrary/us``), for the website
     /// and the App Store.
-    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .budget, .accounts, .trying, .filesKnown])
+    @Test(arguments: [ScreenLaunch.Screen.today, .ahead, .spending, .accounts, .trying, .filesKnown])
     func usScreens(_ screen: ScreenLaunch.Screen) async throws {
         let name = switch screen {
         case .filesKnown: "files"
@@ -352,8 +352,8 @@ struct ScreenshotTests {
         try await keep("so-far-hidden", .example, .soFar, hidesAmounts: true)
     }
 
-    @Test func budgetWithAmountsHidden() async throws {
-        try await keep("budget-hidden", .us, .budget, hidesAmounts: true)
+    @Test func spendingWithAmountsHidden() async throws {
+        try await keep("spending-hidden", .us, .spending, hidesAmounts: true)
     }
 
     // MARK: Keeping a picture

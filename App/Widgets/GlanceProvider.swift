@@ -92,13 +92,13 @@ extension GlanceSnapshot {
             retirement: RetirementGlance(answer: answer, history: answers),
             milestone: MilestoneGlance(kind: .roundAmount, amount: 400_000, progress: 0.78,
                                        typically: today.adding(months: 20)),
-            journey: JourneyGlance(birthDate: stop.adding(months: -12 * 54)), budget: .placeholder(today: today))
+            journey: JourneyGlance(birthDate: stop.adding(months: -12 * 54)), month: .placeholder(today: today))
     }
 }
 
-extension BudgetGlance {
+extension MonthGlance {
     /// Made-up numbers for last month: the mockups'.
-    static func placeholder(today: CalendarDate) -> BudgetGlance {
+    static func placeholder(today: CalendarDate) -> MonthGlance {
         let spent: [(CategoryID, Decimal)] = [
             ("home", 780), ("groceries", 393), ("eating-out", 154), ("travel", 140), ("shopping", 122),
             ("transport", 110), ("bills", 95), ("health", 60),
@@ -108,7 +108,7 @@ extension BudgetGlance {
             return GroupGlance(id: id, name: group.name, emoji: group.effectiveEmoji, color: group.effectiveColor,
                                spent: spent)
         }
-        return BudgetGlance(month: today.yearMonth.adding(months: -1), groups: groups,
+        return MonthGlance(month: today.yearMonth.adding(months: -1), groups: groups,
                             spent: spent.reduce(0) { $0 + $1.1 }, planned: 1_900)
     }
 }

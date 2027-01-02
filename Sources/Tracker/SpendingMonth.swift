@@ -1,17 +1,17 @@
 import Foundation
 import Model
 
-/// A calendar month of the accounts on budget (PROGRESS.md, "The budget
-/// month"): what came in, what went out by group of categories, and what
+/// A calendar month of the spending accounts (PROGRESS.md, "A month of
+/// spending"): what came in, what went out by group of categories, and what
 /// was kept, counted from the bank lines' own dates. In the base currency.
 ///
 /// It answers "where did November go?", and isn't the savings rate
 /// (``SavingsRate``), which is worked out from every account's balances
 /// between two check-ins.
-public struct BudgetMonth: Hashable, Sendable {
-    /// Money moved from the accounts on budget to another account of yours.
+public struct SpendingMonth: Hashable, Sendable {
+    /// Money moved from the spending accounts to another account of yours.
     public struct Move: Hashable, Sendable {
-        /// The account off budget; `nil` when no line says which.
+        /// The account it went to; `nil` when no line says which.
         public var account: AccountID?
         /// What moved to it, less what came back.
         public var amount: Decimal
@@ -34,7 +34,7 @@ public struct BudgetMonth: Hashable, Sendable {
     /// are in it, and to a card in ``cardsByPayment`` or in its first month
     /// with lines after a missing statement.
     public var recordedSpent: Decimal
-    /// Tax paid, less refunds, and what was set aside in tax pots off budget.
+    /// Tax paid, less refunds, and what was set aside in tax pots that don't count.
     public var tax: Decimal
     /// Money from outside that is neither income nor spending, such as an
     /// inheritance: in neither ``cameIn`` nor ``kept``.
@@ -43,11 +43,11 @@ public struct BudgetMonth: Hashable, Sendable {
     public var spending: CategorySpending
     /// Every line of the accounts counted that's dated in the month, the
     /// removed ones too, with what it counts as. Newest first.
-    public var lines: [BudgetLine]
+    public var lines: [MonthLine]
     /// What balances changed by beyond what the lines explain: below zero,
     /// money left without a line.
     public var unexplained: Decimal
-    /// What moved off budget, the largest first; none that came to nothing.
+    /// What moved to other accounts, the largest first; none that came to nothing.
     public var moves: [Move]
     /// The accounts with an amount that couldn't be converted to the base
     /// currency, which is left out. Sorted.
@@ -55,10 +55,10 @@ public struct BudgetMonth: Hashable, Sendable {
     /// The accounts whose balance changed in the month with nothing recorded
     /// that says why: no lines, and no money in and out typed. Sorted.
     public var unrecorded: [AccountID]
-    /// The cards on budget whose lines don't cover the month, so what was
+    /// The spending accounts' cards whose lines don't cover the month, so what was
     /// paid to them is their spending. Sorted.
     public var cardsByPayment: [AccountID]
-    /// The cards on budget whose lines end with the month before. What was
+    /// The spending accounts' cards whose lines end with the month before. What was
     /// paid to them is that month's bill, which their lines counted, and
     /// what was bought with them isn't known yet. Sorted.
     public var cardsWaiting: [AccountID]
@@ -74,7 +74,7 @@ public struct BudgetMonth: Hashable, Sendable {
     public var wentOut: Decimal { spent + tax }
 
     /// What was kept: what came in less what went out, whether it's still
-    /// in the accounts on budget or was moved off budget (``moves``).
+    /// in the spending accounts or was moved to others (``moves``).
     /// Below zero, more went out than came in.
     public var kept: Decimal { cameIn - wentOut }
 
@@ -110,7 +110,7 @@ public struct BudgetMonth: Hashable, Sendable {
     }
 }
 
-extension BudgetMonth {
+extension SpendingMonth {
     /// The last month a check-in on `through` closes, when the one before
     /// was on `from`: with its 16th between the two. `nil` when they're too
     /// close together, such as a value recorded a few days later.
@@ -123,9 +123,9 @@ extension BudgetMonth {
 }
 
 extension Account {
-    /// Whether the budget's months count its money: on budget, with a balance
+    /// Whether the months count its money: a spending account, with a balance
     /// and bank lines.
-    var countsInBudget: Bool { isOnBudget && kind.keepsBankLines && valuationMode == .balance }
+    var countsInSpending: Bool { isSpendingAccount && kind.keepsBankLines && valuationMode == .balance }
 }
 
 extension Library {
@@ -135,55 +135,55 @@ extension Library {
     public var latestClosedMonth: YearMonth? {
         let dates = checkInDates
         for (before, last) in zip(dates, dates.dropFirst()).reversed() {
-            if let closed = BudgetMonth.closed(after: before, through: last) { return closed }
+            if let closed = SpendingMonth.closed(after: before, through: last) { return closed }
         }
         return nil
     }
 
-    /// The month the budget screens open on: the latest one with something
+    /// The month Spending opens on: the latest one with something
     /// to show, closed by a check-in or with lines, and none after `today`'s.
-    public func latestBudgetMonth(today: CalendarDate) -> YearMonth {
+    public func latestSpendingMonth(today: CalendarDate) -> YearMonth {
         let lines = months.values.flatMap(\.lines).filter { !$0.isRemoved && $0.date <= today }.map(\.date).max()
         return min(today.yearMonth, [latestClosedMonth, lines?.yearMonth].compactMap { $0 }.max() ?? today.yearMonth)
     }
 }
 
 extension Valuator {
-    /// What the accounts on budget did in a calendar month of `library`
-    /// (``BudgetMonth``).
+    /// What the spending accounts did in a calendar month of `library`
+    /// (``SpendingMonth``).
     ///
     /// Lines count on their own dates, converted at that day's rate. What a
     /// value records beyond its lines (``Model/Valuation/moneyInOut(on:)``)
     /// counts in the months its days cover
-    /// (``BudgetMonth/months(after:through:)``), in equal parts, and so does
+    /// (``SpendingMonth/months(after:through:)``), in equal parts, and so does
     /// what its balance changed by that nothing explains. A card counts by
     /// its lines in the months they cover, else by its payments
     /// (``CardLines``). Every month counts the accounts that count now
-    /// (`Account.isOnBudget`).
-    public func budgetMonth(_ month: YearMonth, in library: Library) -> BudgetMonth {
-        budgetMonths([month], in: library)[0]
+    /// (`Account.isSpendingAccount`).
+    public func spendingMonth(_ month: YearMonth, in library: Library) -> SpendingMonth {
+        spendingMonths([month], in: library)[0]
     }
 
-    /// Several months of `library` (``budgetMonth(_:in:)``), in the order
+    /// Several months of `library` (``spendingMonth(_:in:)``), in the order
     /// given, which reads the lines and the balances once.
-    public func budgetMonths(_ months: [YearMonth], in library: Library) -> [BudgetMonth] {
-        let records = BudgetRecords(accounts: budgetAccounts, in: library)
-        return months.map { budgetMonth($0, records: records, in: library) }
+    public func spendingMonths(_ months: [YearMonth], in library: Library) -> [SpendingMonth] {
+        let records = SpendingRecords(accounts: spendingAccounts, in: library)
+        return months.map { spendingMonth($0, records: records, in: library) }
     }
 
     /// The accounts that count, sorted by ID.
-    private var budgetAccounts: [Account] {
-        accounts.values.filter(\.countsInBudget).sorted { $0.id < $1.id }
+    private var spendingAccounts: [Account] {
+        accounts.values.filter(\.countsInSpending).sorted { $0.id < $1.id }
     }
 
-    private func budgetMonth(_ month: YearMonth, records: BudgetRecords, in library: Library) -> BudgetMonth {
+    private func spendingMonth(_ month: YearMonth, records: SpendingRecords, in library: Library) -> SpendingMonth {
         let (counted, cards) = (records.accounts, records.cards)
-        var sums = BudgetSums(counted: Set(counted.map(\.id)))
+        var sums = SpendingSums(counted: Set(counted.map(\.id)))
         for account in counted {
             let lines = records.lines[account.id]?[month] ?? []
             if account.kind == .creditCard && !cards.counts(account.id, in: month) {
-                sums.budgetLines += lines.map {
-                    BudgetLine(line: $0, kind: $0.isRemoved ? .removed : .notCounted, spent: 0)
+                sums.monthLines += lines.map {
+                    MonthLine(line: $0, kind: $0.isRemoved ? .removed : .notCounted, spent: 0)
                 }
                 if account.isOpen(onAnyDayFrom: month.firstDay, through: month.lastDay) {
                     if cards.settles(account.id, in: month) {
@@ -196,32 +196,32 @@ extension Valuator {
             }
             for line in lines {
                 guard !line.isRemoved else {
-                    sums.budgetLines.append(BudgetLine(line: line, kind: .removed, spent: 0))
+                    sums.monthLines.append(MonthLine(line: line, kind: .removed, spent: 0))
                     continue
                 }
                 guard let quote = fx.quote(from: account.currency, to: baseCurrency, on: line.date) else {
                     sums.unconverted.insert(account.id)
-                    sums.budgetLines.append(BudgetLine(line: line, kind: .notCounted, spent: 0))
+                    sums.monthLines.append(MonthLine(line: line, kind: .notCounted, spent: 0))
                     continue
                 }
                 let kind = add(line, of: account, at: quote, cards: cards, to: &sums)
                 let isSpent = if case .spent = kind { true } else { false }
-                sums.budgetLines.append(BudgetLine(line: line, kind: kind,
+                sums.monthLines.append(MonthLine(line: line, kind: kind,
                                                    spent: isSpent ? quote.convert(-line.amount) : 0,
                                                    parts: isSpent ? line.countedParts : []))
             }
             addValues(of: account, records.stretches[account.id] ?? [], month: month, cards: cards, to: &sums)
         }
         sums.settleWithin()
-        let moves = sums.moves.filter { $0.value != 0 }.map { BudgetMonth.Move(account: $0.key, amount: $0.value) }
+        let moves = sums.moves.filter { $0.value != 0 }.map { SpendingMonth.Move(account: $0.key, amount: $0.value) }
             .sorted { ($1.amount, $0.account?.rawValue ?? "") < ($0.amount, $1.account?.rawValue ?? "") }
-        return BudgetMonth(
+        return SpendingMonth(
             month: month, currency: baseCurrency,
             accounts: counted.filter { $0.isOpen(onAnyDayFrom: month.firstDay, through: month.lastDay) }.map(\.id),
             recordedIn: sums.cameIn, recordedSpent: sums.spent, tax: sums.tax, oneOffs: sums.oneOffs,
             spending: CategorySpending(lines: sums.lines, unconverted: sums.unconverted.sorted(),
                                        groups: library.settings.categoryGroups),
-            lines: sums.budgetLines.sorted { $1.line.key < $0.line.key }, unexplained: sums.unexplained,
+            lines: sums.monthLines.sorted { $1.line.key < $0.line.key }, unexplained: sums.unexplained,
             moves: moves, unconverted: sums.unconverted.sorted(),
             unrecorded: sums.unrecorded.sorted(), cardsByPayment: sums.cardsByPayment,
             cardsWaiting: sums.cardsWaiting)
@@ -229,10 +229,10 @@ extension Valuator {
 
     /// Adds one line of the month, and says what it counts as.
     private func add(_ line: BankLine, of account: Account, at quote: FXQuote, cards: CardLines,
-                     to sums: inout BudgetSums) -> BudgetLine.Kind {
+                     to sums: inout SpendingSums) -> MonthLine.Kind {
         let isMove = line.statementClass == .transfer || line.statementClass == .spending
         let other = (cards.payments[line.key] ?? line.otherAccount).flatMap { accounts[$0] }
-        // The card's own lines are the spending, so paying it is a move between accounts on budget.
+        // The card's own lines are the spending, so paying it is a move between spending accounts.
         if isMove, let other, cards.settles(other.id, in: line.date.yearMonth) { return .moved(other.id) }
         let amount = quote.convert(-line.amount)
         if isMove, let kind = other?.kind, kind.isLiability && (amount > 0 || kind == .creditCard) {
@@ -277,10 +277,10 @@ extension Valuator {
     /// Adds the month's part of what the account's values say beyond its
     /// lines.
     private func addValues(of account: Account, _ stretches: [ValueStretch], month: YearMonth, cards: CardLines,
-                           to sums: inout BudgetSums) {
+                           to sums: inout SpendingSums) {
         for stretch in stretches {
             let value = stretch.value
-            let months = BudgetMonth.months(after: stretch.previous.date, through: value.date)
+            let months = SpendingMonth.months(after: stretch.previous.date, through: value.date)
             guard let position = months.firstIndex(of: month) else { continue }
             if account.kind == .creditCard, !months.allSatisfy({ cards.counts(account.id, in: $0) }) { continue }
             if stretch.isUnrecorded {
@@ -310,9 +310,9 @@ extension Valuator {
     }
 }
 
-/// What the budget months of a set of accounts are counted from, which
+/// What the months of a set of accounts are counted from, which
 /// doesn't depend on the month.
-private struct BudgetRecords {
+private struct SpendingRecords {
     var accounts: [Account]
     var cards: CardLines
     /// Each account's bank lines by the month of their date.
@@ -329,8 +329,8 @@ private struct BudgetRecords {
     }
 }
 
-/// What ``Valuator/budgetMonth(_:in:)`` adds up, in the base currency.
-private struct BudgetSums {
+/// What ``Valuator/spendingMonth(_:in:)`` adds up, in the base currency.
+private struct SpendingSums {
     /// The accounts counted: a move between two of them is nothing.
     var counted: Set<AccountID>
     var cameIn: Decimal = 0
@@ -345,7 +345,7 @@ private struct BudgetSums {
     /// to it: no line names the other side.
     var unnamed: [AccountID: Decimal] = [:]
     var lines: [CategorySpending.Line] = []
-    var budgetLines: [BudgetLine] = []
+    var monthLines: [MonthLine] = []
     var unconverted: Set<AccountID> = []
     var unrecorded: Set<AccountID> = []
     var cardsByPayment: [AccountID] = []

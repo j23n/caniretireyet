@@ -141,7 +141,7 @@ struct AccountPageWords {
             return "Open from \(GlanceText.monthAndYear(account.opened, locale: locale)) to "
                 + GlanceText.monthAndYear(closed, locale: locale)
         }
-        switch (account.isOnBudget, account.includedInPlan) {
+        switch (account.isSpendingAccount, account.includedInPlan) {
         case (true, true): return "In Spending and your plan"
         case (true, false): return "In Spending, not in your plan"
         case (false, true):

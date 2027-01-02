@@ -59,7 +59,7 @@ struct AccountLinesTests {
             var line = BankLine(account: "conto", date: "2026-11-05", id: "move", amount: -100,
                                 statementClass: .transfer, otherAccount: "other", confirmed: true)
             library.upsert(line)
-            let month = Valuator(library: library).budgetMonth("2026-11", in: library)
+            let month = Valuator(library: library).spendingMonth("2026-11", in: library)
             #expect(library.effect(ofMoving: line, to: "other") == effect)
             #expect(month.spent == spent && month.tax == tax, "\(kind)")
             #expect(month.moves.reduce(0) { $0 + $1.amount } == moved, "\(kind)")
@@ -79,7 +79,7 @@ struct AccountLinesTests {
         #expect(valuator.lines(latest: 2, in: library) == Array(lines.prefix(2)))
     }
 
-    /// Lines of an account off budget say what they are, and spend nothing.
+    /// Lines of an account that isn't a spending account say what they are, and spend nothing.
     @Test func linesNoMonthCounts() {
         let library = Self.library()
         let lines = Valuator(library: library).lines(of: "deposito", in: library)

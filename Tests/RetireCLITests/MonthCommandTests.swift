@@ -4,7 +4,7 @@ import Testing
 import TestSupport
 
 /// `retire month` against the example library, whose current account's
-/// lines of September 2026 are sorted into categories (`BudgetMonthTests`
+/// lines of September 2026 are sorted into categories (`SpendingMonthTests`
 /// checks the counting).
 struct MonthCommandTests {
     @Test func printsTheMonth() async throws {

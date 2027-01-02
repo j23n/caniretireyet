@@ -223,24 +223,24 @@ What came in over a period, and where it went: tax, what was spent in each group
 
 ## A month of spending
 
-A calendar month of the accounts that count in Spending ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)): what came in, what went out by group of categories, and what was kept (Tracker's `BudgetMonth`, `Valuator.budgetMonth(_:in:)`; `retire month`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
+A calendar month of the accounts that count in Spending ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)): what came in, what went out by group of categories, and what was kept (Tracker's `SpendingMonth`, `Valuator.spendingMonth(_:in:)`; `retire month`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
 
 - **Came in** is income and interest. **One-offs**, such as an inheritance, are apart, in neither came in nor kept.
 - **Spent** is the spending lines, less what came back, in the base currency at each line's date. Money moved to a loan, a mortgage or a card is spent too: it's what the month's money went to. A payment to a mortgage counts in *Rent or mortgage* unless its line names another category. Money a loan or a mortgage pays out is a move, neither came in nor spent; what a card sends back lowers what was spent.
 - **A credit card** counts by its own lines or by its payments, so nothing counts twice ([Credit cards](#credit-cards)).
-- **Tax** is the tax paid, less refunds, and what moved to a tax pot off budget. **Went out** is spent and tax.
-- **Kept** is came in less went out, whether it's still in the accounts on budget or moved off (`BudgetMonth.moves`). A move between two accounts on budget is nothing. Money taken from savings lowers the moves, and isn't came in.
+- **Tax** is the tax paid, less refunds, and what moved to a tax pot that isn't one. **Went out** is spent and tax.
+- **Kept** is came in less went out, whether it's still in the spending accounts or moved off (`SpendingMonth.moves`). A move between two spending accounts is nothing. Money taken from savings lowers the moves, and isn't came in.
 - **A balance checks the lines.** When an account's lines since its value before lead to its balance, they say everything. Otherwise what the value recorded beyond them counts too: totals typed without lines, or for more days than the lines cover. What's left after that is **unexplained**: money that left without a line is spent, money that arrived without one came in. Typed totals leave out what moved between your accounts, so there what's left is a move to an account no line names.
-- **Which month a value speaks for:** each month whose 16th is in the days since the value before (`BudgetMonth.months(after:through:)`). So a check-in on 2 December closes November, and one that skipped a month splits its totals between both. Days without a 16th belong to the month most of them are in, and a check-in after them closes no month (`BudgetMonth.closed(after:through:)`).
-- **A line split over categories** counts each part in its own (`BudgetLine.parts`), and a list for one of them has only that part (`BudgetMonth.lines(_:)`).
-- **Not sorted** (`BudgetMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
-- **Each line says what it counts as** (`BudgetMonth.lines`): spent on a category, came in, tax, moved, a one-off, or not counted, such as a card's line in a month that counts the card's payments. What the lines spent and what no line says add up to spent.
-- **Unrecorded:** an account whose balance changed without lines or typed totals is named (`BudgetMonth.unrecorded`), since nothing says whether the money was spent or moved.
-- **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept and each group's spending month by month. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
+- **Which month a value speaks for:** each month whose 16th is in the days since the value before (`SpendingMonth.months(after:through:)`). So a check-in on 2 December closes November, and one that skipped a month splits its totals between both. Days without a 16th belong to the month most of them are in, and a check-in after them closes no month (`SpendingMonth.closed(after:through:)`).
+- **A line split over categories** counts each part in its own (`MonthLine.parts`), and a list for one of them has only that part (`SpendingMonth.lines(_:)`).
+- **Not sorted** (`SpendingMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
+- **Each line says what it counts as** (`SpendingMonth.lines`): spent on a category, came in, tax, moved, a one-off, or not counted, such as a card's line in a month that counts the card's payments. What the lines spent and what no line says add up to spent.
+- **Unrecorded:** an account whose balance changed without lines or typed totals is named (`SpendingMonth.unrecorded`), since nothing says whether the money was spent or moved.
+- **A year** (`SpendingYear`) is its months next to each other: what came in, went out and was kept and each group's spending month by month. `Valuator.spendingMonths(_:in:)` counts many months from one read of the records.
 
 ### Regular payments
 
-What's paid every month or once a year, such as rent, a loan, a subscription or insurance (Tracker's `RegularPayments`). It's worked out from the spending lines of the last 26 budget months, and nothing about it is stored.
+What's paid every month or once a year, such as rent, a loan, a subscription or insurance (Tracker's `RegularPayments`). It's worked out from the spending lines of the last 26 months, and nothing about it is stored.
 
 - **The same payee** is the start of the bank's text without numbers and the names of months, in the same account. A payment to a loan is the loan's. Its lines that aren't regular together are looked at by amount, so two subscriptions of one shop are two, and so are a monthly and a yearly one.
 - **A steady interval:** 24 to 38 days between two payments, at least three times; or 350 to 380 days, at least twice. Only the latest payments without a gap count.
@@ -250,18 +250,18 @@ What's paid every month or once a year, such as rent, a loan, a subscription or 
 
 ### Credit cards
 
-A card's purchases and the payment of its bill are the same money. A card on budget counts by one of them in each month, and by both only in the month after a missing statement (`CardLines`):
+A card's purchases and the payment of its bill are the same money. A card that counts in Spending counts by one of them in each month, and by both only in the month after a missing statement (`CardLines`):
 
-- **By its lines** in the months they cover in full: each purchase on its own day, in its category, and a refund lowers it. Paying the bill is then a move between two accounts on budget, which is nothing.
-- **By its payments** in every other month, as a card without lines does: what the bank account paid to it is spent, and not sorted. `BudgetMonth.cardsByPayment` names the card.
+- **By its lines** in the months they cover in full: each purchase on its own day, in its category, and a refund lowers it. Paying the bill is then a move between two spending accounts, which is nothing.
+- **By its payments** in every other month, as a card without lines does: what the bank account paid to it is spent, and not sorted. `SpendingMonth.cardsByPayment` names the card.
 - **The months covered** are those with a line of the card, from the month after the first line's. The first line's own month is covered too when its lines lead from a balance before it to the next one. Paying the bill is a line as well, so a month without any is one whose statement is missing.
 - **At the first statement,** the last month counted by payments shows the bill for the month before, and the first one counted by lines shows its own purchases. What was bought in the month between is in neither.
-- **After the last statement,** the first month's payment is the bill for purchases the lines counted already, so it's nothing. A payment that doesn't name the card can't be told from other spending there, because no line of the card has its amount. What was bought in that month isn't known until the next statement (`BudgetMonth.cardsWaiting` names the card). Each month after it counts by payments.
+- **After the last statement,** the first month's payment is the bill for purchases the lines counted already, so it's nothing. A payment that doesn't name the card can't be told from other spending there, because no line of the card has its amount. What was bought in that month isn't known until the next statement (`SpendingMonth.cardsWaiting` names the card). Each month after it counts by payments.
 - **When a statement in between is missing,** the first month with lines again counts its payment too: it's the bill for a month without lines. So each purchase still counts once, in the month it's paid.
 - **Which payment is a card's:** the bank line names the card, or the card's line names the bank account, or both moved the same amount within 4 days of each other and the bank line has no category, since one with a category bought something. A named pair can be 10 days apart.
 - **When the bank account's totals were typed,** they have the card's bill in what was spent. A payment the card received that no bank line shows comes out of them, unless it's the bill for a month whose statement is missing.
 - **The card's balance checks its lines** as a bank account's does: what it grew by without a line is spent, not sorted.
-- **A card off budget** is a debt like any other, so paying it is spent.
+- **A card that doesn't count in Spending** is a debt like any other, so paying it is spent.
 
 ## What changes in the files
 

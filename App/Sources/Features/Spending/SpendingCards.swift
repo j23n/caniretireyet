@@ -53,9 +53,9 @@ struct PeriodTitle: View {
 
 /// A month: what was spent, as a figure and as a bar in its categories'
 /// colors.
-struct BudgetMonthCard: View {
-    let month: BudgetMonth
-    let words: BudgetWords
+struct SpendingMonthCard: View {
+    let month: SpendingMonth
+    let words: SpendingWords
     /// The day the files go to, when they don't have all of the month yet.
     var upTo: CalendarDate?
     let back: (() -> Void)?
@@ -71,7 +71,7 @@ struct BudgetMonthCard: View {
                     .foregroundStyle(Palette.secondaryInk)
                     .privacySensitiveInFeedback()
             }
-            BudgetStrip(pieces: words.pieces(month), whole: month.spent)
+            CategoryStrip(pieces: words.pieces(month), whole: month.spent)
             spent
         }
     }
@@ -89,16 +89,16 @@ struct BudgetMonthCard: View {
 }
 
 /// A year: what was spent, and a bar for each month, which opens it.
-struct BudgetYearCard: View {
-    let year: BudgetYear
-    let words: BudgetWords
+struct SpendingYearCard: View {
+    let year: SpendingYear
+    let words: SpendingWords
     let back: (() -> Void)?
     let on: (() -> Void)?
     let open: (YearMonth) -> Void
 
     var body: some View {
         Card {
-            PeriodTitle(title: BudgetWords.title(of: year),
+            PeriodTitle(title: SpendingWords.title(of: year),
                         line: words.spent(in: year),
                         previous: "Previous year", next: "Next year", back: back, on: on)
             MonthBars(bars: year.months.map {
@@ -109,39 +109,39 @@ struct BudgetYearCard: View {
     }
 }
 
-extension BudgetWords {
+extension SpendingWords {
     /// The colors of a category, or of what has none.
     func tint(_ category: CategoryID?) -> CategoryTint {
         category.map { CategoryTint(settings.category(settings.group(of: $0))) } ?? .neutral
     }
 
     /// The month's bar: a piece for each category.
-    func pieces(_ month: BudgetMonth) -> [BudgetStrip.Piece] {
-        BudgetRow.rows([month]).map {
-            BudgetStrip.Piece(id: $0.id, amount: $0.amount, color: tint($0.category).accent)
+    func pieces(_ month: SpendingMonth) -> [CategoryStrip.Piece] {
+        SpendingRow.rows([month]).map {
+            CategoryStrip.Piece(id: $0.id, amount: $0.amount, color: tint($0.category).accent)
         }
     }
 }
 
 /// *Spending by category*: a row for each, which opens its page, what still
 /// has to be sorted, and *Edit* for the categories themselves.
-struct BudgetRowsCard: View {
-    let months: [BudgetMonth]
+struct SpendingRowsCard: View {
+    let months: [SpendingMonth]
     /// "this month", or "a month" for a year's averages.
     let period: LocalizedStringKey
-    let words: BudgetWords
+    let words: SpendingWords
 
     @Environment(AppNavigation.self) private var navigation
 
     var body: some View {
-        let rows = BudgetRow.rows(months)
+        let rows = SpendingRow.rows(months)
         let largest = rows.map(\.amount).max() ?? 0
         let unsorted = months.reduce(0) { $0 + SortQueue.unsorted($1).count }
         Card {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(rows) { row in
                     if row.id != rows.first?.id { Divider() }
-                    Button { navigation.budgetSheet = .category(row.category) } label: {
+                    Button { navigation.spendingSheet = .category(row.category) } label: {
                         self.row(row, largest: largest)
                     }
                     .buttonStyle(.plain)
@@ -154,7 +154,7 @@ struct BudgetRowsCard: View {
                         .foregroundStyle(Palette.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
-                    Button("Sort \(unsorted)") { navigation.budgetSheet = .sort(months.map(\.month)) }
+                    Button("Sort \(unsorted)") { navigation.spendingSheet = .sort(months.map(\.month)) }
                         .buttonStyle(.bordered)
                 }
             }
@@ -164,7 +164,7 @@ struct BudgetRowsCard: View {
                     Text(period)
                         .font(.app(.footnote))
                         .foregroundStyle(Palette.secondaryInk)
-                    Button("Edit") { navigation.budgetSheet = .categories }
+                    Button("Edit") { navigation.spendingSheet = .categories }
                         .textButtonStyle()
                         .accessibilityLabel("Edit categories")
                 }
@@ -172,7 +172,7 @@ struct BudgetRowsCard: View {
         }
     }
 
-    private func row(_ row: BudgetRow, largest: Decimal) -> some View {
+    private func row(_ row: SpendingRow, largest: Decimal) -> some View {
         let tint = words.tint(row.category)
         let isPersonal = row.category.map { !words.settings.category($0).isBuiltIn } ?? false
         return HStack(spacing: Metrics.m) {
@@ -191,7 +191,7 @@ struct BudgetRowsCard: View {
                         .monospacedDigit()
                         .lineLimit(1),
                     spread: true)
-                BudgetRowBar(share: row.share(of: largest), color: tint.accent)
+                SpendingRowBar(share: row.share(of: largest), color: tint.accent)
             }
             RowChevron()
         }

@@ -55,7 +55,7 @@ private struct MenuBarLabel: View {
 /// whole month's spending, and ways into the app.
 struct MenuBarPanel: View {
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(WidgetStore.self) private var widgets
     @Environment(AppNavigation.self) private var navigation
     @Environment(FilesStore.self) private var files
@@ -122,14 +122,14 @@ struct MenuBarPanel: View {
 
     @ViewBuilder
     private var month: some View {
-        if library.phase == .ready, case let month = budgets.month(budgets.lastWholeMonth), !month.isEmpty {
-            let words = BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
-            Button { open { $0.showBudget(BudgetPlace(month: month.month)) } } label: {
+        if library.phase == .ready, case let month = spendingStore.month(spendingStore.lastWholeMonth), !month.isEmpty {
+            let words = SpendingWords(settings: library.settings, currency: library.baseCurrency, locale: locale)
+            Button { open { $0.showSpending(SpendingPlace(month: month.month)) } } label: {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Spending")
                         .font(.app(.footnote).weight(.semibold))
                         .foregroundStyle(Palette.secondaryInk)
-                    BudgetTileFigures(month: month, planned: budgets.planned(in: month), words: words)
+                    MonthTileFigures(month: month, planned: spendingStore.planned(in: month), words: words)
                         .foregroundStyle(Palette.ink)
                 }
                 .padding(Metrics.m)
@@ -143,14 +143,14 @@ struct MenuBarPanel: View {
     }
 
     private var rows: some View {
-        let month = budgets.month(budgets.latestMonth)
+        let month = spendingStore.month(spendingStore.latestMonth)
         let unsorted = library.phase == .ready ? SortQueue.unsorted(month).count : 0
         return VStack(spacing: 0) {
             row("Add Files…") { open { _ in files.pick() } }
             if unsorted > 0 {
                 Divider()
                 row("Sort \(Wording.count(unsorted, "Transaction"))") {
-                    open { $0.showBudget(BudgetPlace(month: month.month), sheet: .sort([month.month])) }
+                    open { $0.showSpending(SpendingPlace(month: month.month), sheet: .sort([month.month])) }
                 }
             }
         }

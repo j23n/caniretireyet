@@ -12,7 +12,7 @@ struct SplitScreen: View {
     var save: ((MonthLineEdit) throws -> Void)?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
 
     var body: some View {
         ScrollView {
@@ -20,7 +20,8 @@ struct SplitScreen: View {
                 if let line = library.library.line(key), let account = library.library.accounts[key.account],
                    line.amount != 0, !line.isRemoved {
                     SplitEditor(line: line, currency: account.currency,
-                                draft: SplitDraft(line, category: category, month: budgets.month(key.date.yearMonth),
+                                draft: SplitDraft(line, category: category,
+                                                  month: spendingStore.month(key.date.yearMonth),
                                                   settings: library.settings),
                                 save: save)
                 } else {
@@ -61,7 +62,7 @@ private struct SplitEditor: View {
 
     var body: some View {
         title
-        BudgetStrip(pieces: pieces, whole: abs(draft.total))
+        CategoryStrip(pieces: pieces, whole: abs(draft.total))
         Card {
             VStack(spacing: Metrics.s) {
                 ForEach($draft.typed) { $part in
@@ -115,7 +116,7 @@ private struct SplitEditor: View {
 
     // MARK: The parts
 
-    private var pieces: [BudgetStrip.Piece] {
+    private var pieces: [CategoryStrip.Piece] {
         let parts = draft.typed.map { (category: $0.category, amount: $0.amount ?? 0) }
             + [(category: draft.restCategory, amount: max(0, draft.rest))]
         var used: Set<CategoryColor> = []
@@ -124,7 +125,7 @@ private struct SplitEditor: View {
             let accent = CategoryTint(group).accent
             // Two parts can have the same color.
             let isNew = used.insert(group.effectiveColor).inserted
-            return BudgetStrip.Piece(id: String(index), amount: part.amount,
+            return CategoryStrip.Piece(id: String(index), amount: part.amount,
                                      color: isNew ? accent : accent.opacity(0.5))
         }
     }

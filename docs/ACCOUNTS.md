@@ -53,9 +53,9 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
 
 ### Counted in Spending
 
-Whether what comes in and what's paid from an account counts in Spending (`Account.isOnBudget`, `includeIn.budget` in its file). It's separate from net worth and plans, which it doesn't change.
+Whether what comes in and what's paid from an account counts in Spending (`Account.isSpendingAccount`, `includeIn.budget` in its file). It's separate from net worth and plans, which it doesn't change.
 
-- **On by default:** current accounts, credit cards and wallets, which everyday spending is paid from. Every other kind is off (`AccountKind.isOnBudgetByDefault`). The app offers the switch for the accounts money is spent from or saved in: not for property, belongings, loans, mortgages, pensions, tax pots, or an account that records trades.
+- **On by default:** current accounts, credit cards and wallets, which everyday spending is paid from. Every other kind is off (`AccountKind.isSpendingAccountByDefault`). The app offers the switch for the accounts money is spent from or saved in: not for property, belongings, loans, mortgages, pensions, tax pots, or an account that records trades.
 - **On:** what comes in and what's spent counts toward the month.
 - **Off:** the account counts only toward what you have and the date.
 - **Moved from one that counts to one that doesn't** counts as kept. A move between two that count is neither spent nor kept.

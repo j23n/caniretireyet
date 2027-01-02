@@ -28,20 +28,25 @@ public struct GlanceSnapshot: Hashable, Sendable, Codable {
     /// The way there so far, for the notes (UI.md, "Notifications"); `nil`
     /// in a snapshot written before it was added.
     public var journey: JourneyGlance?
-    /// What the latest month cost; `nil` before there's one, and in
-    /// a snapshot written before it was added.
-    public var budget: BudgetGlance?
+    /// What the last whole month cost; `nil` before there's one, and in a
+    /// snapshot written before it was added. The file calls it `budget`.
+    public var month: MonthGlance?
 
     public init(currency: CurrencyCode, netWorth: NetWorthGlance?, allocation: [AllocationSlice],
                 retirement: RetirementGlance?, milestone: MilestoneGlance? = nil,
-                journey: JourneyGlance? = nil, budget: BudgetGlance? = nil) {
+                journey: JourneyGlance? = nil, month: MonthGlance? = nil) {
         self.currency = currency
         self.netWorth = netWorth
         self.allocation = allocation
         self.retirement = retirement
         self.milestone = milestone
         self.journey = journey
-        self.budget = budget
+        self.month = month
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case currency, netWorth, allocation, retirement, milestone, journey
+        case month = "budget"
     }
 }
 

@@ -5,19 +5,19 @@ import Tracker
 /// A category's page over Spending (UI.md, "A category"): what it cost in the
 /// month and on average, its months, what's inside it, and its transactions.
 /// *Edit* opens the category itself. `nil` is what has no category.
-struct BudgetCategoryScreen: View {
+struct SpendingCategoryScreen: View {
     let category: CategoryID?
 
     @Environment(LibraryStore.self) private var library
-    @Environment(BudgetStore.self) private var budgets
+    @Environment(SpendingStore.self) private var spendingStore
     @Environment(AppNavigation.self) private var navigation
     @Environment(\.locale) private var locale
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var isEditing = false
 
-    private var words: BudgetWords {
-        BudgetWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
+    private var words: SpendingWords {
+        SpendingWords(settings: library.settings, currency: library.settings.baseCurrency, locale: locale)
     }
 
     /// The library's category; `nil` for what has none.
@@ -26,7 +26,7 @@ struct BudgetCategoryScreen: View {
     }
 
     var body: some View {
-        let shown = Shown(category, place: navigation.budgetPlace, budgets: budgets)
+        let shown = Shown(category, place: navigation.spendingPlace, spendingStore: spendingStore)
         ScrollView {
             VStack(alignment: .leading, spacing: Metrics.m) {
                 tiles(shown)
@@ -71,28 +71,28 @@ struct BudgetCategoryScreen: View {
     /// What the page shows, worked out once.
     private struct Shown {
         /// The month shown, or the last one of the year shown.
-        let month: BudgetMonth
+        let month: SpendingMonth
         /// Whether Spending shows a year.
         let isYear: Bool
         /// The months of the month's year.
-        let year: [BudgetMonth]
+        let year: [SpendingMonth]
         /// The year before's, up to the same month.
-        let before: [BudgetMonth]
+        let before: [SpendingMonth]
         let spent: Decimal
         private let category: CategoryID?
 
         @MainActor
-        init(_ category: CategoryID?, place: BudgetPlace, budgets: BudgetStore) {
+        init(_ category: CategoryID?, place: SpendingPlace, spendingStore: SpendingStore) {
             self.category = category
             isYear = place.part == .year
-            let years = budgets.years
-            let range = budgets.monthRange
+            let years = spendingStore.years
+            let range = spendingStore.monthRange
             let last: YearMonth = if place.part == .year {
                 (years.first { $0.year == place.year } ?? years.last)?.months.last?.month ?? range.upperBound
             } else {
                 min(max(place.month ?? range.upperBound, range.lowerBound), range.upperBound)
             }
-            month = budgets.month(last)
+            month = spendingStore.month(last)
             year = years.first { $0.year == last.year }?.months.filter { $0.month <= last } ?? [month]
             let yearBefore = years.first { $0.year == last.year - 1 }?.months ?? []
             before = yearBefore.filter { $0.month.month <= last.month }
@@ -100,20 +100,20 @@ struct BudgetCategoryScreen: View {
         }
 
         /// What a month spent on it.
-        func spent(in month: BudgetMonth) -> Decimal { Self.spent(on: category, in: month) }
+        func spent(in month: SpendingMonth) -> Decimal { Self.spent(on: category, in: month) }
 
-        private static func spent(on category: CategoryID?, in month: BudgetMonth) -> Decimal {
+        private static func spent(on category: CategoryID?, in month: SpendingMonth) -> Decimal {
             category.map { month.spending.amount(of: $0) } ?? month.notSorted
         }
 
         /// What `months` spent on it, on average from the first with something in it.
-        func average(_ months: [BudgetMonth]) -> Decimal {
+        func average(_ months: [SpendingMonth]) -> Decimal {
             let recorded = months.drop(while: \.isEmpty)
             return recorded.isEmpty ? 0 : recorded.reduce(0) { $0 + spent(in: $1) } / Decimal(recorded.count)
         }
 
         /// Whose transactions are listed: the month's, or the year's.
-        var listed: [BudgetMonth] { isYear ? year.reversed() : [month] }
+        var listed: [SpendingMonth] { isYear ? year.reversed() : [month] }
     }
 
     // MARK: The tiles
@@ -220,7 +220,7 @@ struct BudgetCategoryScreen: View {
     @ViewBuilder
     private func transactionsCard(_ shown: Shown) -> some View {
         let lines = shown.listed.flatMap { month in
-            month.lines(category.map { BudgetLineFilter.category($0) } ?? .notSorted)
+            month.lines(category.map { MonthLineFilter.category($0) } ?? .notSorted)
         }
         let unsorted = category == nil ? shown.listed.flatMap(SortQueue.unsorted).count : 0
         Card {
@@ -232,7 +232,7 @@ struct BudgetCategoryScreen: View {
                     ForEach(showsAll ? lines : Array(lines.prefix(Self.most))) { line in
                         if line.id != lines.first?.id { Divider() }
                         NavigationLink(value: line.id) {
-                            BudgetLineRow(line: line, showsCategory: true)
+                            MonthLineRow(line: line, showsCategory: true)
                         }
                         .buttonStyle(.plain)
                     }
@@ -246,7 +246,7 @@ struct BudgetCategoryScreen: View {
                     .foregroundStyle(Palette.secondaryInk)
             }
             if unsorted > 0 {
-                Button("Sort \(unsorted)") { navigation.budgetSheet = .sort(shown.listed.map(\.month)) }
+                Button("Sort \(unsorted)") { navigation.spendingSheet = .sort(shown.listed.map(\.month)) }
                     .buttonStyle(.bordered)
             }
         } header: {
@@ -268,8 +268,8 @@ struct BudgetCategoryScreen: View {
 
 /// A transaction in a list: the bank's text, its day and category, and what
 /// was spent.
-struct BudgetLineRow: View {
-    let line: BudgetLine
+struct MonthLineRow: View {
+    let line: MonthLine
     var showsCategory = false
 
     @Environment(LibraryStore.self) private var library
@@ -341,9 +341,9 @@ struct BankLineScreen: View {
 }
 
 #Preview("A category") {
-    NavigationStack { BudgetCategoryScreen(category: "groceries") }.previewEnvironment()
+    NavigationStack { SpendingCategoryScreen(category: "groceries") }.previewEnvironment()
 }
 
 #Preview("No category") {
-    NavigationStack { BudgetCategoryScreen(category: nil) }.previewEnvironment()
+    NavigationStack { SpendingCategoryScreen(category: nil) }.previewEnvironment()
 }
