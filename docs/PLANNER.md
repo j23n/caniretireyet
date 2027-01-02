@@ -285,7 +285,7 @@ The plan's spending is an amount you set. What you spent is offered for it, neve
 
 A change to a plan is tried before it's kept. `PlanTrial` holds the plan as it's saved and the draft with the change; nothing is saved until it's kept.
 
-- **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("30 Mondays sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
+- **What it does** (`Planner.effect(of:library:before:)`): the day you could stop with each of the two, and the Mondays between them ("7 months sooner"). Both use 10,000 runs, so a change that does nothing shows nothing. The saved plan's day can be the one its last full run found.
 - **What's tried** (`PlanLevers.changes`): what the draft does differently, one by one: an age, pay, spending, an idea, a cost or an income, a mix, how sure it has to be. `undoing(_:)` takes one back and leaves the others.
 - **When the saved plan changes meanwhile**, on another device for example, the trial moves onto it (`rebase(onto:)`): what the trial changed stays, everything else is the saved plan's, and where both changed one value the trial's counts. Items of a list are told apart by the first they have of an ID, a name, an account, a first day or age, and a year; two of the same, such as two events of one name, by their order. When something the trial changed is gone, such as a spending line, the trial ends.
 

@@ -5,8 +5,9 @@ import SwiftUI
 
 /// How every try ends (UI.md, "Undo and Keep"): what the changes being
 /// tried do to your last Monday, with *Undo* and *Keep*. It's there while
-/// there's a trial (``TrialStore``), over Ahead and its sheets, and says why when one ended on its own. Holding *Keep*, or its arrow on
-/// the Mac, offers *Keep as a New Plan…*.
+/// there's a trial (``TrialStore``), over Ahead and its sheets, and says why
+/// when one ended on its own. Holding *Keep*, or its arrow on the Mac,
+/// offers *Keep as a New Plan…*.
 struct TrialBar: View {
     /// Called once the changes are kept, such as to close a sheet.
     var onKeep: () -> Void = {}

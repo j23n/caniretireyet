@@ -131,8 +131,8 @@ struct TrialStoreTests {
         func words(_ before: StopDay, _ after: StopDay) -> String {
             TrialWords.text(TrialEffect(before: before, after: after, start: "2026-11-30"), locale: english)
         }
-        #expect(words(.monday("2044-10-17"), .monday("2044-03-21")) == "30 Mondays sooner")
-        #expect(words(.monday("2044-03-21"), .monday("2044-03-28")) == "1 Monday later")
+        #expect(words(.monday("2044-10-17"), .monday("2044-03-21")) == "7 months sooner")
+        #expect(words(.monday("2044-03-21"), .monday("2044-03-28")) == "1 week later")
         #expect(words(.monday("2044-03-21"), .monday("2044-03-21")) == "The date stays the same")
         #expect(words(.never, .monday("2044-03-21")) == "You could stop on Mar 21, 2044")
         #expect(words(.monday("2044-03-21"), .never) == "No date works with this")
