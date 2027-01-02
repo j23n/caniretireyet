@@ -255,6 +255,13 @@ struct ScreenshotTests {
         for (name, sheet) in sheets {
             try await ScreenCapture.keep(FilesSheetView(sheet: sheet).appEnvironment(model), named: name) { true }
         }
+        // One that's off, and the correction among the account's transactions.
+        model.files.setBalance(16_700, of: "checking", on: "2026-12-31", saying: "Set")
+        await model.files.settle()
+        try await ScreenCapture.keep(FilesSheetView(sheet: .balance("checking", "2026-12-31")).appEnvironment(model),
+                                     named: "files-balance-set") { true }
+        try await ScreenCapture.keep(NavigationStack { AccountTransactionsScreen(id: "checking").appDestinations() }
+            .appEnvironment(model), named: "files-balance-correction") { true }
     }
 
     @Test func addTrade() async throws {
