@@ -48,3 +48,18 @@ extension Valuator {
         }
     }
 }
+
+extension Library {
+    /// The accounts the money of `line` can have moved to or from, by name:
+    /// every other one that isn't closed by its day, and the one it names
+    /// already. One that opened later is there too: an account added by hand
+    /// opens on the day it's added, such as a wallet that cash went into
+    /// before.
+    public func accountsToMoveMoney(of line: BankLine) -> [Account] {
+        accounts.values.filter { account in
+            account.id != line.account
+                && (account.closed.map { line.date <= $0 } ?? true || account.id == line.otherAccount)
+        }
+        .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+    }
+}

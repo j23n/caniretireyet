@@ -281,7 +281,7 @@ struct OtherAccountPicker: View {
         VStack(alignment: .leading, spacing: Metrics.s) {
             PillPicker("To", selection: $other, value: name ?? "Not one of mine", isPersonal: true) {
                 Text("Not one of mine").tag(AccountID?.none)
-                ForEach(accounts) { account in
+                ForEach(library.library.accountsToMoveMoney(of: line)) { account in
                     Text(account.name).tag(AccountID?.some(account.id))
                 }
             }
@@ -294,18 +294,15 @@ struct OtherAccountPicker: View {
         }
     }
 
-    private var name: String? { other.flatMap { library.library.accounts[$0]?.name } }
+    private var account: Account? { other.flatMap { library.library.accounts[$0] } }
+    private var name: String? { account?.name }
 
+    /// Money that stays on budget, such as cash in a wallet, isn't saved.
     private var note: String {
-        guard let name else { return "Moved between your own accounts: neither came in nor spent." }
-        return "Not spent. This counts as saved right away, even before \(name) shows the money."
-    }
-
-    /// Every other open account money can move to, by name.
-    private var accounts: [Account] {
-        library.library.accounts.values
-            .filter { $0.id != line.account && ($0.isOpen(on: line.date) || $0.id == line.otherAccount) }
-            .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+        guard let account, !account.isOnBudget else {
+            return "Moved between your own accounts: neither came in nor spent."
+        }
+        return "Not spent. This counts as saved right away, even before \(account.name) shows the money."
     }
 }
 

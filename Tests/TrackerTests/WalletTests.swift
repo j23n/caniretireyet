@@ -48,6 +48,32 @@ struct WalletTests {
         #expect(month.lines.map(\.id.id) == ["machine"])
     }
 
+    /// A wallet opens on the day it's added, and takes cash taken out before too.
+    @Test func aWalletAddedLaterTakesAnEarlierWithdrawal() {
+        var library = Library(accounts: [
+            Account(id: "conto", name: "Conto", kind: .cash, currency: .eur, opened: "2020-01-01"),
+            Account(id: "old", name: "Old", kind: .savings, currency: .eur, opened: "2020-01-01", closed: "2026-10-31"),
+            Account(id: "wallet", name: "Wallet", kind: .wallet, currency: .eur, opened: "2026-12-01", values: .typed),
+        ])
+        var line = Self.machine
+        line.statementClass = .spending
+        line.otherAccount = nil
+        library.save([line])
+        #expect(Self.november(library).spent == 120)
+        #expect(library.accountsToMoveMoney(of: line).map(\.id) == ["wallet"])
+
+        library.upsert(Valuation(account: "wallet", date: "2026-12-01", balance: 50, source: .manual))
+        library.save([Self.machine])
+        let month = Self.november(library)
+        #expect(month.spent == 0 && month.moves.isEmpty)
+        // What was counted that day has the cash in it already.
+        #expect(library.expectedBalance(ofWallet: "wallet", on: "2026-12-02") == 50)
+
+        // The one it names stays, closed or not.
+        line.otherAccount = "old"
+        #expect(library.accountsToMoveMoney(of: line).map(\.id) == ["old", "wallet"])
+    }
+
     @Test func whatsPaidInCashIsPartOfIt() throws {
         let library = Self.library([Self.machine, Self.paid(45, "a", "groceries"), Self.paid(40, "b", "eating-out")])
         #expect(try Self.value(library).moneyOut == 115)
