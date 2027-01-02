@@ -419,6 +419,24 @@ struct StarterSetupTests {
         #expect(library.remainder(of: estimate, since: before, on: today) == 0)
     }
 
+    @Test func eachAccountLowersAnEstimateFromItsOwnFirstDay() throws {
+        func add(_ id: AccountID, _ balance: String, from date: CalendarDate, to library: inout Library) throws {
+            let before = library
+            library.accounts[id] = Account(id: id, name: id.rawValue, kind: .cash, currency: .eur, opened: "2026-01-01")
+            library.upsert(Valuation(account: id, date: date, balance: d(balance)))
+            let estimate = try #require(library.openStartingEstimates.first)
+            let rest = try #require(library.remainder(of: estimate, since: before, on: "2027-06-01"))
+            library.lower(estimate, to: rest, since: before)
+        }
+        var library = emptyLibrary()
+        let ids = StarterSetup.addEstimates(StarterAnswers(cash: d("40000")), to: &library, on: today)
+        try add("one", "10000", from: "2027-03-01", to: &library)
+        try add("two", "5000", from: "2027-01-01", to: &library)
+        let estimate = try #require(ids.first)
+        #expect(library.valuations(for: estimate).map(\.date) == [today, "2027-01-01", "2027-03-01"])
+        #expect(library.valuations(for: estimate).map(\.balance) == [d("40000"), d("35000"), d("25000")])
+    }
+
     @Test func historyFromBeforeTheEstimateRemovesIt() throws {
         let (library, _) = libraryWithCurrentAccount(from: "2026-01-31")
         let cash = try #require(library.openStartingEstimates.first { $0.kind == .savings })

@@ -336,6 +336,7 @@ extension Library {
         var new = Decimal(0), earlier = Decimal(0)
         for account in accountsReplacing(estimate) {
             guard let value = valuator.value(of: account.id, on: date) else { continue }
+            // Without a rate yet, the amount itself is closer than nothing.
             func converted(_ amount: Decimal, from currency: CurrencyCode) -> Decimal {
                 valuator.fx.convert(amount, from: currency, to: estimate.currency, on: date) ?? amount
             }
@@ -358,9 +359,13 @@ extension Library {
         let first = accountsReplacing(estimate)
             .filter { before.accounts[$0.id].flatMap(before.firstKnownDay) == nil }
             .compactMap(firstKnownDay).min() ?? estimate.opened
-        let day = Swift.max(first, estimate.opened)
-        for valuation in valuations(for: estimate.id) where valuation.date >= day { removeValuation(valuation.key) }
-        upsert(Valuation(account: estimate.id, date: day, balance: amount))
+        let day = Swift.max(first, estimate.opened), values = valuations(for: estimate.id)
+        guard let now = values.last?.balance, let then = values.last(where: { $0.date <= day })?.balance else { return }
+        // What an earlier account took off from a later day on stays taken off from there.
+        upsert(Valuation(account: estimate.id, date: day, balance: then + amount - now))
+        for value in values where value.date > day {
+            upsert(Valuation(account: estimate.id, date: value.date, balance: (value.balance ?? now) + amount - now))
+        }
     }
 
     /// How the accounts that can replace `estimate` replace it
