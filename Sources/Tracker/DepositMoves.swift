@@ -10,21 +10,6 @@ extension Valuator {
     /// and still be the same move.
     static let matchingDays = 4
 
-    /// The lines of other accounts moved to or from `account` after `from`
-    /// through `through` that no deposit or withdrawal of the account
-    /// matches: the same amount the other way, within
-    /// ``matchingDays``. Each trade matches one line, over
-    /// all the account's months at once, so a deposit near a month's end
-    /// isn't matched in both months. Only lines of accounts in the trades
-    /// account's currency count: a trade's amount is in its own account's.
-    static func depositsToAdd(to account: AccountID, after from: CalendarDate?, through: CalendarDate,
-                              ledger: TradeLedger, library: Library) -> [BankLine] {
-        moves(to: account, ledger: ledger, library: library).compactMap { move in
-            move.trade == nil && move.line.date <= through && from.map({ move.line.date > $0 }) ?? true
-                ? move.line : nil
-        }
-    }
-
     /// Every line of another account in `account`'s currency that moved
     /// money to or from it, in key order, with the deposit or withdrawal of
     /// the account that matches it: the same amount the other way, within
@@ -116,11 +101,10 @@ extension Library {
     }
 
     /// The lines moving money to `account` that no deposit or withdrawal
-    /// matches (``Valuator/depositsToAdd(to:after:through:ledger:library:)``), over all its months.
+    /// matches (``Valuator/moves(to:ledger:library:)``).
     private func unmatchedMoves(to account: AccountID) -> [BankLine] {
-        guard let through = months.keys.max()?.lastDay,
-              let ledger = Valuator(library: self).ledger(for: account) else { return [] }
-        return Valuator.depositsToAdd(to: account, after: nil, through: through, ledger: ledger, library: self)
+        guard let ledger = Valuator(library: self).ledger(for: account) else { return [] }
+        return Valuator.moves(to: account, ledger: ledger, library: self).filter { $0.trade == nil }.map(\.line)
     }
 
     /// The deposit or withdrawal `line` stands for: money it moved to an

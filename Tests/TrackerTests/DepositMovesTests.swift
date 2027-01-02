@@ -161,6 +161,26 @@ struct DepositMovesTests {
         #expect(Self.deposits(library).isEmpty)
     }
 
+    /// A deposit of another amount isn't the line's, however near it is.
+    @Test func aDepositOfAnotherAmountDoesNotMatch() throws {
+        var library = Self.library()
+        library.upsert(Trade(account: "broker", date: "2026-10-06", id: "dep", type: .deposit, amount: 1400))
+        library.save([try #require(library.lines(for: "conto").first)])
+        #expect(Self.deposits(library).map(\.amount) == [1500, 1400])
+    }
+
+    /// One deposit answers one line, the first; the other gets its own.
+    @Test func aDepositMatchesOneLine() {
+        var library = Self.library()
+        library.upsert(Trade(account: "broker", date: "2026-10-01", id: "dep", type: .deposit, amount: 500))
+        library.save([("2026-09-28", "early"), ("2026-10-02", "late")].map { (date: CalendarDate, id: BankLineID) in
+            BankLine(account: "conto", date: date, id: id, amount: -500, statementClass: .transfer,
+                     otherAccount: "broker", confirmed: true)
+        })
+        let added = Self.deposits(library).filter { $0.amount == 500 }
+        #expect(added.map(\.date) == ["2026-10-01", "2026-10-02"])
+    }
+
     private static func deposits(_ library: Library) -> [Trade] {
         library.trades(for: "broker").filter { $0.type == .deposit }
     }
