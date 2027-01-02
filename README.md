@@ -36,7 +36,7 @@ You need a Mac with Xcode 26 and an Apple Developer account (for iCloud).
    LIVE_PRICE_TESTS=1 swift test --filter PricesTests
    ```
 
-5. **Add your files:** *Add Files…* (⌘⇧I, or drop them on the window) takes CSV files of your banks and brokers, as many as you like and of any time. The app finds out what each is and whose it is, and asks only what it can't know. For a home, a pension fund or a mortgage you can type what they're worth instead, with *Update* on the account ([docs/ACCOUNTS.md, "Typed values"](docs/ACCOUNTS.md#typed-values)). Then *Fill In Past Prices…* fetches the prices, exchange rates and inflation figures the history is missing.
+5. **Add your files:** *Add Files…* (⌘⇧I, or drop them on the window) takes CSV files of your banks and brokers, as many as you like and of any time. The app finds out what each is and whose it is, and asks only what it can't know. For a home, a pension fund or a mortgage you can type what they're worth instead, with *Update* on the account ([docs/ACCOUNTS.md, "Typed values"](docs/ACCOUNTS.md#typed-values)). The prices, exchange rates and inflation figures of the past are fetched by themselves; *Fill In Past Prices…* shows what couldn't be.
 
 The command-line tool works on a folder of JSON files ([docs/schema](docs/schema/README.md)), on a Mac or Linux. It doesn't read the app's library:
 
