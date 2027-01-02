@@ -157,12 +157,15 @@ struct FilesStoreTests {
         let words = FilesWords(today: "2027-01-14", locale: Locale(identifier: "en_US"))
         let checking = Account(id: "a", name: "Checking", kind: .cash, currency: .usd, opened: "2026-01-01")
         let card = Account(id: "b", name: "Card", kind: .creditCard, currency: .usd, opened: "2026-01-01")
-        let worked = Records.WorkedOutBalance(amount: 2300, addsUp: false)
+        let worked = Records.WorkedOutBalance(amount: 2300, addsUp: false, hasEarlier: true)
         #expect(words.balance(nil, workedOut: worked, in: checking)?.text == "Your transactions come to $2,300.00.")
         #expect(words.balance(2260, workedOut: worked, in: checking)?.text.contains("The difference of $40.00 is added") == true)
-        #expect(words.balance(nil, workedOut: .init(amount: -50, addsUp: false), in: card)?.text == "Your transactions come to $50.00.")
-        #expect(words.balance(2260, workedOut: .init(amount: 2300, addsUp: true), in: checking)?.text.contains("nothing to correct") == true)
-        #expect(words.balance(5, workedOut: .init(addsUp: false), in: checking) == nil)
+        #expect(words.balance(nil, workedOut: .init(amount: -50, addsUp: false, hasEarlier: true), in: card)?.text == "Your transactions come to $50.00.")
+        #expect(words.balance(2260, workedOut: .init(amount: 2300, addsUp: true, hasEarlier: true), in: checking)?.text.contains("nothing to correct") == true)
+        #expect(words.balance(5, workedOut: .init(addsUp: false, hasEarlier: false), in: checking) == nil)
+        // Nothing to count a difference from, so none is added.
+        #expect(words.balance(2260, workedOut: .init(amount: 2300, addsUp: false, hasEarlier: false), in: checking)?.text
+            == "Your transactions come to $2,300.00.")
         #expect(words.balanceSet(2260, on: "2027-01-14", in: checking).text == "Checking is now $2,260.00")
         #expect(words.balanceSet(2260, on: "2027-01-02", in: checking).text == "Checking is $2,260.00 on Jan 2")
     }

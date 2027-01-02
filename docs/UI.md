@@ -500,7 +500,7 @@ as spent or as income until you sort it.
 ```
 
 - **The balance and its day,** today to begin with. A card's is what's owed.
-- **What the transactions come to** on that day is in the field until you type, and under it.
+- **What the transactions come to** on that day is in the field until you type, and under it. Without an earlier balance there's no difference to add, and that's all it says: the balances that no file gives are counted from yours.
 - **The difference** is a transaction of that day, "Balance correction", in the account's transactions. It opens as any other does, to sort it or remove it. Files added later make it smaller, or take its place ([RECORDS.md](RECORDS.md#how-the-library-follows)).
 - **Nothing to correct:** on a day between two balances of the bank that its transactions agree with, it says so, and *Save* is off.
 - **A set balance** opens the same sheet from the account's values, with *Remove This Balance*.

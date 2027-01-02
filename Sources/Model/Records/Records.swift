@@ -151,22 +151,28 @@ extension Records {
         /// Whether balances before and after the day agree with the
         /// transactions between them, so there's nothing to correct.
         public var addsUp: Bool
+        /// Whether a balance is known before the day. Without one, the
+        /// difference isn't a transaction: the others are counted from the
+        /// balance you set.
+        public var hasEarlier: Bool
 
-        public init(amount: Decimal? = nil, addsUp: Bool) {
+        public init(amount: Decimal? = nil, addsUp: Bool, hasEarlier: Bool) {
             self.amount = amount
             self.addsUp = addsUp
+            self.hasEarlier = hasEarlier
         }
     }
 
     public func workedOutBalance(of account: AccountID, on date: CalendarDate) -> WorkedOutBalance {
-        guard let known = accounts[account] else { return WorkedOutBalance(addsUp: false) }
+        guard let known = accounts[account] else { return WorkedOutBalance(addsUp: false, hasEarlier: false) }
         let book = AccountBook(self)
         let typed = typedValues.values.filter {
             $0.value.account == account && !($0.isCorrection && $0.value.date >= date)
         }
         let balances = BalanceBook(known, entries: book.entries[account] ?? [], files: book.files, typed: typed,
                                    choices: choices)
-        return WorkedOutBalance(amount: balances.workedOut(on: date), addsUp: balances.addsUp(around: date))
+        return WorkedOutBalance(amount: balances.workedOut(on: date), addsUp: balances.addsUp(around: date),
+                                hasEarlier: balances.hasEarlier(than: date))
     }
 
     /// Says what the money of a gap was; `nil` takes the answer back.

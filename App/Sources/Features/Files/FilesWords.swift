@@ -71,15 +71,15 @@ struct FilesWords {
     // MARK: A balance that's set
 
     /// Under a balance that's being set: what the transactions come to on
-    /// that day, and what happens with the difference. `nil` when no balance
-    /// is known to count from.
+    /// that day, and what happens with the difference, if it becomes a
+    /// transaction. `nil` when no balance is known to count from.
     func balance(_ typed: Decimal?, workedOut: Records.WorkedOutBalance, in account: Account) -> AmountSentence? {
         guard let amount = workedOut.amount else { return nil }
         let comes = money(amount, in: account)
         if workedOut.addsUp {
             return "Your files add up on this day, to \(amount: comes). There’s nothing to correct."
         }
-        guard let typed, typed != amount else { return "Your transactions come to \(amount: comes)." }
+        guard let typed, typed != amount, workedOut.hasEarlier else { return "Your transactions come to \(amount: comes)." }
         let off = AmountFormat.amount(abs(typed - amount), currency: account.currency, precision: .cents, locale: locale)
         return "Your transactions come to \(amount: comes). The difference of \(amount: off) is added as a transaction. "
             + "It isn’t counted as spent or as income until you sort it."

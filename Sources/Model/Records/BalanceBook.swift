@@ -94,6 +94,10 @@ struct BalanceBook {
         return given.first { $0.date >= date }.map { $0.amount - total(after: date, through: $0.date) }
     }
 
+    /// Whether a balance was given before `date`, to count what the
+    /// transactions are off by from.
+    func hasEarlier(than date: CalendarDate) -> Bool { given.contains { $0.date < date } }
+
     /// Whether the transactions lead from a balance given before `date` to
     /// one given after it, so there's nothing to correct between them.
     func addsUp(around date: CalendarDate) -> Bool {
@@ -109,7 +113,7 @@ struct BalanceBook {
                                   choices: [BankLineKey: LineChoice]) {
         let date = typed.value.date
         guard var amount = typed.value.balance, !addsUp(around: date) else { return }
-        if given.contains(where: { $0.date < date }), let worked = workedOut(on: date), worked != amount {
+        if hasEarlier(than: date), let worked = workedOut(on: date), worked != amount {
             if Self.isFromLater(amount - worked, on: date, since: typed, entries: entries, files: files) {
                 amount = worked
             } else {

@@ -346,6 +346,21 @@ struct RecordsTests {
         #expect(records.library().valuations(for: Self.checking).last?.balance == 2250)
     }
 
+    @Test("A balance set where none is known before is what the others are counted from")
+    func setFirstBalance() {
+        var records = records()
+        records.add([file("closing", Self.checking, "2026-01-05", "2026-01-31", closing: 2300, [
+            line(Self.checking, "2026-01-05", -200, "Groceries"), line(Self.checking, "2026-01-27", 1500, "Pay"),
+        ])])
+        let worked = records.workedOutBalance(of: Self.checking, on: "2026-01-31")
+        #expect(worked.amount == 2300 && !worked.hasEarlier)
+        records.setBalance(2260, of: Self.checking, on: "2026-01-31")
+        #expect(correction(records) == nil)
+        #expect(records.reading().gaps.isEmpty)
+        #expect(records.library().valuations(for: Self.checking).map(\.balance) == [960, 2260])
+        #expect(records.workedOutBalance(of: Self.checking, on: "2026-02-10").hasEarlier)
+    }
+
     @Test("Files added later take the place of a correction, as far as they explain it")
     func correctionShrinks() {
         var records = plainJanuary()
