@@ -75,7 +75,8 @@ struct NewAccountScreen: View {
     /// Those that a file like the one it's for can be of, or every one.
     private var kinds: [AccountKind] {
         guard let suggestion else { return AccountKind.knownValues }
-        return AccountKind.knownValues.filter(suggestion.kind.hasStatements ? \.hasStatements : \.takesBrokerFiles)
+        let hasStatements = suggestion.kind.hasStatements
+        return AccountKind.knownValues.filter { hasStatements ? $0.hasStatements : $0.takesBrokerFiles }
     }
 
     private var problems: [String] {
