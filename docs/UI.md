@@ -491,8 +491,8 @@ Everything the app knows comes from files of banks and brokers, and from a few t
 ```
 Cancel            Set Balance              Save
 ╭──────────────────────────────────────────────╮
-│ Balance                         [ 2260   $ ] │
-│ On                              [ Jan 2, 2027 ] │
+│ Balance                      [ 2260      $ ] │
+│ On                           [ Jan 2, 2027 ] │
 ╰──────────────────────────────────────────────╯
 Your transactions come to $2,300.00. The difference
 of $40.00 is added as a transaction. It isn't counted
