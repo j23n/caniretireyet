@@ -264,7 +264,7 @@ struct CloseAccountSheet: View {
             Section {
                 Label {
                     Text("Closing keeps the account's history: it stays in every chart up to its closing date, "
-                        + "and leaves check-ins and today's totals. You can reopen it any time.")
+                        + "and leaves the files page and today's totals. You can reopen it any time.")
                         .font(.app(.body))
                         .foregroundStyle(Palette.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
@@ -353,7 +353,6 @@ struct EditAccountSheet: View {
         return Form {
             AccountDetailsFields(form: form, showsKindPicker: true)
             AccountPlanFields(form: form)
-            AccountValuesField(form: form)
             Section {
                 TextField("Notes", text: form.notes, prompt: Text("Optional"), axis: .vertical)
                     .lineLimit(2...6)

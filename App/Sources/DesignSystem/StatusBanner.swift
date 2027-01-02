@@ -141,7 +141,7 @@ struct LibraryStatusBanners: View {
 
 #Preview("Banners") {
     VStack(spacing: Metrics.m) {
-        StatusBanner(.warning, "Fondo pensione: last value in May", message: "Update it at your next check-in.")
+        StatusBanner(.warning, "No price for VWCE", message: "Directa leaves it out of your net worth.")
         StatusBanner(.info, "Saving found a file changed elsewhere", message: "A copy is in backups.",
                      actionTitle: "Review") {}
         StatusBanner(.error, "Couldn't save your changes", message: "The disk is full.")

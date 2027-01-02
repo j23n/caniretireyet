@@ -7,7 +7,8 @@ import Tracker
 /// The home screen (UI.md, "Today"): when you can stop, and what changed.
 ///
 /// One order at every width: your last Monday (``TodayHero``), the day you
-/// picked instead if any (``YourPickLabel``), what's to do while something is
+/// picked instead if any (``YourPickLabel``), the files
+/// (``TodayFilesCard``), what's to do while something is
 /// (``ToDoCard``), *The latest* (``TodayLatest``) and *At
 /// a glance*, a card for each of the app's other places (``TodayGlance``).
 /// A wide page has two columns and shows the way to your last Monday.
@@ -19,8 +20,6 @@ struct TodayScreen: View {
     @Environment(PlanStore.self) private var plans
     @Environment(BudgetStore.self) private var budgets
     @Environment(AppPreferences.self) private var preferences
-    @Environment(CheckInStore.self) private var checkIn
-    @Environment(AccountUpdateStore.self) private var updates
     @Environment(TrialStore.self) private var trials
     @Environment(IdeaStore.self) private var ideas
     @Environment(AppNavigation.self) private var navigation
@@ -59,8 +58,7 @@ struct TodayScreen: View {
     private func page(today: CalendarDate) -> some View {
         let mainPlan = library.mainPlan
         let latest = mainPlan == nil ? nil : plans.mainAnswer
-        let toDo = ToDo(on: today, library: library, checkIn: checkIn, plans: plans, budgets: budgets,
-                        preferences: preferences, locale: locale)
+        let toDo = ToDo(on: today, library: library, plans: plans, budgets: budgets, locale: locale)
         let basis = mainPlan.map { IdeaStore.Basis(plan: $0, library: library, trials: trials, plans: plans) }
         return VStack(alignment: .leading, spacing: Metrics.l) {
             TodayHero(answer: latest?.answer, plan: mainPlan, results: latest?.results, today: today,
@@ -78,13 +76,14 @@ struct TodayScreen: View {
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the plan")
             }
-            if !toDo.isEmpty || !updates.done(on: today).isEmpty { ToDoCard(toDo: toDo) }
+            TodayFilesCard(today: today)
+            if !toDo.isEmpty { ToDoCard(toDo: toDo) }
             SyncOffer()
             if library.latestCheckIn != nil {
                 TodayLatest(plan: mainPlan, results: latest?.results, today: today, pageWidth: pageWidth)
             }
             FirmerDateCard(plan: mainPlan)
-            notesAndFirstValues(hasAnswer: latest?.answer != nil)
+            notes(hasAnswer: latest?.answer != nil)
             TodayGlance(plan: mainPlan, today: today, pageWidth: pageWidth)
         }
         .task(id: IdeasNeeded(basis: basis, isWide: pageWidth >= TodayLatest.twoColumns)) {
@@ -109,15 +108,11 @@ struct TodayScreen: View {
     }
 
     /// The yearly notes, offered once there's an answer and nothing is left
-    /// to make it firmer, and before the
-    /// first values the import that brings them.
+    /// to make it firmer.
     @ViewBuilder
-    private func notesAndFirstValues(hasAnswer: Bool) -> some View {
+    private func notes(hasAnswer: Bool) -> some View {
         if hasAnswer, !FirmerDateCard.isShown(library: library.library, preferences: preferences) {
             NotesOfferCard()
-        }
-        if library.latestCheckIn == nil {
-            FirstCheckInCard()
         }
     }
 
@@ -132,41 +127,64 @@ struct TodayScreen: View {
     }
 }
 
-// MARK: - Before the first values
+// MARK: - Files
 
-/// Before the first values: one clear next step. Most values come from
-/// imported files, so it opens the import.
-struct FirstCheckInCard: View {
+/// The way to the files, with when some were last added or what they wait
+/// for, and *Add Files…*.
+private struct TodayFilesCard: View {
+    let today: CalendarDate
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(FilesStore.self) private var files
     @Environment(AppNavigation.self) private var navigation
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        Card("Import your first values") {
-            VStack(alignment: .leading, spacing: Metrics.m) {
-                Text("Your accounts get their values from the files you import: bank statements, broker exports or "
-                     + "a spreadsheet. Your history starts with them.")
-                    .font(.app(.body))
-                    .foregroundStyle(Palette.secondaryInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Import Files…") { navigation.startImport() }
-                    .buttonStyle(.borderedProminent)
+        let waiting = files.overview(today: today).unfiled.count
+        HStack(spacing: Metrics.m) {
+            Button {
+                navigation.showFiles()
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Files")
+                        .font(.app(.body).weight(.semibold))
+                        .foregroundStyle(Palette.ink)
+                    Text(verbatim: waiting > 0 ? FilesWords.waiting(waiting)
+                         : FilesWords(today: today, locale: locale).lastAdded(library.lastAddedDay) ?? "From your bank or broker")
+                        .font(.app(.footnote))
+                        .foregroundStyle(waiting > 0 ? Palette.warning : Palette.secondaryInk)
+                }
+                .frame(maxWidth: .infinity, minHeight: Metrics.touchTarget, alignment: .leading)
+                .contentShape(Rectangle())
+                .accessibilityElement(children: .combine)
             }
+            .buttonStyle(.plain)
+            .accessibilityHint("Shows what you added")
+            .accessibilityIdentifier("today.files")
+            Button("Add Files…") { files.pick() }
+                .buttonStyle(.borderedProminent)
+                .buttonBorderShape(.capsule)
+                .disabled(!library.canEdit)
+                .accessibilityIdentifier("today.addFiles")
         }
+        .padding(.horizontal, Metrics.l)
+        .padding(.vertical, Metrics.m)
+        .cardSurface()
     }
 }
 
-/// A new library without accounts: import files, which create them, or
-/// add an account for a later import to fill.
+/// A new library without accounts: files create them.
 private struct TodayEmptyState: View {
     @Environment(AppNavigation.self) private var navigation
+    @Environment(FilesStore.self) private var files
 
     var body: some View {
         ContentUnavailableView {
             Label("No accounts yet", systemImage: AppSymbol.accounts)
         } description: {
-            Text("Import your bank statements, broker exports or your own spreadsheet. Each file creates the "
-                 + "accounts in it.")
+            Text("Add CSV files from your bank or broker, for any days.")
         } actions: {
-            Button("Import Files…") { navigation.startImport() }
+            Button("Add Files…") { files.pick() }
                 .buttonStyle(.borderedProminent)
             Button("Add an Account") { navigation.newAccount() }
         }

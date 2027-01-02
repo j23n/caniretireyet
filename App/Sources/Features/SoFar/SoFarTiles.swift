@@ -128,7 +128,7 @@ struct SoFarYearWords {
             return Move(title: title, figure: now, detail: "no date worked out then")
         }
         guard let from = year.answerFrom, from.date < to.date,
-              let move = LastMondayMove(answer: answer, history: [AnswerPoint(from)], latestCheckIn: to.date) else {
+              let move = LastMondayMove(answer: answer, history: [AnswerPoint(from)], before: to.date) else {
             return Move(title: "Your last Monday", figure: now, detail: "your first answer")
         }
         if move.isSame { return Move(title: title, figure: "The same", detail: now) }

@@ -6,7 +6,7 @@ A personal net-worth tracker and retirement planner for iPhone, iPad and Mac.
 - **Plan.** Start from your real numbers and project forward: savings, spending, pensions and windfalls, with thousands of simulated markets. The model is deliberately simple, so every year can be checked by hand: you enter income from work and pensions after tax, a tax rate on investment gains and income, and optionally a wealth tax; accounts such as a pension fund can be locked until an age. It answers one question: *can I retire yet, and if not, when?* Results are estimates from a simplified model, not financial or tax advice. *Export Calculations…* writes every calculation behind an answer, anonymized if you like, to check it or give it to someone else.
 - **Your data is yours.** Everything is stored on each device (iPhone, iPad, Mac), encrypted. Turn on sync, and your devices keep each other up to date through your iCloud, a folder you choose or your Nextcloud, end-to-end encrypted, so nobody else can read it, not even Apple ([docs/SYNC.md](docs/SYNC.md)). A readable copy is written every day, and everything exports as CSV. There is no server, no account to create, and no lock-in.
 
-**Status: MVP.** Tracking (accounts, check-ins, history, trades), import from spreadsheets, prices, the planner, and the iPhone, iPad and Mac app with sync. The `retire` command-line tool does the same from a terminal. Start with [docs/PLAN.md](docs/PLAN.md); to build and contribute, see [CLAUDE.md](CLAUDE.md).
+**Status: MVP.** Tracking (accounts, history, trades) from the files of your banks and brokers, prices, the planner, and the iPhone, iPad and Mac app with sync. The `retire` command-line tool does the same from a terminal. Start with [docs/PLAN.md](docs/PLAN.md); to build and contribute, see [CLAUDE.md](CLAUDE.md).
 
 ## Getting started
 
@@ -36,7 +36,7 @@ You need a Mac with Xcode 26 and an Apple Developer account (for iCloud).
    LIVE_PRICE_TESTS=1 swift test --filter PricesTests
    ```
 
-5. **Bring in your history:** *Import…* (⌘⇧I, or drop a file on the window) takes a spreadsheet export (CSV/TSV); map it once and save the mapping as a profile for next time. For a home, a pension fund or a mortgage you can choose to type their balances instead, with *Update Value…* on the account ([docs/ACCOUNTS.md, "Typed values"](docs/ACCOUNTS.md#typed-values)). Then *Fill In Past Prices…* (Instruments, or the import's last step) fetches the prices, exchange rates and inflation figures the history is missing.
+5. **Add your files:** *Add Files…* (⌘⇧I, or drop them on the window) takes CSV files of your banks and brokers, as many as you like and of any time. The app finds out what each is and whose it is, and asks only what it can't know. For a home, a pension fund or a mortgage you can type what they're worth instead, with *Update* on the account ([docs/ACCOUNTS.md, "Typed values"](docs/ACCOUNTS.md#typed-values)). The prices, exchange rates and inflation figures of the past are fetched by themselves; *Fill In Past Prices…* shows what couldn't be.
 
 The command-line tool works on a folder of JSON files ([docs/schema](docs/schema/README.md)), on a Mac or Linux. It doesn't read the app's library:
 
@@ -74,7 +74,7 @@ Plans, accounts and trades are edited in the app, or in their JSON files by hand
 | [docs/TRADES.md](docs/TRADES.md) | Accounts that record trades: buys, sells and dividends, average cost, cash, flows, conversion |
 | [docs/PLANNER.md](docs/PLANNER.md) | The retirement simulation |
 | [docs/research/tax](docs/research/tax/) | Research notes on the Italian, Swiss and German tax systems, kept from an earlier version that modelled them; not used by the app |
-| [docs/IMPORT.md](docs/IMPORT.md) | Importing any spreadsheet or export by mapping its columns |
+| [docs/IMPORT.md](docs/IMPORT.md) | How files are read and added, and importing any spreadsheet by mapping its columns |
 | [docs/PROGRESS.md](docs/PROGRESS.md) | Net worth, history and projection together, baselines, actual vs. projected |
 | [docs/UI.md](docs/UI.md) | What the app looks like: screens, navigation, charts, iPhone, iPad and Mac |
 

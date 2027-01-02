@@ -3,45 +3,27 @@ import Model
 import SwiftUI
 import Tracker
 
-/// What needs you (UI.md, "What's to do"): a check-in that's due or under
-/// way, accounts with an old value or problems in their trades, and prices
-/// that are missing or couldn't be fetched. On Today also the library's own
-/// state (save errors, what sync needs) and plan warnings.
+/// What needs you (UI.md, "What's to do"): accounts with problems in their
+/// trades, and prices that are missing or couldn't be fetched. On Today also
+/// the library's own state (save errors, what sync needs) and plan warnings.
 @MainActor
 struct ToDo {
-    /// The check-in, while it needs you.
-    let checkIn: CheckInStatus?
-    /// How many accounts of the one under way have no number yet, of how many.
-    let toGo: (left: Int, of: Int)?
     let items: [TodayAttentionItem]
     /// Whether the library's banners show.
     let showsBanners: Bool
 
-    /// The accounts whose value is old, in the order they're listed.
-    var accountsToUpdate: [AccountID] {
-        items.compactMap { if case .update(let id) = $0.target { id } else { nil } }
-    }
-
-    var count: Int { items.count + (checkIn == nil ? 0 : 1) }
+    var count: Int { items.count }
     var isEmpty: Bool { count == 0 && !showsBanners }
 
-    /// What's to do with the accounts on `today` that their own rows don't
-    /// say: one whose value is old has *Update* on its row.
-    init(besideAccountsOn today: CalendarDate, library: LibraryStore, checkIn: CheckInStore,
-         preferences: AppPreferences, locale: Locale) {
-        self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
-        toGo = checkIn.toGo
-        items = Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
-            .filter { if case .update = $0.target { false } else { true } }
+    /// What's to do with the accounts on `today`.
+    init(besideAccountsOn today: CalendarDate, library: LibraryStore, locale: Locale) {
+        items = TodayAttention.items(library: library.library, valuator: library.valuator, on: today, locale: locale)
         showsBanners = false
     }
 
     /// Everything that's to do on `today`, as Today has it.
-    init(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore, plans: PlanStore, budgets: BudgetStore,
-         preferences: AppPreferences, locale: Locale) {
-        self.checkIn = checkIn.status.needsYou ? checkIn.status : nil
-        toGo = checkIn.toGo
-        var items = Self.accounts(on: today, library: library, checkIn: checkIn, preferences: preferences, locale: locale)
+    init(on today: CalendarDate, library: LibraryStore, plans: PlanStore, budgets: BudgetStore, locale: Locale) {
+        var items = TodayAttention.items(library: library.library, valuator: library.valuator, on: today, locale: locale)
         if let pay = budgets.payPlan, pay.isWaiting, let month = pay.payMonth {
             let words = PayJobWords(library: library, budgets: budgets, locale: locale)
             items.append(TodayAttentionItem(
@@ -60,35 +42,16 @@ struct ToDo {
         self.items = items
         showsBanners = LibraryStatusBanners.showsAny(for: library)
     }
-
-    private static func accounts(on today: CalendarDate, library: LibraryStore, checkIn: CheckInStore,
-                                 preferences: AppPreferences, locale: Locale) -> [TodayAttentionItem] {
-        var items = TodayAttention.items(
-            library: library.library, valuator: library.valuator, on: today,
-            stalenessThreshold: preferences.stalenessThreshold, locale: locale)
-        if checkIn.hasDraft, let failures = checkIn.priceList?.failures, !failures.isEmpty {
-            items.append(TodayAttentionItem(
-                id: "checkin.prices", systemImage: "tag.slash",
-                title: failures.count == 1 ? "A price couldn't be fetched" : "\(failures.count) prices couldn't be fetched",
-                detail: "Type them in under Prices", target: .instruments))
-        }
-        return items
-    }
 }
 
 /// ``ToDo`` as a card: a row each, with an icon, what and why, and its
 /// action at the end. With two or more it says how many. The first three
-/// show; *N More* shows the rest. Under them, the accounts brought up to
-/// date today, each with *Undo* (``AccountUpdateRow``): with nothing left,
-/// the card says so.
+/// show; *N More* shows the rest.
 struct ToDoCard: View {
     let toDo: ToDo
-    /// Whether it lists the accounts updated today.
-    var showsDone = true
 
     @Environment(LibraryStore.self) private var library
     @Environment(AppNavigation.self) private var navigation
-    @Environment(AccountUpdateStore.self) private var updates
     @Environment(\.locale) private var locale
     @State private var fillsPastPrices = false
     @State private var showsAll = false
@@ -97,16 +60,10 @@ struct ToDoCard: View {
     private static let shownAtFirst = 3
 
     var body: some View {
-        let room = Self.shownAtFirst - (toDo.checkIn == nil ? 0 : 1)
-        let shown = showsAll ? toDo.items : Array(toDo.items.prefix(room))
-        let done = !showsDone ? [] : updates.done(on: .today()).filter { !toDo.accountsToUpdate.contains($0.account) }
+        let shown = showsAll ? toDo.items : Array(toDo.items.prefix(Self.shownAtFirst))
         CardRows {
             if toDo.count > 1 {
                 SectionHeader("\(toDo.count) things to do")
-                    .padding(.top, Metrics.l)
-                    .padding(.bottom, Metrics.s)
-            } else if toDo.isEmpty {
-                SectionHeader(done.contains(where: \.isWaiting) ? "Nothing left to do" : "Everything is up to date")
                     .padding(.top, Metrics.l)
                     .padding(.bottom, Metrics.s)
             }
@@ -114,36 +71,20 @@ struct ToDoCard: View {
                 LibraryStatusBanners()
                     .padding(.vertical, Metrics.m)
             }
-            if let status = toDo.checkIn { checkIn(status) }
             ForEach(shown) { item in
                 row(for: item)
             }
-            if toDo.items.count > room {
-                Button(showsAll ? "Show Fewer" : "\(toDo.items.count - room) More") { showsAll.toggle() }
+            if toDo.items.count > Self.shownAtFirst {
+                Button(showsAll ? "Show Fewer" : "\(toDo.items.count - Self.shownAtFirst) More") { showsAll.toggle() }
                     .buttonStyle(.plain)
                     .font(.app(.subheadline))
                     .foregroundStyle(Palette.accent)
                     .padding(.vertical, Metrics.m)
             }
-            ForEach(done) { AccountUpdateRow(done: $0) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Things to do")
         .pastPricesSheet(isPresented: $fillsPastPrices)
-    }
-
-    private func checkIn(_ status: CheckInStatus) -> some View {
-        let words = status.toDoWords(toGo: toDo.toGo, locale: locale)
-        return HStack(spacing: Metrics.m) {
-            EmojiDisc(emoji: "✅", tint: CategoryTint(.blue))
-            ToDoWords(title: words.title, detail: Text(verbatim: words.detail))
-            Spacer(minLength: Metrics.s)
-            Button(status.isOpen ? "Continue" : "Start") { navigation.startCheckIn() }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .accessibilityHint("Opens the check-in")
-        }
-        .padding(.vertical, Metrics.m)
     }
 
     @ViewBuilder
@@ -153,11 +94,6 @@ struct ToDoCard: View {
         case .account(let id), .trades(let id):
             Button {
                 navigation.showAccount(id)
-            } label: { label }
-            .buttonStyle(.plain)
-        case .update(let id):
-            Button {
-                navigation.update(queue(from: id))
             } label: { label }
             .buttonStyle(.plain)
         case .instrument(let id):
@@ -186,15 +122,6 @@ struct ToDoCard: View {
             } label: { label }
             .buttonStyle(.plain)
         }
-    }
-}
-
-extension ToDoCard {
-    /// The accounts to bring up to date from `account` on, then those above it.
-    private func queue(from account: AccountID) -> [AccountID] {
-        let all = toDo.accountsToUpdate
-        guard let index = all.firstIndex(of: account) else { return [account] }
-        return Array(all[index...] + all[..<index])
     }
 }
 

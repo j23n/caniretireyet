@@ -50,6 +50,8 @@ struct PlanNumberField: View {
     private var field: some View {
         TextField(title, text: $text, prompt: Text(prompt))
             .labelsHidden()
+            // With a prompt, iOS leaves the title out.
+            .accessibilityLabel(Text(verbatim: title))
             .textFieldStyle(.plain)
             .focused($isFocused)
             .multilineTextAlignment(.trailing)

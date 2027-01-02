@@ -180,9 +180,9 @@ struct CashTests {
         #expect(again.spent == 100)
     }
 
-    /// The month's check-in is still due after a count, and the next one
-    /// keeps its month.
-    @Test func aCountIsNotACheckIn() {
+    /// A count in a month stands beside its month end, and a value of that
+    /// day takes its place.
+    @Test func aCountIsNotAMonthEnd() {
         var library = library()
         library.upsert(Valuation(account: "conto", date: "2026-11-30", balance: 500, source: .manual))
         var count = CashCount("wallet", on: "2026-12-27", library: library)
@@ -190,9 +190,6 @@ struct CashTests {
         count.save(to: &library)
         #expect(library.valuations(for: "wallet").last?.betweenCheckIns == true)
         #expect(library.latestCheckInDate == "2026-11-30")
-        let status = CheckInSchedule.status(today: "2026-12-27", lastCheckIn: library.latestCheckInDate)
-        #expect(status.nextCheckIn == "2026-12-31")
-        // The check-in on that day takes the count, and counting again leaves it one.
         library.makeCheckIn(on: "2026-12-27")
         count.count(30)
         count.save(to: &library)

@@ -176,11 +176,8 @@ struct AccountDetailData: Hashable, Sendable {
     /// statement, newest first (``AccountStatementRow``). Its other values
     /// only follow the trades, so they aren't listed.
     var statements: [AccountStatementRow] = []
-    /// Set when the latest value is too old, unless the account is empty
-    /// (``AccountStaleness``).
-    var stale: StaleAccount?
-    /// The day an open account has held nothing since, when that's longer
-    /// ago than the staleness threshold: the detail suggests closing it on
+    /// The day an open account has held nothing since, when that's some
+    /// weeks ago: the detail suggests closing it on
     /// that day ("This account has been empty since 1 Jan 2022. Close it?").
     var emptySince: CalendarDate?
     /// The chart's values that use a price more than 31 days older than
@@ -288,7 +285,7 @@ struct AccountDetailData: Hashable, Sendable {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
-    init(account: Account, library: Library, valuator: Valuator, today: CalendarDate, stalenessThreshold: Int) {
+    init(account: Account, library: Library, valuator: Valuator, today: CalendarDate) {
         self.account = account
         baseCurrency = valuator.baseCurrency
         let date = account.closed.map { min($0, today) } ?? today
@@ -357,9 +354,7 @@ struct AccountDetailData: Hashable, Sendable {
         paidOff = account.isClosed ? nil : valuator.paidOff(account.id, asOf: date)
         oldestPrice = valuator.oldestPrice(of: account.id, on: date)
         tradeIssues = TradeIssueNote.notes(for: account.id, library: library, valuator: valuator)
-        stale = account.isClosed
-            ? nil : AccountStaleness.stale(account.id, valuator: valuator, on: today, threshold: stalenessThreshold)
-        emptySince = AccountStaleness.emptySince(account, valuator: valuator, on: today, threshold: stalenessThreshold)
+        emptySince = EmptyAccount.since(account, valuator: valuator, on: today)
     }
 }
 
@@ -393,5 +388,13 @@ enum AccountSuccessors {
         library.accounts.values
             .filter { $0.id != account && ($0.closed.map { $0 >= date } ?? true) }
             .sortedForDisplay()
+    }
+}
+
+extension Valuator {
+    /// The day of the oldest price in what `account` is worth on `date`;
+    /// `nil` when nothing in it has one.
+    func oldestPrice(of account: AccountID, on date: CalendarDate) -> CalendarDate? {
+        value(of: account, on: date, in: .account)?.components.compactMap(\.price?.date).min()
     }
 }

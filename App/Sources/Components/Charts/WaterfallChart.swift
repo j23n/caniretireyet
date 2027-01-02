@@ -3,7 +3,7 @@ import Model
 import SwiftUI
 import Tracker
 
-/// The change from one total to the next (UI.md, "Since last check-in"):
+/// The change from one total to the next (UI.md, "What changed"):
 /// a headline, "▲ +5.730 € since 31 Aug", the totals before and after in
 /// words, and one bar per part of the change (markets, saved, other)
 /// from a shared zero line, all to the same scale (``ChangeBars``).
@@ -163,11 +163,11 @@ private struct ChangeBarTrack: View {
     }
 }
 
-#Preview("Since last check-in") {
+#Preview("What changed") {
     let change = PreviewLibrary.valuator.changeSinceLastCheckIn(asOf: PreviewLibrary.latestCheckIn)?.total ?? .zero
     ScrollView {
         VStack(spacing: Metrics.l) {
-            Card("Since last check-in") {
+            Card("What changed") {
                 WaterfallChart(change: change, from: "31 Aug", to: "30 Sep")
             }
             Card("A loss, made up") {

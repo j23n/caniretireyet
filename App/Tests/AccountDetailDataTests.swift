@@ -6,7 +6,7 @@ import Tracker
 
 /// What an account's details list (UI.md, "Account detail"; docs/ACCOUNTS.md,
 /// "The account detail"), from the example library (``PreviewLibrary``):
-/// Directa records trades, with typed cash at its check-ins; the gold coins
+/// Directa records trades, with typed cash on some days; the gold coins
 /// record trades paid from the bank; the current and savings accounts record
 /// money in and out from July 2026, and the savings account its interest.
 struct AccountDetailDataTests {
@@ -14,7 +14,7 @@ struct AccountDetailDataTests {
         -> AccountDetailData {
         let details = try #require(library.accounts[account])
         return AccountDetailData(account: details, library: library, valuator: Valuator(library: library),
-                                 today: PreviewLibrary.latestCheckIn, stalenessThreshold: 45)
+                                 today: PreviewLibrary.latestCheckIn)
     }
 
     private func d(_ text: String) -> Decimal { PreviewLibrary.d(text) }
@@ -35,7 +35,7 @@ struct AccountDetailDataTests {
 
     @Test func itsStatementsAreTheValuesWhoseCashDiffersFromTheTrades() throws {
         let data = try detail("directa")
-        // The first value's cash came before any deposit; two check-ins typed a cash the trades don't give.
+        // The first value's cash came before any deposit; two days typed a cash the trades don't give.
         #expect(data.statements.map(\.id.date) == ["2026-09-30", "2026-07-31", "2025-10-31"])
         let september = try #require(data.statements.first)
         #expect(september.cash == d("312.1"))

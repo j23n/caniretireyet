@@ -20,12 +20,9 @@ struct AccountPageWords {
     }
 
     /// How far the value goes: "Prices from 30 Nov", "Complete through
-    /// November", "Last value in September" for one that's too old.
+    /// November".
     func status(_ data: AccountDetailData) -> String {
         guard let latest = data.latest else { return "No value yet" }
-        if data.stale != nil {
-            return isMonthEnd(latest.date) ? "Last value in \(month(latest.date))" : "Last value on \(date(latest.date))"
-        }
         if let price = data.oldestPrice {
             return price >= today ? "Today’s prices" : "Prices from \(date(price))"
         }

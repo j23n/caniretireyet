@@ -13,6 +13,7 @@ struct BudgetScreen: View {
     @Environment(TrialStore.self) private var trials
     @Environment(BudgetStore.self) private var budgets
     @Environment(AppNavigation.self) private var navigation
+    @Environment(FilesStore.self) private var files
     @Environment(\.pageLayout) private var layout
     @Environment(\.locale) private var locale
     @State private var width: CGFloat = 0
@@ -132,7 +133,7 @@ struct BudgetScreen: View {
         } description: {
             Text("Budget shows where your money goes, from your bank’s transactions.")
         } actions: {
-            Button("Import a File…") { navigation.startImport() }
+            Button("Add Files…") { files.pick() }
                 .buttonStyle(.borderedProminent)
         }
         .frame(maxWidth: .infinity, minHeight: 360)
@@ -189,7 +190,7 @@ struct BudgetScreen: View {
                          givesBeside: givesBeside != nil, back: back, on: on)
             unsorted(month)
         } else {
-            BudgetMonthCard(month: month, result: result, words: words, back: back, on: on)
+            BudgetMonthCard(month: month, result: result, words: words, upTo: upTo(shown), back: back, on: on)
         }
         if pay != nil {
             EmptyView()
@@ -205,6 +206,14 @@ struct BudgetScreen: View {
         }
         MissingCard(notes: words.missing(month, accounts: library.library.accounts))
         cards(plan)
+    }
+
+    /// The day the files go to, for a month they end in: what came after it isn't here yet.
+    private func upTo(_ month: YearMonth) -> CalendarDate? {
+        let records = library.records
+        let ends = records.accounts.values.filter { $0.isOnBudget && $0.isOpen(on: month.lastDay) }
+            .compactMap { records.coverage(of: $0.id).map(\.last).max() }
+        return ends.min().flatMap { month.contains($0) && $0 < month.lastDay ? $0 : nil }
     }
 
     /// What still has to be sorted, which ``BudgetRowsCard`` says otherwise.

@@ -85,7 +85,7 @@ struct NetWorthWidget: Widget {
 
     var body: some WidgetConfiguration {
         glance(kind: Self.kind, name: "Net worth",
-               description: "Your net worth at the latest check-in, and how it changed.",
+               description: "Your net worth, and how it changed.",
                families: [.small, .medium, .large, .rectangular, .circular], link: .today) { entry, family in
             switch family {
             case .rectangular: NetWorthRectangular(entry: entry)
@@ -417,7 +417,7 @@ struct NetWorthRectangular: View {
                     Text(verbatim: "\(thisYear.text) this year")
                 }
             } else {
-                Text(verbatim: "After your first check-in")
+                Text(verbatim: "After your first files")
             }
         }
         .lineLimit(1)

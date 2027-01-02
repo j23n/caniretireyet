@@ -73,7 +73,7 @@ struct AccountChartData: Hashable, Sendable {
                        isComplete: point.isComplete)
         }
         marksPoints = isOnItsValues && shown.count <= 8
-        end = max(last, data.stale == nil ? last : data.date).dateValue
+        end = last.dateValue
 
         let line: [SeriesPoint]
         if account.recordsTrades {

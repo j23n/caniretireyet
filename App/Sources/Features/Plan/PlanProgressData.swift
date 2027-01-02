@@ -143,7 +143,7 @@ extension PlanProgressYear {
             if yearlyBaseline(for: entry.baseline.created.year, in: rest) != nil {
                 sentences.append("Its year keeps its other automatic baseline.")
             } else if entry.baseline.created.year == savingYear {
-                sentences.append("Your next check-in saves a new automatic baseline, starting then.")
+                sentences.append("The next files you add save a new automatic baseline, starting then.")
             } else {
                 sentences.append("An automatic baseline is only saved in its own year, for the main plan, so this "
                     + "one won't come back.")
@@ -322,9 +322,6 @@ enum PlanProgressText {
     static func story(_ year: PlanProgressYear, currency: CurrencyCode,
                       locale: Locale = .current) -> AmountSentence {
         var sentences: [AmountSentence] = []
-        if let note = pricesNote(year, locale: locale) {
-            sentences.append(AmountSentence(note))
-        }
         if year.from != year.to {
             // *You saved* counts from where the year's pay starts, as So far's tile says.
             let since = year.youSavedFrom > year.from
@@ -341,15 +338,6 @@ enum PlanProgressText {
             }
         }
         return sentences.joined(separator: " ")
-    }
-
-    /// "No check-ins this year: what you held is valued at its prices.", "No
-    /// check-ins after June: …"; `nil` for a year with check-ins to its end.
-    static func pricesNote(_ year: PlanProgressYear, locale: Locale = .current) -> String? {
-        if year.checkIns == 0 { return "No check-ins this year: what you held is valued at its prices." }
-        guard !year.isLatest, let last = year.lastCheckIn, last.month < 12 else { return nil }
-        return "No check-ins after \(AmountFormat.monthName(last, locale: locale)): what you held is valued at its "
-            + "prices."
     }
 
     /// "Your January plan expected 298.000 € by now", "… by 31 Dec", with `amount`'s
@@ -431,13 +419,13 @@ enum PlanProgressText {
         return words.indices.contains(value - 1) ? words[value - 1] : "\(value)"
     }
 
-    /// A year's card without a position against a baseline: "No check-ins ·
-    /// from prices", "Measured from your next check-in" (its baseline starts
-    /// at its latest one), "No plan kept in January".
+    /// A year's card without a position against a baseline: "From
+    /// prices", "Measured from now on" (its baseline starts at its latest
+    /// value), "No plan kept in January".
     static func unmeasured(_ year: PlanProgressYear) -> String {
-        if year.checkIns == 0 { return "No check-ins · from prices" }
+        if year.checkIns == 0 { return "From prices" }
         guard year.baseline != nil else { return "No plan kept in January" }
-        return year.isLatest ? "Measured from your next check-in" : "Baseline saved at its last check-in"
+        return year.isLatest ? "Measured from now on" : "Baseline saved at the end of it"
     }
 
     /// Where the year stands, over its chart: "3.456 € ahead of January's
@@ -471,10 +459,9 @@ enum PlanProgressText {
                                locale: Locale = .current) -> AmountSentence {
         guard let year, let position = year.position else {
             if year?.baseline != nil {
-                return "This year's baseline starts at your latest check-in, so your next check-in is the first "
-                    + "measured against it."
+                return "This year is measured from your latest values, so there is nothing to compare yet."
             }
-            return "Your plan is kept at the first check-in of each year, and the year is measured against it."
+            return "Each year is measured against your plan as it was when the year began."
         }
         let gap = PlanWords(currency: currency, locale: locale).unsigned(position.gap)
         let expectation = year.expectation(locale: locale)

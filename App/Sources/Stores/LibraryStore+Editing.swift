@@ -110,34 +110,6 @@ extension LibraryStore {
         return added
     }
 
-    /// Replaces each of `estimates` with the imported accounts that stand
-    /// for it (`Library.replacement(of:)`), in one edit:
-    /// closed the day before their values start, continued by its
-    /// successor, or removed when their values reach back to its day.
-    /// Plans' contributions into it go to the account that replaces it
-    /// (`Library.handOverContributions(of:replacement:)`). Estimates nothing
-    /// replaces stay.
-    func replaceStartingEstimates(_ estimates: [AccountID]) async throws {
-        try await commit(backingUp: "before replacing estimates") { library in
-            for id in estimates {
-                guard let estimate = library.accounts[id], estimate.isStartingEstimate,
-                      let replacement = library.replacement(of: estimate) else { continue }
-                library.handOverContributions(of: estimate, replacement: replacement)
-                switch replacement {
-                case .remove:
-                    library.accounts[id] = nil
-                    for valuation in library.valuations(for: id) {
-                        library.removeValuation(valuation.key)
-                    }
-                    library.removeReferences(to: id)
-                case .close(let date, let successor):
-                    library.accounts[id]?.closed = date
-                    library.accounts[id]?.successor = successor
-                }
-            }
-        }
-    }
-
     // MARK: Instruments
 
     /// Adds or replaces an instrument together with prices and FX rates, in

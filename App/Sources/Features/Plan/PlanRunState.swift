@@ -99,10 +99,10 @@ enum PlanRunText {
             + "when you could retire. It takes a few seconds, and runs only when you ask."
     }
 
-    /// "Recorded at the check-in on 30 Sep 2026".
+    /// "Recorded on 30 Sep 2026".
     static func recorded(_ headline: RetirementAnswer, planChanged: Bool, locale: Locale = .current) -> String? {
         guard let date = headline.recordedOn else { return nil }
-        let base = "Recorded at the check-in on \(AmountFormat.mediumDate(date, locale: locale))"
+        let base = "Recorded on \(AmountFormat.mediumDate(date, locale: locale))"
         return planChanged ? base + ", before the plan's latest changes" : base
     }
 
@@ -140,10 +140,10 @@ enum PlanRunText {
 
     // MARK: Progress
 
-    /// "Calculating…", "Estimating…", or a check-in's "Working out this
-    /// month's answer…".
+    /// "Calculating…", "Estimating…", or, when it records the answer,
+    /// "Working out your last Monday…".
     static func title(_ progress: PlanRunProgress, isCheckIn: Bool = false) -> String {
-        if isCheckIn { return "Working out this month's answer…" }
+        if isCheckIn { return "Working out your last Monday…" }
         return progress.mode == .fast ? "Estimating…" : "Calculating…"
     }
 

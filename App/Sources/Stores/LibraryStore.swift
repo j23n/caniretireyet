@@ -98,8 +98,8 @@ final class LibraryStore {
     @ObservationIgnored private var libraryRecords = Records()
     /// Goes up with every change to ``records``.
     @ObservationIgnored private var recordsRevision = 0
-    /// The ``recordsRevision`` that ``reading`` is of.
-    @ObservationIgnored private var readRevision = 0
+    /// Goes up with every change to ``reading``: the ``recordsRevision`` it is of.
+    @ObservationIgnored private(set) var readRevision = 0
     @ObservationIgnored private var readingAgain: Task<Void, Never>?
     /// Whether something changed since the last backup.
     @ObservationIgnored private var needsBackup = false

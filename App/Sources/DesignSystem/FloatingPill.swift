@@ -4,7 +4,7 @@ import SwiftUI
 /// lines"): what just happened, and for something that can be taken back,
 /// *Undo*.
 struct FloatingPill: View {
-    let text: String
+    let text: AmountSentence
     /// Whether ``text`` has the person's data in it.
     var isPersonal = false
     /// Takes it back; a check is in front without one.
@@ -18,7 +18,7 @@ struct FloatingPill: View {
                     .foregroundStyle(Palette.good)
                     .accessibilityHidden(true)
             }
-            Text(verbatim: text)
+            AmountSentenceText(text)
                 .foregroundStyle(Palette.ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
@@ -62,7 +62,7 @@ private struct PassingNotice: ViewModifier {
         content
             .overlay(alignment: .bottom) {
                 if isShown {
-                    FloatingPill(text: text)
+                    FloatingPill(text: AmountSentence(text))
                         .allowsHitTesting(false)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }

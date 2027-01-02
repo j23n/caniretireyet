@@ -473,7 +473,7 @@ struct DecadesPlot: View {
 
     var body: some View {
         if data.past.isEmpty && data.fan.isEmpty {
-            ChartPlaceholder(text: "Your money appears here after the first check-in.", height: height)
+            ChartPlaceholder(text: "Your money appears here once you add files.", height: height)
         } else {
             let geometry = DecadesGeometry(data: data, width: width, height: height)
             ZStack(alignment: .topLeading) {

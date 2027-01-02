@@ -4,25 +4,19 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// *The latest* (UI.md, "Today"): what changed at the last check-in, from
-/// what came in to net worth, the next milestone, the next check-in, and on
-/// a wide page a smaller budget worth trying. Today shows it, and so does
-/// the check-in once it's saved.
+/// *The latest* (UI.md, "Today"): what changed last, from what came in to
+/// net worth, the next milestone, and on a wide page a smaller budget worth
+/// trying.
 struct TodayLatest: View {
     let plan: PlanDocument?
     let results: PlanResults?
     let today: CalendarDate
     /// The page's width inside its margins.
     let pageWidth: CGFloat
-    /// Whether the next check-in and the budget to try show: not on the
-    /// saved check-in.
-    var isToday = true
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
-    @Environment(CheckInStore.self) private var checkIn
     @Environment(AppNavigation.self) private var navigation
-    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         let moved = library.valuator.changeSinceLastCheckIn(asOf: today).map { library.valuator.whatMoved($0) }
@@ -33,13 +27,13 @@ struct TodayLatest: View {
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
                     changed(moved)
                     VStack(spacing: Metrics.m) {
-                        tiles
-                        if isToday { SpendLessTile(plan: plan) }
+                        milestone
+                        SpendLessTile(plan: plan)
                     }
                 }
             } else {
                 if let moved { changed(moved) }
-                tiles
+                milestone
             }
         }
     }
@@ -55,22 +49,6 @@ struct TodayLatest: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint("Shows all of it")
-    }
-
-    /// The next milestone and the next check-in, beside each other unless
-    /// the text is very large.
-    @ViewBuilder
-    private var tiles: some View {
-        let showsCheckIn = isToday && checkIn.status.lastCheckIn != nil && !checkIn.status.needsYou
-        if typeSize.isAccessibilitySize {
-            milestone
-            if showsCheckIn { nextCheckIn }
-        } else if plan != nil || showsCheckIn {
-            EqualColumns(spacing: Metrics.m, equalHeights: true) {
-                milestone
-                if showsCheckIn { nextCheckIn }
-            }
-        }
     }
 
     @ViewBuilder
@@ -89,17 +67,6 @@ struct TodayLatest: View {
             .accessibilityElement(children: .combine)
             .accessibilityHint("Shows your milestones on So far")
         }
-    }
-
-    private var nextCheckIn: some View {
-        Button {
-            navigation.startCheckIn()
-        } label: {
-            CheckInTile(status: checkIn.status)
-                .frame(minHeight: Self.tileHeight)
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint("Starts the check-in early")
     }
 
     private static let tileHeight: CGFloat = 112
@@ -200,7 +167,7 @@ struct WhatChangedSteps: View {
     }
 }
 
-/// All of what changed at a check-in (UI.md, "What changed"): the bars, your
+/// All of what changed (UI.md, "What changed"): the bars, your
 /// pay with everything that went into it, and what moved net worth.
 struct WhatChangedScreen: View {
     let moved: WhatMoved
@@ -228,11 +195,6 @@ struct WhatChangedScreen: View {
                         .tileSize(.wide)
                 }
                 CardRows {
-                    Button { navigation.showStatements() } label: {
-                        EmojiRow("Month by month", emoji: "🗂️", tint: CategoryTint(.teal),
-                                 detail: "Each account's month, line by line")
-                    }
-                    .buttonStyle(.plain)
                     Button { navigation.showAccounts() } label: {
                         EmojiRow("Accounts", emoji: "🏦", tint: CategoryTint(.blue), detail: "What each has now")
                     }

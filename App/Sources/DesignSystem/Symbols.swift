@@ -74,7 +74,8 @@ enum AppSymbol {
     static let accounts = "building.columns"
     static let budget = "chart.pie"
     static let plan = "slider.horizontal.3"
-    static let checkIn = "checklist"
+    /// The files added from banks and brokers.
+    static let files = "doc.on.doc"
     static let settings = "gearshape"
     static let importData = "square.and.arrow.down"
     static let instruments = "tag"

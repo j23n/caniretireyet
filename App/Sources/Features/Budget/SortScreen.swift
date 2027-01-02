@@ -121,7 +121,7 @@ struct SortScreen: View {
     private func bottom(_ suggested: [SortList.Row]) -> some View {
         VStack(spacing: 0) {
             if let last = steps.last, library.canEdit, last.canUndo(in: library.library) {
-                FloatingPill(text: last.words, isPersonal: true) { undo(last) }
+                FloatingPill(text: AmountSentence(last.words), isPersonal: true) { undo(last) }
             }
             if !suggested.isEmpty {
                 Button { accept(suggested) } label: {

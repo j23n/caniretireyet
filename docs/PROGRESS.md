@@ -9,6 +9,8 @@ The tracker shows where you are, and the planner shows where you're heading. Thi
 
 ## Views
 
+**Check-in**, in this page and in the code, means a day that values are recorded on: the month ends and last days that files give, and the days you type a value. The app has no check-in to do ([UI.md](UI.md#files)).
+
 ### Net worth (tracker, M1)
 
 The Overview described in [PLAN.md](PLAN.md#app-structure):

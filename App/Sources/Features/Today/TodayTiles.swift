@@ -4,27 +4,9 @@ import Planner
 import SwiftUI
 import Tracker
 
-// Today's tiles (UI.md, "Today" and "Tiles"): the next milestone and the
-// next check-in, and what the menu bar's panel says of the budget. Other
+// Today's tiles (UI.md, "Today" and "Tiles"): the next milestone, and
+// what the menu bar's panel says of the budget. Other
 // screens show them too.
-
-/// The next check-in as a half tile (UI.md, "Today"): its date and how
-/// soon, or that one is under way.
-struct CheckInTile: View {
-    let status: CheckInStatus
-
-    @Environment(\.locale) private var locale
-
-    var body: some View {
-        let words = status.tileWords(locale: locale)
-        HalfTile(tint: .sky, title: status.isOpen ? "Check-in" : "Next check-in", emoji: "✅") {
-            Text(verbatim: words.figure)
-                .privacySensitiveInFeedback()
-        } caption: {
-            Text(verbatim: words.caption)
-        }
-    }
-}
 
 // MARK: - Budget
 

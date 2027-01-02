@@ -134,7 +134,7 @@ struct InstrumentPriceForm: Hashable, Sendable {
         guard let existing else { return nil }
         var text = "Replaces " + InstrumentText.price(existing.price, currency: existing.currency, locale: locale)
         if let source = existing.source {
-            text += source == .manual ? " typed in" : " from " + CheckInPriceList.sourceName(source)
+            text += source == .manual ? " typed in" : " from " + PriceWords.sourceName(source)
         }
         return text + " for " + AmountFormat.shortDate(existing.date, locale: locale) + "."
     }

@@ -1,0 +1,29 @@
+import Foundation
+import Importer
+import UniformTypeIdentifiers
+
+/// Reads files that were picked, dropped or opened from another app.
+enum AddedFileReader {
+    /// CSV, TSV and plain text.
+    static let contentTypes: [UTType] = [.commaSeparatedText, .tabSeparatedText, .delimitedText, .plainText]
+
+    /// Whether the app opens a file like this from another app.
+    static func canRead(_ url: URL) -> Bool {
+        ["csv", "tsv", "txt"].contains(url.pathExtension.lowercased())
+    }
+
+    /// The files at `urls`, and those that couldn't be opened.
+    static func read(_ urls: [URL]) async -> (files: [AddedFile], unread: [UnreadFile]) {
+        var files: [AddedFile] = []
+        var unread: [UnreadFile] = []
+        for url in urls {
+            let name = url.lastPathComponent
+            if let data = try? await PickedFile.read(url) {
+                files.append(AddedFile(name: name, data: data))
+            } else {
+                unread.append(UnreadFile(name: name, reason: .file(.emptyFile)))
+            }
+        }
+        return (files, unread)
+    }
+}

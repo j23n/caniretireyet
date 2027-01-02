@@ -13,11 +13,8 @@ struct AccountListItem: Hashable, Sendable, Identifiable {
     /// The value in the base currency on ``date``.
     var value: Decimal
     /// How it changed between the last two check-ins, in the base currency;
-    /// `nil` when it didn't, its first value is between them, or its latest is too old.
+    /// `nil` when it didn't, or its first value is between them.
     var change: Decimal? = nil
-    /// Set when the latest value is too old (open accounts that hold
-    /// something only: ``AccountStaleness``).
-    var stale: StaleAccount?
     /// The last 12 months in the account's own currency (no exchange rate
     /// needed), for the sparkline; values that can't be worked out are
     /// incomplete, drawn as gaps.
@@ -27,13 +24,10 @@ struct AccountListItem: Hashable, Sendable, Identifiable {
 
     /// `includesSparkline: false` leaves ``sparkline`` empty, for places that
     /// don't draw it (the sidebar).
-    init(account: Account, valuator: Valuator, date: CalendarDate, stalenessThreshold: Int?,
-         includesSparkline: Bool = true) {
+    init(account: Account, valuator: Valuator, date: CalendarDate, includesSparkline: Bool = true) {
         self.account = account
         self.date = date
         value = valuator.value(of: account.id, on: date)?.knownValue ?? 0
-        stale = stalenessThreshold.flatMap { AccountStaleness.stale(account.id, valuator: valuator, on: date,
-                                                                    threshold: $0) }
         let yearAgo = date.adding(months: -12)
         // A trades account's history starts with its first valuation or trade.
         let first = valuator.firstRecordDate(of: account.id)
@@ -46,28 +40,15 @@ struct AccountListItem: Hashable, Sendable, Identifiable {
     }
 }
 
-/// When an open account asks for a new value (UI.md, "Accounts"): it's
-/// stale when its latest value is older than the threshold, unless it holds
-/// nothing (a zero balance, or no cash and no quantity). An empty account
-/// has nothing to check in, so it isn't marked stale anywhere (the list,
-/// the sidebar, the detail, what's to do); once it's been empty for
-/// longer than the threshold, its detail suggests closing it instead.
-enum AccountStaleness {
-    /// `account`'s staleness on `date`, or `nil` when it's up to date, not
-    /// open, or empty.
-    static func stale(_ account: AccountID, valuator: Valuator, on date: CalendarDate,
-                      threshold: Int) -> StaleAccount? {
-        guard let stale = valuator.staleness(of: account, on: date, threshold: threshold) else { return nil }
-        return valuator.emptySince(of: account, on: date) == nil ? stale : nil
-    }
-
-    /// The day an open account has held nothing since, when that's more
-    /// than `threshold` days before `date`: the detail offers to close it
-    /// on that day. `nil` for a closed account, or one that holds something.
-    static func emptySince(_ account: Account, valuator: Valuator, on date: CalendarDate,
-                           threshold: Int) -> CalendarDate? {
+/// An account with nothing in it (UI.md, "Account detail").
+enum EmptyAccount {
+    /// The day an open account has held nothing since (a zero balance, or no
+    /// cash and no quantity), when that's some weeks before `date`: its page
+    /// offers to close it on that day. `nil` for a closed account, or one
+    /// that holds something.
+    static func since(_ account: Account, valuator: Valuator, on date: CalendarDate) -> CalendarDate? {
         guard !account.isClosed, let since = valuator.emptySince(of: account.id, on: date),
-              since.days(to: date) > threshold
+              since.days(to: date) > Valuator.defaultStalenessThreshold
         else { return nil }
         return since
     }
@@ -83,12 +64,6 @@ struct AccountListSection: Hashable, Sendable, Identifiable {
     /// The sum of the rows, in the base currency.
     var subtotal: Decimal {
         items.reduce(Decimal(0)) { $0 + $1.value }
-    }
-
-    /// Whether one of its accounts is stale: the sidebar's group row shows
-    /// a clock.
-    var isStale: Bool {
-        items.contains { $0.stale != nil }
     }
 }
 
@@ -130,7 +105,7 @@ struct AccountList: Hashable, Sendable {
     /// page in the sidebar layout. `includesSparklines: false` leaves every
     /// row's sparkline empty.
     init(library: Library, valuator: Valuator, query: String = "", group: AccountGroup? = nil,
-         today: CalendarDate, stalenessThreshold: Int, includesSparklines: Bool = true) {
+         today: CalendarDate, includesSparklines: Bool = true) {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let accounts = library.accounts.values.filter { account in
             (group == nil || account.group == group) && Self.matches(account, query: trimmed)
@@ -142,7 +117,7 @@ struct AccountList: Hashable, Sendable {
         var sections: [AccountListSection] = []
         for account in open {
             let item = AccountListItem(account: account, valuator: valuator, date: today,
-                                       stalenessThreshold: stalenessThreshold, includesSparkline: includesSparklines)
+                                       includesSparkline: includesSparklines)
             if let index = sections.firstIndex(where: { $0.group == account.group }) {
                 sections[index].items.append(item)
             } else {
@@ -153,15 +128,14 @@ struct AccountList: Hashable, Sendable {
         for change in changes where change.change.start != 0 && change.problems.isEmpty
             && DeltaFormat.direction(of: change.change.change, precision: .whole) != 0 {
             for section in sections.indices {
-                guard let row = sections[section].items.firstIndex(where: { $0.id == change.account }),
-                      sections[section].items[row].stale == nil else { continue }
+                guard let row = sections[section].items.firstIndex(where: { $0.id == change.account }) else { continue }
                 sections[section].items[row].change = change.change.change
             }
         }
         self.sections = sections
         closed = closedAccounts.map { account in
             AccountListItem(account: account, valuator: valuator, date: account.closed ?? today,
-                            stalenessThreshold: nil, includesSparkline: includesSparklines)
+                            includesSparkline: includesSparklines)
         }
     }
 

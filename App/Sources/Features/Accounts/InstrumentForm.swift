@@ -236,7 +236,7 @@ struct InstrumentForm: Hashable, Sendable {
     /// The outcome of a *Test price fetch*, as a sentence.
     static func describe(_ result: PriceResult, canFetch: Bool, locale: Locale = .current) -> String {
         if result.status == .manual {
-            return canFetch ? "There's no price source: prices are typed in by hand at each check-in."
+            return canFetch ? "There's no price source: you type the prices in by hand."
                 : "Fetching is off here (previews). In the app this fetches today's price."
         }
         if let reason = result.failureReason { return reason }

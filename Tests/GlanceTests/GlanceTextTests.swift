@@ -35,62 +35,15 @@ struct RetirementCountdownTests {
     }
 }
 
-struct CheckInGlanceTests {
-    let checkIn = CheckInGlance(last: "2026-09-30", next: "2026-10-31")
-
-    @Test func countsTheDaysToTheNextCheckIn() {
-        #expect(checkIn.daysUntilDue(on: "2026-10-05") == 26)
-        #expect(!checkIn.isDue(on: "2026-10-05"))
-        #expect(checkIn.isDue(on: "2026-10-28"))
-        #expect(checkIn.isDue(on: "2026-11-02"))
-        #expect(checkIn.daysUntilDue(on: "2026-11-02") == -2)
-    }
-
-    @Test func saysHowMuchOfTheMonthHasPassed() {
-        #expect(abs(checkIn.elapsed(on: "2026-10-05") - 5.0 / 31) < 1e-12)
-        #expect(checkIn.elapsed(on: "2026-09-01") == 0)
-        #expect(checkIn.elapsed(on: "2026-12-01") == 1)
-        #expect(CheckInGlance(last: nil, next: "2026-10-05").elapsed(on: "2026-10-05") == 1)
-    }
-
-    @Test func theFirstCheckInIsAlwaysDue() {
-        #expect(CheckInGlance(last: nil, next: "2026-10-05").isDue(on: "2026-09-01"))
-        #expect(CheckInGlance(last: nil, today: "2026-10-05").next == "2026-10-05")
-    }
-
-    @Test func aLateCheckInIsForTheDayItStartsOn() {
-        #expect(checkIn.day(on: "2026-10-05") == "2026-10-31")
-        #expect(checkIn.day(on: "2026-10-31") == "2026-10-31")
-        // In the next month's first days, still for the month's end.
-        #expect(checkIn.day(on: "2026-11-07") == "2026-10-31")
-        // Later, for that day, and it covers the months missed.
-        #expect(checkIn.day(on: "2026-11-08") == "2026-11-08")
-        #expect(checkIn.day(on: "2026-12-23") == "2026-12-23")
-        #expect(checkIn.day(on: "2027-01-03") == "2026-12-31")
-        #expect(checkIn.isDue(on: "2026-12-23"))
-    }
-
-    @Test func theNextCheckInIsAMonthEndAfterTheLast() {
-        // At a month's end: the next month's end.
-        #expect(CheckInGlance(last: "2026-09-30", today: "2026-10-05").next == "2026-10-31")
-        // A week or more before its month's end: that month's end.
-        #expect(CheckInGlance(last: "2026-10-03", today: "2026-10-05").next == "2026-10-31")
-        #expect(CheckInGlance(last: "2026-10-24", today: "2026-10-25").next == "2026-10-31")
-        // Later in the month: the next month's end.
-        #expect(CheckInGlance(last: "2026-10-25", today: "2026-10-26").next == "2026-11-30")
-        #expect(CheckInGlance(last: "2026-10-25", today: "2026-10-26").last == "2026-10-25")
-    }
-}
-
 struct GlanceLinkTests {
     @Test func roundTrips() throws {
         for link in GlanceLink.allCases {
             #expect(GlanceLink(url: link.url) == link)
         }
-        #expect(GlanceLink.checkIn.url.absoluteString == "caniretireyet://check-in")
+        #expect(GlanceLink.files.url.absoluteString == "caniretireyet://files")
         #expect(GlanceLink(url: try #require(URL(string: "caniretireyet://overview"))) == .today)
         #expect(GlanceLink(stored: "overview") == .today)
-        #expect(GlanceLink(stored: "check-in") == .checkIn)
+        #expect(GlanceLink(stored: "check-in") == .files)
         #expect(GlanceLink(stored: "elsewhere") == nil)
     }
 

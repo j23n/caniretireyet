@@ -6,9 +6,8 @@ import SwiftUI
 /// | Command | Shortcut |
 /// | --- | --- |
 /// | New Account | ⌘N |
-/// | New Check-in | ⌘K |
+/// | Add Files… | ⌘O |
 /// | Paid in Cash… | ⌘⇧P |
-/// | Import… | ⌘⇧I |
 /// | Hide Amounts | ⌘⇧H |
 /// | Duplicate Plan | ⌘D |
 /// | Recalculate | ⌘R |
@@ -19,24 +18,23 @@ import SwiftUI
 struct AppCommands: Commands {
     @Bindable var preferences: AppPreferences
     @Bindable var navigation: AppNavigation
+    let files: FilesStore
     @FocusedValue(\.planActions) var planActions
 
-    init(preferences: AppPreferences, navigation: AppNavigation) {
+    init(preferences: AppPreferences, navigation: AppNavigation, files: FilesStore) {
+        self.files = files
         _preferences = Bindable(preferences)
         _navigation = Bindable(navigation)
     }
 
     var body: some Commands {
         CommandGroup(replacing: .newItem) {
+            Button("Add Files…") { files.pick() }
+                .keyboardShortcut("o", modifiers: .command)
             Button("New Account") { navigation.newAccount() }
                 .keyboardShortcut("n", modifiers: .command)
-            Button("New Check-in") { navigation.startCheckIn() }
-                .keyboardShortcut("k", modifiers: .command)
             Button("Paid in Cash…") { navigation.payInCash() }
                 .keyboardShortcut("p", modifiers: [.command, .shift])
-            Divider()
-            Button("Import…") { navigation.startImport() }
-                .keyboardShortcut("i", modifiers: [.command, .shift])
         }
 
         CommandGroup(after: .toolbar) {

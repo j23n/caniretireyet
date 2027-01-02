@@ -226,10 +226,10 @@ struct SettingsPageView: View {
         case .you: YouPage()
         case .sync: SyncPage()
         case .categories: CategoriesScreen()
-        case .checkIns: CheckInSettings()
+        case .prices: PriceSettings()
         case .notifications: NotificationsScreen()
         case .plus: PlusPage()
-        case .files: BackupsScreen()
+        case .backups: BackupsScreen()
         case .about: AboutPage()
         }
     }

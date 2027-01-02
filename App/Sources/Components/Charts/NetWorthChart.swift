@@ -66,7 +66,7 @@ struct NetWorthChart: View {
 
     var body: some View {
         if history.isEmpty && projection.isEmpty {
-            ChartPlaceholder(text: "Your net worth appears here after the first check-in.", height: height)
+            ChartPlaceholder(text: "Your net worth appears here once you add files.", height: height)
         } else {
             let layout = self.layout
             VStack(alignment: .leading, spacing: Metrics.s) {

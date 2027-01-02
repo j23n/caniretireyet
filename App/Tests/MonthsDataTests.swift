@@ -4,9 +4,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// The months screens' logic (UI.md, "Your months" and "A month's lines"):
-/// which lines a filter shows, what a line's editor saves, and typed
-/// totals. A made-up September of a current account that opens at 1,000
+/// A transaction's editor: what it offers, and what it saves. A made-up September of a current account that opens at 1,000
 /// and closes at 1,500: pay of 1,000 and two shop payments of 400 and 100.
 struct MonthsDataTests {
     private static func line(_ date: CalendarDate, _ id: BankLineID, _ amount: Decimal, _ text: String,
@@ -32,38 +30,6 @@ struct MonthsDataTests {
 
     private static func september(_ library: Library) throws -> AccountMonth {
         try #require(library.accountMonth(of: "conto", through: "2026-09-30"))
-    }
-
-    @Test func aCheckInFlagsTheLinesBeforeAnUpdate() throws {
-        var library = Self.library()
-        library.upsert(Valuation(account: "conto", date: "2026-09-15", balance: 1590, betweenCheckIns: true))
-        let valuator = Valuator(library: library)
-        let account = try #require(library.accounts["conto"])
-        let words = CheckInRowWords(account, groups: valuator.checkInGroups(on: "2026-09-30", in: library),
-                                    missing: nil, valuator: valuator, locale: Locale(identifier: "en_US"))
-        #expect(words.standing == .toFix)
-        #expect(words.detail.text == "Through Sep 15 · Off by €10.00")
-    }
-
-    @Test func theMonthAddsUpWithLinesToCheck() throws {
-        let month = try Self.september(Self.library())
-        #expect(month.status == .toCheck(3))
-        let totals = MonthTotals(month)
-        #expect(totals.cameIn == 1000)
-        #expect(totals.spent == 500)
-        #expect(totals.saved == 500)
-    }
-
-    @Test func filtersShowTheirLines() throws {
-        var library = Self.library()
-        var shop = try #require(library.lines(for: "conto").first { $0.id == "shop2" })
-        shop.removed = true
-        library.save([shop])
-        let lines = try Self.september(library).lines
-        #expect(lines.filter(MonthLineFilter.toCheck.shows).map(\.id) == ["pay", "shop1"])
-        #expect(lines.filter(MonthLineFilter.spending.shows).map(\.id) == ["shop1"])
-        #expect(lines.filter(MonthLineFilter.removed.shows).map(\.id) == ["shop2"])
-        #expect(lines.filter(MonthLineFilter.all.shows).count == 3)
     }
 
     /// Money moved to savings, given to the other line from the same shop
@@ -164,25 +130,10 @@ struct MonthsDataTests {
         #expect(MonthLineEdit.categories(settings, keeping: "fuel").map(\.id) == offered + ["fuel"])
     }
 
-    /// Four typed numbers: what moved between your accounts is the rest.
-    @Test func typedTotalsMoveTheRest() {
-        let totals = MonthTypedTotals(opening: PreviewLibrary.d("412.30"), spent: PreviewLibrary.d("287.40"),
-                                      closing: PreviewLibrary.d("424.90"))
-        #expect(totals.expectedClosing == PreviewLibrary.d("124.90"))
-        #expect(totals.moved == 300)
-        #expect(MonthTypedTotals(opening: 1000, cameIn: 100, spent: 50, tax: 20, closing: 900).moved == -130)
-        #expect(MonthTypedTotals(opening: nil, closing: 10).moved == nil)
-        #expect(MonthTypedTotals(opening: 10, closing: nil).moved == nil)
-    }
-
     @Test func monthWords() {
-        let locale = Locale(identifier: "en_US")
-        #expect(MonthText.title("2026-10-31", locale: locale) == "October 2026")
-        #expect(MonthText.typedTotalsWait("2026-11-30", locale: Locale(identifier: "en_GB"))
-            == "Opens on 30 Nov, when the month is over. To type them sooner, start the check-in today.")
-        #expect(MonthText.kind(.transfer, other: "Risparmio") == "Moved to Risparmio")
-        #expect(MonthText.kind(.ignore, other: nil) == "Not counted")
-        #expect(MonthText.classes(recordsInterest: false).contains(.interest) == false)
-        #expect(MonthText.classes(recordsInterest: true).contains(.interest))
+        #expect(LineText.kind(.transfer, other: "Risparmio") == "Moved to Risparmio")
+        #expect(LineText.kind(.ignore, other: nil) == "Not counted")
+        #expect(LineText.classes(recordsInterest: false).contains(.interest) == false)
+        #expect(LineText.classes(recordsInterest: true).contains(.interest))
     }
 }

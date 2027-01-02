@@ -62,7 +62,7 @@ struct MilestoneSmall: View {
             } else {
                 WidgetMessage(title: "Next milestone", systemImage: "flag",
                               message: entry.snapshot == nil ? WidgetEmpty.noSnapshot
-                                  : "Your next milestone appears here after your first check-in.")
+                                  : "Your next milestone appears here once you add files.")
             }
         }
         .cardBackground()

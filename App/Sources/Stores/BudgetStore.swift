@@ -60,6 +60,12 @@ final class BudgetStore {
         months((0..<count).reversed().map { last.adding(months: -$0) })
     }
 
+    /// The months of the last year with spending to sort, and how much, the
+    /// latest last.
+    var unsortedMonths: [(month: YearMonth, count: Int)] {
+        months(12, through: latestMonth).map { ($0.month, SortQueue.unsorted($0).count) }.filter { $0.1 > 0 }
+    }
+
     /// The months the screens can go to, from the first with a record to
     /// ``latestMonth``.
     var monthRange: ClosedRange<YearMonth> {

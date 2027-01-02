@@ -230,7 +230,7 @@ struct InstrumentPriceUpdate: Hashable, Sendable {
             case .instrument(let id):
                 guard let index = instruments.firstIndex(where: { $0.item == result.item }) else { continue }
                 var line = instruments[index]
-                line.source = CheckInPriceList.sourceText(origin?.source, symbol: origin?.symbol) ?? line.source
+                line.source = PriceWords.sourceText(origin?.source, symbol: origin?.symbol) ?? line.source
                 if result.status == .manual {
                     line.status = .failed("It has no price source: type its price in.")
                 } else if let price = fetched.prices.first(where: { $0.instrument == id }) {
@@ -243,14 +243,14 @@ struct InstrumentPriceUpdate: Hashable, Sendable {
                 instruments[index] = line
             case .fx(let base, let quote):
                 guard let index = rates.firstIndex(where: { $0.item == result.item }) else { continue }
-                rates[index].source = CheckInPriceList.sourceText(origin?.source, symbol: origin?.symbol)
+                rates[index].source = PriceWords.sourceText(origin?.source, symbol: origin?.symbol)
                 if let failure = result.failureReason, rates[index].status == .fetching,
                    !fetched.fx.contains(where: { ($0.base, $0.quote) == (base, quote) }) {
                     rates[index].status = .failed(failure)
                 }
             case .index(let id):
                 guard let index = indices.firstIndex(where: { $0.item == result.item }) else { continue }
-                indices[index].source = CheckInPriceList.sourceText(origin?.source, symbol: nil)
+                indices[index].source = PriceWords.sourceText(origin?.source, symbol: nil)
                 if let failure = result.failureReason {
                     indices[index].status = .failed(failure)
                 } else {
@@ -267,7 +267,7 @@ struct InstrumentPriceUpdate: Hashable, Sendable {
                 rates[index].rate = rate
             } else {
                 rates.append(Line(item: item, title: rate.quote.rawValue, status: .fetched, rate: rate,
-                                  source: CheckInPriceList.sourceText(rate.source, symbol: nil)))
+                                  source: PriceWords.sourceText(rate.source, symbol: nil)))
                 rates.sort { $0.item < $1.item }
             }
         }

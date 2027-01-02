@@ -28,7 +28,7 @@ extension FeedbackCenter {
 }
 
 extension AppNavigation {
-    /// Where the app is, for a report: the tab or sidebar item, a sheet, the check-in. Without
+    /// Where the app is, for a report: the tab or sidebar item, a sheet. Without
     /// account or plan IDs, which are names the person chose.
     var feedbackScreen: String {
         var parts: [String]
@@ -42,11 +42,10 @@ extension AppNavigation {
         }
         if let sheet {
             switch sheet {
-            case .importFile: parts.append("sheet import")
+            case .files: parts.append("sheet files")
             default: parts.append("sheet \(sheet.id)")
             }
         }
-        if isCheckInPresented { parts.append("check-in") }
         return parts.joined(separator: ", ")
     }
 
