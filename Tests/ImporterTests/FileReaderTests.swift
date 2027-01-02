@@ -47,6 +47,17 @@ import TestSupport
         #expect(file.source == .chosen)
     }
 
+    @Test func onlyInterestAndMoneyInReadsLikeSavings() throws {
+        var reader = FileReader(library: library([Self.checking]), today: "2027-01-14")
+        guard case .unknown(let asked) = reader.read("export-2.csv", file(
+            "12/05/2026,FROM CHECKING,400.00,31276.35", "12/31/2026,INTEREST PAID,101.88,31378.23")) else {
+            Issue.record("It doesn't say whose it is")
+            return
+        }
+        #expect(asked.suggestion.kind == .savings)
+        #expect(asked.suggestion.name == "Savings")
+    }
+
     @Test func newestFirstSaysTheSame() throws {
         var reader = FileReader(library: library(), today: "2027-01-14")
         let turned = file("12/20/2026,Corner Grocery,-76.00,2900.00", "12/15/2026,Salary ACME,2000.00,2976.00",

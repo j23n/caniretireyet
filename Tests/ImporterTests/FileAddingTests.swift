@@ -80,6 +80,32 @@ import Model
         #expect(records.imports == before.imports)
     }
 
+    @Test func aPartOfAFileAddedWithItChangesNothing() {
+        var records = records([])
+        let part = file("checking-part.csv", "12/05/2026,Grocer,-96.00,900.00", "12/15/2026,Payroll Acme,2000.00,2900.00")
+        let added = add([december, part], to: &records)
+        #expect(added.added.count == 1 && added.known == ["checking-part.csv"])
+    }
+
+    @Test func twoUnreadableFilesOfOneNameStayApart() {
+        var records = records()
+        let files = ["hello\nworld", "something else"].map { AddedFile(name: "notes.csv", data: Data($0.utf8)) }
+        #expect(add(files, to: &records).unread.map(\.id) == files.map(\.id))
+    }
+
+    /// Only one of the two readings runs one way.
+    @Test(arguments: [["10/11", "01/12", "05/12"], ["11/10", "12/01", "12/05"]])
+    func namedColumnsReadDatesAsTheFileSays(_ dates: [String]) throws {
+        let data = Data((["W,K,S"] + dates.map { "\($0)/2026,Cafe,-4.00" }).joined(separator: "\n").utf8)
+        let session = try ImportSession(data: data, columns: [1: .date, 2: .description, 3: .amount])
+        var records = records()
+        let library = records.library()
+        let added = records.add(AddedFile(name: "a.csv", data: data), to: "checking", session: session,
+                                in: ImportMark(on: today, id: "1", device: nil), library: library, addedAt: 1, today: today)
+        let id = try #require(added.added.first)
+        #expect(records.imports[id]?.covers.first?.first == "2026-11-10")
+    }
+
     @Test func aFileWithoutAnAccountWaitsForIt() throws {
         var records = records()
         let export = file("export.csv", "12/01/2026,Corner Cafe,-4.00,996.00", "12/05/2026,Grocer,-96.00,900.00")
@@ -123,7 +149,7 @@ import Model
     @Test func aFileOfAnUnreadableTableSaysSo() {
         var records = records()
         let added = add([AddedFile(name: "notes.csv", data: Data("hello\nworld".utf8))], to: &records)
-        #expect(added.unread == [UnreadFile(name: "notes.csv", reason: .noTable)])
+        #expect(added.unread.map(\.name) == ["notes.csv"] && added.unread.first?.reason == .noTable)
         #expect(records.imports.isEmpty)
     }
 }

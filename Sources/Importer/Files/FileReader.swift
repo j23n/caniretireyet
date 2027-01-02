@@ -69,7 +69,9 @@ public struct FileReader: Sendable {
 
     /// Reads a file whose columns were set by hand.
     public mutating func read(_ name: String, _ session: ImportSession, account: AccountID? = nil) -> FileReading {
-        read(name, session, profiles: [], account: account)
+        var session = session
+        settleDates(&session)
+        return read(name, session, profiles: [], account: account)
     }
 
     private mutating func read(_ name: String, _ session: ImportSession, profiles: [ImportProfile],
@@ -172,7 +174,7 @@ public struct FileReader: Sendable {
         }
         let candidates = StatementBatch.statementAccounts(in: library).filter { !$0.isStartingEstimate }
         let balances = Balances(lines)
-        let suggestion = suggestedAccount(name, session, kind: lines.looksLikeCard ? .creditCard : .cash, opened: first)
+        let suggestion = suggestedAccount(name, session, kind: lines.likelyKind, opened: first)
         var likely: [AccountID] = []
         if let found = accountByLines(lines, among: candidates, likely: &likely)
             ?? accountByBalance(balances, among: candidates, likely: &likely)
@@ -476,8 +478,7 @@ public struct FileReader: Sendable {
     private func suggestedAccount(_ name: String, _ session: ImportSession, kind: AccountKind,
                                   opened: CalendarDate, currency: CurrencyCode? = nil) -> (account: Account, isTelling: Bool) {
         let words = TextTools.words((name as NSString).deletingPathExtension + " " + session.table.titleText)
-        let fits: (AccountKind) -> Bool = { kind == .brokerage ? $0.isInvestment || $0 == .pensionFund
-            : $0.hasStatements && $0 != .taxPot }
+        let fits: (AccountKind) -> Bool = { kind == .brokerage ? $0.takesBrokerFiles : $0.hasStatements && $0 != .taxPot }
         let byWords = Keywords.accountKinds.first { fits($0.0) && TextTools.contains(words, anyOf: $0.1) }?.0
         let found = byWords ?? kind
         let title = Self.accountNames.first { $0.0 == found }?.1 ?? "Account"
@@ -561,7 +562,23 @@ struct Balances {
     }
 }
 
+extension AccountKind {
+    /// Whether an account of this kind can have a broker's file, with trades.
+    public var takesBrokerFiles: Bool { isInvestment || self == .pensionFund }
+}
+
 extension [StatementLine] {
+    /// The kind of account the lines read like: a card's, a savings
+    /// account's, or else a current account's.
+    fileprivate var likelyKind: AccountKind {
+        looksLikeCard ? .creditCard : earnsOnly ? .savings : .cash
+    }
+
+    /// Whether interest comes in and nothing is spent.
+    private var earnsOnly: Bool {
+        contains { $0.statementClass == .interest } && allSatisfy { $0.amount > 0 || $0.statementClass == .transfer }
+    }
+
     /// Whether the lines read like a card's: some say that the card was
     /// paid, and few others are money in.
     fileprivate var looksLikeCard: Bool {

@@ -57,7 +57,7 @@ extension Records {
                 result.added.append(file.id)
                 result.unknown[file.id] = unknown
             case .unread(let unread):
-                result.unread.append(unread)
+                result.unread.append(UnreadFile(id: file.id, name: unread.name, reason: unread.reason))
             }
         }
         return result
@@ -79,7 +79,7 @@ extension Records {
             result.added.append(file.id)
             result.unknown[file.id] = unknown
         case .unread(let unread):
-            result.unread.append(unread)
+            result.unread.append(UnreadFile(id: file.id, name: unread.name, reason: unread.reason))
         }
         return result
     }
@@ -95,7 +95,7 @@ extension Records {
     private mutating func take(_ file: ReadFile, _ id: ImportID, library: Library, reader: FileReader, addedAt: Int,
                                into result: inout FilesAdded) {
         let record = file.record(id, in: result.batch, addedAt: addedAt)
-        guard saysSomethingNew(record, library: library) else {
+        guard saysSomethingNew(record, id, library: library) else {
             result.known.append(file.name)
             imports[id] = nil
             return
@@ -108,14 +108,20 @@ extension Records {
     }
 
     /// Whether a file has a line, a trade, a day, a balance or a price that
-    /// isn't here: part of a file that's here already doesn't.
-    private func saysSomethingNew(_ file: ImportRecord, library: Library) -> Bool {
-        file.covers.contains { days in
+    /// isn't here: part of a file that's here already, or that was added
+    /// just before it, doesn't.
+    private func saysSomethingNew(_ file: ImportRecord, _ id: ImportID, library: Library) -> Bool {
+        // `library` is from before the batch.
+        let others = imports.filter { $0.key != id && $0.value.batch == file.batch }.values
+        let lines = Set(others.flatMap { $0.lines.map(\.key) }), trades = Set(others.flatMap { $0.trades.map(\.key) })
+        let values = Set(others.flatMap { $0.values.map(\.key) })
+        return file.covers.contains { days in
             !coverage(of: days.account).contains { $0.first <= days.first && days.last <= $0.last }
-        } || file.lines.contains { library.line($0.key) == nil } || file.trades.contains { library.trade($0.key) == nil }
+        } || file.lines.contains { library.line($0.key) == nil && !lines.contains($0.key) }
+            || file.trades.contains { library.trade($0.key) == nil && !trades.contains($0.key) }
             || file.values.contains { value in
                 // A bank's file says what was there before its first line too, which is no news on its own.
-                (file.lines.isEmpty || value.date == file.lines.last?.date)
+                (file.lines.isEmpty || value.date == file.lines.last?.date) && !values.contains(value.key)
                     && !library.valuations(for: value.account).contains { $0.date == value.date }
             }
             || file.lines.isEmpty && file.trades.isEmpty && !(file.prices.isEmpty && file.fx.isEmpty)
