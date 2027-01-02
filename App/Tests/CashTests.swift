@@ -190,7 +190,7 @@ struct CashTests {
         count.save(to: &library)
         #expect(library.valuations(for: "wallet").last?.betweenCheckIns == true)
         #expect(library.latestCheckInDate == "2026-11-30")
-        library.makeCheckIn(on: "2026-12-27")
+        library.upsert(Valuation(account: "wallet", date: "2026-12-27", balance: 35, source: .manual))
         count.count(30)
         count.save(to: &library)
         #expect(library.latestCheckInDate == "2026-12-27")
