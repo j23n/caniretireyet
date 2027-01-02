@@ -5,7 +5,7 @@ import Testing
 import Tracker
 @testable import CanIRetireYet
 
-/// What the life strip, Budget's *Retirement* and *Compare Plans* say
+/// What the life strip, *A month in retirement* and *Compare Plans* say
 /// (UI.md, "A month in retirement" and "Compare Plans").
 @MainActor
 struct PlanPagesWordsTests {

@@ -10,10 +10,10 @@ import SwiftUI
 /// made-up library in memory, with the real planner, no network and settings
 /// of its own, and `-screen` the screen to start on (`today`; `ahead`;
 /// `trying`, Ahead with something tried; `levers`, `ideas`, `pickDay`,
-/// `howSure` and `mix`, the changes to try; `newEvent`, a new event's
+/// `howSure` and `mix`, the changes to try; `retirementMonth`, a month in retirement; `newEvent`, a new event's
 /// sheet with *With this change*; `somethingAhead`, a cost or income to try;
 /// `targetMix`, the Target mix sheet of the first plan with changes with
-/// age; `comparePlans`, the plans side by side; `budget`, `budgetYear`, `budgetRetirement`, `budgetCategory`,
+/// age; `comparePlans`, the plans side by side; `budget`, `budgetYear`, `budgetCategory`,
 /// `budgetChange`, `budgetSort`, `budgetRegular` and `budgetCategories`, Budget and its sheets;
 /// `soFar`; `accounts`, the accounts list; `tradesAccount` or `cashAccount`, an account's details;
 /// `holding`, one thing an account holds; `transactions`, an account's
@@ -71,11 +71,13 @@ struct ScreenLaunch {
         case targetMix
         /// The sheets of the changes to try (``TryDoor``).
         case pickDay, levers, ideas, somethingAhead, mix, howSure
+        /// A month in retirement, over Ahead.
+        case retirementMonth
         /// The plans side by side.
         case comparePlans
         /// Budget: the latest month, the year, groceries, changing the
         /// budgets, sorting, what's paid regularly and the categories.
-        case budget, budgetYear, budgetRetirement, budgetCategory, budgetChange, budgetSort, budgetRegular
+        case budget, budgetYear, budgetCategory, budgetChange, budgetSort, budgetRegular
         case budgetCategories
         /// The accounts, with what's to do and what you hold.
         case accounts
@@ -249,11 +251,11 @@ struct ScreenLaunch {
         case .somethingAhead: navigation.showPlan(main, at: PlanRoute(sheet: .change(.somethingAhead)))
         case .mix: navigation.showPlan(main, at: PlanRoute(sheet: .change(.mix)))
         case .howSure: navigation.showPlan(main, at: PlanRoute(sheet: .change(.howSure)))
+        case .retirementMonth: navigation.showPlan(main, at: PlanRoute(sheet: .retirementMonth))
         case .comparePlans:
             if let main { navigation.showPlanPage(.comparePlans, of: main) }
         case .budget: navigation.showBudget()
         case .budgetYear: navigation.showBudget(BudgetPlace(part: .year))
-        case .budgetRetirement: navigation.showBudget(BudgetPlace(part: .retirement))
         case .budgetCategory: navigation.showBudget(sheet: .category("groceries"))
         case .budgetChange: navigation.showBudget(sheet: .change)
         case .budgetRegular: navigation.showBudget(sheet: .regular)

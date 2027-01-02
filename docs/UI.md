@@ -206,12 +206,6 @@ A closed month is held against the budget it closed with. An earlier one without
 
 A plan with one total offers *Set Budgets* ([the first budget](#the-first-budget)). Without a plan the page shows the spending alone, and says that budgets belong to a plan.
 
-**Retirement**, once there's a plan: [a month in retirement](#a-month-in-retirement).
-
-### A month in retirement
-
-"A month at 68", with a slider for the age, from when you stop to the plan's end: who pays (your money, pensions, other income) as a bar and a line each; what goes out, the largest category first; and what's left by then, typically and if markets go badly. A budget being tried counts here too, except in what's left, which is dimmed until it's kept.
-
 ### Where your money went
 
 In Budget's *Year*, under the categories, when the year has money in and out recorded: where what came in went ([PROGRESS.md](PROGRESS.md#where-your-money-went)).
@@ -775,6 +769,10 @@ On the Mac and iPad: the header row; your last Monday with the chart, what's tri
 - **Outside the plan's years.** Inputs that apply in no year the plan runs (an event after its end, a work phase over before it starts, a pension without an age) are listed after the chapters as settings, like the rest. Without a birth date there are no chapters: a card asks for it instead.
 - **What every chapter shares** is in the plan menu: *Assumptions…* opens a sheet of collapsible cards with a one-line summary each: **You** (the birth date, as in Settings), **Taxes**, **Assumptions** (inflation, shares above inflation, the tax on investments), **Target mix** and **Simulation**; *Target Mix…* and *Flexible Spending…* open their own sheets. The disclaimer ends the page.
 - **Problems** are worded for the screen: accounts by their names, not their IDs ("A contribution goes into Fondo pensione, which the plan doesn't count; it's left out.").
+
+### A month in retirement
+
+A card under your life ahead opens it: "A month at 68", with a slider for the age, from when you stop to the plan's end; who pays (your money, pensions, other income) as a bar and a line each; and what's left by then, typically and if markets go badly. What's being tried counts here too, except in what's left, which is dimmed until it's kept.
 
 ### Try a change
 

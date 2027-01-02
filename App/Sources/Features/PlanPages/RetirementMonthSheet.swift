@@ -5,10 +5,42 @@ import Planner
 import SwiftUI
 import Tracker
 
-/// Budget's *Retirement* (UI.md, "A month in retirement"): a month at an
-/// age you pick once you've stopped: who pays, what goes out, and what's
-/// left by then. With the budget being tried, as Budget's other views.
-struct RetirementMonth: View {
+/// *A month in retirement* (UI.md, "A month in retirement"), a sheet over
+/// Ahead: a month at an age you pick once you've stopped: who pays, what
+/// goes out, and what's left by then. With the change being tried.
+struct RetirementMonthSheet: View {
+    let planID: PlanID
+
+    @Environment(TrialStore.self) private var trials
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Metrics.m) {
+                    if let plan = trials.plan(planID) { RetirementMonth(plan: plan) }
+                }
+                .padding(Metrics.l)
+            }
+            .background(Palette.page)
+            .navigationTitle("A month in retirement")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(width: 460, height: 560)
+        #endif
+    }
+}
+
+/// What the sheet shows for a plan.
+private struct RetirementMonth: View {
     /// The plan, with the change being tried.
     let plan: PlanDocument
 
@@ -59,12 +91,9 @@ struct RetirementMonth: View {
         if !month.paidBy.isEmpty {
             WhoPaysCard(month: month, pension: plan.pensions.count == 1 ? plan.pensionName(0) : nil)
         }
-        if !month.groups.isEmpty {
-            WhatGoesOutCard(month: month, plan: plan)
-        }
         if let results = plans.latestResults(of: plan.id),
            let point = RetirementMonthWords.point(on: date, in: results.portfolio) {
-            // The plan's own futures, which a budget being tried isn't in yet.
+            // The plan's own futures, which a change being tried isn't in yet.
             whatsLeft(point, currency: results.currency)
                 .opacity(trials.trial == nil ? 1 : Metrics.dimmedOpacity)
         }
@@ -148,67 +177,6 @@ private struct WhoPaysCard: View {
     }
 }
 
-/// What a month goes out on, the largest first, each with a bar.
-private struct WhatGoesOutCard: View {
-    let month: LifeMonth
-    let plan: PlanDocument
-
-    @Environment(LibraryStore.self) private var library
-
-    private struct Row: Identifiable {
-        /// `nil` is what no line of the plan is for.
-        var category: SpendingCategory?
-        var amount: Decimal
-
-        var id: String { category?.id.rawValue ?? "" }
-    }
-
-    var body: some View {
-        let rows = rows
-        let largest = max(1, rows.map(\.amount).max() ?? 1)
-        Card {
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(rows) { row in
-                    if row.id != rows.first?.id { Divider() }
-                    self.row(row, share: (row.amount / largest).doubleValue)
-                }
-            }
-        } header: {
-            SectionHeader("What goes out") {
-                Text("a month").foregroundStyle(Palette.secondaryInk)
-            }
-        }
-    }
-
-    private var rows: [Row] {
-        var rows = month.groups.map { part in
-            Row(category: library.settings.category(part.group, in: plan.spending), amount: part.amount)
-        }
-        if month.rest > 0 { rows.append(Row(category: nil, amount: month.rest)) }
-        return rows
-    }
-
-    private func row(_ row: Row, share: Double) -> some View {
-        let tint = row.category.map { CategoryTint($0) } ?? .neutral
-        return HStack(spacing: Metrics.m) {
-            EmojiDisc(emoji: row.category?.emoji ?? "🧺", tint: tint)
-            VStack(alignment: .leading, spacing: Metrics.xs) {
-                HStack(alignment: .firstTextBaseline, spacing: Metrics.s) {
-                    Text(verbatim: row.category?.name ?? "Everything else")
-                        .privacySensitiveInFeedback(row.category.map { !$0.isBuiltIn } ?? false)
-                    Spacer(minLength: Metrics.s)
-                    AmountText(row.amount, currency: library.settings.baseCurrency)
-                }
-                .font(.app(.subheadline))
-                .foregroundStyle(Palette.ink)
-                BudgetRowBar(bar: (within: share, over: 0), color: tint.accent)
-            }
-        }
-        .padding(.vertical, Metrics.s)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 extension LifeMonth.Source {
     var name: String {
         switch self {
@@ -230,7 +198,7 @@ extension LifeMonth.Source {
     }
 }
 
-/// The words of ``RetirementMonth``, and what it picks.
+/// The words of ``RetirementMonthSheet``, and what it picks.
 enum RetirementMonthWords {
     /// The ages to pick from: when you stop to the plan's last whole year.
     static func ages(stop: CalendarDate, birthDate: CalendarDate, endAge: Int) -> ClosedRange<Int> {
@@ -258,7 +226,7 @@ enum RetirementMonthWords {
     }
 }
 
-#Preview("Budget, retirement") {
-    NavigationStack { BudgetScreen() }
+#Preview("A month in retirement") {
+    RetirementMonthSheet(planID: PreviewLibrary.library.settings.mainPlan ?? "base")
         .previewEnvironment()
 }

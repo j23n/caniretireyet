@@ -62,6 +62,13 @@ struct ScreenshotTests {
         #endif
     }
 
+    /// A month once you've stopped: who pays and what goes out.
+    @Test func retirementMonth() async throws {
+        try await page("ahead-retirement-month", launch: ScreenLaunch(.us, screen: .today), stack: false) {
+            RetirementMonthSheet(planID: PreviewLibrary.us.settings.mainPlan ?? "base")
+        }
+    }
+
     /// The plans beside each other.
     @Test func comparePlans() async throws {
         try await keep("compare-plans", .us, .comparePlans)
@@ -73,11 +80,6 @@ struct ScreenshotTests {
     /// them is beside it.
     @Test func budget() async throws {
         try await keep("budget", .us, .budget)
-    }
-
-    /// A month once you've stopped: who pays and what goes out.
-    @Test func budgetRetirement() async throws {
-        try await keep("budget-retirement", .us, .budgetRetirement)
     }
 
     @Test func budgetYear() async throws {

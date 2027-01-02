@@ -105,6 +105,8 @@ struct PlanRoute: Hashable, Sendable {
         case newEvent
         /// One of the changes to try.
         case change(TryDoor)
+        /// *A month in retirement*.
+        case retirementMonth
     }
 
     /// The plan that takes it; `nil` is the main plan.
@@ -138,10 +140,10 @@ enum PlanPage: Hashable, Sendable {
     case comparePlans
 }
 
-/// What Budget shows: a month, a year, or a month in retirement.
+/// What Budget shows: a month or a year.
 struct BudgetPlace: Hashable, Sendable {
     enum Part: Hashable, Sendable {
-        case month, year, retirement
+        case month, year
     }
 
     var part: Part = .month
