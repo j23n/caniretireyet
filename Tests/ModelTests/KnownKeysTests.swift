@@ -60,23 +60,13 @@ struct KnownKeysTests {
                                      correlations: CorrelationTable([.equity: [.bonds: d("0.1")]])),
         simulation: PlanSimulation(runs: 2000, seed: 1, confidence: d("0.9")))
 
-    private static let payJobs: PayJobs = {
-        let amounts = JobAmounts([.group("home"): 900, .everythingElse: 200, .account("directa"): 500, .event("New car"): 100,
-                                  .tax: 300, .cushion: 50])
-        return PayJobs(since: "2026-11", start: amounts, months: ["2026-11": amounts])
-    }()
-
     /// A fully populated value of every type with known keys.
     private static var samples: [(any Encodable, Set<String>)] { [
         (LibrarySettings(person: Person(name: "Me", birthDate: "1988-04-12"), taxResidence: .it, mainPlan: "base",
                          inflationIndex: .hicpEA,
-                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home")],
-                         payJobs: payJobs),
+                         categories: [SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home")]),
          LibrarySettings.knownKeys),
-        (payJobs, PayJobs.knownKeys),
-        (payJobs.start, JobAmounts.knownKeys),
-        (SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home",
-                          fillsUpSince: "2026-01", fullAt: d("2000")), SpendingCategory.knownKeys),
+        (SpendingCategory(id: "dog", name: "Dog", emoji: "🐶", color: .pink, hidden: true, parent: "home"), SpendingCategory.knownKeys),
         (Person(name: "Me", birthDate: "1988-04-12"), Person.knownKeys),
         (Account(id: "a", name: "A", kind: .cash, currency: .eur, opened: "2020-01-01", closed: "2025-01-01",
                  institution: "Bank", country: .it, valuation: .balance, assetClasses: .single(.cash),
@@ -141,8 +131,7 @@ struct KnownKeysTests {
         (BaselineYear(year: 2026, expected: 1, p10: 1, p25: 1, p50: 1, p75: 1, p90: 1, savings: 1), BaselineYear.knownKeys),
         (summary, HeadlineSummary.knownKeys),
         (HeadlineFile(headlines: []), HeadlineFile.knownKeys),
-        (MonthBudget(month: "2026-09", amounts: ["groceries": 520], rest: 90, accounts: ["a"]), MonthBudget.knownKeys),
-        (Headline(date: "2026-09-30", budget: MonthBudget(month: "2026-09", amounts: [:], accounts: []), coastAge: 61,
+        (Headline(date: "2026-09-30", coastAge: 61,
                   confidence: d("0.9"), earliestAge: 54, earliestMonday: "2042-03-03", engine: "1", paceAge: 57, planHash: "h",
                   readiness: d("0.58"), successAtTarget: d("0.8")),
          Headline.knownKeys),

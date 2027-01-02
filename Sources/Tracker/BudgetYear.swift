@@ -45,61 +45,6 @@ public struct BudgetYear: Hashable, Sendable {
     }
 }
 
-extension BudgetMonth {
-    /// A group's spending, or a category's, against its budget.
-    public struct GroupUse: Hashable, Sendable, Identifiable {
-        public var category: CategoryID
-        public var use: BudgetUse
-
-        public init(category: CategoryID, use: BudgetUse) {
-            self.category = category
-            self.use = use
-        }
-
-        public var id: CategoryID { category }
-    }
-
-    /// The month against its budget.
-    public struct Uses: Hashable, Sendable {
-        /// Each group with a budget, the most spent first.
-        public var groups: [GroupUse]
-        /// What was spent on the groups without one, on nothing sorted, and
-        /// what the budget has for no group in particular. `nil` without
-        /// either.
-        public var rest: BudgetUse?
-        /// The groups in ``rest`` with spending, the most spent first.
-        public var restGroups: [CategoryID]
-    }
-
-    /// The month's spending against `budget`. Its parts add up to ``spent``
-    /// and to the budget's total.
-    public func uses(of budget: MonthBudget) -> Uses {
-        let planned = budget.amounts.filter { $0.value > 0 }
-        let groups = Self.sorted(planned.map { group, amount in
-            GroupUse(category: group, use: BudgetUse(spent: spending.amount(of: group), budget: amount))
-        })
-        let others = spending.entries.filter { planned[$0.category] == nil && $0.amount != 0 }
-        let rest = BudgetUse(spent: spent - groups.reduce(0) { $0 + $1.use.spent }, budget: budget.rest ?? 0)
-        return Uses(groups: groups, rest: rest.spent == 0 && rest.budget == 0 ? nil : rest,
-                    restGroups: others.map(\.category))
-    }
-
-    /// What `group`'s spending splits into, each category against its part
-    /// of `budgets`, the most spent first. A category with neither isn't
-    /// there.
-    public func uses(in group: CategoryID, of budgets: [CategoryID: Decimal]) -> [GroupUse] {
-        var uses = budgets.filter { $0.value > 0 }.mapValues { BudgetUse(spent: 0, budget: $0) }
-        for entry in spending.categories(in: group) where entry.amount != 0 {
-            uses[entry.category, default: BudgetUse(spent: 0, budget: 0)].spent = entry.amount
-        }
-        return Self.sorted(uses.map { GroupUse(category: $0.key, use: $0.value) })
-    }
-
-    private static func sorted(_ uses: [GroupUse]) -> [GroupUse] {
-        uses.sorted { ($1.use.spent, $1.use.budget, $0.category) < ($0.use.spent, $0.use.budget, $1.category) }
-    }
-}
-
 extension Library {
     /// The months the budget's screens can go to: from the first with a line
     /// or a value of an account on budget to the one they open on

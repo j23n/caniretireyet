@@ -67,7 +67,7 @@ enum PlanEditing {
     static func defaultSpending(in library: Library, asOf: CalendarDate) -> PlanSpending {
         if let source = sourcePlan(in: library) {
             return PlanSpending(working: source.spending.working, retired: source.spending.retired,
-                                lines: source.spending.lines)
+                                lines: source.spending.lines.filter(\.isDated))
         }
         let amount = convertedReferenceSpending(in: library, asOf: asOf) ?? referenceSpending
         return PlanSpending(working: amount, retired: amount)

@@ -65,7 +65,7 @@ extension Library {
 }
 
 /// What money moved to another account counts as in its month's budget
-/// (docs/PROGRESS.md, "The budget month").
+/// (docs/PROGRESS.md, "A month of spending").
 public enum MoveEffect: Hashable, Sendable {
     /// Neither came in nor spent: it stays on budget, or comes back to it.
     case neither

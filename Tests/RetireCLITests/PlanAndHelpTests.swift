@@ -91,35 +91,11 @@ struct PlanAndHelpTests {
         #expect(saved.projections["base"]?.baselines["2026-01-05"] != nil)
 
         // A second one on the same day gets its own file.
-        let again = await retire(["plan", "--library", library.path, "--save-baseline", "Again", "--groups", "--json"])
+        let again = await retire(["plan", "--library", library.path, "--save-baseline", "Again", "--json"])
         #expect(again.status == 0, "\(again.all)")
         let json = try parseJSON(again.output)
         #expect(json["savedBaseline"] as? String == "projections/base/baselines/2026-09-30-2.json")
-        let monday = try #require(json["earliestMonday"] as? String)
-        #expect(CalendarDate(monday) != nil)
-        let groups = try #require(json["groups"] as? [[String: Any]])
-        #expect(groups.compactMap { $0["id"] as? String } == ["home", "groceries", "eating-out", "travel"])
-        #expect(groups.allSatisfy { ($0["weeks"] as? Int ?? 0) > 0 && $0["without"] as? String ?? monday < monday })
-    }
-
-    @Test func planPrintsTheGroupsByName() async throws {
-        let library = try TemporaryFolder.exampleLibrary()
-        let few = try library.text("plans/base.json").replacingOccurrences(of: #""runs": 2000"#, with: #""runs": 40"#)
-        try library.write("plans/base.json", few)
-        let run = await retire(["plan", "--library", library.path, "--groups"])
-        #expect(run.status == 0, "\(run.all)")
-        #expect(run.output.contains("How much longer you work to pay for each group"))
-        #expect(run.output.contains("Eating out") && !run.output.contains("eating-out"))
-
-        var plan = try parseJSON(few)
-        var spending = try #require(plan["spending"] as? [String: Any])
-        spending["lines"] = nil
-        plan["spending"] = spending
-        let json = try JSONSerialization.data(withJSONObject: plan)
-        try library.write("plans/base.json", String(decoding: json, as: UTF8.self))
-        let none = await retire(["plan", "--library", library.path, "--groups"])
-        #expect(none.status == 0, "\(none.all)")
-        #expect(none.output.contains("The plan has no spending lines to work out a time for."))
+        #expect(CalendarDate(try #require(json["earliestMonday"] as? String)) != nil)
     }
 
     @Test func planRefusesWhatItCantDo() async throws {

@@ -64,8 +64,6 @@ struct PlanLifeTests {
         #expect(month.pay == 4_000)
         #expect(month.spending == 3_000)
         #expect(month.kept == 1_000)
-        #expect(month.groups.map(\.amount) == [900, 500, 300, 300])
-        #expect(month.rest == 1_000)
     }
 
     @Test func aMonthOnceYouveStopped() throws {
@@ -77,8 +75,6 @@ struct PlanLifeTests {
         let later = Self.month(plan, on: "2064-06-01")
         #expect(later.spending == 2_700)
         #expect(later.pensions == d("1566.67"))
-        #expect(later.groups.first?.amount == 720)
-        #expect(later.groups.reduce(later.rest) { $0 + $1.amount } == later.spending)
     }
 
     @Test func whatsPaidToYouPaysFirst() throws {

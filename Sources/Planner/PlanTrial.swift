@@ -102,27 +102,10 @@ enum PlanMerge {
         guard ours != base else { return theirs }
         do {
             guard let merged = try value(json(base), json(ours), json(theirs)) else { return nil }
-            var plan = try JSONDecoder().decode(PlanDocument.self, from: JSONEncoder().encode(merged))
-            // Each side's lines moved its totals. What no line is for is
-            // merged on its own, and the lines there are now come on top.
-            for stage in PlanSpending.Stage.allCases {
-                let (was, mine, other) = (rest(base, stage), rest(ours, stage), rest(theirs, stage))
-                plan.spending[stage] = max(0, (mine == was ? other : mine) + lines(plan, stage))
-            }
-            return plan
+            return try JSONDecoder().decode(PlanDocument.self, from: JSONEncoder().encode(merged))
         } catch {
             return nil
         }
-    }
-
-    /// What the plan's lines without dates add up to.
-    private static func lines(_ plan: PlanDocument, _ stage: PlanSpending.Stage) -> Decimal {
-        plan.spending.lines.filter { !$0.isDated }.reduce(0) { $0 + $1[stage] }
-    }
-
-    /// The total without those lines, below zero when they're more.
-    private static func rest(_ plan: PlanDocument, _ stage: PlanSpending.Stage) -> Decimal {
-        plan.spending[stage] - lines(plan, stage)
     }
 
     private static func json(_ plan: PlanDocument) throws -> JSONValue {

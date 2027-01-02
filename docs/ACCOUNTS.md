@@ -62,7 +62,7 @@ Whether what comes in and what's paid from an account counts in Spending (`Accou
 - **Paying a debt is spending:** money moved to a loan, a mortgage or a card counts as spent. A card that counts does so by its own lines instead, in the months they cover ([PROGRESS.md](PROGRESS.md#credit-cards)).
 - **It holds for every month:** switching an account changes the past months too.
 
-[PROGRESS.md](PROGRESS.md#the-budget-month) says how a month is counted.
+[PROGRESS.md](PROGRESS.md#a-month-of-spending) says how a month is counted.
 
 ### The wallet
 

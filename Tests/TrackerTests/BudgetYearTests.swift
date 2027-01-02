@@ -4,8 +4,7 @@ import Testing
 import TestSupport
 import Tracker
 
-/// A year of budget months, and a month against its budget (PROGRESS.md,
-/// "The budget month").
+/// A year of months (PROGRESS.md, "A month of spending").
 struct BudgetYearTests {
     private static func line(_ date: CalendarDate, _ id: BankLineID, _ amount: Decimal,
                              _ category: CategoryID? = nil) -> BankLine {
@@ -52,35 +51,6 @@ struct BudgetYearTests {
         #expect(rows[1].shares == [0.25, 1])
         // More came back than was spent.
         #expect(rows[3].shares == [0, 0])
-    }
-
-    @Test func aMonthAgainstItsBudget() {
-        let budget = MonthBudget(month: "2026-01", amounts: ["groceries": 120, "travel": 300, "home": 0], rest: 200,
-                                 accounts: [])
-        let uses = Self.month("2026-01").uses(of: budget)
-        #expect(uses.groups.map(\.category) == ["groceries", "travel"])
-        #expect(uses.groups.map(\.use) == [BudgetUse(spent: 100, budget: 120), BudgetUse(spent: 0, budget: 300)])
-        // Coffee's 40, and 60 not sorted.
-        #expect(uses.rest == BudgetUse(spent: 100, budget: 200))
-        #expect(uses.restGroups == ["eating-out"])
-    }
-
-    @Test func withoutARestThereIsNone() {
-        let all = MonthBudget(month: "2026-02", amounts: ["groceries": 400, "travel": 10, "home": 800], accounts: [])
-        let uses = Self.month("2026-02").uses(of: all)
-        #expect(uses.rest == nil && uses.restGroups.isEmpty)
-        #expect(uses.groups.map(\.category) == ["home", "groceries", "travel"])
-    }
-
-    @Test func aGroupsCategoriesAgainstTheirParts() {
-        var library = Self.library
-        library.upsert(Self.line("2026-01-12", "g", -10, "eating-out"))
-        let month = Valuator(library: library).budgetMonth("2026-01", in: library)
-        let uses = month.uses(in: "eating-out", of: ["coffee": 30, "restaurants": 90, "bars": 0])
-        #expect(uses.map(\.category) == ["coffee", "eating-out", "restaurants"])
-        #expect(uses.map(\.use) == [BudgetUse(spent: 40, budget: 30), BudgetUse(spent: 10, budget: 0),
-                                    BudgetUse(spent: 0, budget: 90)])
-        #expect(month.uses(in: "travel", of: [:]).isEmpty)
     }
 
     @Test func theMonthsToGoTo() {

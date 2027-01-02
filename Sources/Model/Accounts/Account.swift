@@ -153,7 +153,7 @@ extension Account {
     }
 
     /// Whether the account is on budget: its money in and out counts toward
-    /// the month (docs/ACCOUNTS.md, "On and off budget"). By default a
+    /// the month (docs/ACCOUNTS.md, "Counted in Spending"). By default a
     /// current account or a credit card is, and any other isn't
     /// (``AccountKind/isOnBudgetByDefault``).
     public var isOnBudget: Bool {

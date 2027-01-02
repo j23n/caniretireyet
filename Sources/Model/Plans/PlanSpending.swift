@@ -3,17 +3,16 @@ import Foundation
 /// A plan's `spending` section: yearly spending in today's money, in the
 /// plan's currency, while working and in retirement, with optional phase
 /// factors by age, and optionally a rule that adjusts retirement spending
-/// to the markets (``flexible``). ``lines`` say what it's for, by group of
-/// categories.
+/// to the markets (``flexible``). ``lines`` are spent on top, for a while.
 public struct PlanSpending: Hashable, Sendable, KnownKeysProviding {
     /// Yearly spending while working, without the lines that have dates.
     public var working: Decimal
     /// Yearly spending in retirement, before phase factors, without the
     /// lines that have dates.
     public var retired: Decimal
-    /// What it's for (PLANNER.md, "Spending lines"). Those without dates are
-    /// parts of ``working`` and ``retired``, and change no result. Those with
-    /// dates are on top of both.
+    /// What's spent on top of ``working`` and ``retired`` between its dates
+    /// (PLANNER.md, "Spending lines"). Those without dates are what earlier
+    /// versions divided the two into: nothing reads them.
     public var lines: [PlanSpendingLine]
     /// Factors applied to retirement spending from given ages.
     public var phases: [SpendingPhase]

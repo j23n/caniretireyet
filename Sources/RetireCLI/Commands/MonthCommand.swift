@@ -4,17 +4,17 @@ import Model
 import Storage
 import Tracker
 
-/// `retire budget`: one calendar month of the accounts on budget (Tracker's
-/// `Valuator.budgetMonth(_:in:)`): what came in, what went out by group of
-/// categories, and what was kept.
-struct BudgetCommand: RetireSubcommand {
+/// `retire month`: one calendar month of the accounts that count in Spending
+/// (Tracker's `Valuator.budgetMonth(_:in:)`): what came in, what went out by
+/// group of categories, and what was kept.
+struct MonthCommand: RetireSubcommand {
     static let configuration = CommandConfiguration(
-        commandName: "budget",
+        commandName: "month",
         abstract: "Show a month's money: what came in, what went out and what was kept.",
         discussion: """
-            Counts one calendar month of the accounts on budget, current accounts unless an account's \
-            includeIn.budget says otherwise, from their statement lines' own dates, in the library's \
-            base currency. Payments to a loan, a mortgage or a card are spent. Kept is what came in \
+            Counts one calendar month of the accounts that count in spending, current accounts unless an \
+            account's includeIn.budget says otherwise, from their statement lines' own dates, in the \
+            library's base currency. Payments to a loan, a mortgage or a card are spent. Kept is what came in \
             less what went out, wherever it is now. Not sorted is what no category explains: lines \
             without one, totals typed without lines, and what a balance changed by without a line.
             """)
@@ -37,13 +37,11 @@ struct BudgetCommand: RetireSubcommand {
         let names = Dictionary(library.settings.allCategories.map { ($0.id, $0.name) },
                                uniquingKeysWith: { first, _ in first })
         try context.console.print(Report(month: Valuator(library: library).budgetMonth(month, in: library),
-                                         budget: library.closedBudget(for: month), categoryNames: names), json: json)
+                                         categoryNames: names), json: json)
     }
 
     struct Report: CommandReport {
         let month: BudgetMonth
-        /// The budget the month was closed with, if it was.
-        let budget: MonthBudget?
         /// The categories' names, by ID.
         let categoryNames: [CategoryID: String]
 
@@ -51,17 +49,10 @@ struct BudgetCommand: RetireSubcommand {
             categoryNames[id] ?? SpendingCategory.unlisted(id).name
         }
 
-        /// The groups with spending or a budget, the most spent first.
-        private var groups: [CategorySpending.Entry] {
-            let spent = month.spending.entries
-            let unspent = (budget?.amounts.keys.sorted() ?? []).filter { id in !spent.contains { $0.category == id } }
-            return spent + unspent.map { CategorySpending.Entry(category: $0, amount: 0, lines: 0) }
-        }
-
         func lines() -> [String] {
             var lines = ["\(month.month), in \(month.currency.rawValue)"]
             let accounts = month.accounts.map(\.rawValue).joined(separator: ", ")
-            guard !month.accounts.isEmpty else { return lines + ["No account is on budget."] }
+            guard !month.accounts.isEmpty else { return lines + ["No account counts in spending."] }
             if month.isEmpty {
                 lines.append("Nothing recorded on \(accounts).")
             } else {
@@ -71,17 +62,11 @@ struct BudgetCommand: RetireSubcommand {
                 table.add(["Kept", Format.signed(month.kept)])
                 lines += table.lines()
                 lines.append("Went out:")
-                var out = TextTable([.left(""), .right(""), .left("")], showsHeader: false)
-                for group in groups {
-                    out.add([name(group.category), Format.amount(group.amount),
-                             budget?.amounts[group.category].map { "of \(Format.amount($0))" } ?? ""])
-                }
-                if month.notSorted != 0 { out.add(["Not sorted", Format.amount(month.notSorted), ""]) }
-                if month.tax != 0 { out.add(["Tax", Format.amount(month.tax), ""]) }
+                var out = TextTable([.left(""), .right("")], showsHeader: false)
+                for group in month.spending.entries { out.add([name(group.category), Format.amount(group.amount)]) }
+                if month.notSorted != 0 { out.add(["Not sorted", Format.amount(month.notSorted)]) }
+                if month.tax != 0 { out.add(["Tax", Format.amount(month.tax)]) }
                 lines += out.lines()
-                if let rest = budget?.rest {
-                    lines.append("The budget had \(Format.amount(rest)) for everything else.")
-                }
                 if month.oneOffs != 0 {
                     lines.append("One-offs of \(Format.amount(month.oneOffs)), such as an inheritance, aren't in what "
                         + "came in.")
@@ -94,7 +79,7 @@ struct BudgetCommand: RetireSubcommand {
                 if month.unexplained != 0 {
                     lines.append("Balances changed by \(Format.signed(month.unexplained)) that no line explains.")
                 }
-                lines.append("On budget: \(accounts).")
+                lines.append("Accounts counted: \(accounts).")
             }
             if !month.unrecorded.isEmpty {
                 lines.append("The balance changed with nothing recorded: "
@@ -112,13 +97,11 @@ struct BudgetCommand: RetireSubcommand {
                  accounts: month.accounts.map(\.rawValue), cameIn: Format.json(month.cameIn),
                  wentOut: Format.json(month.wentOut), spent: Format.json(month.spent), tax: Format.json(month.tax),
                  kept: Format.json(month.kept), oneOffs: Format.json(month.oneOffs),
-                 groups: groups.map { group in
+                 groups: month.spending.entries.map { group in
                      JSON.Group(id: group.category.rawValue, name: name(group.category),
-                                spent: Format.json(group.amount),
-                                budget: budget?.amounts[group.category].map { Format.json($0) })
+                                spent: Format.json(group.amount))
                  },
-                 notSorted: Format.json(month.notSorted), restBudget: budget?.rest.map { Format.json($0) },
-                 unexplained: Format.json(month.unexplained),
+                 notSorted: Format.json(month.notSorted), unexplained: Format.json(month.unexplained),
                  moved: month.moves.map { JSON.Move(account: $0.account?.rawValue, amount: Format.json($0.amount)) },
                  unrecorded: month.unrecorded.map(\.rawValue), unconverted: month.unconverted.map(\.rawValue))
         }
@@ -135,8 +118,6 @@ struct BudgetCommand: RetireSubcommand {
             var oneOffs: String
             var groups: [Group]
             var notSorted: String
-            /// What the closed month's budget had for no group in particular.
-            var restBudget: String?
             var unexplained: String
             var moved: [Move]
             var unrecorded: [String]
@@ -146,7 +127,6 @@ struct BudgetCommand: RetireSubcommand {
                 var id: String
                 var name: String
                 var spent: String
-                var budget: String?
             }
 
             struct Move: Encodable {

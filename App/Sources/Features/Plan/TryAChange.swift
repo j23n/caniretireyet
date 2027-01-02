@@ -445,7 +445,7 @@ struct TriedWords {
                         detail: monthly((income.perYear ?? 0) / 12, from: year(change), until: end))
         case .takeHome(let from, let to):
             return door(.levers, "Take-home pay", moved(from, to))
-        case .budget(let from, let to):
+        case .workingSpending(let from, let to):
             return Line(emoji: "🛍️", color: .orange, title: "Your spending", detail: moved(from, to))
         case .retiredSpending(let from, let to):
             return door(.levers, "Spending, in retirement", moved(from, to))

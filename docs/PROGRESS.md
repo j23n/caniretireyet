@@ -160,7 +160,7 @@ The years measured against it are then measured as above among the baselines lef
 }
 ```
 
-`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `earliestMonday` (optional) is the first Monday you could have stopped on ([PLANNER.md](PLANNER.md#the-earliest-monday)); how far it moved between two check-ins can be said only when both have the same `engine`. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except `earliestMonday` and these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([The budget month](#the-budget-month)).
+`planHash` identifies the plan's inputs, so the chart can mark the check-ins where you changed the plan. `earliestAge` is left out when no age reaches the confidence level, and an optional `confidence` records the level used. `earliestMonday` (optional) is the first Monday you could have stopped on ([PLANNER.md](PLANNER.md#the-earliest-monday)); how far it moved between two check-ins can be said only when both have the same `engine`. `readiness` (optional) is rounded down to two decimals, so a recorded 1 means retiring today reached the confidence level; it's left out in records made before it existed and when retiring today would need more than 20 times the plan assets. A baseline's `headline` has the same fields, except `earliestMonday` and these two: `coastAge` and `paceAge` (optional) are the earliest ages saving nothing more and saving at your pace ([PLANNER.md](PLANNER.md#ages-without)), left out when no age reaches the confidence level, without a pace for `paceAge`, and in records made before they existed. An optional `budget` is the budget of the month the check-in closed ([A month of spending](#a-month-of-spending)).
 
 ## Data this needs from day one
 
@@ -186,7 +186,7 @@ Two kinds of data are needed for the comparisons above.
 
 ## Money in and out
 
-A rough view of what you earn and spend, for cash and savings accounts only. Spending categories split what was spent ([Where your money went](#where-your-money-went)); they don't change these numbers, and nor will budgets ([PLAN.md](PLAN.md#budgets)).
+A rough view of what you earn and spend, for cash and savings accounts only. Spending categories split what was spent ([Where your money went](#where-your-money-went)); they don't change these numbers.
 
 - **Which accounts.** Every account of kind `cash` or `savings` records money in and out at each value after its first ([ACCOUNTS.md](ACCOUNTS.md)). Other kinds never record them. A prepaid card, or any other cash account you spend from, is a `cash` account: money moved to it is a transfer, so what you spend from it counts only in its own money out.
 - **What they mean.** Each valuation can carry `moneyIn`, the money that arrived from outside your tracked accounts since the account's previous valuation (salary, a pension, gifts), and `moneyOut`, the money that left them (spending, bills, rent). A refund lowers money out rather than adding to money in. Both are in the account's currency and never negative. Money moved between two tracked accounts (to the broker, to the savings account) is in neither, so money out is roughly what you spent. Credit card, loan and mortgage payments are the exception: they're money out of the account they leave even when you track the debt, a card's since it pays for what you bought with it, a loan's or a mortgage's like rent ([ACCOUNTS.md](ACCOUNTS.md#loans-and-mortgages)). Absent means not recorded for that period.
@@ -211,7 +211,7 @@ So moving money into a new account saves nothing, a loan you start tracking isn'
 
 ## Where your money went
 
-What came in over a period, and where it went: tax, what was spent in each group of spending categories, and what was saved (Tracker's `CashFlow`, `Valuator.cashFlow(in:of:)`; `retire spending`; Budget's *Where your money went*, [UI.md](UI.md#where-your-money-went)).
+What came in over a period, and where it went: tax, what was spent in each group of spending categories, and what was saved (Tracker's `CashFlow`, `Valuator.cashFlow(in:of:)`; `retire spending`; Spending's *Where your money went*, [UI.md](UI.md#where-your-money-went)).
 
 - **Every number is the savings rate's** (`SavingsRate`): came in, tax, spent and saved from pay, over the days its pay covers ([Money in and out](#money-in-and-out)). So the flow adds up: came in = tax + spent + saved from pay.
 - **What was spent splits into categories** (`CategorySpending`, `Valuator.categorySpending(in:of:)`): the spending lines that the money in and out of the values counted covers, each value's lines over the days after the account's value before it, through the value's date, as the lines' sums count them. A line counts what it spent: money out positive, money paid back below zero. Each is converted to the base currency at its value's date. A group counts its categories' lines and those that name only the group (`CategorySpending.entries`), and splits into them (`categories(in:)`; [IMPORT.md](IMPORT.md#categories)). A line [split over categories](IMPORT.md#categories) counts each part in its own. An account whose value can't be converted is left out and named (`CategorySpending.unconverted`).
@@ -221,9 +221,9 @@ What came in over a period, and where it went: tax, what was spent in each group
 - **What was saved splits by account group** (`CashFlow.savedByGroup`, from `SavingsRate.savedByAccount`), when more than one group saved and none took money out (`CashFlow.splitsSaved`). The groups count the one-offs too, so with a one-off the chart doesn't split what was saved.
 - **It can't be drawn** when nothing came in, or the tax, what was spent or what the pay saved is below zero (`CashFlow.canBeDrawn`).
 
-## The budget month
+## A month of spending
 
-A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)): what came in, what went out by group of categories, and what was kept (Tracker's `BudgetMonth`, `Valuator.budgetMonth(_:in:)`; `retire budget`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
+A calendar month of the accounts that count in Spending ([ACCOUNTS.md](ACCOUNTS.md#counted-in-spending)): what came in, what went out by group of categories, and what was kept (Tracker's `BudgetMonth`, `Valuator.budgetMonth(_:in:)`; `retire month`). It answers "where did November go?" from the bank lines' own dates. The savings rate answers another question, from every account's balances between two check-ins, and the two can differ.
 
 - **Came in** is income and interest. **One-offs**, such as an inheritance, are apart, in neither came in nor kept.
 - **Spent** is the spending lines, less what came back, in the base currency at each line's date. Money moved to a loan, a mortgage or a card is spent too: it's what the month's money went to. A payment to a mortgage counts in *Rent or mortgage* unless its line names another category. Money a loan or a mortgage pays out is a move, neither came in nor spent; what a card sends back lowers what was spent.
@@ -236,19 +236,7 @@ A calendar month of the accounts on budget ([ACCOUNTS.md](ACCOUNTS.md#counted-in
 - **Not sorted** (`BudgetMonth.notSorted`) is what was spent that no category explains: lines without a category, typed totals, and what's unexplained. It's always shown.
 - **Each line says what it counts as** (`BudgetMonth.lines`): spent on a category, came in, tax, moved, a one-off, or not counted, such as a card's line in a month that counts the card's payments. What the lines spent and what no line says add up to spent.
 - **Unrecorded:** an account whose balance changed without lines or typed totals is named (`BudgetMonth.unrecorded`), since nothing says whether the money was spent or moved.
-- **A closed month keeps its budget.** The main plan's headline of the check-in that closed it holds the month's `budget`: what each group got, what was left for everything else, and the accounts that were on budget (`MonthBudget`, `Library.closedBudget(for:)`). It comes from the plan's [spending lines](PLANNER.md#spending-lines), and a plan without them keeps none, nor does the first check-in, which closes no month. Changing the plan or switching an account later doesn't change it, and neither does working the answer out again (`Library.record(_:for:)`).
-- **Against its budget** (`BudgetMonth.uses(of:)`): each group with a budget, and everything else together, which is the groups without one, what's not sorted and what the budget has for no group. They add up to what was spent and to the budget.
 - **A year** (`BudgetYear`) is its months next to each other: what came in, went out and was kept and each group's spending month by month. `Valuator.budgetMonths(_:in:)` counts many months from one read of the records.
-
-### Filling up
-
-A group can save up for later, such as Travel for a big trip: what its budget leaves each month is kept (`SpendingCategory.fillsUpSince`, Tracker's `FillingUp`). Any other group starts over every month.
-
-- **Each month** adds the budget, less what was spent. A month that spends more than its budget takes the rest from what's saved, and goes over only once that's gone.
-- **Full:** with `fullAt`, it saves up to that. What the budget leaves beyond it is left over. A limit lower than what's saved doesn't take anything away.
-- **It starts at zero** in the month of `fillsUpSince`, and counts each month against the budget it was closed with, else the plan's.
-- **A month's result** (`BudgetResult`): what's left over is the budget less what was spent and what was put aside, plus what of the spending was saved up before. So money put aside for a trip isn't left over, and paying the trip isn't going over.
-- **It never moves the last Monday:** the plan spends the whole budget in any case, whether it's saved up first or not. Nothing about it is stored but the setting, so changing a line works the months out again.
 
 ### Regular payments
 
@@ -259,19 +247,6 @@ What's paid every month or once a year, such as rent, a loan, a subscription or 
 - **A similar amount:** within 5% of the one before, or 20% for a yearly one, but for a new price now and then (at most one step in three). In *Home*, *Bills* and *Children & family* the amounts may vary, up to three times the smallest: that's a bill, and elsewhere it's a shop, as it is in *Repairs*, *Furniture*, *Kids’ clothes* and *Toys*. Such a bill's amount is the average of its last twelve, or the last one's when it's yearly.
 - **A new price** is said, at the latest payment's exchange rate, while it's less than a year old, when both the old and the new one are the same each time. A price in another currency, a little different every month, hasn't changed.
 - **It has ended** when its last payment is more than 38 days (380 for a yearly one) before the latest line of its account.
-
-### Giving pay a job
-
-With `payJobs` in `library.json` (`PayJobs`), the money in the accounts on budget has jobs: spending on a group, everything else, tax, an account off budget, a one-off of the main plan, or the cushion (`JobTarget`). Tracker's `PayPlan` works out what each has left. It's off without `payJobs`.
-
-- **What's stored** is the first month (`since`), what each job had when it began (`start`), and what each month gave each job (`months`). Moving money from one job to another adds to one and takes from the other in the same month. What's left isn't stored, so changing a line, a category or a split works it out again.
-- **What's left** of a job is its start and what it was given, less what its lines used since: a group's spending, tax ([The budget month](#the-budget-month)), and what moved to the account. A group without a budget that was never given anything is part of everything else. A transfer larger than what was kept for it takes the rest from the cushion. A month's budget isn't added by itself: only pay fills a category up.
-- **It always adds up.** What every job has left, the pay without a job and the cushion are what's in the accounts on budget (`Valuator.budgetBalance(of:in:on:)`). The cushion is the rest, so anything no job explains lands there: a one-off, money back from savings, a balance that rose without a line. A balance that fell without one counts as spent, on everything else, as in [the budget month](#the-budget-month).
-- **What's in the accounts** is each one's latest value and what lines moved since, those of other accounts included. So a card paid after its last statement isn't owed twice. A card that counts by its payments isn't in it.
-- **Pay** is a month's income and interest lines (`BudgetMonth.recordedIn`). Refunds lower a category's spending, and moves between your accounts and one-offs aren't pay.
-- **The start** leaves each group what its budget has left in the first month, one that [saves up](#filling-up) what it saved, and an account or tax that got its money that month nothing.
-- **What's proposed** (`PayPlan.proposal()`): first what's over, then tax, then each group back to its budget, then what saves up (its budget again, until it's full) and the accounts that get money every month, as far as the pay goes.
-- **It never changes the budget or the last Monday.** The plan counts on the budget being spent and the rest being kept, wherever it's kept. Only giving spending more than its budget (`PayPlan.beyondBudget(_:)`) would, and the app shows that as a one-off cost before it's saved. The date itself moves once the money is spent.
 
 ### Credit cards
 
@@ -292,7 +267,7 @@ A card's purchases and the payment of its bill are the same money. A card on bud
 
 - **Valuations:** an optional `saved` field, and optional `moneyIn` and `moneyOut` for cash and savings accounts ([Money in and out](#money-in-and-out)).
 - **Monthly history files:** a list of `indices` (consumer price index values).
-- **Bank lines** in the monthly history files: an optional `category` on spending lines; **`library.json`:** an optional `categories` list ([Where your money went](#where-your-money-went)), whose groups can save up ([Filling up](#filling-up)).
+- **Bank lines** in the monthly history files: an optional `category` on spending lines; **`library.json`:** an optional `categories` list ([Where your money went](#where-your-money-went)).
 - **A new `projections/` folder:** baselines and headlines. They are the one deliberate exception to "only inputs are stored", because they record what you expected at the time.
 
 Details are in the [schemas](schema/).

@@ -140,7 +140,7 @@
           }
         },
         "lines": {
-          "description": "What the spending is for (PLANNER.md, Spending lines). Those without dates are parts of working and retired, and the plan doesn't read them. Those with dates are on top of both. Each has its own id (warning planner.spendingLineIDs).",
+          "description": "Costs for a while (PLANNER.md, Spending lines), with from, until or both, on top of working and retired. Those without dates are parts of the two, and nothing reads them: earlier versions of the app kept budgets in them. Each has its own id (warning planner.spendingLineIDs).",
           "type": "array",
           "items": { "$ref": "#/$defs/spendingLine" }
         },

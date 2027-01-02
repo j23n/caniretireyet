@@ -10,8 +10,8 @@ struct PlanTrialTests {
         var plan = Sample.plan(retire: .earliest, endAge: 95, working: "36000", retired: "30000",
                                work: [Sample.work(from: "2026-01-01", net: "50000")],
                                pensions: [PlanPension(name: "State", fromAge: 67, perYear: 12_000)])
-        plan.spending.lines = [PlanSpendingLine(id: "home", working: 12_000, retired: 10_000),
-                               PlanSpendingLine(id: "eating-out", working: 3_600, retired: 3_600)]
+        plan.spending.lines = [PlanSpendingLine(id: "nursery", working: 12_000, retired: 10_000, until: "2030-08-31"),
+                               PlanSpendingLine(id: "loan", working: 3_600, retired: 3_600, until: "2035-12-31")]
         plan.events = [PlanEvent(name: "Car", timing: .year(2030), amount: -20_000),
                        PlanEvent(name: "Roof", timing: .year(2035), amount: -15_000)]
         return plan
@@ -29,8 +29,8 @@ struct PlanTrialTests {
         return (trial, goesOn)
     }
 
-    static func setHome(_ plan: inout PlanDocument, _ working: Decimal) {
-        plan.spending.set(PlanSpendingLine(id: "home", working: working, retired: 10_000))
+    static func setNursery(_ plan: inout PlanDocument, _ working: Decimal) {
+        plan.spending.lines[0].working = working
     }
 
     @Test func aChangeMovesTheDay() async throws {
@@ -106,27 +106,22 @@ struct PlanTrialTests {
 
     /// Keeping the trial saves its draft, which leaves nothing to try.
     @Test func aKeptTrialIsEmpty() {
-        let (trial, goesOn) = Self.trial({ Self.setHome(&$0, 9_000) }, onto: { Self.setHome(&$0, 9_000) })
+        let (trial, goesOn) = Self.trial({ Self.setNursery(&$0, 9_000) }, onto: { Self.setNursery(&$0, 9_000) })
         #expect(goesOn && trial.isEmpty)
-        let (unchanged, _) = Self.trial({ _ in }, onto: { Self.setHome(&$0, 9_000) })
+        let (unchanged, _) = Self.trial({ _ in }, onto: { Self.setNursery(&$0, 9_000) })
         #expect(unchanged.isEmpty)
     }
 
-    /// Each side's lines move the totals, and what no line is for, 20,400
-    /// while working, stays.
-    @Test func totalsFollowTheLinesOfBoth() {
-        let (trial, _) = Self.trial({ Self.setHome(&$0, 9_000) }, onto: {
-            $0.spending.set(PlanSpendingLine(id: "eating-out", working: 4_800, retired: 3_600))
-            $0.spending.set(PlanSpendingLine(id: "travel", working: 2_000, retired: 4_000))
+    @Test func linesAndTotalsAreThoseOfBoth() {
+        let (trial, _) = Self.trial({ Self.setNursery(&$0, 9_000) }, onto: {
+            $0.spending.working = 30_000
+            $0.spending.lines[1].working = 4_800
+            $0.spending.lines.append(PlanSpendingLine(id: "dog", working: 2_000, retired: 2_000, until: "2040-12-31"))
         })
         let spending = trial.draft.spending
-        #expect(spending.lines.map(\.id) == ["home", "eating-out", "travel"])
+        #expect(spending.lines.map(\.id) == ["nursery", "loan", "dog"])
         #expect(spending.lines.map(\.working) == [9_000, 4_800, 2_000])
-        #expect(spending.working == 36_200 && spending.rest(.working) == 20_400)
-        #expect(spending.retired == 34_000)
-
-        let (total, _) = Self.trial({ $0.spending.working = 30_000 }, onto: { Self.setHome(&$0, 13_000) })
-        #expect(total.draft.spending.working == 31_000 && total.draft.spending.rest(.working) == 14_400)
+        #expect(spending.working == 30_000 && spending.retired == 30_000)
     }
 
     @Test func listsTakeTheItemsOfBoth() {
@@ -176,7 +171,7 @@ struct PlanTrialTests {
     }
 
     @Test func aTrialEndsWhenWhatItChangedIsGone() {
-        let (line, goesOn) = Self.trial({ Self.setHome(&$0, 9_000) }, onto: { $0.spending.removeLine("home") })
+        let (line, goesOn) = Self.trial({ Self.setNursery(&$0, 9_000) }, onto: { $0.spending.lines.removeFirst() })
         #expect(!goesOn && line.isEmpty)
         let (event, stays) = Self.trial({ $0.events[0].amount = -1; $0.endAge = 90 }, onto: { $0.events.remove(at: 0) })
         #expect(!stays && event.isEmpty)
