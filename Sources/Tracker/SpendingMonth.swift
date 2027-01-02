@@ -167,6 +167,7 @@ extension Valuator {
     /// Several months of `library` (``spendingMonth(_:in:)``), in the order
     /// given, which reads the lines and the balances once.
     public func spendingMonths(_ months: [YearMonth], in library: Library) -> [SpendingMonth] {
+        guard !months.isEmpty else { return [] }
         let records = SpendingRecords(accounts: spendingAccounts, in: library)
         return months.map { spendingMonth($0, records: records, in: library) }
     }
