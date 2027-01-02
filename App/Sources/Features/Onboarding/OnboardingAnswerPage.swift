@@ -33,6 +33,7 @@ struct OnboardingAnswerPage: View {
         .background {
             // The sun sets above the small print, where white can't be read on it.
             DuskBackground(horizonHeight: 200)
+                .clipped()
                 .padding(.bottom, 110)
                 .background(DuskBackground.horizon)
                 .ignoresSafeArea()
