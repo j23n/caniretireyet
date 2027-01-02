@@ -153,9 +153,10 @@ extension WhatMoved {
         /// counts it as spent. Below zero, money was spent that Spending
         /// doesn't count.
         public let elsewhere: Decimal
-        /// What loans and mortgages were paid down by, as part of what's
-        /// ``elsewhere``: zero while that isn't above zero, as when they
-        /// were paid from an account that Spending doesn't count.
+        /// What loans and mortgages were paid down by. Zero while
+        /// ``elsewhere`` isn't above zero, as when they were paid from an
+        /// account that Spending doesn't count; more than ``elsewhere`` when
+        /// other money was spent from one.
         public let debtPaid: Decimal
 
         /// Whether paying off debt is all of ``elsewhere``.

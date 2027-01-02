@@ -154,6 +154,8 @@ struct TodayMovedTests {
         #expect(debt.contains("650") && debt.hasSuffix("of what was spent paid off debt, which counts as saved."))
         let mixed = try #require(words(WhatMoved.SpentInMonth(spent: 3_160, elsewhere: 660, debtPaid: 650)))
         #expect(mixed.hasSuffix("The rest of Elsewhere is money that Spending doesn’t count."))
+        let less = try #require(words(WhatMoved.SpentInMonth(spent: 2_550, elsewhere: 50, debtPaid: 500)))
+        #expect(less.hasSuffix("Elsewhere is less than that, because Spending doesn’t count everything you spent."))
         let other = try #require(words(WhatMoved.SpentInMonth(spent: 2_300, elsewhere: -200)))
         #expect(other.hasPrefix("Elsewhere is money that Spending doesn’t count"))
     }

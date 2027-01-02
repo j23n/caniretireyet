@@ -180,7 +180,9 @@ enum TodayMoved {
         if month.debtPaid > 0 {
             let debt = AmountFormat.amount(month.debtPaid, currency: currency, locale: locale)
             words = "\(amount: debt) of what was spent paid off debt, which counts as saved."
-            if !month.isDebtAlone {
+            if month.debtPaid > month.elsewhere {
+                words.append(words: " Elsewhere is less than that, because Spending doesn’t count everything you spent.")
+            } else if !month.isDebtAlone {
                 words.append(words: " The rest of Elsewhere is money that Spending doesn’t count.")
             }
         } else {
