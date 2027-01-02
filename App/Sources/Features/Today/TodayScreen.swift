@@ -79,7 +79,7 @@ struct TodayScreen: View {
             if !toDo.isEmpty { ToDoCard(toDo: toDo) }
             SyncOffer()
             if library.latestCheckIn != nil {
-                TodayLatest(plan: mainPlan, results: latest?.results, today: today, pageWidth: pageWidth)
+                TodayLatest(plan: mainPlan, results: latest?.results, today: today)
             }
             FirmerDateCard(plan: mainPlan)
             notes(hasAnswer: latest?.answer != nil)

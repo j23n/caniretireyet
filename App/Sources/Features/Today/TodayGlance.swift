@@ -12,11 +12,14 @@ struct TodayGlance: View {
     /// The page's width inside its margins.
     let pageWidth: CGFloat
 
+    /// The narrowest page with two columns.
+    static let twoColumns: CGFloat = 640
+
     var body: some View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             SectionHeader("At a glance")
                 .padding(.horizontal, Metrics.xs)
-            if pageWidth >= TodayLatest.twoColumns {
+            if pageWidth >= Self.twoColumns {
                 EqualColumns(spacing: Metrics.m, equalHeights: true) {
                     SpendingGlance()
                     SoFarGlance(plan: plan)

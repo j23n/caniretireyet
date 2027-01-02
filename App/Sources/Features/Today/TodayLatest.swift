@@ -10,8 +10,6 @@ struct TodayLatest: View {
     let plan: PlanDocument?
     let results: PlanResults?
     let today: CalendarDate
-    /// The page's width inside its margins.
-    let pageWidth: CGFloat
 
     @Environment(LibraryStore.self) private var library
     @Environment(PlanStore.self) private var plans
@@ -22,20 +20,10 @@ struct TodayLatest: View {
         VStack(alignment: .leading, spacing: Metrics.m) {
             SectionHeader("The latest")
                 .padding(.horizontal, Metrics.xs)
-            if pageWidth >= Self.twoColumns, let moved {
-                EqualColumns(spacing: Metrics.m, equalHeights: true) {
-                    changed(moved)
-                    milestone
-                }
-            } else {
-                if let moved { changed(moved) }
-                milestone
-            }
+            if let moved { changed(moved) }
+            milestone
         }
     }
-
-    /// The narrowest page with two columns.
-    static let twoColumns: CGFloat = 640
 
     private func changed(_ moved: WhatMoved) -> some View {
         NavigationLink {
@@ -221,7 +209,7 @@ extension IdeaStore.Basis {
     NavigationStack {
         ScrollView {
             TodayLatest(plan: PreviewLibrary.us.settings.mainPlan.flatMap { PreviewLibrary.us.plans[$0] }, results: nil,
-                        today: .today(), pageWidth: 820)
+                        today: .today())
                 .padding()
         }
         .background(Palette.page)
