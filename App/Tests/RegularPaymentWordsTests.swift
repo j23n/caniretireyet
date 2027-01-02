@@ -41,7 +41,7 @@ struct RegularPaymentWordsTests {
         #expect(words.row(found).text == "4 a month, €979")
         #expect(found.monthly.map { words.detail($0).text } == [
             "Rent or mortgage", "Power and heating · on average",
-            "Phone and internet · €4 more since October", "Not sorted",
+            "Phone and internet · €4 more since October", "No category yet",
         ])
         #expect(found.monthly.map { words.emoji($0) } == ["🔑", "💡", "📱", "❔"])
         #expect(found.monthly.map { words.group($0)?.id } == ["home", "bills", "bills", nil])

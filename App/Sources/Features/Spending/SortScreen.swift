@@ -60,7 +60,7 @@ struct SortScreen: View {
                     Label("All of your spending here has a category.", systemImage: "checkmark")
                         .foregroundStyle(Palette.good)
                 } else {
-                    note("The transactions you leave count under Everything else.")
+                    note("The transactions you leave count under No category yet.")
                 }
                 if let error {
                     Text(verbatim: error)

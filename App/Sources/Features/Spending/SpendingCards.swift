@@ -127,8 +127,9 @@ extension SpendingWords {
 /// has to be sorted, and *Edit* for the categories themselves.
 struct SpendingRowsCard: View {
     let months: [SpendingMonth]
-    /// "this month", or "a month" for a year's averages.
-    let period: LocalizedStringKey
+    /// "a month" for a year's averages; `nil` for a month, which the card
+    /// above names.
+    var period: LocalizedStringKey?
     let words: SpendingWords
 
     @Environment(AppNavigation.self) private var navigation
@@ -161,9 +162,11 @@ struct SpendingRowsCard: View {
         } header: {
             SectionHeader("Spending by category") {
                 HStack(alignment: .firstTextBaseline, spacing: Metrics.m) {
-                    Text(period)
-                        .font(.app(.footnote))
-                        .foregroundStyle(Palette.secondaryInk)
+                    if let period {
+                        Text(period)
+                            .font(.app(.footnote))
+                            .foregroundStyle(Palette.secondaryInk)
+                    }
                     Button("Edit") { navigation.spendingSheet = .categories }
                         .textButtonStyle()
                         .accessibilityLabel("Edit categories")

@@ -133,7 +133,7 @@ struct MonthLineEditor: View {
             CategoryChoice(selection: $edit.category, keeping: line.category, add: { newCategory = NewCategoryDraft() })
                 .disabled(!library.canEdit)
             if edit.category == nil {
-                Text("Not sorted: it still counts as spent.")
+                Text("It has no category yet, and still counts as spent.")
                     .font(.app(.caption))
                     .foregroundStyle(Palette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)

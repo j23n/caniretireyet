@@ -151,7 +151,7 @@ enum CashFlowWords {
         case .group(let group): group == .debts ? "Debts paid off" : group.description
         case .category(let id): CategoryBadge.shortName(settings.category(id).name)
         case .otherCategories: "Other categories"
-        case .notSorted: "Not sorted"
+        case .notSorted: SpendingWords.noCategory
         }
     }
 
@@ -329,9 +329,10 @@ private struct CashFlowChart: View {
         case .category(let id):
             Text(verbatim: settings.category(id).effectiveEmoji)
         case .otherCategories:
-            Text(verbatim: "🏷️")
+            Image(systemName: "ellipsis.circle")
+                .foregroundStyle(color(of: role))
         case .notSorted:
-            Text(verbatim: "❔")
+            Text(verbatim: "🏷️")
         default:
             EmptyView()
         }

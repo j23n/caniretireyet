@@ -14,7 +14,7 @@ import Tracker
 /// - What the pay saved, what was spent, and the tax when there's some.
 /// - What was saved, by account group (``CashFlow/splitsSaved``, and only
 ///   without one-offs, which the groups would count too); what was spent,
-///   by category, with *Not sorted* (``CashFlow/splitsSpending``).
+///   by category, with *No category yet* (``CashFlow/splitsSpending``).
 ///
 /// Everything adds up to *Your pay*'s numbers, so the layout only places
 /// them; the view draws it.

@@ -108,7 +108,7 @@ struct SpendingScreen: View {
                     .foregroundStyle(Palette.secondaryInk)
             }
         } else {
-            SpendingRowsCard(months: [month], period: "this month", words: words)
+            SpendingRowsCard(months: [month], words: words)
         }
         MissingCard(notes: words.missing(month, accounts: library.library.accounts))
         regularPayments

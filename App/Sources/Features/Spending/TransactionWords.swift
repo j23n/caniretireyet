@@ -48,7 +48,7 @@ struct TransactionWords {
     func detail(_ kind: MonthLine.Kind, of line: BankLine) -> String {
         switch kind {
         case .spent(let category?): settings.category(category).name
-        case .spent(nil): "Not sorted"
+        case .spent(nil): SpendingWords.noCategory
         case .cameIn: line.statementClass == .interest ? "Interest" : "Income"
         case .tax: "Tax"
         case .moved(let other): moved(to: other, isIn: line.amount > 0)

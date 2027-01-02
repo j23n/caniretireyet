@@ -30,7 +30,7 @@ struct RegularPaymentWords {
 
     /// Under a payment's name: its category, and what's worth knowing.
     func detail(_ payment: RegularPayment) -> AmountSentence {
-        let category = AmountSentence(payment.category.map { settings.category($0).name } ?? "Not sorted")
+        let category = AmountSentence(payment.category.map { settings.category($0).name } ?? SpendingWords.noCategory)
         return ([category] + facts(payment)).joined(separator: " · ")
     }
 
