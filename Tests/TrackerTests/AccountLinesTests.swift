@@ -46,6 +46,30 @@ struct AccountLinesTests {
         #expect(valuator.lines(of: "mutuo", in: library).isEmpty)
     }
 
+    /// The editor says what a move counts as before it's saved, and its month counts it so.
+    @Test func whatAMoveCountsAs() {
+        for (kind, effect, spent, moved, tax): (AccountKind, MoveEffect, Decimal, Decimal, Decimal) in [
+            (.wallet, .neither, 0, 0, 0), (.savings, .saved, 0, 100, 0), (.brokerage, .saved, 0, 100, 0),
+            (.loan, .spent, 100, 0, 0), (.creditCard, .paidCard, 100, 0, 0), (.taxPot, .tax, 0, 0, 100),
+        ] {
+            var library = Self.library()
+            library.months = [:]
+            library.accounts["other"] = Account(id: "other", name: "Other", kind: kind, currency: .eur,
+                                                opened: "2026-12-01")
+            var line = BankLine(account: "conto", date: "2026-11-05", id: "move", amount: -100,
+                                statementClass: .transfer, otherAccount: "other", confirmed: true)
+            library.upsert(line)
+            let month = Valuator(library: library).budgetMonth("2026-11", in: library)
+            #expect(library.effect(ofMoving: line, to: "other") == effect)
+            #expect(month.spent == spent && month.tax == tax, "\(kind)")
+            #expect(month.moves.reduce(0) { $0 + $1.amount } == moved, "\(kind)")
+            line.amount = 100
+            #expect(library.effect(ofMoving: line, to: "other") == .neither)
+        }
+        let library = Self.library()
+        #expect(library.lines(for: "conto").allSatisfy { library.effect(ofMoving: $0, to: nil) == .neither })
+    }
+
     /// The latest of every account together, each as its own month counts it.
     @Test func theLinesOfEveryAccount() {
         let library = Self.library(), valuator = Valuator(library: library)

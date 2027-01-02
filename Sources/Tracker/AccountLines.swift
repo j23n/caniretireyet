@@ -54,12 +54,40 @@ extension Library {
     /// every other one that isn't closed by its day, and the one it names
     /// already. One that opened later is there too: an account added by hand
     /// opens on the day it's added, such as a wallet that cash went into
-    /// before.
+    /// before. What it's worth on its first day has that money in it already.
     public func accountsToMoveMoney(of line: BankLine) -> [Account] {
         accounts.values.filter { account in
             account.id != line.account
                 && (account.closed.map { line.date <= $0 } ?? true || account.id == line.otherAccount)
         }
         .sorted { ($0.name, $0.id) < ($1.name, $1.id) }
+    }
+}
+
+/// What money moved to another account counts as in its month's budget
+/// (docs/PROGRESS.md, "The budget month").
+public enum MoveEffect: Hashable, Sendable {
+    /// Neither came in nor spent: it stays on budget, or comes back to it.
+    case neither
+    /// It went off budget, so the month kept it.
+    case saved
+    /// It paid off a loan or a mortgage.
+    case spent
+    /// It paid a credit card: spent, unless the card's own purchases count.
+    case paidCard
+    /// It was set aside for tax.
+    case tax
+}
+
+extension Library {
+    /// What the money of `line` counts as when it moved to or from `other`;
+    /// `nil` for none of the person's accounts.
+    public func effect(ofMoving line: BankLine, to other: AccountID?) -> MoveEffect {
+        guard let other = other.flatMap({ accounts[$0] }), line.amount < 0, accounts[line.account]?.isOnBudget == true
+        else { return .neither }
+        if other.kind == .creditCard { return .paidCard }
+        if other.kind.isLiability { return .spent }
+        if other.isOnBudget { return .neither }
+        return other.kind == .taxPot ? .tax : .saved
     }
 }

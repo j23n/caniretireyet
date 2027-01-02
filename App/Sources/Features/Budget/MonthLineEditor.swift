@@ -294,15 +294,17 @@ struct OtherAccountPicker: View {
         }
     }
 
-    private var account: Account? { other.flatMap { library.library.accounts[$0] } }
-    private var name: String? { account?.name }
+    private var name: String? { other.flatMap { library.library.accounts[$0]?.name } }
 
-    /// Money that stays on budget, such as cash in a wallet, isn't saved.
     private var note: String {
-        guard let account, !account.isOnBudget else {
-            return "Moved between your own accounts: neither came in nor spent."
+        let name = name ?? ""
+        return switch library.library.effect(ofMoving: line, to: other) {
+        case .neither: "Moved between your own accounts: neither came in nor spent."
+        case .saved: "Not spent. This counts as saved right away, even before \(name) shows the money."
+        case .spent: "Paying off \(name) counts as spent."
+        case .paidCard: "Counts as spent, unless the purchases on \(name) are in the app too."
+        case .tax: "Counts as tax, not as spent."
         }
-        return "Not spent. This counts as saved right away, even before \(account.name) shows the money."
     }
 }
 
