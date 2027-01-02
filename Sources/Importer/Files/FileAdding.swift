@@ -145,7 +145,7 @@ extension Library {
         func counts(_ library: Library) -> [AccountID: Int] {
             var counts: [AccountID: Int] = [:]
             for month in library.months.values {
-                for line in month.lines where !line.isRemoved { counts[line.account, default: 0] += 1 }
+                for line in month.lines where !line.isRemoved && !line.isCorrection { counts[line.account, default: 0] += 1 }
                 for trade in month.trades where trade.source != .onItsWay { counts[trade.account, default: 0] += 1 }
             }
             return counts

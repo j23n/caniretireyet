@@ -134,6 +134,41 @@ extension Records {
         }
     }
 
+    /// Notes the balance that `account` really had at the end of `date`, for
+    /// one whose transactions don't lead to it. What they're off by becomes
+    /// a transaction of its own (``DataSource/correction``), which changes
+    /// with the files added later, and goes once they add up.
+    public mutating func setBalance(_ balance: Decimal, of account: AccountID, on date: CalendarDate, batch: ImportMark? = nil) {
+        type(balance, of: account, on: date, batch: batch)
+        typedValues[ValuationKey(account: account, date: date)]?.isCorrection = true
+    }
+
+    /// What an account's transactions lead to on a day, without the balance
+    /// you set for it.
+    public struct WorkedOutBalance: Hashable, Sendable {
+        /// `nil` when no balance is known yet.
+        public var amount: Decimal?
+        /// Whether balances before and after the day agree with the
+        /// transactions between them, so there's nothing to correct.
+        public var addsUp: Bool
+
+        public init(amount: Decimal? = nil, addsUp: Bool) {
+            self.amount = amount
+            self.addsUp = addsUp
+        }
+    }
+
+    public func workedOutBalance(of account: AccountID, on date: CalendarDate) -> WorkedOutBalance {
+        guard let known = accounts[account] else { return WorkedOutBalance(addsUp: false) }
+        let book = AccountBook(self)
+        let typed = typedValues.values.filter {
+            $0.value.account == account && !($0.isCorrection && $0.value.date >= date)
+        }
+        let balances = BalanceBook(known, entries: book.entries[account] ?? [], files: book.files, typed: typed,
+                                   choices: choices)
+        return WorkedOutBalance(amount: balances.workedOut(on: date), addsUp: balances.addsUp(around: date))
+    }
+
     /// Says what the money of a gap was; `nil` takes the answer back.
     public mutating func answer(_ gap: Gap, _ kind: GapAnswer.Kind?) {
         gapAnswers[gap.key] = kind.map { GapAnswer($0, difference: gap.difference) }

@@ -292,6 +292,122 @@ struct RecordsTests {
         #expect(records.library().valuations(for: Self.checking).isEmpty)
     }
 
+    // MARK: Balances you set
+
+    /// January's file without balances, and what was in the account before it.
+    func plainJanuary() -> Records {
+        var records = records()
+        records.add([file("plain", Self.checking, "2026-01-05", "2026-01-31", [
+            line(Self.checking, "2026-01-05", -200, "Groceries"), line(Self.checking, "2026-01-27", 1500, "Pay"),
+        ])])
+        records.setBalance(1000, of: Self.checking, on: "2026-01-04")
+        return records
+    }
+
+    func correction(_ records: Records) -> BankLine? {
+        records.library().lines(for: Self.checking).first(where: \.isCorrection)
+    }
+
+    @Test("A balance set where the transactions lead elsewhere adds what they're off by, and counts it in nothing")
+    func setBalance() throws {
+        var records = plainJanuary()
+        #expect(correction(records) == nil)
+        #expect(records.workedOutBalance(of: Self.checking, on: "2026-02-10").amount == 2300)
+        records.setBalance(2260, of: Self.checking, on: "2026-02-10")
+        let reading = records.reading()
+        #expect(reading.gaps.isEmpty)
+        #expect(correction(records)?.amount == -40 && correction(records)?.date == "2026-02-10")
+        // January keeps its own end, and its money in and out.
+        #expect(reading.library.valuations(for: Self.checking).map(\.balance) == [1000, 2300, 2260])
+        #expect(value(reading.library, Self.checking, "2026-01-31")?.moneyOut == 200)
+        #expect(value(reading.library, Self.checking, "2026-02-10")?.moneyIn == 0)
+        #expect(value(reading.library, Self.checking, "2026-02-10")?.moneyOut == 0)
+        // Without the one that's set, to set it again.
+        #expect(records.workedOutBalance(of: Self.checking, on: "2026-02-10").amount == 2300)
+        #expect(try JSONDecoder().decode(Records.self, from: JSONEncoder().encode(records)) == records)
+    }
+
+    @Test("A balance set on a file's last day settles a file that doesn't add up")
+    func setBalanceOfFile() {
+        var records = records()
+        records.add([file("off", Self.checking, "2026-01-05", "2026-01-31", opening: 1000, closing: 2260, [
+            line(Self.checking, "2026-01-05", -200, "Groceries"), line(Self.checking, "2026-01-27", 1500, "Pay"),
+        ])])
+        #expect(records.reading().gaps.map(\.difference) == [-40])
+        records.setBalance(2260, of: Self.checking, on: "2026-01-31")
+        #expect(records.reading().gaps.isEmpty)
+        #expect(correction(records)?.amount == -40)
+        // The next file goes on from there.
+        records.add([file("february", Self.checking, "2026-02-01", "2026-02-28", opening: 2260, closing: 2250, at: 2, [
+            line(Self.checking, "2026-02-03", -10, "Coffee"),
+        ])])
+        #expect(records.reading().gaps.isEmpty)
+        #expect(correction(records)?.amount == -40)
+        #expect(records.library().valuations(for: Self.checking).last?.balance == 2250)
+    }
+
+    @Test("Files added later take the place of a correction, as far as they explain it")
+    func correctionShrinks() {
+        var records = plainJanuary()
+        records.setBalance(2200, of: Self.checking, on: "2026-02-10")
+        #expect(correction(records)?.amount == -100)
+        records.add([file("more", Self.checking, "2026-02-01", "2026-02-20", at: 2, [
+            line(Self.checking, "2026-02-03", -70, "Shoes"), line(Self.checking, "2026-02-15", -5, "Gum"),
+        ])])
+        #expect(correction(records)?.amount == -30)
+        #expect(records.library().valuations(for: Self.checking).last?.balance == 2195)
+
+        // Files that add up on both sides of the day need no correction.
+        records.add([january(at: 3), file("bank", Self.checking, "2026-02-01", "2026-02-20", closing: 2225, at: 4, [])])
+        #expect(records.workedOutBalance(of: Self.checking, on: "2026-02-10").addsUp)
+        #expect(correction(records) == nil)
+        #expect(records.library().valuations(for: Self.checking).last?.balance == 2225)
+        #expect(records.reading().gaps.isEmpty)
+    }
+
+    @Test("What was paid later on the day a balance was set isn't a correction")
+    func laterThatDay() {
+        var records = plainJanuary()
+        records.setBalance(2290, of: Self.checking, on: "2026-02-10", batch: "2026-02-10 set")
+        #expect(correction(records)?.amount == -10)
+        records.add([file("more", Self.checking, "2026-02-01", "2026-02-20", at: 2, batch: "2026-02-21 later", [
+            line(Self.checking, "2026-02-10", -10, "Coffee"), line(Self.checking, "2026-02-10", -60, "Dinner"),
+        ])])
+        #expect(correction(records) == nil)
+        #expect(value(records.library(), Self.checking, "2026-02-20")?.balance == 2230)
+    }
+
+    @Test("What you say about a correction stays, and removing it takes the balance back")
+    func sortedCorrection() throws {
+        var records = plainJanuary()
+        records.setBalance(2260, of: Self.checking, on: "2026-02-10")
+        let before = records.library()
+        var after = before
+        var line = try #require(correction(records))
+        line.statementClass = .spending
+        line.category = "groceries"
+        after.upsert(line)
+        records.record(after, over: before)
+        #expect(correction(records)?.category == "groceries")
+        #expect(value(records.library(), Self.checking, "2026-02-10")?.moneyOut == 40)
+        #expect(records.typedValues.values.count(where: \.isCorrection) == 2)
+
+        let sorted = records.library()
+        after = sorted
+        line.removed = true
+        after.upsert(line)
+        var removed = records
+        removed.record(after, over: sorted)
+        #expect(correction(removed) == nil)
+        #expect(removed.library().valuations(for: Self.checking).last?.date == "2026-01-31")
+
+        after = sorted
+        after.removeValuation(ValuationKey(account: Self.checking, date: "2026-02-10"))
+        records.record(after, over: sorted)
+        #expect(correction(records) == nil)
+        #expect(records.typedValues.values.allSatisfy { !$0.isHidden })
+    }
+
     @Test("What was paid in makes the rest of a typed value interest, or what markets did")
     func paidIn() {
         var records = records()
