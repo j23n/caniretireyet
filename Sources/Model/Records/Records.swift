@@ -115,6 +115,14 @@ extension CoveredDays {
     }
 }
 
+extension TypedValue {
+    /// What's left of a balance you set once it's removed: that the value
+    /// it was set over is taken away, if it was.
+    var withoutCorrection: TypedValue? {
+        isHidden ? TypedValue(Valuation(account: value.account, date: value.date), isHidden: true) : nil
+    }
+}
+
 // MARK: - What you say
 
 extension Records {
@@ -132,6 +140,58 @@ extension Records {
             let paid = PaidIn(account: account, date: date, amount: amount, batch: batch)
             paidIn[paid.id] = paid
         }
+    }
+
+    /// Notes the balance that `account` really had at the end of `date`, for
+    /// one whose transactions don't lead to it. What they're off by becomes
+    /// a transaction of its own (``DataSource/correction``), which changes
+    /// with the files added later, and goes once they add up.
+    public mutating func setBalance(_ balance: Decimal, of account: AccountID, on date: CalendarDate, batch: ImportMark? = nil) {
+        let key = ValuationKey(account: account, date: date)
+        let isHidden = typedValues[key]?.isHidden ?? false
+        type(balance, of: account, on: date, batch: batch)
+        typedValues[key]?.isCorrection = true
+        typedValues[key]?.isHidden = isHidden
+    }
+
+    /// Takes a balance you set back, with what you said about its
+    /// correction. What the files say for the day counts again.
+    public mutating func removeBalance(of account: AccountID, on date: CalendarDate) {
+        let key = ValuationKey(account: account, date: date)
+        guard let set = typedValues[key], set.isCorrection else { return }
+        typedValues[key] = set.withoutCorrection
+        choices[BankLineKey(account: account, date: date, id: .correction)] = nil
+    }
+
+    /// What an account's transactions lead to on a day, without the balance
+    /// you set for it.
+    public struct WorkedOutBalance: Hashable, Sendable {
+        /// `nil` when no balance is known yet.
+        public var amount: Decimal?
+        /// Whether balances before and after the day agree with the
+        /// transactions between them, so there's nothing to correct.
+        public var addsUp: Bool
+        /// Whether a balance is known before the day. Without one, the
+        /// difference isn't a transaction: the others are counted from the
+        /// balance you set.
+        public var hasEarlier: Bool
+
+        public init(amount: Decimal? = nil, addsUp: Bool, hasEarlier: Bool) {
+            self.amount = amount
+            self.addsUp = addsUp
+            self.hasEarlier = hasEarlier
+        }
+    }
+
+    public func workedOutBalance(of account: AccountID, on date: CalendarDate) -> WorkedOutBalance {
+        guard let known = accounts[account] else { return WorkedOutBalance(addsUp: false, hasEarlier: false) }
+        let book = AccountBook(self)
+        let typed = typedValues.values.filter { $0.value.account == account }
+            .compactMap { $0.isCorrection && $0.value.date >= date ? $0.withoutCorrection : $0 }
+        let balances = BalanceBook(known, entries: book.entries[account] ?? [], files: book.files, typed: typed,
+                                   choices: choices)
+        return WorkedOutBalance(amount: balances.workedOut(on: date), addsUp: balances.addsUp(around: date),
+                                hasEarlier: balances.hasEarlier(than: date))
     }
 
     /// Says what the money of a gap was; `nil` takes the answer back.

@@ -51,7 +51,7 @@ public struct FilesOverview: Hashable, Sendable {
             ($0.group, $0.name, $0.id) < ($1.group, $1.name, $1.id)
         }
         let files = records.imports()
-        let typed = Dictionary(grouping: records.typedValues.values.filter { !$0.isHidden }, by: \.value.account)
+        let typed = Dictionary(grouping: records.typedValues.values.filter(\.hasValue), by: \.value.account)
         var covered: [AccountID: [ClosedRange<CalendarDate>]] = [:]
         lanes = FileLanes(accounts.map { account in
             func days(_ files: [ImportRecord]) -> [ClosedRange<CalendarDate>] {

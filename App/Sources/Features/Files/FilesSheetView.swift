@@ -17,6 +17,7 @@ struct FilesSheetView: View {
         case .payment(let key): PaymentSheet(payment: key)
         case .account(let id): AccountFilesSheet(account: id)
         case .value(let id): ValueSheet(account: id)
+        case .balance(let id, let date): BalanceSheet(account: id, date: date)
         }
     }
 }
@@ -372,6 +373,14 @@ private struct AccountFilesSheet: View {
                     .padding(.vertical, Metrics.s)
                 }
             }
+            if let row, library.canSetBalance(row.account) {
+                Button("Set Balance…") {
+                    navigation.leaveSheet { $0.show(.balance(account, nil)) }
+                }
+                .textButtonStyle()
+                .padding(.horizontal, Metrics.xs)
+                .disabled(!library.canEdit)
+            }
             Button("Open Account") {
                 navigation.leaveSheet { $0.showAccount(account) }
             }
@@ -488,6 +497,7 @@ private struct ValueSheet: View {
                                     text: $paidIn, prompt: "Optional", suffix: symbol)
                 }
             }
+            .labeledContentStyle(.cardField)
             .onCard()
         } confirm: {
             Button("Save") {
@@ -498,6 +508,104 @@ private struct ValueSheet: View {
             }
             .disabled(amount == nil || paid == .unreadable || !library.canEdit)
         }
+    }
+}
+
+// MARK: - A balance that's set
+
+/// What was really in an account on a day, and what its transactions come
+/// to then. What they're off by is added as one of its own.
+struct BalanceSheet: View {
+    let account: AccountID
+    @State private var date: CalendarDate
+
+    @Environment(LibraryStore.self) private var library
+    @Environment(FilesStore.self) private var files
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
+    @State private var typed = ""
+    @State private var workedOut: Records.WorkedOutBalance?
+
+    /// - Parameter date: the day it starts on; `nil` for today.
+    init(account: AccountID, date: CalendarDate? = nil) {
+        self.account = account
+        _date = State(initialValue: date ?? .today())
+    }
+
+    var body: some View {
+        if let account = library.library.accounts[account] {
+            page(account)
+                .onAppear {
+                    guard typed.isEmpty, let balanceSet else { return }
+                    typed = AmountInput.balanceText(for: balanceSet, isLiability: account.kind.isLiability, locale: locale)
+                }
+                .task(id: date) { await workOut() }
+        }
+    }
+
+    /// The balance that's set for the day already.
+    private var balanceSet: Decimal? {
+        let value = library.records.typedValues[ValuationKey(account: account, date: date)]
+        return value?.isCorrection == true ? value?.value.balance : nil
+    }
+
+    private func page(_ account: Account) -> some View {
+        let isLiability = account.kind.isLiability
+        let amount = AmountInput.balance(from: typed, isLiability: isLiability, locale: locale)
+        let words = FilesWords(today: .today(), locale: locale)
+        return FilePage(title: "Set Balance", close: "Cancel") {
+            VStack(spacing: Metrics.m) {
+                FormNumberField(title: isLiability ? "Owed" : "Balance", text: $typed,
+                                prompt: workedOut?.amount.map {
+                                    AmountInput.balanceText(for: $0, isLiability: isLiability, maxDigits: 2, locale: locale)
+                                } ?? "",
+                                suffix: AmountFormat.symbol(for: account.currency, locale: locale))
+                Divider()
+                LabeledContent("On") {
+                    DatePicker("On", selection: day, in: ...CalendarDate.today().dateValue, displayedComponents: .date)
+                        .labelsHidden()
+                        .personalControl()
+                }
+            }
+            .labeledContentStyle(.cardField)
+            .onCard()
+            if let workedOut, let line = words.balance(amount, workedOut: workedOut, in: account) {
+                AmountSentenceText(line)
+                    .font(.app(.subheadline))
+                    .foregroundStyle(Palette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Metrics.xs)
+            }
+            if balanceSet != nil {
+                Button("Remove This Balance", role: .destructive) {
+                    dismiss()
+                    files.removeBalance(of: account.id, on: date)
+                }
+                .textButtonStyle()
+                .foregroundStyle(Palette.critical)
+                .padding(.horizontal, Metrics.xs)
+                .disabled(!library.canEdit)
+            }
+        } confirm: {
+            Button("Save") {
+                guard let amount else { return }
+                dismiss()
+                files.setBalance(amount, of: account.id, on: date, saying: words.balanceSet(amount, on: date, in: account))
+            }
+            .disabled(amount == nil || workedOut?.addsUp != false || !library.canEdit)
+        }
+    }
+
+    private var day: Binding<Date> {
+        Binding { date.dateValue } set: { date = CalendarDate($0, in: .current) }
+    }
+
+    /// In the background: it reads every file's transactions.
+    private func workOut() async {
+        workedOut = nil
+        let records = library.records, account = account, date = date
+        let found = await Task.detached(priority: .userInitiated) { records.workedOutBalance(of: account, on: date) }.value
+        if !Task.isCancelled { workedOut = found }
     }
 }
 

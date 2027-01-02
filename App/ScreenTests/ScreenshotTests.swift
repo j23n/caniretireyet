@@ -244,16 +244,24 @@ struct ScreenshotTests {
         try await ScreenCapture.keep(root(model), named: "today-files-added") { true }
     }
 
-    /// The Files page's sheets: an account's files, typing a value, and whose a file is.
+    /// The Files page's sheets: an account's files, typing a value, setting a balance, and whose a file is.
     @Test func fileSheets() async throws {
         let model = ScreenLaunch(.us, screen: .filesAdded, calculates: false).model()
         await model.start()
         while model.files.latest == nil { try await Task.sleep(for: .milliseconds(200)) }
-        var sheets: [(String, FilesSheet)] = [("files-account", .account("checking")), ("files-value", .value("401k"))]
+        var sheets: [(String, FilesSheet)] = [("files-account", .account("checking")), ("files-value", .value("401k")),
+                                               ("files-balance", .balance("checking", nil))]
         if let waiting = model.files.overview().unfiled.first { sheets.append(("files-whose", .filing(waiting.id))) }
         for (name, sheet) in sheets {
             try await ScreenCapture.keep(FilesSheetView(sheet: sheet).appEnvironment(model), named: name) { true }
         }
+        // One that's off, and the correction among the account's transactions.
+        model.files.setBalance(16_700, of: "checking", on: "2026-12-31", saying: "Set")
+        await model.files.settle()
+        try await ScreenCapture.keep(FilesSheetView(sheet: .balance("checking", "2026-12-31")).appEnvironment(model),
+                                     named: "files-balance-set") { true }
+        try await ScreenCapture.keep(NavigationStack { AccountTransactionsScreen(id: "checking").appDestinations() }
+            .appEnvironment(model), named: "files-balance-correction") { true }
     }
 
     @Test func addTrade() async throws {

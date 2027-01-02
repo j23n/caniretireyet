@@ -104,6 +104,11 @@ extension Records {
             typedLines[key] = change.after
             return
         }
+        if before.isCorrection, change.after?.isRemoved ?? true {
+            // Without it, the balance you set doesn't hold either.
+            removeBalance(of: key.account, on: key.date)
+            return
+        }
         var choice = choices[key] ?? LineChoice()
         if let after = change.after {
             choice.note(from: before, to: after)
@@ -136,6 +141,10 @@ extension Records {
         let key = change.key
         guard let value = change.after else {
             guard change.before?.source != .onItsWay else { return }
+            if typedValues[key]?.isCorrection == true {
+                removeBalance(of: key.account, on: key.date)
+                return
+            }
             let isTyped = typedValues[key].map { !$0.isHidden } ?? false
             typedValues[key] = nil
             paidIn = paidIn.filter { $0.value.account != key.account || $0.value.date != key.date }
@@ -145,6 +154,13 @@ extension Records {
             return
         }
         guard value.source != .onItsWay else { return }
+        if var set = typedValues[key], set.isCorrection {
+            // Its money in and out follow from the transactions.
+            if change.before?.balance != value.balance { set.value.balance = value.balance }
+            set.value.note = value.note
+            typedValues[key] = set
+            return
+        }
         if let before = change.before, typedValues[key] == nil, before.withoutMoney == value.withoutMoney,
            imports.values.contains(where: { $0.covers(key.date, of: key.account) }) {
             return

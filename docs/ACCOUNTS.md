@@ -41,6 +41,7 @@ Some accounts have no file to import: a home's value is an estimate, a pension f
   - **Savings** (`Account.typedValuesRecordMoneyInOut`): what came in from outside your accounts, what went out to outside them, and the interest (`moneyIn`, `moneyOut`, `interest`), as a statement's value records them. Its saved is still the change less the interest.
   - **Investments** (brokerage, crypto, metals), **pension funds, TFR, property and other accounts** (`Account.typedValuesRecordSaved`): what was added (`saved`, *You added* or *Paid in*). The rest of the change is markets. A typed investment value without it saved an unknown amount, as an import without a saved column does ([Saved](#saved)).
   - **Belongings and debts** record a balance only: their saved is the whole change. A debt's is typed as what's owed and stored negative.
+- **Accounts with a bank's files** have *Set Balance…* in place of typing a past value, current accounts and credit cards too ([UI.md](UI.md#setting-a-balance)). It asks for the balance only: the transactions say what moved, and a correction the rest.
 - **Imports still work.** An imported value stays as its file wrote it; only typed ones can be edited. A typed value on the same date as another replaces it.
 - **Starting estimates** (first launch's round amounts, tagged `estimate`) take typed values whatever their kind, until they're closed, so a rough amount can be corrected before the real accounts are imported (`Account.acceptsTypedValues`).
 

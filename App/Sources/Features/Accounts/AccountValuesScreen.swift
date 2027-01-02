@@ -10,6 +10,7 @@ struct AccountValuesScreen: View {
     let id: AccountID
 
     @Environment(LibraryStore.self) private var library
+    @Environment(AppNavigation.self) private var navigation
     @State private var edits = AccountEdits()
 
     var body: some View {
@@ -22,7 +23,14 @@ struct AccountValuesScreen: View {
                 #endif
                 .toolbar {
                     ToolbarItemGroup(placement: .primaryAction) {
-                        if account.acceptsTypedValues, !account.isClosed {
+                        if library.canSetBalance(account) {
+                            Button {
+                                navigation.show(.balance(id, nil))
+                            } label: {
+                                Label("Set Balance…", systemImage: "equal.circle")
+                            }
+                            .disabled(!library.canEdit)
+                        } else if account.acceptsTypedValues, !account.isClosed {
                             Button {
                                 edits.action = AccountAction(.updateValue, id)
                             } label: {
@@ -39,6 +47,10 @@ struct AccountValuesScreen: View {
         }
     }
 
+    private func isEditable(_ row: AccountValuationRow, _ data: AccountDetailData) -> Bool {
+        data.isEditable(row) || library.isSetBalance(row.id)
+    }
+
     #if os(macOS)
     /// One scrolling page: the table is as tall as its lines (`PageTable`).
     private func content(_ data: AccountDetailData) -> some View {
@@ -52,7 +64,7 @@ struct AccountValuesScreen: View {
                         rows: data.valuations, currency: data.currency,
                         showsMoneyInOut: data.valuationsShowMoneyInOut,
                         showsInterest: data.valuationsShowInterest,
-                        editable: library.canEdit ? Set(data.valuations.filter(data.isEditable).map(\.id)) : [],
+                        editable: library.canEdit ? Set(data.valuations.filter { isEditable($0, data) }.map(\.id)) : [],
                         edit: { edits.action = AccountAction(.editValue($0), id) },
                         delete: { edits.deletion = .valuation($0) })
                 }
@@ -111,7 +123,7 @@ struct AccountValuesScreen: View {
     /// read-only.
     @ViewBuilder
     private func row(_ row: AccountValuationRow, _ data: AccountDetailData) -> some View {
-        if data.isEditable(row) {
+        if isEditable(row, data) {
             Button {
                 edits.action = AccountAction(.editValue(row.id), id)
             } label: {

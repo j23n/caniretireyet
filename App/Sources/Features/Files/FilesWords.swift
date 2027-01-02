@@ -68,6 +68,36 @@ struct FilesWords {
         return (days + shown).joined(separator: " · ")
     }
 
+    // MARK: A balance that's set
+
+    /// Under a balance that's being set: what the transactions come to on
+    /// that day, and what happens with the difference, if it becomes a
+    /// transaction. `nil` when no balance is known to count from.
+    func balance(_ typed: Decimal?, workedOut: Records.WorkedOutBalance, in account: Account) -> AmountSentence? {
+        guard let amount = workedOut.amount else { return nil }
+        let comes = money(amount, in: account)
+        if workedOut.addsUp {
+            return "Your files add up on this day, to \(amount: comes). There’s nothing to correct."
+        }
+        guard let typed, typed != amount, workedOut.hasEarlier else { return "Your transactions come to \(amount: comes)." }
+        let off = AmountFormat.amount(abs(typed - amount), currency: account.currency, precision: .cents, locale: locale)
+        return "Your transactions come to \(amount: comes). The difference of \(amount: off) is added as a transaction. "
+            + "It isn’t counted as spent or as income until you sort it."
+    }
+
+    /// "Checking is now $2,260.00", "Checking is $2,260.00 on Jan 2".
+    func balanceSet(_ amount: Decimal, on date: CalendarDate, in account: Account) -> AmountSentence {
+        let shown = money(amount, in: account)
+        if date == today { return "\(account.name) is now \(amount: shown)" }
+        return "\(account.name) is \(amount: shown) on \(day(date))"
+    }
+
+    /// A debt's as what's owed.
+    private func money(_ amount: Decimal, in account: Account) -> String {
+        AmountFormat.amount(account.kind.isLiability ? -amount : amount, currency: account.currency, precision: .cents,
+                            locale: locale)
+    }
+
     // MARK: What happened
 
     static func added(_ count: Int) -> String { count == 1 ? "1 file added" : "\(count) files added" }

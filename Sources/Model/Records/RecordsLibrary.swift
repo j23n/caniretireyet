@@ -15,6 +15,20 @@ public struct MoneyOnItsWay: Hashable, Sendable {
 extension DataSource {
     /// Worked out: money on its way (``MoneyOnItsWay``). It isn't saved.
     public static let onItsWay: DataSource = "onItsWay"
+    /// Worked out: what an account's transactions are off by from a balance
+    /// you set (``Records/setBalance(_:of:on:batch:)``). It isn't saved,
+    /// only what you say about it is.
+    public static let correction: DataSource = "correction"
+}
+
+extension BankLineID {
+    /// A correction's, of which a day has at most one.
+    static let correction: BankLineID = "correction"
+}
+
+extension BankLine {
+    /// Whether it's what a balance you set is off by.
+    public var isCorrection: Bool { source == .correction }
 }
 
 /// What the records lead to: the library, and what is open in it. Work it out
@@ -46,6 +60,7 @@ extension Records {
 
         let trades = book.trades
         var values: [Valuation] = []
+        var corrections: [BankLine] = []
         var gaps: [Gap] = []
         var pairs: [PaymentPair] = []
         var lastKnown: [AccountID: (date: CalendarDate, balance: Decimal?)] = [:]
@@ -65,7 +80,9 @@ extension Records {
                 lastKnown[account.id] = (last, nil)
                 continue
             }
-            let balances = BalanceBook(account, entries: book.entries[account.id] ?? [], files: book.files, typed: typed)
+            let balances = BalanceBook(account, entries: book.entries[account.id] ?? [], files: book.files, typed: typed,
+                                       choices: choices)
+            corrections += balances.lines.filter(\.isCorrection)
             values += balances.values(answers: gapAnswers, paidIn: paid)
             if let last = balances.known.last { lastKnown[account.id] = (max(last.date, covered ?? last.date), last.amount) }
             let open = openQuestions(of: balances, in: book)
@@ -88,7 +105,7 @@ extension Records {
             }
         }
 
-        library.months = months(values: values, lines: book.entries.values.flatMap { $0.map(\.line) }, trades: allTrades,
+        library.months = months(values: values, lines: book.entries.values.flatMap { $0.map(\.line) } + corrections, trades: allTrades,
                                 files: book.files)
         library.countWallets()
         return RecordsReading(library: library, gaps: gaps.sorted { ($0.from, $0.account) < ($1.from, $1.account) },
@@ -106,7 +123,7 @@ extension Records {
                 byDate[value.date] = value
             }
         }
-        for typed in typed { byDate[typed.value.date] = typed.isHidden ? nil : typed.value }
+        for typed in typed { byDate[typed.value.date] = typed.hasValue ? typed.value : nil }
         var values = byDate.values.sorted { $0.date < $1.date }
         guard !paidIn.isEmpty else { return values }
         for place in values.indices.dropFirst() where values[place].saved == nil && account.asksForSaved(of: values[place]) {

@@ -262,6 +262,22 @@ final class FilesStore {
         }
     }
 
+    /// Notes what an account really had on a day, where its transactions
+    /// don't lead to it. A first balance takes its part of the round amount
+    /// of first launch it belongs to.
+    func setBalance(_ balance: Decimal, of account: AccountID, on date: CalendarDate, saying words: AmountSentence) {
+        let batch = ImportMark(on: .today(), device: EncryptedSyncStore.deviceName)
+        change(saying: words) { records in
+            let before = records.library()
+            records.setBalance(balance, of: account, on: date, batch: batch)
+            records.replaceGuesses(month: nil, since: before, today: .today())
+        }
+    }
+
+    func removeBalance(of account: AccountID, on date: CalendarDate) {
+        change(saying: "Balance removed") { $0.removeBalance(of: account, on: date) }
+    }
+
     /// Takes the last change back.
     func undo() {
         guard let change = notice?.change else { return }

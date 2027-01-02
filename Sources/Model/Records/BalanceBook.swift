@@ -23,22 +23,26 @@ struct BalanceBook {
     }
 
     let account: Account
-    /// The transactions that count, by day.
-    let lines: [BankLine]
+    /// The transactions that count, by day, with the corrections.
+    private(set) var lines: [BankLine]
     /// The days its bank's files cover.
     let days: [CoveredDays]
     private(set) var known: [Known] = []
     private(set) var breaks: [Break] = []
+    /// Those of ``known`` that were given, not worked out.
+    private var given: [Known] = []
     /// The days whose value you deleted.
     private let hidden: Set<CalendarDate>
     /// ``lines`` added up: the total before each one.
-    private let totals: [Decimal]
+    private var totals: [Decimal]
 
-    init(_ account: Account, entries: [AccountBook.Entry], files: [ImportRecord], typed: [TypedValue]) {
+    /// What you said about a correction, by its key, is in `choices`.
+    init(_ account: Account, entries: [AccountBook.Entry], files: [ImportRecord], typed: [TypedValue],
+         choices: [BankLineKey: LineChoice]) {
         self.account = account
         let counted = entries.filter { !$0.line.isRemoved }
         lines = counted.map(\.line)
-        totals = lines.reduce(into: [Decimal(0)]) { $0.append($0[$0.count - 1] + $1.amount) }
+        totals = Self.totals(of: lines)
         // A broker's file has no balances, and its trades don't lead to one here.
         days = CoveredDays.joined(files.filter { file in !file.trades.contains { $0.account == account.id } }
             .flatMap { $0.days(of: account.id) })
@@ -61,14 +65,86 @@ struct BalanceBook {
         for typed in typed {
             if typed.isHidden {
                 byDate[typed.value.date] = nil
-            } else if let amount = typed.value.balance ?? typed.value.cash {
+            } else if !typed.isCorrection, let amount = typed.value.balance ?? typed.value.cash {
                 byDate[typed.value.date] = Known(date: typed.value.date, amount: amount, typed: typed)
             }
         }
         hidden = Set(typed.filter(\.isHidden).map(\.value.date))
-        known = byDate.values.sorted { $0.date < $1.date }
+        given = byDate.values.sorted { $0.date < $1.date }
+        for typed in typed.filter(\.isCorrection).sorted(by: { $0.value.date < $1.value.date }) {
+            correct(to: typed, entries: counted, files: files, choices: choices)
+        }
+        known = given
         addEnds()
         findBreaks()
+    }
+
+    private static func totals(of lines: [BankLine]) -> [Decimal] {
+        lines.reduce(into: [Decimal(0)]) { $0.append($0[$0.count - 1] + $1.amount) }
+    }
+
+    // MARK: Balances you set
+
+    /// What the transactions lead to on `date`: from the balance given
+    /// before it, or else from the next one. `nil` without any.
+    func workedOut(on date: CalendarDate) -> Decimal? {
+        if let before = given.last(where: { $0.date < date }) {
+            return before.amount + total(after: before.date, through: date)
+        }
+        return given.first { $0.date >= date }.map { $0.amount - total(after: date, through: $0.date) }
+    }
+
+    /// Whether a balance was given before `date`, to count what the
+    /// transactions are off by from.
+    func hasEarlier(than date: CalendarDate) -> Bool { given.contains { $0.date < date } }
+
+    /// Whether the transactions lead from a balance given before `date` to
+    /// one given after it, so there's nothing to correct between them.
+    func addsUp(around date: CalendarDate) -> Bool {
+        guard let before = given.last(where: { $0.date < date }), let after = given.first(where: { $0.date > date })
+        else { return false }
+        return after.amount - before.amount == total(after: before.date, through: after.date)
+    }
+
+    /// Takes a balance you set, and adds what the transactions are off by as
+    /// one of its own on that day. A balance that isn't needed anymore,
+    /// because files add up around it, doesn't count.
+    private mutating func correct(to typed: TypedValue, entries: [AccountBook.Entry], files: [ImportRecord],
+                                  choices: [BankLineKey: LineChoice]) {
+        let date = typed.value.date
+        guard var amount = typed.value.balance, !addsUp(around: date) else { return }
+        if hasEarlier(than: date), let worked = workedOut(on: date), worked != amount {
+            if Self.isFromLater(amount - worked, on: date, since: typed, entries: entries, files: files) {
+                amount = worked
+            } else {
+                var line = BankLine(account: account.id, date: date, id: .correction, amount: amount - worked,
+                                    text: "Balance correction", statementClass: .ignore, confirmed: true,
+                                    source: .correction)
+                choices[line.key]?.apply(to: &line)
+                line.removed = nil
+                lines.insert(line, at: end(date))
+                totals = Self.totals(of: lines)
+            }
+        }
+        given.removeAll { $0.date == date }
+        given.append(Known(date: date, amount: amount, typed: typed))
+        given.sort { $0.date < $1.date }
+    }
+
+    /// Whether a balance set during its own day is only off by transactions
+    /// of that day that came after it: some that files added on a later day
+    /// have, and no earlier one.
+    private static func isFromLater(_ difference: Decimal, on date: CalendarDate, since typed: TypedValue,
+                                    entries: [AccountBook.Entry], files: [ImportRecord]) -> Bool {
+        guard typed.batch?.day == date else { return false }
+        let later = entries.filter { entry in
+            entry.line.date == date && !entry.files.isEmpty
+                && entry.files.allSatisfy { files[$0].batch.day.map { $0 > date } ?? false }
+        }.map(\.line.amount)
+        // Every sum of some of them; a day with more is left alone.
+        guard !later.isEmpty, later.count <= 10 else { return false }
+        return later.reduce(into: Set([Decimal(0)])) { sums, amount in sums.formUnion(sums.map { $0 + amount }) }
+            .contains(-difference)
     }
 
     /// The amount of the transactions after `from` through `through`.
@@ -167,6 +243,8 @@ struct BalanceBook {
         var value = point.typed?.value
             ?? Valuation(account: account.id, date: point.date, balance: point.amount, note: point.given?.note,
                          source: .import, betweenCheckIns: !point.date.isEndOfMonth)
+        let isSet = point.typed?.isCorrection == true
+        if isSet { value.balance = point.amount }
         defer { values.append(value) }
         guard let previous, account.kind.recordsMoneyInOut else {
             if account.asksForSaved(of: value), value.saved == nil, point.typed != nil, let previous {
@@ -178,7 +256,7 @@ struct BalanceBook {
         let inside = lines(after: previous.date, through: point.date)
         var amounts = inside.reduce(LineAmounts()) { $0 + $1.amounts(recordsInterest: account.kind.recordsInterest) }
         let difference = point.amount - previous.amount - total(after: previous.date, through: point.date)
-        if difference == 0, !inside.isEmpty || covers(after: previous.date, through: point.date) {
+        if difference == 0, isSet || !inside.isEmpty || covers(after: previous.date, through: point.date) {
             write(amounts, to: &value)
         } else if let typed = point.typed, typed.value.hasMoneyInOut {
             takeWhatIsCounted(from: typed, to: &value, after: previous.date, counted: values)

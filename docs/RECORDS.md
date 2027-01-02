@@ -19,6 +19,7 @@ So files can come in any order, at any time. The same records always lead to the
 | Trade change (`TradeChange`) | the trade | A file's trade as you corrected it, or that you deleted it. |
 | Typed transaction or trade | its own key | What no file has, such as what you paid in cash. |
 | Typed value (`TypedValue`) | account and day | What an account was worth, when you typed it. Converted values keep the money in and out they had, and the day those count from. |
+| Set balance (`TypedValue.isCorrection`) | account and day | What was really in an account with a bank's files, when its transactions don't lead to it. |
 | Paid in (`PaidIn`) | a random ID | Money paid into an account whose values are typed. |
 | Gap answer (`GapAnswer`) | account and the two days around the gap | What money that no file explains was. Without balances, only that you know about the gap. |
 | Payment answer (`PaymentAnswer`) | the two transactions | One payment or two. |
@@ -32,6 +33,8 @@ So files can come in any order, at any time. The same records always lead to the
 **One payment or two.** Only when the balances don't add up because of such a pair does `repeatedPayments` list it. A file's transaction can be such a pair with one you typed, too. Your answer is kept either way. When you typed the payment yourself and say that it is one, the file's counts, with what you said about yours.
 
 **Balances.** A file's balance on its last day is the balance of the moment the file was made. What a later file has for that day is added to it. From a known balance, the transactions give the balance on the day before a file's first day, on its last day, and at the end of each month in between.
+
+**Balances you set.** `setBalance` notes what an account really had at the end of a day. What its transactions are off by from there, counted from the balance before it, becomes a transaction of that day: "Balance correction", with the source `correction`, not counted as spent or as income. It isn't saved. What you say it is, such as a category, is a choice like any other. So it follows the files: one that brings what was missing makes it smaller, and once the transactions lead from a balance before the day to one after it, the set balance counts for nothing. On its own day it counts in place of the bank's balance. Without an earlier balance there's nothing to correct, and the set one is where the others are counted from: when a later balance disagrees with it, that's a gap like any other. A balance set during its own day can be off by what was paid later that day. When transactions of that day, in files added on a later day, make up the difference, there's no correction. Removing the correction or the value takes the set balance back, with what you said about its correction, and a value you had deleted for that day stays deleted.
 
 **Money in and out.** Each value gets the sums of the transactions since the value before. When they don't lead from one balance to the other, a typed value keeps what was typed for it, a gap gets your answer, and anything else is unknown. When a file covers a part of the days that a converted value counts, the value keeps what's left.
 

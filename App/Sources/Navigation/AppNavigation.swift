@@ -70,6 +70,9 @@ enum FilesSheet: Hashable, Sendable {
     case account(AccountID)
     /// What an account whose values are typed is worth today.
     case value(AccountID)
+    /// What an account really had on a day, or today, when its transactions
+    /// don't lead to it.
+    case balance(AccountID, CalendarDate?)
 }
 
 /// A sheet presented over the whole app.

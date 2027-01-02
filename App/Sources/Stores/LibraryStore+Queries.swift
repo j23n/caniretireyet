@@ -38,6 +38,16 @@ extension LibraryStore {
         account.kind != .wallet && !account.isClosed && (!account.recordsTrades || library.trades(for: account.id).isEmpty)
     }
 
+    /// Whether an account's balance can be set where its transactions don't
+    /// lead to it: one with a bank's files.
+    func canSetBalance(_ account: Account) -> Bool {
+        account.kind.hasStatements && account.valuationMode == .balance && !account.isClosed
+            && !records.coverage(of: account.id).isEmpty
+    }
+
+    /// Whether a value is a balance that was set that way.
+    func isSetBalance(_ value: ValuationKey) -> Bool { records.typedValues[value]?.isCorrection == true }
+
     /// The date of the most recent check-in, if any.
     var latestCheckIn: CalendarDate? { library.latestCheckInDate }
 

@@ -137,6 +137,7 @@ What the Files page does ([UI.md](../docs/UI.md#files)). It changes the library'
 
 - `pick()` opens the file picker; `add(_ urls:)` reads files (`AddedFileReader`), adds them (`Records.add`) and shows the page. What was opened before the library is ready waits for `addEarlyFiles()`.
 - `overview(today:)` is what the page shows (Tracker's `FilesOverview`), kept until the library or the last batch changes. `latest` is the batch just added with what's new by account, `unread` the files that couldn't be read, `unknown` what was read of the ones without an account.
+- `setBalance(_:of:on:saying:)` and `removeBalance(of:on:)` are what *Set Balance* saves (`FilesSheet.balance`, `BalanceSheet`), for an account `LibraryStore.canSetBalance(_:)` takes.
 - What a person says: `file(_:to:)`, `add(_ unread:session:)` (columns named by hand), `answer(_:_:)` for missing days and for two payments, `type(_:of:on:paidIn:saying:)`, `remove(_:)`.
 - Every change leaves a `notice`, which `filesNotice()` floats over the page; `undo()` takes the change back and leaves what came after it.
 - After a change, `PlanStore.recordCheckInAnswer(on:)` records the day's answer, price sources are looked up for new instruments, and today's prices are fetched, unless they're turned off in Settings.

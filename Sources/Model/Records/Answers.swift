@@ -73,17 +73,29 @@ public struct TypedValue: Codable, Hashable, Sendable {
     /// Whether it takes the account's value on that day away, such as a
     /// balance of a file that you deleted.
     public var isHidden: Bool
+    /// Whether the account's transactions have to lead to it: what they're
+    /// off by becomes a transaction of its own (``DataSource/correction``),
+    /// until files bring what was missing. One that's hidden too was set over
+    /// a value taken away, which stays away when the balance is removed.
+    public var isCorrection: Bool
 
-    public init(_ value: Valuation, from: CalendarDate? = nil, batch: ImportMark? = nil, isHidden: Bool = false) {
+    /// Whether it says what the account was worth, not only that another
+    /// value doesn't count.
+    public var hasValue: Bool { isCorrection || !isHidden }
+
+    public init(_ value: Valuation, from: CalendarDate? = nil, batch: ImportMark? = nil, isHidden: Bool = false,
+                isCorrection: Bool = false) {
         self.value = value
         self.from = from
         self.batch = batch
         self.isHidden = isHidden
+        self.isCorrection = isCorrection
     }
 
     enum CodingKeys: String, CodingKey {
         case value, from, batch
         case isHidden = "hidden"
+        case isCorrection = "correction"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -92,6 +104,7 @@ public struct TypedValue: Codable, Hashable, Sendable {
         from = try c.decodeIfPresent(CalendarDate.self, forKey: .from)
         batch = try c.decodeIfPresent(ImportMark.self, forKey: .batch)
         isHidden = try c.decodeIfPresent(Bool.self, forKey: .isHidden) ?? false
+        isCorrection = try c.decodeIfPresent(Bool.self, forKey: .isCorrection) ?? false
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -100,6 +113,7 @@ public struct TypedValue: Codable, Hashable, Sendable {
         try c.encodeIfPresent(from, forKey: .from)
         try c.encodeIfPresent(batch, forKey: .batch)
         if isHidden { try c.encode(true, forKey: .isHidden) }
+        if isCorrection { try c.encode(true, forKey: .isCorrection) }
     }
 }
 
