@@ -135,7 +135,7 @@ public struct MoneyMonth: Hashable, Sendable, Identifiable {
 }
 
 extension Library {
-    /// The check-ins the check-in list shows (``moneyMonths(next:limit:)``):
+    /// The check-ins with months (``moneyMonths(next:limit:)``):
     /// the dates with a value of an account with months, sorted. A value of
     /// another account alone, such as a pension fund's, isn't one.
     public var moneyCheckInDates: [CalendarDate] {
@@ -188,13 +188,6 @@ extension Library {
             .filter { !$0.lines.isEmpty }
     }
 
-    /// How many check-ins ``moneyMonths(next:limit:)`` lists without a limit.
-    public func moneyMonthCount(next: CalendarDate? = nil) -> Int {
-        let dates = moneyCheckInDates
-        guard let next else { return dates.count }
-        return dates.count + (dates.max().map { next > $0 } ?? true ? 1 : 0)
-    }
-
     /// An account's month up to `through` (``AccountMonth``): its lines
     /// after its value before through that date. `nil` for an account
     /// that isn't in the library.
@@ -213,19 +206,7 @@ extension Library {
                                   lines: inside, amounts: amounts)
         return AccountMonth(account: account, from: previous?.date, through: date, value: value, stretch: stretch)
     }
-
-    /// An account's months after `date`, oldest first: one at each of its
-    /// later values, then the lines after its last, up to `next` when given.
-    /// A change to a month's lines or balance shows here, since each opens
-    /// at the balance before.
-    public func accountMonths(of account: AccountID, after date: CalendarDate,
-                              next: CalendarDate? = nil) -> [AccountMonth] {
-        var ends = valuations(for: account).map(\.date).filter { $0 > date }
-        if let next, next > ends.last ?? date { ends.append(next) }
-        return ends.compactMap { accountMonth(of: account, through: $0) }
-    }
 }
-
 
 // MARK: - Editing a month
 
@@ -241,40 +222,11 @@ extension Library {
         countWallets()
         recordDeposits(changing: before, to: lines)
     }
-
-    /// Sets the balance the bank shows for `account` on `date`, the end of
-    /// a month whose lines are checked against it; a value already on that
-    /// date keeps its other fields. Then the account's money in and out
-    /// are written from its lines again, so the month's lines count into
-    /// it once they add up.
-    public mutating func setBankBalance(_ balance: Decimal, of account: AccountID, on date: CalendarDate) {
-        var value = valuations(for: account).first { $0.date == date }
-            ?? Valuation(account: account, date: date, source: .manual)
-        value.balance = balance
-        upsert(value)
-        countLines(of: account)
-    }
-
-    /// Saves a month's totals typed without lines (docs/IMPORT.md, "Typed
-    /// totals"): the bank's balance on `date`, with what came in, what was
-    /// spent and the tax paid. What moved between your accounts is the
-    /// rest, so it isn't stored. Other fields of a value already on that
-    /// date stay.
-    public mutating func saveTypedTotals(of account: AccountID, on date: CalendarDate, balance: Decimal,
-                                         cameIn: Decimal, spent: Decimal, tax: Decimal) {
-        var value = valuations(for: account).first { $0.date == date }
-            ?? Valuation(account: account, date: date, source: .manual)
-        value.balance = balance
-        value.moneyIn = cameIn
-        value.moneyOut = spent + tax
-        value.tax = tax != 0 && accounts[account]?.kind != .taxPot ? tax : nil
-        upsert(value)
-    }
 }
 
 extension Account {
     /// Whether it has months (``AccountMonth``), and its values make the
-    /// check-ins the check-in list shows: it records money in and out, with
+    /// check-ins with months: it records money in and out, with
     /// a balance, and has statements. A wallet can be counted any day.
     public var hasMoneyMonths: Bool {
         kind.recordsMoneyInOut && kind.hasStatements && valuationMode == .balance

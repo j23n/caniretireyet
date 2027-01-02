@@ -243,7 +243,6 @@ struct TypedValuesTests {
         #expect(typed.valuation == .balance)
         #expect(typed.acceptsTypedValues)
         #expect(typed.typedValuesCountInTrends)
-        #expect(form.typedWhatMoved == .added)
         form.chosenNetWorthInclusion = false
         #expect(!form.account(id: "a").typedValuesCountInTrends)
         // Switched back, it stays a balance: its typed values are balances.
@@ -297,17 +296,6 @@ struct TypedValuesTests {
         #expect(!current.offersUpdateValue)
         #expect(current.valuesSource == "Values come from your imports.")
         #expect(!current.valuations.contains(where: current.isEditable))
-    }
-
-    @Test func theCheckInListsTheTypedAccountsApart() {
-        let library = PreviewLibrary.library
-        let date = PreviewLibrary.latestCheckIn
-        let groups = Valuator(library: library).checkInGroups(on: date, in: library)
-        #expect(groups.typed.map(\.account) == ["casa"])
-        var withEstimate = library
-        withEstimate.accounts["fondo-pensione"]?.tags = [Account.startingEstimateTag]
-        let estimates = Valuator(library: withEstimate).checkInGroups(on: date, in: withEstimate)
-        #expect(Set(estimates.typed.map(\.account)) == ["casa", "fondo-pensione"])
     }
 
     @Test func typedSavingsOrInvestmentsWithoutWhatMovedTurnTrendsOff() {

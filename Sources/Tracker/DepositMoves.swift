@@ -1,0 +1,146 @@
+import Foundation
+import Model
+
+// Money other accounts' lines move to an account that records trades, and the
+// deposits and withdrawals that answer them (docs/TRADES.md, "Money moved to
+// the account").
+
+extension Valuator {
+    /// How many days apart a statement's line and a deposit can be dated
+    /// and still be the same move.
+    static let matchingDays = 4
+
+    /// Every line of another account in `account`'s currency that moved
+    /// money to or from it, in key order, with the deposit or withdrawal of
+    /// the account that matches it: the same amount the other way, within
+    /// ``matchingDays``; `nil` when none does. Each trade
+    /// matches one line, over all the account's lines at once.
+    static func moves(to account: AccountID, ledger: TradeLedger, library: Library)
+        -> [(line: BankLine, trade: Trade?)] {
+        guard let currency = library.accounts[account]?.currency else { return [] }
+        var moved: [BankLine] = []
+        for (id, other) in library.accounts where id != account && other.currency == currency {
+            moved += library.lines(for: id).filter { isMove($0, to: account) }
+        }
+        let dates = moved.map(\.date)
+        guard let first = dates.min(), let last = dates.max() else { return [] }
+        moved.sort { $0.key < $1.key }
+        let days = matchingDays
+        let nearby: ArraySlice<TradeEntry> = ledger.entries(after: first.adding(days: -days - 1),
+                                                            through: last.adding(days: days))
+        var flows: [TradeEntry] = nearby.filter { $0.type == .deposit || $0.type == .withdrawal }
+        return moved.map { line in
+            guard let index = flows.firstIndex(where: { matches($0, line, days: days) }) else { return (line, nil) }
+            return (line, flows.remove(at: index).trade)
+        }
+    }
+
+    /// Whether `line` moved money to or from `account`.
+    private static func isMove(_ line: BankLine, to account: AccountID) -> Bool {
+        line.statementClass == .transfer && line.otherAccount == account && !line.isRemoved
+    }
+
+    /// Whether `entry` is the other side of `line`: the same amount the
+    /// other way, within `days` days of it.
+    private static func matches(_ entry: TradeEntry, _ line: BankLine, days: Int) -> Bool {
+        guard let amount = entry.amount, amount == -line.amount else { return false }
+        let earliest: CalendarDate = line.date.adding(days: -days)
+        let latest: CalendarDate = line.date.adding(days: days)
+        return entry.date >= earliest && entry.date <= latest
+    }
+}
+
+extension Library {
+    /// Records `line`, money moved to or from its other account, as that
+    /// account's deposit (money out of `line`'s account) or withdrawal, on
+    /// the line's day. Nothing for a line that moved money to no account.
+    /// Nothing when the two accounts' currencies differ, since a trade's
+    /// amount is in its own account's currency.
+    mutating func addDeposit(for line: BankLine) {
+        guard let other = line.otherAccount, line.amount != 0,
+              accounts[other]?.currency == accounts[line.account]?.currency else { return }
+        upsert(Trade(account: other, date: line.date, type: line.amount < 0 ? .deposit : .withdrawal,
+                     amount: -line.amount, source: .manual))
+    }
+
+    /// Keeps the deposits that saved lines stand for in step with them
+    /// (docs/TRADES.md, "Money moved to the account"), so money moved to an account
+    /// that records trades counts as saved as soon as the line says so: a
+    /// line that now moves money to such an account, and that no deposit
+    /// or withdrawal matches, gets one (``addDeposit(for:)``); a line that
+    /// no longer moves it there loses the one recorded for it
+    /// (``DepositMove/isRecorded(_:)``). Another line that deposit answered,
+    /// such as the same move typed by hand, gets one back. A deposit from
+    /// the broker's own file that matched the line's has its day and ID, so
+    /// it goes too, and comes back when that file is imported again.
+    mutating func recordDeposits(changing before: [BankLine], to after: [BankLine]) {
+        let saved = Dictionary(after.map { ($0.key, $0) }) { $1 }
+        // Each line's own: two lines of one day and amount take two trades.
+        var gone: [(account: AccountID, trade: TradeKey)] = []
+        for old in before {
+            guard let move = depositMove(old), depositMove(saved[old.key]) != move,
+                  let trade = trades(for: move.account).first(where: { trade in
+                      move.isRecorded(trade) && !gone.contains { $0.trade == trade.key }
+                  })
+            else { continue }
+            gone.append((move.account, trade.key))
+        }
+        let moves = after.compactMap { line in depositMove(line).map { (line: line, move: $0) } }
+        let keys = Set(moves.map { $0.line.key })
+        let accounts = Set(moves.map { $0.move.account } + gone.map { $0.account }).sorted()
+        // The lines waiting for a deposit already, before any is taken away.
+        let firstPass = accounts.map { unmatchedMoves(to: $0) }
+        let waiting = Set(firstPass.joined().map { $0.key })
+        for removed in gone { removeTradeRecord(removed.trade) }
+        for (account, unmatched) in zip(accounts, firstPass) {
+            let now = gone.isEmpty ? unmatched : unmatchedMoves(to: account)
+            for line in now where keys.contains(line.key) || !waiting.contains(line.key) {
+                addDeposit(for: line)
+            }
+        }
+    }
+
+    /// The lines moving money to `account` that no deposit or withdrawal
+    /// matches (``Valuator/moves(to:ledger:library:)``).
+    private func unmatchedMoves(to account: AccountID) -> [BankLine] {
+        guard let ledger = Valuator(library: self).ledger(for: account) else { return [] }
+        return Valuator.moves(to: account, ledger: ledger, library: self).filter { $0.trade == nil }.map(\.line)
+    }
+
+    /// The deposit or withdrawal `line` stands for: money it moved to an
+    /// account that records trades, in its own account's currency and open
+    /// by the line's day. `nil` for any other line.
+    private func depositMove(_ line: BankLine?) -> DepositMove? {
+        guard let line, !line.isRemoved, line.statementClass == .transfer, line.amount != 0,
+              let other = line.otherAccount, let account = accounts[other], account.recordsTrades,
+              account.currency == accounts[line.account]?.currency, account.opened <= line.date
+        else { return nil }
+        return DepositMove(account: other, date: line.date, amount: -line.amount)
+    }
+}
+
+/// Money a line moved to an account that records trades: a deposit of
+/// ``amount``, or a withdrawal when it's below zero.
+private struct DepositMove: Hashable {
+    var account: AccountID
+    var date: CalendarDate
+    var amount: Decimal
+
+    var type: TradeType { amount > 0 ? .deposit : .withdrawal }
+
+    /// Whether `trade` is the one recorded for it, on its day, of its
+    /// amount: by hand (``Library/addDeposit(for:)``), or by the
+    /// statement's import, with the import's stable ID (docs/IMPORT.md,
+    /// "Moved to or from an account").
+    func isRecorded(_ trade: Trade) -> Bool {
+        guard trade.date == date, trade.amount == amount, trade.type == type else { return false }
+        if trade.source == .manual { return true }
+        guard trade.source == .import else { return false }
+        let identity = Trade(account: account, date: date, type: type, amount: amount, source: .import)
+        // Moves of the same amount on one day are numbered by the import.
+        return (0..<Self.ordinals).contains { TradeID.stable(for: identity, ordinal: $0) == trade.id }
+    }
+
+    /// How many moves of one amount on one day ``isRecorded(_:)`` looks for.
+    private static let ordinals = 8
+}

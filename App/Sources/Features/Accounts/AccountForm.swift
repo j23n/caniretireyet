@@ -326,16 +326,6 @@ struct AccountForm: Hashable, Sendable {
             && !(original?.isStartingEstimate ?? false)
     }
 
-    /// What its typed values record besides the balance, once it's
-    /// recorded as a balance with *Typed by you* (``TypedWhatMoved``;
-    /// ``Model/Account/typedValuesRecordMoneyInOut``,
-    /// ``Model/Account/typedValuesRecordSaved``).
-    var typedWhatMoved: TypedWhatMoved {
-        if kind == .savings { return .moneyInOut }
-        if kind.savedRule == .ask || kind.isInvestment { return .added }
-        return .nothing
-    }
-
     /// Whether it asks for an estimated loss of value a year: belongings.
     var takesDepreciation: Bool { kind == .belongings }
 

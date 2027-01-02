@@ -80,7 +80,7 @@ extension Valuator {
         valuationDates(of: { scope?.includes($0) ?? true }, through: end)
     }
 
-    /// The check-ins the check-in list shows (``Library/moneyCheckInDates``):
+    /// The check-ins with months (``Library/moneyCheckInDates``):
     /// the dates with a value of an account with months (a cash or savings
     /// account, or a tax pot, valued by its balance) in `scope` (every one
     /// when `nil`), on or before `end` when given, sorted. A value of another account alone, such as a

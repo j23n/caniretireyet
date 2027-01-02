@@ -161,16 +161,6 @@ extension Library {
         months.values.lazy.flatMap { $0.valuations.map(\.date) }.max()
     }
 
-    /// Makes `date` a check-in: the values that only brought an account up to
-    /// date on it are the check-in's now.
-    public mutating func makeCheckIn(on date: CalendarDate) {
-        for var valuation in months[date.yearMonth]?.valuations ?? []
-        where valuation.date == date && valuation.betweenCheckIns {
-            valuation.betweenCheckIns = false
-            upsert(valuation)
-        }
-    }
-
     /// A plan's baselines, sorted by creation date.
     public func baselines(for plan: PlanID) -> [Baseline] {
         (projections[plan]?.baselines.values).map { $0.sorted { $0.created < $1.created } } ?? []

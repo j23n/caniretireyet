@@ -106,51 +106,29 @@ struct MoneyMonthsTests {
         #expect(conto.status.isDone)
     }
 
-    @Test func theBanksBalanceClosesTheMonthAndCountsItsLines() throws {
-        var library = Self.library()
-        library.setBankBalance(1560, of: "conto", on: "2026-02-28")
-        let value = try #require(library.valuations(for: "conto").last)
-        #expect(value.date == "2026-02-28")
-        #expect(value.balance == 1560)
-        #expect(value.moneyIn == 0)
-        #expect(value.moneyOut == 40)
-        let february = try #require(library.accountMonth(of: "conto", through: "2026-02-28"))
-        #expect(february.status == .toCheck(1))
-    }
-
-    @Test func aChangeToAPastMonthShowsInTheMonthsAfter() throws {
-        var library = Self.library()
-        library.setBankBalance(1560, of: "conto", on: "2026-02-28")
-        // January's balance typed wrong: February no longer adds up either.
-        library.setBankBalance(1610, of: "conto", on: "2026-01-31")
-        let after = library.accountMonths(of: "conto", after: "2026-01-31", next: "2026-03-31")
-        #expect(after.map(\.through) == ["2026-02-28", "2026-03-31"])
-        #expect(after[0].opening == 1610)
-        #expect(after[0].status == .off(-10))
-        #expect(after[1].status == .notDone)
-    }
-
-    @Test func typedTotalsAreTheValuesMoneyInAndOut() throws {
-        var library = Self.library()
-        library.saveTypedTotals(of: "risparmio", on: "2026-02-28", balance: 6520, cameIn: 20, spent: 0, tax: 5)
-        let value = try #require(library.valuations(for: "risparmio").last)
-        #expect(value.balance == 6520)
-        #expect(value.moneyIn == 20)
-        #expect(value.moneyOut == 5)
-        #expect(value.tax == 5)
-        let february = try #require(library.accountMonth(of: "risparmio", through: "2026-02-28"))
-        #expect(february.status == .typed)
-    }
-}
-
-extension MoneyMonthsTests {
     @Test func aLimitKeepsTheNewestMonths() {
         let library = Self.library()
         let all = library.moneyMonths(next: "2026-02-28")
         #expect(library.moneyMonths(next: "2026-02-28", limit: 2) == Array(all.prefix(2)))
         #expect(library.moneyMonths(next: "2026-02-28", limit: 9) == all)
-        #expect(library.moneyMonthCount(next: "2026-02-28") == 3)
-        #expect(library.moneyMonthCount() == 2)
+    }
+
+    /// A value between two check-ins splits the account's month in two.
+    @Test func theLinesBeforeAnUpdateStayInTheirPart() throws {
+        var library = Self.library()
+        library.upsert(Valuation(account: "risparmio", date: "2026-02-18", balance: 6480, betweenCheckIns: true))
+        for (date, id) in [("2026-02-10", "early"), ("2026-02-20", "late")] as [(CalendarDate, BankLineID)] {
+            library.upsert(BankLine(account: "risparmio", date: date, id: id, amount: -10, text: "Made up",
+                                    statementClass: .spending))
+        }
+        let month = try #require(library.moneyMonths(next: "2026-02-28").first)
+        let parts = month.parts.filter { $0.account == "risparmio" }
+        #expect(parts.map(\.through) == ["2026-02-18", "2026-02-28"])
+        #expect(parts.map { $0.lines.map(\.id) } == [["early"], ["late"]])
+        #expect(month.accounts.count { $0.account == "risparmio" } == 1)
+        // Without lines before it, the value adds no part.
+        library.removeLineRecord(BankLineKey(account: "risparmio", date: "2026-02-10", id: "early"))
+        #expect(library.moneyMonths(next: "2026-02-28").first?.earlierParts.isEmpty == true)
     }
 
     /// Lines before an account's first value can't be checked against a
@@ -171,5 +149,36 @@ extension MoneyMonthsTests {
         library.upsert(shop)
         #expect(library.accountMonth(of: "nuovo", through: "2026-01-31")?.status == .firstMonth(0))
         #expect(library.accountMonth(of: "nuovo", through: "2026-01-31")?.status.isDone == true)
+    }
+
+    /// The check-ins with months are the days with a value of
+    /// a cash or savings account or a tax pot; a value of another account
+    /// alone, or of a trades account, isn't one.
+    @Test func moneyCheckInsAreTheDaysWithAValueOfAnAccountWithMonths() {
+        var library = Library(settings: LibrarySettings(baseCurrency: .eur))
+        let accounts = [
+            Account(id: "bank", name: "Bank", kind: .cash, currency: .eur, opened: "2026-01-01"),
+            Account(id: "fund", name: "Fund", kind: .pensionFund, currency: .eur, opened: "2026-01-01"),
+            Account(id: "broker", name: "Broker", kind: .brokerage, currency: .eur, opened: "2026-01-01",
+                    valuation: .trades),
+        ]
+        for account in accounts { library.accounts[account.id] = account }
+        library.upsert(Valuation(account: "bank", date: "2026-08-31", balance: 10000))
+        library.upsert(Valuation(account: "fund", date: "2026-08-31", balance: 5000))
+        library.upsert(Valuation(account: "fund", date: "2026-09-15", balance: 5100))
+        library.upsert(Valuation(account: "broker", date: "2026-09-20", cash: 0))
+        library.upsert(Valuation(account: "bank", date: "2026-09-30", balance: 9000))
+        let valuator = Valuator(library: library)
+        #expect(valuator.checkInDates() == ["2026-08-31", "2026-09-15", "2026-09-20", "2026-09-30"])
+        #expect(valuator.moneyCheckInDates() == ["2026-08-31", "2026-09-30"])
+        #expect(valuator.moneyCheckInDates(through: "2026-09-29") == ["2026-08-31"])
+        #expect(library.moneyCheckInDates == valuator.moneyCheckInDates())
+        #expect(library.moneyMonths().map(\.through) == ["2026-09-30", "2026-08-31"])
+        // A tax pot has months, but the plan leaves it out.
+        library.accounts["pot"] = Account(id: "pot", name: "Pot", kind: .taxPot, currency: .eur, opened: "2026-01-01")
+        library.upsert(Valuation(account: "pot", date: "2026-09-10", balance: 300))
+        let withPot = Valuator(library: library)
+        #expect(withPot.moneyCheckInDates() == ["2026-08-31", "2026-09-10", "2026-09-30"])
+        #expect(withPot.moneyCheckInDates(in: .planAssets) == ["2026-08-31", "2026-09-30"])
     }
 }
