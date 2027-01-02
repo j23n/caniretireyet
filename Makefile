@@ -32,8 +32,10 @@ US_SCREEN_TESTS := CanIRetireYetScreenTests/ScreenshotTests/usScreens(_:)
 US_SCREENSHOTS ?= $(CURDIR)/.build/us-screenshots
 # Numbers and dates as in the US, whatever the Mac's own region is.
 SCREENSHOT_REGION := -testLanguage en -testRegion US
+TAP_PLATFORMS ?= iphone mac
+TAPS = $(XCODEBUILD) $(XCODEBUILD_FLAGS) test -project $(XCODEPROJ) -scheme CanIRetireYetTaps -derivedDataPath '$(DERIVED_DATA)'
 
-.PHONY: help bootstrap test build-package automerge-linux oracle screenshots screenshots-us try-sync try-sync-pause try-sync-resume \
+.PHONY: help bootstrap test build-package automerge-linux oracle screenshots screenshots-us taps taps-mac taps-iphone try-sync try-sync-pause try-sync-resume \
 	try-sync-clean ci-linux ci-macos ci-macos-app open-mac-app clean
 
 help:
@@ -45,6 +47,7 @@ help:
 	@echo "make open-mac-app whether the Mac app that make test-app builds opens (a Mac only)"
 	@echo "make oracle       the numbers worked out again from the docs, compared with retire's (tools/oracle)"
 	@echo "make screenshots  each screen on the Mac and iPhone and iPad simulators, as pictures in .build/screenshots"
+	@echo "make taps         taps through adding files in the running app, on the Mac and an iPhone simulator"
 	@echo "make screenshots-us  the US screens for the website and the App Store, zipped in .build/us-screenshots"
 	@echo "make try-sync     sync between the Mac app and two simulators, without iCloud (then -pause, -resume, -clean)"
 	@echo "make ci-linux | ci-macos | ci-macos-app   what CI runs"
@@ -97,6 +100,22 @@ screenshots: project
 	$(PYTHON) $(SCREENSHOT_SCRIPT) print $(SCREENSHOTS) || status=1; \
 	$(PYTHON) $(SCREENSHOT_SCRIPT) failures $(RESULTS) || status=1; \
 	exit $$status
+
+# Taps through adding files in the running app, on the Mac and the newest iPhone simulator
+# (App/TapTests, App/README.md, "Tapping through"). A picture of each step goes to .build/screenshots.
+taps: $(addprefix taps-,$(TAP_PLATFORMS))
+
+taps-mac: project
+	@mkdir -p $(RESULTS) $(SCREENSHOTS)
+	TEST_RUNNER_SCREENSHOTS_DIR='$(SCREENSHOTS)' $(TAPS) -destination 'platform=macOS' \
+	  -resultBundlePath $(RESULTS)/taps-mac-$$(date +%Y%m%d-%H%M%S).xcresult \
+	  $(SIGNED_LOCALLY) CODE_SIGN_ENTITLEMENTS='$$(TAP_TESTS_ENTITLEMENTS)' ENABLE_HARDENED_RUNTIME=NO
+
+taps-iphone: project
+	@mkdir -p $(RESULTS) $(SCREENSHOTS)
+	device=$$($(PYTHON) $(SCREENSHOT_SCRIPT) pick-iphone); xcrun simctl boot "$$device" || true; \
+	TEST_RUNNER_SCREENSHOTS_DIR='$(SCREENSHOTS)' $(TAPS) -destination "platform=iOS Simulator,id=$$device" \
+	  -resultBundlePath $(RESULTS)/taps-iphone-$$(date +%Y%m%d-%H%M%S).xcresult $(UNSIGNED)
 
 # The US example library's screens for the website and the App Store, in a folder and a zip of their
 # own each time. The Mac's come from the screen tests. The iPhone's and iPad's are the simulators' own
